@@ -1,0 +1,9 @@
+/* OPPO Sans 4.0（Latin 子集）— 仅用于拉丁字母、数字与英文标点。
+   字体文件保持原样，中文继续由 fonts/misans/ 的 MiSans 提供。 */
+@font-face {
+  font-family: "OPPO Sans";
+  src: url("oppo-sans-latin.woff2") format("woff2");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+}

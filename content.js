@@ -32,37 +32,38 @@
     * { box-sizing: border-box; }
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
-      display: flex; align-items: center; gap: 5px;
-      padding: 5px 5px 14px; max-width: 300px; width: max-content;
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 6px 16px; max-width: 300px; width: max-content;
       background:
         linear-gradient(var(--side), var(--side)) left bottom / 100% 7px no-repeat,
         var(--face);
       border: var(--frame-strong);
       box-shadow: inset 0 2px 0 #ebe9f2;
-      color: var(--edge); cursor: grab; user-select: none; -webkit-user-select: none;
+      color: var(--edge); user-select: none; -webkit-user-select: none;
+      cursor: move;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
-    .pill:active { cursor: grabbing; }
     .screen {
-      display: flex; flex-direction: column; gap: 1px; min-width: 0;
-      padding: 3px 6px 4px; background: var(--slot); border: var(--frame);
+      /* 只有时间一行，水平垂直都居中；固定高度与右侧 32px 按钮齐平。 */
+      display: grid; place-items: center; min-width: 96px; height: 32px;
+      padding: 0 8px; background: var(--slot); border: var(--frame);
       box-shadow: var(--bevel-sunken);
     }
-    .time { display: block; line-height: 0; color: #34343e; }
-    .time svg { display: block; }
-    .meta {
-      color: #6d6d7b; font-size: 10px; max-width: 128px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .time {
+      display: block; color: #2b2b33;
+      font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
     }
-    .pill.paused .time { color: #8a5a1f; }
-    .pill.ac .time { color: #5e3a8e; }
+    .pill.paused .time { color: #2b2b33; }
+    .pill.ac .time { color: #55327f; }
     .pill.ac {
       border-color: var(--accent);
       box-shadow: inset 0 2px 0 #ebe9f2;
     }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
     .ic {
-      width: 26px; height: 26px; padding: 0; border: var(--frame); border-radius: 0;
+      /* 32 - 2×2 边框 - 24 图标 = 每侧 2px，图标不贴深色边框。 */
+      width: 32px; height: 32px; padding: 0; border: var(--frame); border-radius: 0;
       background: var(--face-hi); color: var(--edge); cursor: pointer; display: grid; place-items: center;
       box-shadow: var(--bevel-raised); outline: none;
     }
@@ -93,7 +94,6 @@
     '<div class="pill running" id="pill">',
     '  <span class="screen">',
     '    <span class="time" id="time">--:--</span>',
-    '    <span class="meta" id="meta"></span>',
     '  </span>',
     '  <span class="actions">',
     '    <button class="ic" id="btnToggle" type="button" title="暂停"></button>',
@@ -161,7 +161,6 @@
 
     els.pill = rootEl.getElementById("pill");
     els.time = rootEl.getElementById("time");
-    els.meta = rootEl.getElementById("meta");
     els.btnToggle = rootEl.getElementById("btnToggle");
     els.btnReset = rootEl.getElementById("btnReset");
     els.toast = rootEl.getElementById("toast");
@@ -236,17 +235,20 @@
     pill.classList.toggle("idle", status === "idle");
     els.btnReset.hidden = status === "ac" || status === "idle";
 
-    els.time.innerHTML = timer
-      ? OJ.pixelSvg(OJ.fmtDuration(OJ.elapsedMs(timer)), 2, { shadow: true, shadowColor: "#f4f4f8" })
-      : OJ.pixelSvg("--:--", 2, { shadow: true, shadowColor: "#f4f4f8" });
+    els.time.textContent = timer
+      ? OJ.fmtDuration(OJ.elapsedMs(timer))
+      : "--:--";
 
-    var meta;
-    if (!timer) meta = "未开始";
-    else if (status === "ac") meta = "AC · " + platformShort() + " " + timer.pid;
-    else if (status === "paused") meta = timer.pausedBy === "auto" ? "自动暂停" : "已暂停";
-    else meta = platformShort() + " · " + timer.pid;
-    els.meta.textContent = meta;
-    els.meta.title = meta + (timer && timer.lastError ? "\n" + timer.lastError : "");
+    /* 题目与状态不再占胶囊空间，收进悬停提示。 */
+    var tip = [];
+    if (!timer) tip.push("未开始");
+    else if (status === "ac") tip.push("AC · " + platformShort() + " " + timer.pid);
+    else if (status === "paused") tip.push(timer.pausedBy === "auto" ? "自动暂停" : "已暂停");
+    else tip.push(platformShort() + " · " + timer.pid);
+    var name = (timer && timer.title) || problem.title;
+    if (name) tip.push(name);
+    if (timer && timer.lastError) tip.push(timer.lastError);
+    els.pill.title = tip.join("\n");
 
     if (!timer) {
       els.btnToggle.innerHTML = ICON.play;
@@ -338,8 +340,7 @@
 
     setInterval(function () {
       if (timer && timer.status === "running" && els.time) {
-        els.time.innerHTML = OJ.pixelSvg(OJ.fmtDuration(OJ.elapsedMs(timer)), 2,
-          { shadow: true, shadowColor: "#f4f4f8" });
+        els.time.textContent = OJ.fmtDuration(OJ.elapsedMs(timer));
       }
     }, 250);
 

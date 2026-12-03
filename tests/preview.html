@@ -40,7 +40,7 @@
         tabId: 1, at: Date.now() }
     },
     settings: { cfHandle: "qingzhixing", atcoderHandle: "qzx_coder", luoguUid: "153956",
-      autoStart: true, autoPauseMinutes: 5, notify: true,
+      autoPauseMinutes: 5, notify: true,
       showNowPage: true, ojPages: { codeforces: true, atcoder: true, luogu: true },
       autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true } }
   };
@@ -77,7 +77,8 @@
   ].join("\n");
 
   function grab(url) {
-    return fetch(url).then(function (r) { return r.text(); });
+    return fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "v=" + Date.now())
+      .then(function (r) { return r.text(); });
   }
 
   var frame = document.getElementById("frame");
@@ -90,6 +91,10 @@
       if (wanted) {
         var tab = d.querySelector('.tab[data-view="' + wanted + '"]');
         if (tab) tab.click();
+        else {
+          var chan = d.querySelector('.chan[data-platform="' + wanted + '"]');
+          if (chan) chan.click();
+        }
       }
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OJ Timer</title>
+  <link rel="stylesheet" href="fonts/oppo/oppo.css">
   <link rel="stylesheet" href="fonts/misans/misans.css">
   <link rel="stylesheet" href="popup.css">
 </head>
@@ -19,35 +20,32 @@
     </header>
 
     <div class="channels" role="group" aria-label="平台账号">
-      <span class="chan" data-platform="codeforces">
+      <button class="chan" type="button" data-platform="codeforces">
         <span class="chanSlot" data-gem="codeforces" aria-hidden="true"></span>
         <span class="chanBody">
-          <span class="chanTop"><b>CF</b><i class="led"></i></span>
+          <span class="chanTop"><b>Codeforces</b></span>
           <em id="chanCf">未配置</em>
         </span>
-      </span>
-      <span class="chan" data-platform="atcoder">
+      </button>
+      <button class="chan" type="button" data-platform="atcoder">
         <span class="chanSlot" data-gem="atcoder" aria-hidden="true"></span>
         <span class="chanBody">
-          <span class="chanTop"><b>AT</b><i class="led"></i></span>
+          <span class="chanTop"><b>AtCoder</b></span>
           <em id="chanAt">未配置</em>
         </span>
-      </span>
-      <span class="chan" data-platform="luogu">
+      </button>
+      <button class="chan" type="button" data-platform="luogu">
         <span class="chanSlot" data-gem="luogu" aria-hidden="true"></span>
         <span class="chanBody">
-          <span class="chanTop"><b>LG</b><i class="led"></i></span>
+          <span class="chanTop"><b>洛谷</b></span>
           <em id="chanLg">未配置</em>
         </span>
-      </span>
+      </button>
     </div>
 
     <div class="workspace">
       <nav class="rail" role="tablist" aria-label="面板切换">
         <button class="tab active" type="button" role="tab" data-view="now" aria-selected="true" aria-controls="viewNow" title="当前题目"></button>
-        <button class="tab" type="button" role="tab" data-view="codeforces" aria-selected="false" aria-controls="view-codeforces" title="Codeforces"></button>
-        <button class="tab" type="button" role="tab" data-view="atcoder" aria-selected="false" aria-controls="view-atcoder" title="AtCoder"></button>
-        <button class="tab" type="button" role="tab" data-view="luogu" aria-selected="false" aria-controls="view-luogu" title="洛谷"></button>
         <button class="tab" type="button" role="tab" data-view="history" aria-selected="false" aria-controls="viewHistory" title="最近 AC"></button>
         <button class="tab" type="button" role="tab" data-view="settings" aria-selected="false" aria-controls="viewSettings" title="设置"></button>
       </nav>
@@ -61,7 +59,6 @@
           <div class="empty" id="nowEmpty">打开任意题目页，这里会显示大号计时器</div>
           <div class="nowCard" id="nowCard" hidden>
             <div class="nowTop">
-              <span class="slot" id="nowSlot" aria-hidden="true"></span>
               <div class="nowNames">
                 <div class="nowPlatform" id="nowPlatform"></div>
                 <div class="nowPid" id="nowPid"></div>
@@ -71,7 +68,7 @@
             <div class="nowClock" id="nowClock" aria-live="off"></div>
             <div class="nowState" id="nowState"></div>
             <div class="nowConfirm" id="nowConfirm" hidden>
-              <span>重新计时？当前进度将清零</span>
+              <span id="nowConfirmText">重新计时？当前进度将清零</span>
               <span class="nowConfirmOps">
                 <button class="btn mini" id="nowConfirmYes" type="button">确认</button>
                 <button class="btn mini" id="nowConfirmNo" type="button">取消</button>
@@ -80,6 +77,7 @@
             <div class="nowActions">
               <button class="btn" id="nowToggle" type="button">开始</button>
               <button class="btn" id="nowReset" type="button">重新计时</button>
+              <button class="btn danger" id="nowClear" type="button">清空</button>
             </div>
           </div>
         </section>
@@ -95,7 +93,7 @@
         <section class="view" id="viewSettings" data-view="settings" role="tabpanel" hidden>
           <div class="viewHead">
             <h2><span class="statusMark" aria-hidden="true"></span>设置</h2>
-            <span class="hint">用户名 / 自动计时</span>
+            <span class="hint">用户名 / 页面显示</span>
           </div>
           <div class="form" id="settingsCard">
             <label class="field">
@@ -125,25 +123,9 @@
             </label>
             <label class="switch">
               <input type="checkbox" id="page-luogu">
-              <span>显示洛谷页</span>
+              <span>显示 洛谷 页</span>
             </label>
-            <div class="formTitle">自动计时</div>
-            <label class="switch">
-              <input type="checkbox" id="autoStart">
-              <span>总开关：打开题目页自动开始</span>
-            </label>
-            <label class="switch">
-              <input type="checkbox" id="auto-codeforces">
-              <span>Codeforces 自动开始</span>
-            </label>
-            <label class="switch">
-              <input type="checkbox" id="auto-atcoder">
-              <span>AtCoder 自动开始</span>
-            </label>
-            <label class="switch">
-              <input type="checkbox" id="auto-luogu">
-              <span>洛谷自动开始</span>
-            </label>
+            <div class="formTitle">计时与通知</div>
             <label class="field inline">
               <span>切到后台自动暂停</span>
               <select id="autoPause">
@@ -159,17 +141,18 @@
               <input type="checkbox" id="notify">
               <span>AC 时弹出系统通知</span>
             </label>
-            <p class="fontCredit">界面字体：MiSans（小米）</p>
+            <div class="formTitle">记录管理</div>
+            <div class="dataActions">
+              <button class="btn" id="exportJson" type="button">导出 JSON</button>
+              <button class="btn" id="exportCsv" type="button">导出 CSV</button>
+              <button class="btn danger" id="clearHist" type="button">清空记录</button>
+            </div>
+            <p class="fontCredit">界面字体：中文 MiSans（小米） · 英文 OPPO Sans</p>
           </div>
         </section>
       </main>
     </div>
 
-    <footer class="foot">
-      <button id="exportJson" class="btn" type="button">导出 JSON</button>
-      <button id="exportCsv" class="btn" type="button">导出 CSV</button>
-      <button id="clearHist" class="btn danger" type="button">清空记录</button>
-    </footer>
   </div>
 
   <div class="tooltip" id="toast" role="status"></div>

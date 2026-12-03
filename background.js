@@ -82,6 +82,45 @@ function currentInfo(p, tabId, t) {
   };
 }
 
+function cleanTabTitle(raw, platform) {
+  var t = OJ.cleanText(raw || "");
+  t = t.replace(/^Problem\s*-\s*/i, "")
+       .replace(/\s*-\s*Codeforces\s*$/i, "")
+       .replace(/\s*-\s*AtCoder\s*$/i, "")
+       .replace(/\s*-\s*Luogu\s*$/i, "")
+       .replace(/\s*-\s*洛谷.*$/, "");
+  if (t.length > 80) t = t.slice(0, 80);
+  return t;
+}
+
+function tabProblemInfo(tab, timers) {
+  if (!tab || tab.id == null) return null;
+  var p = OJ.parseProblem(tab.url || "");
+  if (!p) return null;
+  var t = timers ? timers[p.key] : null;
+  p.title = (t && t.title) || cleanTabTitle(tab.title, p.platform);
+  return currentInfo(p, tab.id, t);
+}
+
+async function syncTab(tab) {
+  if (!tab || tab.id == null) return null;
+  return withStore(function (s) {
+    var info = tabProblemInfo(tab, s.timers);
+    s.ui.current = info;
+    return info;
+  });
+}
+
+async function syncActiveTab() {
+  if (!ext.tabs || !ext.tabs.query) return null;
+  try {
+    var tabs = await ext.tabs.query({ active: true, lastFocusedWindow: true });
+    return await syncTab(tabs && tabs[0]);
+  } catch (e) {
+    return null;
+  }
+}
+
 function pushHistory(state, t, durationMs, acAt) {
   state.history.unshift({
     key: t.key,
@@ -98,11 +137,16 @@ function pushHistory(state, t, durationMs, acAt) {
 
 /* ---------------- 消息入口 ---------------- */
 
+function senderIsActive(sender) {
+  return !(sender && sender.tab) || sender.tab.active !== false;
+}
+
 async function handleMessage(msg, sender) {
   var tabId = sender && sender.tab ? sender.tab.id : null;
   switch (msg && msg.type) {
-    case "hello": return enterProblem(msg.problem, tabId);
-    case "start": return startProblem(msg.problem, tabId);
+    case "hello": return enterProblem(msg.problem, tabId, senderIsActive(sender));
+    case "start": return startProblem(msg.problem, tabId, senderIsActive(sender));
+    case "syncActive": return syncActiveTab();
     case "action": return applyAction(msg.key, msg.action);
     case "removeHistory": return removeHistory(msg.key, msg.acAt);
     case "poll": return pollKey(msg.key, !!msg.force);
@@ -116,13 +160,13 @@ async function getTimerState(key) {
   return { ok: true, timer: s.timers[key] ? clone(s.timers[key]) : null, settings: s.settings };
 }
 
-async function enterProblem(p, tabId) {
+async function enterProblem(p, tabId, active) {
   if (!p || !p.key) return { ok: false, error: "bad problem" };
   var out = await withStore(async function (s) {
     var t = s.timers[p.key];
     if (!t) {
       if (!OJ.autoStartFor(p.platform, s.settings)) {
-        s.ui.current = currentInfo(p, tabId, null);
+        if (active !== false) s.ui.current = currentInfo(p, tabId, null);
         return { timer: null };
       }
       t = s.timers[p.key] = newTimer(p, tabId);
@@ -138,16 +182,19 @@ async function enterProblem(p, tabId) {
       }
       if (t.status === "running" && !t.startedAt) t.startedAt = Date.now();
     }
-    s.ui.current = currentInfo(p, tabId, t);
+    if (active !== false) s.ui.current = currentInfo(p, tabId, t);
     return { timer: clone(t) };
   });
   await updateBadge();
   return { ok: true, timer: out.timer };
 }
 
-async function startProblem(p, tabId) {
+async function startProblem(p, tabId, active) {
   if (!p || !p.key) return { ok: false, error: "bad problem" };
   var out = await withStore(async function (s) {
+    if (tabId == null && s.ui.current && s.ui.current.key === p.key) {
+      tabId = s.ui.current.tabId != null ? s.ui.current.tabId : null;
+    }
     var t = s.timers[p.key];
     if (!t) {
       t = s.timers[p.key] = newTimer(p, tabId);
@@ -169,7 +216,7 @@ async function startProblem(p, tabId) {
       t.pausedBy = null;
     }
     if (tabId != null) t.tabId = tabId;
-    s.ui.current = currentInfo(p, tabId, t);
+    if (active !== false) s.ui.current = currentInfo(p, t.tabId != null ? t.tabId : null, t);
     return { timer: clone(t) };
   });
   await updateBadge();
@@ -222,6 +269,7 @@ async function applyAction(key, action) {
       }
     } else if (action === "remove") {
       delete s.timers[key];
+      if (s.ui && s.ui.current && s.ui.current.key === key) s.ui.current = null;
       return { ok: true, timer: null };
     } else {
       return { ok: false, error: "unknown action" };
@@ -588,6 +636,21 @@ ext.alarms.onAlarm.addListener(function (alarm) {
 
 if (ext.tabs && ext.tabs.onRemoved) {
   ext.tabs.onRemoved.addListener(function (tabId) { pauseForTab(tabId); });
+}
+
+if (ext.tabs && ext.tabs.onActivated) {
+  ext.tabs.onActivated.addListener(function (info) {
+    if (!info || info.tabId == null || !ext.tabs.get) return;
+    ext.tabs.get(info.tabId).then(syncTab).catch(function () {});
+  });
+}
+
+if (ext.tabs && ext.tabs.onUpdated) {
+  ext.tabs.onUpdated.addListener(function (tabId, changeInfo, tab) {
+    if (!tab || !tab.active) return;
+    if (!changeInfo || (!changeInfo.url && !changeInfo.title && changeInfo.status !== "complete")) return;
+    syncTab(tab).catch(function () {});
+  });
 }
 
 ext.runtime.onInstalled.addListener(function () {

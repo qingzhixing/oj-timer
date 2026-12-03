@@ -9,7 +9,6 @@ var OJ = (function () {
     cfHandle: "",
     atcoderHandle: "",
     luoguUid: "",
-    autoStart: true,
     autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true },
     showNowPage: true,
     ojPages: { codeforces: true, atcoder: true, luogu: true },
@@ -34,9 +33,9 @@ var OJ = (function () {
     return base;
   }
 
+  /* 每个 OJ 独立决定是否在打开题目页时自动开始，没有全局总开关。 */
   function autoStartFor(platform, settings) {
     var s = settings || mergeSettings();
-    if (s.autoStart === false) return false;
     var by = s.autoStartByPlatform || {};
     return by[platform] !== false;
   }
@@ -154,42 +153,107 @@ var OJ = (function () {
 
   /* ---------- 像素素材：AE 风格电路芯片 12×12、5×7 点阵字（popup 与 content 共用） ---------- */
   var CHIP_CORE = {
-    codeforces: { c: "#d9534b", C: "#f08a80" },
-    atcoder: { c: "#5aa0e0", C: "#a6d3f5" },
-    luogu: { c: "#6fcf5a", C: "#b6f0a2" },
-    other: { c: "#8b8b9b", C: "#c6c6d2" }
+    codeforces: { screen: "#c94b44", ink: "#fdfbff" },
+    atcoder: { screen: "#3f86c5", ink: "#fdfbff" },
+    luogu: { screen: "#3f9a4b", ink: "#fdfbff" },
+    other: { screen: "#77778a", ink: "#fdfbff" }
   };
-  var CHIP_STATIC = { e: "#3b3b47", l: "#d9d9e4", m: "#83839a" };
+  var CHIP_FRAME = "#3b3b47";
+  var CHIP_MARK = { codeforces: "CF", atcoder: "AT", luogu: "LG", other: "OJ" };
+
+  /* 3×5 点阵大写字母：芯片屏幕只有 8px 宽，两个字刚好放得下。 */
+  var CHIP_GLYPH = {
+    C: ["111", "100", "100", "100", "111"],
+    F: ["111", "100", "110", "100", "100"],
+    A: ["010", "101", "111", "101", "101"],
+    T: ["111", "010", "010", "010", "010"],
+    L: ["100", "100", "100", "100", "111"],
+    G: ["111", "100", "101", "101", "111"],
+    O: ["111", "101", "101", "101", "111"],
+    J: ["001", "001", "001", "101", "011"]
+  };
 
   var CHIP_ART = [
       "...e..e..e..",
-      "...e..e..e..",
       ".eeeeeeeeee.",
-      ".elllllllle.",
-      ".elCCCCCCle.",
-      ".elCccccCle.",
-      ".elCccccCle.",
-      ".elCCCCCCle.",
-      ".elllllllle.",
-      ".emmmmmmmme.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
+      ".e########e.",
       ".eeeeeeeeee.",
       "...e..e..e.."
   ];
 
-  /* 平台芯片图标：viewBox 12×12，按 24px 输出，整数倍缩放保证像素清晰。 */
+  /* 平台芯片图标：viewBox 12×12，按 24px 输出，整数倍缩放保证像素清晰。
+     彩色屏幕上放白色 CF / AT / LG 字样，第一眼就能认出平台。 */
   function gemSvg(platform) {
     var core = CHIP_CORE[platform] || CHIP_CORE.other;
     var body = "";
     for (var y = 0; y < CHIP_ART.length; y++) {
       for (var x = 0; x < CHIP_ART[y].length; x++) {
         var code = CHIP_ART[y].charAt(x);
-        var fill = CHIP_STATIC[code] || core[code];
+        var fill = code === "e" ? CHIP_FRAME : code === "#" ? core.screen : "";
         if (!fill) continue;
         body += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' +
           fill + '"/>';
       }
     }
+    var mark = CHIP_MARK[platform] || CHIP_MARK.other;
+    for (var i = 0; i < mark.length; i++) {
+      var glyph = CHIP_GLYPH[mark.charAt(i)];
+      if (!glyph) continue;
+      for (var gy = 0; gy < glyph.length; gy++) {
+        for (var gx = 0; gx < glyph[gy].length; gx++) {
+          if (glyph[gy].charAt(gx) !== "1") continue;
+          body += '<rect x="' + (2 + i * 4 + gx) + '" y="' + (4 + gy) +
+            '" width="1" height="1" fill="' + core.ink + '"/>';
+        }
+      }
+    }
     return '<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges"' +
+      ' aria-hidden="true">' + body + "</svg>";
+  }
+
+  /* 侧栏三个功能页也使用同样的彩色贴片语言：彩色内面 + 白色图案，
+     与三个 OJ 芯片并排时风格一致；不再加内层细黑框。 */
+  var NAV_CHIP = {
+    now: { color: "#8a5cc4", path: "M6 2h12v2H6zM4 4h2v2H4zM2 6h2v12H2zM4 18h2v2H4zM6 20h12v2H6zM18 18h2v2h-2zM20 6h2v12h-2zM18 4h2v2h-2zM11 6h2v6h-2zM12 11h5v2h-5z" },
+    history: { color: "#3f9a4b", rows: [
+      ".........",
+      "........#",
+      ".......##",
+      ".....##..",
+      "##...##..",
+      "##..##...",
+      ".#####...",
+      "..###....",
+      "........."
+    ] },
+    settings: { color: "#a06a24", path: "M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z" }
+  };
+
+  function navChipSvg(kind) {
+    var spec = NAV_CHIP[kind];
+    if (!spec) return "";
+    var body = '<rect x="1" y="1" width="22" height="22" fill="' + spec.color + '"/>' +
+      '<rect x="1" y="1" width="22" height="1" fill="#ffffff" opacity="0.16"/>';
+    if (spec.path) {
+      body += '<g fill="#fdfbff" transform="translate(2 2) scale(0.833333)">' +
+        '<path d="' + spec.path + '"/></g>';
+    } else {
+      for (var y = 0; y < spec.rows.length; y++) {
+        for (var x = 0; x < spec.rows[y].length; x++) {
+          if (spec.rows[y].charAt(x) !== "#") continue;
+          body += '<rect x="' + (3 + x * 2) + '" y="' + (3 + y * 2) +
+            '" width="2" height="2" fill="#fdfbff"/>';
+        }
+      }
+    }
+    return '<svg viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges"' +
       ' aria-hidden="true">' + body + "</svg>";
   }
 
@@ -294,6 +358,7 @@ var OJ = (function () {
     csvEscape: csvEscape,
     cleanText: cleanText,
     gemSvg: gemSvg,
+    navChipSvg: navChipSvg,
     pixelSvg: pixelSvg
   };
 })();

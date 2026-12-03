@@ -43,14 +43,13 @@
     '<rect x="11" y="12" width="4" height="2" fill="#8a5cc4"/>' +
     '</svg>';
 
-  function markup(state, time, meta, toast) {
+  function markup(state, time, toast) {
     var ac = state === "ac";
     var icon = ac ? ICONS.redo : (state === "paused" ? ICONS.play : ICONS.pause);
     var label = ac ? "重做" : (state === "paused" ? "继续" : "暂停");
     return '<div class="pill ' + state + '">' +
       '<span class="screen">' +
-        '<span class="time">' + OJ.pixelSvg(time, 2, { shadow: true, shadowColor: "#f4f4f8" }) + '</span>' +
-        '<span class="meta">' + meta + '</span>' +
+        '<span class="time">' + time + '</span>' +
       '</span>' +
       '<span class="actions">' +
         '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' +
@@ -66,14 +65,14 @@
     var iconObj = src.indexOf("var ICON = {");
     var iconEnd = src.indexOf("};", iconObj) + 2;
     ICONS = new Function(src.slice(iconStart, iconEnd) + " return ICON;")();
-    function mount(id, state, time, meta, toast) {
+    function mount(id, state, time, toast) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, meta, toast);
+      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast);
     }
-    mount("h1", "running", "23:05", "1900A · 计时中", false);
-    mount("h2", "paused", "08:12", "P1001 · 已暂停", false);
-    mount("h3", "ac", "41:37", "AC · AT abc350_c", false);
-    mount("h4", "ac", "41:37", "AC · AT abc350_c", true);
+    mount("h1", "running", "23:05", false);
+    mount("h2", "paused", "08:12", false);
+    mount("h3", "ac", "41:37", false);
+    mount("h4", "ac", "41:37", true);
   }).catch(function (e) {
     document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
   });

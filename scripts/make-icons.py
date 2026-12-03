@@ -1,31 +1,30 @@
-"""Generate OJ Timer icons: a framed purple terminal tile with a pixel hourglass.
+"""Generate OJ Timer icons: a flat purple tile with a pixel hourglass.
 
-The 16x16 glyph rows are shared with popup.js (GLYPH), and the tile uses the
-same gray frame as the popup menu buttons, so the browser action icon and the
-popup stay one visual family. Icons are drawn at 1x, 2x, 3x and 8x with
-nearest-neighbour scaling: no anti-aliasing.
+The 16x16 glyph rows are shared with popup.js (GLYPH). The tile has no outer
+frame: the browser action icon and the popup titlebar show the same flat mark.
+Icons are drawn at 1x, 2x, 3x and 8x with nearest-neighbour scaling.
 """
 import os
 import struct
 import zlib
 
 TILE = [
-    "DDDDDDDDDDDDDDDD",
-    "DFFFFFFFFFFFFFFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFPPPPPPPPPPPPFD",
-    "DFFFFFFFFFFFFFFD",
-    "DDDDDDDDDDDDDDDD",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
 ]
 
 HOURGLASS = [
@@ -48,8 +47,6 @@ HOURGLASS = [
 ]
 
 COLORS = {
-    "D": (28, 17, 41),
-    "F": (94, 92, 114),
     "P": (107, 63, 160),
     "W": (246, 241, 255),
     "#": (246, 241, 255),

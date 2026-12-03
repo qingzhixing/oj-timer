@@ -31,6 +31,9 @@ var store = { settings: {} };
 var listener = null;
 var alarmListener = null;
 var tabRemovedListener = null;
+var tabActivatedListener = null;
+var tabUpdatedListener = null;
+var activeTab = null;
 var routes = {};
 var notifications = [];
 
@@ -78,7 +81,13 @@ var chrome = {
   },
   tabs: {
     create: function () {},
-    onRemoved: { addListener: function (fn) { tabRemovedListener = fn; } }
+    query: function () { return Promise.resolve(activeTab ? [activeTab] : []); },
+    get: function (id) {
+      return Promise.resolve(activeTab && activeTab.id === id ? activeTab : null);
+    },
+    onRemoved: { addListener: function (fn) { tabRemovedListener = fn; } },
+    onActivated: { addListener: function (fn) { tabActivatedListener = fn; } },
+    onUpdated: { addListener: function (fn) { tabUpdatedListener = fn; } }
   },
   action: {
     setBadgeText: function () { return Promise.resolve(); },
@@ -184,7 +193,7 @@ async function testParsing() {
 
 async function testCodeforcesAc() {
   section("Codeforces：官方 API 命中 OK 自动结束计时");
-  setSettings({ cfHandle: "tourist", autoStart: true, notify: true });
+  setSettings({ cfHandle: "tourist", notify: true });
   delete routes["https://www.luogu.com.cn"];
   delete routes["https://kenkoooo.com"];
 
@@ -357,25 +366,25 @@ async function testActions() {
 
   var removed = await send({ type: "action", key: problem.key, action: "remove" });
   ok("移除计时器", removed.ok === true && removed.timer === null, removed);
+  ok("删除计时后清空当前题目", !store.ui || store.ui.current === null, store.ui && store.ui.current);
 
   var missing = await send({ type: "action", key: "nope:1", action: "pause" });
   ok("不存在的 key 返回错误", missing.ok === false, missing);
 }
 
 async function testAutoStartOff() {
-  section("关闭自动计时后不新建计时器");
-  setSettings({ autoStart: false });
+  section("关闭单个 OJ 的自动计时后不新建计时器");
+  setSettings({ autoStartByPlatform: { codeforces: false, atcoder: true, luogu: true } });
   var problem = { key: "cf:9999Z", platform: "codeforces", pid: "9999Z",
     contestId: 9999, index: "Z", title: "Z", url: "https://codeforces.com/problemset/problem/9999/Z" };
   var hello = await send({ type: "hello", problem: problem });
-  ok("autoStart=false 不创建计时器", hello.timer === null, hello);
+  ok("Codeforces 关闭自动计时后不创建计时器", hello.timer === null, hello);
   ok("storage 中没有该计时器", !(store.timers || {})[problem.key], Object.keys(store.timers || {}));
 }
 
 async function testCurrentAndTabClose() {
   section("当前题目与单 OJ 自动计时");
   setSettings({
-    autoStart: true,
     autoStartByPlatform: { codeforces: true, atcoder: false, luogu: true }
   });
   var cf = { key: "cf:1902A", platform: "codeforces", pid: "1902A",
@@ -388,6 +397,12 @@ async function testCurrentAndTabClose() {
     store.ui.current);
   ok("开启自动计时的 OJ 会开计时", opened.timer && opened.timer.status === "running", opened.timer);
   ok("计时器记录 tabId", opened.timer && opened.timer.tabId === 31, opened.timer);
+
+  await send({ type: "action", key: cf.key, action: "pause" });
+  var restarted = await send({ type: "start", problem: cf });
+  ok("弹窗开始保留当前页 tabId",
+    restarted.timer && restarted.timer.tabId === 31 && store.ui.current &&
+    store.ui.current.tabId === 31, restarted.timer);
 
   var atc = { key: "atc:abc352_a", platform: "atcoder", pid: "abc352_a",
     title: "A", url: "https://atcoder.jp/contests/abc352/tasks/abc352_a" };
@@ -410,6 +425,38 @@ async function testCurrentAndTabClose() {
   ok("关闭当前题目页写入 closedAt",
     store.ui.current && store.ui.current.key === atc.key && typeof store.ui.current.closedAt === "number",
     store.ui.current);
+}
+
+async function testActiveTabSync() {
+  section("当前题目跟随浏览器激活标签页");
+  setSettings({ autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true } });
+  var cfTab = {
+    id: 41, active: true,
+    url: "https://codeforces.com/problemset/problem/1903/A",
+    title: "A. Sync - Codeforces"
+  };
+  activeTab = cfTab;
+  await send({ type: "syncActive" });
+  ok("syncActive 写入当前题目", store.ui.current && store.ui.current.key === "cf:1903A",
+    store.ui.current);
+  ok("同步时清理题目后缀", store.ui.current && store.ui.current.title === "A. Sync",
+    store.ui.current && store.ui.current.title);
+
+  activeTab = { id: 42, active: true, url: "https://example.com/", title: "Example" };
+  await send({ type: "syncActive" });
+  ok("切到非 OJ 页清空当前题目", !store.ui.current, store.ui.current);
+
+  activeTab = cfTab;
+  tabActivatedListener({ tabId: 41 });
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  ok("激活页面事件同步当前题目", store.ui.current && store.ui.current.key === "cf:1903A",
+    store.ui.current);
+
+  activeTab = Object.assign({}, cfTab, { title: "A. Renamed - Codeforces" });
+  tabUpdatedListener(41, { title: activeTab.title }, activeTab);
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  ok("标题变化后更新当前题目名称", store.ui.current && store.ui.current.title === "A. Renamed",
+    store.ui.current && store.ui.current.title);
 }
 
 async function testLuoguRobust() {
@@ -472,6 +519,7 @@ async function testLuoguRobust() {
   await testActions();
   await testAutoStartOff();
   await testCurrentAndTabClose();
+  await testActiveTabSync();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

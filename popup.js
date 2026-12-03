@@ -15,6 +15,7 @@
   var toastTimer = null;
   var autoOpened = false;
   var currentView = "now";
+  var confirmKind = null;
 
   /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
   function pixelIcon(body) {
@@ -36,24 +37,24 @@
   /* 应用图标与菜单图标共用一套 16×16 像素贴片，全部由行数据生成 SVG。
      扩展图标由 scripts/make-icons.py 用同一组行数据生成 PNG。 */
   var TILE = [
-    "DDDDDDDDDDDDDDDD",
-    "DHPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DSPPPPPPPPPPPPSD",
-    "DDDDDDDDDDDDDDDD"
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPP"
   ];
-  var TILE_COLORS = { D: "#1c1129", P: "#6b3fa0", H: "#a875e0", S: "#3b2356", W: "#f6f1ff" };
+  var TILE_COLORS = { P: "#6b3fa0", W: "#f6f1ff" };
 
   var GLYPH = {
     hourglass: [
@@ -135,27 +136,14 @@
     return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size +
       '" shape-rendering="crispEdges" aria-hidden="true">' +
       pixelRows(TILE, TILE_COLORS) +
-      pixelRows(GLYPH[name], { "#": TILE_COLORS.W, "x": TILE_COLORS.D }) + "</svg>";
+      pixelRows(GLYPH[name], { "#": TILE_COLORS.W }) + "</svg>";
   }
 
-  /* 标题：AE 面板上的浅刻字（深色字面 + 1 像素白色投影）。 */
-  function pixelTitle(el, text, scale) {
+  /* 计时文字统一用界面无衬线字体，不再使用点阵字形。 */
+  function setTime(el, text, color) {
     if (!el) return;
-    el.innerHTML = OJ.pixelSvg(text, scale || 3, {
-      fill: "#3b3b47",
-      shadow: true,
-      shadowColor: "#ffffff"
-    });
-  }
-
-  /* 计时数字：同一套点阵，按状态给字面颜色，白色投影保持刻入面板的观感。 */
-  function pixelText(el, text, scale, color) {
-    if (!el) return;
-    el.innerHTML = OJ.pixelSvg(text, scale || 2, {
-      fill: color || "#34343e",
-      shadow: true,
-      shadowColor: "#f4f4f8"
-    });
+    el.textContent = text;
+    if (color) el.style.color = color;
   }
 
   function $(id) { return document.getElementById(id); }
@@ -179,8 +167,11 @@
     }
   }
 
-  function load() {
-    return ext.storage.local.get({ timers: {}, history: [], settings: {}, ui: {} }).then(function (d) {
+  function load(syncActive) {
+    var start = syncActive === true ? send({ type: "syncActive" }) : Promise.resolve(null);
+    return start.then(function () {
+      return ext.storage.local.get({ timers: {}, history: [], settings: {}, ui: {} });
+    }).then(function (d) {
       state.timers = d.timers || {};
       state.history = d.history || [];
       state.settings = OJ.mergeSettings(d.settings || {});
@@ -192,14 +183,6 @@
         if (!s.cfHandle && !s.atcoderHandle && !s.luoguUid) showView("settings");
       }
     }).catch(function () { /* 忽略 */ });
-  }
-
-  function chip(platform) {
-    var el = document.createElement("span");
-    el.className = "slot";
-    el.setAttribute("aria-hidden", "true");
-    el.innerHTML = OJ.gemSvg(platform);
-    return el;
   }
 
   function iconBtn(kind, label, handler) {
@@ -224,10 +207,7 @@
   }
 
   function durationColor(status) {
-    if (status === "running") return "#2f5f3a";
-    if (status === "paused") return "#8a5a1f";
-    if (status === "ac") return "#5e3a8e";
-    return "#34343e";
+    return status === "ac" ? "#5e3a8e" : "#34343e";
   }
 
   function statusLabel(t) {
@@ -270,8 +250,8 @@
 
     var dur = document.createElement("div");
     dur.className = "dur";
-    pixelText(dur, OJ.fmtDuration(OJ.elapsedMs(t)), 2, durationColor(t.status));
-    live.push({ key: t.key, el: dur, scale: 2 });
+    setTime(dur, OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
+    live.push({ key: t.key, el: dur });
 
     var ops = document.createElement("div");
     ops.className = "ops";
@@ -299,7 +279,12 @@
     ops.appendChild(iconBtn("check", "手动标记 AC", function () {
       send({ type: "action", key: t.key, action: "markac" });
     }));
-    row.appendChild(chip(t.platform));
+    ops.appendChild(iconBtn("trash", "删除这个计时", function () {
+      send({ type: "action", key: t.key, action: "remove" }).then(function (r) {
+        flash(r && r.ok ? "已删除计时" : "删除失败");
+        load();
+      });
+    }));
     row.appendChild(grow);
     row.appendChild(dur);
     row.appendChild(ops);
@@ -325,9 +310,8 @@
 
     var dur = document.createElement("div");
     dur.className = "dur";
-    pixelText(dur, OJ.fmtDuration(h.durationMs), 2, durationColor("ac"));
+    setTime(dur, OJ.fmtDuration(h.durationMs), durationColor("ac"));
 
-    row.appendChild(chip(h.platform));
     row.appendChild(grow);
     row.appendChild(dur);
 
@@ -354,12 +338,11 @@
     if (!empty || !card) return;
     empty.hidden = !!cur;
     card.hidden = !cur;
-    $("nowHint").textContent = cur ? "最近打开" : "";
+    $("nowHint").textContent = cur ? "浏览器当前页" : "";
     if (!cur) return;
 
     var platform = OJ.PLATFORMS[cur.platform] || { name: cur.platform, short: "?" };
     var t = state.timers[cur.key] || null;
-    $("nowSlot").innerHTML = OJ.gemSvg(cur.platform);
     $("nowPlatform").textContent = platform.name;
     $("nowPid").textContent = cur.pid || "";
     $("nowTitle").textContent = cur.title || cur.pid || "";
@@ -368,8 +351,8 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
-    pixelText(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "00:00", 4, durationColor(status));
-    if (t && t.status === "running") live.push({ key: t.key, el: nowEl, scale: 4 });
+    setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "00:00", durationColor(status));
+    if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
     var toggle = $("nowToggle");
     toggle.disabled = status === "ac";
@@ -378,7 +361,9 @@
     else if (status === "ac") toggle.textContent = "已完成";
     else toggle.textContent = "开始";
     $("nowReset").disabled = !t;
+    $("nowClear").disabled = !t;
     $("nowConfirm").hidden = true;
+    confirmKind = null;
   }
 
   function renderPlatform(p) {
@@ -423,13 +408,13 @@
       if (el && document.activeElement !== el) el.value = state.settings[k] || "";
     });
     var s = state.settings;
-    $("autoStart").checked = s.autoStart !== false;
     $("showNowPage").checked = s.showNowPage !== false;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       $("page-" + p).checked = s.ojPages[p] !== false;
-      $("auto-" + p).checked = s.autoStartByPlatform[p] !== false;
+      var auto = $("auto-" + p);
+      if (auto) auto.checked = s.autoStartByPlatform[p] !== false;
       var input = $("handle-" + p);
       if (input && document.activeElement !== input) {
         input.value = s[handleKey(p)] || "";
@@ -456,8 +441,9 @@
     var now = Date.now();
     live.forEach(function (row) {
       var t = state.timers[row.key];
-      if (t && t.status === "running") pixelText(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), row.scale || 2,
-        durationColor(t.status));
+      if (t && t.status === "running") {
+        setTime(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), durationColor(t.status));
+      }
     });
   }
 
@@ -468,7 +454,30 @@
     return out;
   }
 
+  function canShowView(name) {
+    if (OJ.PLATFORMS[name]) return state.settings.ojPages[name] !== false;
+    if (name === "now") return state.settings.showNowPage !== false;
+    return true;
+  }
+
+  /* 顶部三个 OJ 通道是唯一入口；侧栏只保留当前题目、历史与设置。 */
+  function markChannels() {
+    var channels = document.querySelectorAll(".chan[data-platform]");
+    for (var i = 0; i < channels.length; i++) {
+      var p = channels[i].getAttribute("data-platform");
+      var enabled = canShowView(p);
+      channels[i].classList.toggle("disabled", !enabled);
+      channels[i].disabled = !enabled;
+      channels[i].setAttribute("aria-disabled", enabled ? "false" : "true");
+      var on = currentView === p;
+      channels[i].classList.toggle("active", on);
+      if (on) channels[i].setAttribute("aria-current", "page");
+      else channels[i].removeAttribute("aria-current");
+    }
+  }
+
   function showView(name) {
+    if (!canShowView(name)) return;
     var tabs = document.querySelectorAll(".tab[data-view]");
     var views = document.querySelectorAll(".view[data-view]");
     var found = false;
@@ -485,11 +494,12 @@
       if (active) views[j].removeAttribute("hidden");
       else views[j].setAttribute("hidden", "");
     }
-    if (found) {
+    if (found || OJ.PLATFORMS[name]) {
       currentView = name;
       var activeView = document.querySelector('.view[data-view="' + name + '"]');
       if (activeView) activeView.scrollTop = 0;
     }
+    markChannels();
   }
 
   function renderRailVisibility() {
@@ -499,24 +509,23 @@
       var view = tabs[i].getAttribute("data-view");
       var show = true;
       if (view === "now") show = s.showNowPage !== false;
-      else if (OJ.PLATFORMS[view]) show = s.ojPages[view] !== false;
       tabs[i].hidden = !show;
     }
-    var still = document.querySelector('.tab[data-view="' + currentView + '"]');
-    if (!still || still.hidden) {
+    if (!canShowView(currentView)) {
       var first = visibleTabs()[0];
       showView(first ? first.getAttribute("data-view") : "history");
+    } else {
+      markChannels();
     }
   }
 
   function setupTabs() {
-    var icons = { now: "clock", history: "list", settings: "gear" };
     var tabs = document.querySelectorAll(".tab[data-view]");
     for (var i = 0; i < tabs.length; i++) {
       (function (tab) {
         var view = tab.getAttribute("data-view");
         if (OJ.PLATFORMS[view]) tab.innerHTML = OJ.gemSvg(view);
-        else tab.innerHTML = ICON[icons[view]] || "";
+        else tab.innerHTML = OJ.navChipSvg(view);
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
         tab.addEventListener("click", function () { if (!tab.hidden) showView(view); });
         tab.addEventListener("keydown", function (event) {
@@ -558,15 +567,16 @@
       sec.dataset.view = p;
       sec.setAttribute("role", "tabpanel");
       sec.hidden = true;
+      sec.setAttribute("aria-label", meta.name);
       sec.innerHTML =
-        '<div class="viewHead">' +
-          '<h2><span class="statusMark" aria-hidden="true"></span>' + meta.name + '</h2>' +
-          '<span class="hint" id="ojHint-' + p + '"></span>' +
-        '</div>' +
         '<div class="ojAccount">' +
-          '<span class="slot mini" data-gem="' + p + '" aria-hidden="true"></span>' +
           '<label class="ojHandle"><span>用户名</span>' +
             '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
+          '</label>' +
+        '</div>' +
+        '<div class="ojPrefs">' +
+          '<label class="switch"><input type="checkbox" id="auto-' + p + '" data-auto="' + p + '">' +
+            '<span>进入题目页时自动开始计时</span>' +
           '</label>' +
         '</div>' +
         '<div class="sectionHead"><h3>正在解题</h3><span class="hint" id="ojActiveHint-' + p + '"></span></div>' +
@@ -672,21 +682,30 @@
       }
     });
 
-    $("nowReset").addEventListener("click", function () {
+    function askConfirm(kind) {
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
       if (!t) return;
+      confirmKind = kind;
+      $("nowConfirmText").textContent = kind === "remove"
+        ? "清空当前计时？这条记录会被删除"
+        : "重新计时？当前进度将清零";
       $("nowConfirm").hidden = false;
       $("nowConfirmYes").focus();
-    });
+    }
+
+    $("nowReset").addEventListener("click", function () { askConfirm("reset"); });
+    $("nowClear").addEventListener("click", function () { askConfirm("remove"); });
     $("nowConfirmNo").addEventListener("click", function () {
       $("nowConfirm").hidden = true;
     });
     $("nowConfirmYes").addEventListener("click", function () {
       var cur = state.ui && state.ui.current;
+      var action = confirmKind === "remove" ? "remove" : "reset";
       $("nowConfirm").hidden = true;
+      confirmKind = null;
       if (!cur) return;
-      send({ type: "action", key: cur.key, action: "reset" }).then(load);
+      send({ type: "action", key: cur.key, action: action }).then(load);
     });
   }
 
@@ -706,7 +725,6 @@
       })(handles[hi]);
     }
 
-    $("autoStart").addEventListener("change", function () { saveSettings({ autoStart: this.checked }); });
     $("showNowPage").addEventListener("change", function () {
       var on = this.checked;
       saveSettings({ showNowPage: on }).then(load);
@@ -720,21 +738,28 @@
         pages[p] = this.checked;
         saveSettings({ ojPages: pages }).then(load);
       });
-      $("auto-" + p).addEventListener("change", function () {
-        var auto = Object.assign({}, state.settings.autoStartByPlatform);
-        auto[p] = this.checked;
-        saveSettings({ autoStartByPlatform: auto });
-      });
     });
+
+    var autos = document.querySelectorAll("[data-auto]");
+    for (var ai = 0; ai < autos.length; ai++) {
+      (function (el) {
+        var p = el.getAttribute("data-auto");
+        el.addEventListener("change", function () {
+          var auto = Object.assign({}, state.settings.autoStartByPlatform);
+          auto[p] = el.checked;
+          state.settings.autoStartByPlatform = auto;
+          saveSettings({ autoStartByPlatform: auto });
+        });
+      })(autos[ai]);
+    }
 
     var channels = document.querySelectorAll(".chan[data-platform]");
     for (var ci = 0; ci < channels.length; ci++) {
       (function (chan) {
-        chan.addEventListener("click", function () {
-          var p = chan.getAttribute("data-platform");
-          var tab = document.querySelector('.tab[data-view="' + p + '"]');
-          if (tab && !tab.hidden) showView(p);
-        });
+        var p = chan.getAttribute("data-platform");
+        var meta = OJ.PLATFORMS[p] || {};
+        chan.setAttribute("aria-label", "打开 " + (meta.name || p) + " 页");
+        chan.addEventListener("click", function () { if (canShowView(p)) showView(p); });
       })(channels[ci]);
     }
 
@@ -749,21 +774,16 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     buildPlatformViews();
-    pixelTitle($("brandTitle"), "OJ TIMER", 2);
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = tileIcon("hourglass", 24);
     var gems = document.querySelectorAll("[data-gem]");
     for (var gi = 0; gi < gems.length; gi++) {
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));
     }
-    var labels = document.querySelectorAll(".chan b");
-    for (var ci = 0; ci < labels.length; ci++) {
-      labels[ci].innerHTML = OJ.pixelSvg(labels[ci].textContent, 1, { fill: "#3d3d49" });
-    }
     setupTabs();
     bindNow();
     bind();
-    load();
+    load(true);
     setInterval(tick, 500);
     ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;

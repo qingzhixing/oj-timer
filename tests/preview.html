@@ -34,8 +34,15 @@
         url: "https://www.luogu.com.cn/problem/P1046", pid: "P1046",
         durationMs: 430000, duration: 430000, acAt: Date.now() - 3 * 86400000, finishedAt: Date.now() - 3 * 86400000 }
     ],
+    ui: {
+      current: { key: "cf:1900A", platform: "codeforces", pid: "1900A",
+        title: "A. Remove Smallest", url: "https://codeforces.com/contest/1900/problem/A",
+        tabId: 1, at: Date.now() }
+    },
     settings: { cfHandle: "qingzhixing", atcoderHandle: "qzx_coder", luoguUid: "153956",
-      autoStart: true, autoPauseMinutes: 5, notify: true }
+      autoStart: true, autoPauseMinutes: 5, notify: true,
+      showNowPage: true, ojPages: { codeforces: true, atcoder: true, luogu: true },
+      autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true } }
   };
 
   var STUB = [
@@ -43,7 +50,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.0.12" }; },',
+    '    getManifest: function () { return { version: "1.0.13" }; },',
     '    sendMessage: function () { return Promise.resolve({ ok: true, state: "pending" }); }',
     '  },',
     '  storage: {',
@@ -74,13 +81,28 @@
   }
 
   var frame = document.getElementById("frame");
-  var wanted = new URLSearchParams(location.search).get("view");
+  var params = new URLSearchParams(location.search);
+  var wanted = params.get("view");
+  var clickId = params.get("click");
   frame.addEventListener("load", function () {
-    if (!wanted) return;
     try {
       var d = frame.contentDocument;
-      var tab = d.querySelector('.tab[data-view="' + wanted + '"]');
-      if (tab) tab.click();
+      if (wanted) {
+        var tab = d.querySelector('.tab[data-view="' + wanted + '"]');
+        if (tab) tab.click();
+      }
+      if (clickId || params.get("scroll") === "bottom") {
+        setTimeout(function () {
+          if (clickId) {
+            var el = d.getElementById(clickId);
+            if (el) el.click();
+          }
+          if (params.get("scroll") === "bottom") {
+            var view = d.querySelector(".view:not([hidden])");
+            if (view) view.scrollTop = view.scrollHeight;
+          }
+        }, 80);
+      }
     } catch (err) {}
   });
 

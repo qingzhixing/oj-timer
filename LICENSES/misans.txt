@@ -1,0 +1,24 @@
+MiSans
+======
+
+This extension bundles the MiSans webfont (Normal / Regular) for its popup UI.
+MiSans is Copyright (c) Xiaomi Inc. and is used under the MiSans Font
+Intellectual Property License Agreement:
+
+  https://hyperos.mi.com/font-download/MiSans%E5%AD%97%E4%BD%93%E7%9F%A5%E8%AF%86%E4%BA%A7%E6%9D%83%E8%AE%B8%E5%8F%AF%E5%8D%8F%E8%AE%AE.pdf
+
+Source and version
+------------------
+Official font page: https://hyperos.mi.com/font/zh/
+Web build:          npm package "misans" v5.0.0 (font version 4.009)
+                    https://github.com/dsrkafuu/misans
+Files:              fonts/misans/misans.css and the 56 hashed woff2 slices it
+                    references, copied verbatim from package/lib/Normal/.
+
+The files are unmodified official-range slices. We do not sell, sublicense,
+rent or redistribute the font on its own; it is bundled only as part of this
+application, and this notice credits MiSans as required by the license.
+
+The npm packaging scripts around those files are Apache-2.0, Copyright (c)
+2021-present DSRKafuU. That script license does not replace the font license
+above.

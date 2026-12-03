@@ -25,8 +25,8 @@ COMMON_FILES = [
     "popup.html",
     "popup.css",
     "popup.js",
-    "fonts/ark-pixel-12px-monospaced-zh_hans.woff2",
-    "LICENSES/ark-pixel-OFL.txt",
+    "fonts/misans/misans.css",
+    "LICENSES/misans.txt",
     "LICENSES/pixelarticons.txt",
     "icons/icon16.png",
     "icons/icon32.png",
@@ -54,20 +54,29 @@ def check_versions():
     return versions["manifest.json"]
 
 
+def runtime_files():
+    """运行期文件 = 固定清单 + MiSans 的全部 unicode-range 切片。"""
+    slices = sorted((ROOT / "fonts" / "misans").glob("*.woff2"))
+    if not slices:
+        raise SystemExit("缺少文件：fonts/misans/*.woff2")
+    return COMMON_FILES + [p.relative_to(ROOT).as_posix() for p in slices]
+
+
 def build(target):
     src_manifest, arc_manifest = TARGETS[target]
     manifest_path = ROOT / src_manifest
     version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
     out = DIST / ("oj-timer-%s-%s.zip" % (version, target))
+    files = runtime_files()
 
-    missing = [f for f in COMMON_FILES if not (ROOT / f).is_file()]
+    missing = [f for f in files if not (ROOT / f).is_file()]
     if missing:
         raise SystemExit("缺少文件：" + ", ".join(missing))
 
     DIST.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         zf.write(manifest_path, arc_manifest)
-        for name in COMMON_FILES:
+        for name in files:
             zf.write(ROOT / name, name)
     return out
 

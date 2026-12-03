@@ -30,6 +30,7 @@ function section(title) {
 var store = { settings: {} };
 var listener = null;
 var alarmListener = null;
+var tabRemovedListener = null;
 var routes = {};
 var notifications = [];
 
@@ -75,7 +76,10 @@ var chrome = {
     create: function (id, opts) { notifications.push({ id: id, opts: opts }); return Promise.resolve(id); },
     clear: function () { return Promise.resolve(true); }
   },
-  tabs: { create: function () {} },
+  tabs: {
+    create: function () {},
+    onRemoved: { addListener: function (fn) { tabRemovedListener = fn; } }
+  },
   action: {
     setBadgeText: function () { return Promise.resolve(); },
     setBadgeBackgroundColor: function () { return Promise.resolve(); }
@@ -119,14 +123,14 @@ vm.createContext(ctx);
 
 var OJ = ctx.OJ;
 
-function send(msg) {
+function send(msg, sender) {
   return new Promise(function (resolve, reject) {
     if (!listener) return reject(new Error("listener not registered"));
     var settled = false;
     var t = setTimeout(function () {
       if (!settled) reject(new Error("timeout on " + msg.type));
     }, 4000);
-    listener(msg, {}, function (resp) {
+    listener(msg, sender || {}, function (resp) {
       settled = true;
       clearTimeout(t);
       resolve(resp);
@@ -368,6 +372,46 @@ async function testAutoStartOff() {
   ok("storage 中没有该计时器", !(store.timers || {})[problem.key], Object.keys(store.timers || {}));
 }
 
+async function testCurrentAndTabClose() {
+  section("当前题目与单 OJ 自动计时");
+  setSettings({
+    autoStart: true,
+    autoStartByPlatform: { codeforces: true, atcoder: false, luogu: true }
+  });
+  var cf = { key: "cf:1902A", platform: "codeforces", pid: "1902A",
+    contestId: 1902, index: "A", title: "A. Current",
+    url: "https://codeforces.com/problemset/problem/1902/A" };
+  var opened = await send({ type: "hello", problem: cf }, { tab: { id: 31 } });
+  ok("打开题目页写入当前题目", store.ui && store.ui.current && store.ui.current.key === cf.key,
+    store.ui.current);
+  ok("当前题目的 tabId 正确", store.ui.current && store.ui.current.tabId === 31,
+    store.ui.current);
+  ok("开启自动计时的 OJ 会开计时", opened.timer && opened.timer.status === "running", opened.timer);
+  ok("计时器记录 tabId", opened.timer && opened.timer.tabId === 31, opened.timer);
+
+  var atc = { key: "atc:abc352_a", platform: "atcoder", pid: "abc352_a",
+    title: "A", url: "https://atcoder.jp/contests/abc352/tasks/abc352_a" };
+  var off = await send({ type: "hello", problem: atc }, { tab: { id: 32 } });
+  ok("单个 OJ 关自动计时后不开计时", off.timer === null, off);
+  ok("关自动计时的 OJ 仍记录当前题目",
+    store.ui.current && store.ui.current.key === atc.key && store.ui.current.tabId === 32,
+    store.ui.current);
+  ok("mergeSettings 保留未涉及的平台设置",
+    OJ.autoStartFor("luogu", ctx.OJ.mergeSettings({ autoStartByPlatform: { atcoder: false } })) === true);
+
+  tabRemovedListener(31);
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  var closedTimer = (store.timers || {})[cf.key];
+  ok("关闭题目页暂停该页计时器", closedTimer && closedTimer.status === "paused", closedTimer);
+  ok("关闭导致的暂停标记 pausedBy=tab", closedTimer && closedTimer.pausedBy === "tab", closedTimer);
+
+  tabRemovedListener(32);
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  ok("关闭当前题目页写入 closedAt",
+    store.ui.current && store.ui.current.key === atc.key && typeof store.ui.current.closedAt === "number",
+    store.ui.current);
+}
+
 async function testLuoguRobust() {
   section("洛谷：未登录 / 风控 / 内嵌数据的兜底");
   setSettings({ luoguUid: "321" });
@@ -427,6 +471,7 @@ async function testLuoguRobust() {
   await testAtCoder();
   await testActions();
   await testAutoStartOff();
+  await testCurrentAndTabClose();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

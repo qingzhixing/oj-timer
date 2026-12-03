@@ -32,8 +32,8 @@
     * { box-sizing: border-box; }
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
-      display: flex; align-items: center; gap: 7px;
-      padding: 5px 5px 15px; max-width: 360px; width: max-content;
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 5px 14px; max-width: 300px; width: max-content;
       background:
         linear-gradient(var(--side), var(--side)) left bottom / 100% 7px no-repeat,
         var(--face);
@@ -43,17 +43,15 @@
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
     .pill:active { cursor: grabbing; }
-    .slot {
-      width: 40px; height: 40px; flex: none; display: grid; place-items: center;
-      background: var(--slot); border: var(--frame);
+    .screen {
+      display: flex; flex-direction: column; gap: 1px; min-width: 0;
+      padding: 3px 6px 4px; background: var(--slot); border: var(--frame);
       box-shadow: var(--bevel-sunken);
     }
-    .slot svg { display: block; width: 24px; height: 24px; }
-    .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .time { display: block; line-height: 0; color: #34343e; }
     .time svg { display: block; }
     .meta {
-      color: #6d6d7b; font-size: 10px; max-width: 176px;
+      color: #6d6d7b; font-size: 10px; max-width: 128px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .pill.paused .time { color: #8a5a1f; }
@@ -62,9 +60,9 @@
       border-color: var(--accent);
       box-shadow: inset 0 2px 0 #ebe9f2;
     }
-    .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
+    .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
     .ic {
-      width: 28px; height: 28px; padding: 0; border: var(--frame); border-radius: 0;
+      width: 26px; height: 26px; padding: 0; border: var(--frame); border-radius: 0;
       background: var(--face-hi); color: var(--edge); cursor: pointer; display: grid; place-items: center;
       box-shadow: var(--bevel-raised); outline: none;
     }
@@ -93,8 +91,7 @@
 
   var HTML = [
     '<div class="pill running" id="pill">',
-    '  <span class="slot" id="slot"></span>',
-    '  <span class="body">',
+    '  <span class="screen">',
     '    <span class="time" id="time">--:--</span>',
     '    <span class="meta" id="meta"></span>',
     '  </span>',
@@ -163,14 +160,11 @@
     document.documentElement.appendChild(host);
 
     els.pill = rootEl.getElementById("pill");
-    els.slot = rootEl.getElementById("slot");
     els.time = rootEl.getElementById("time");
     els.meta = rootEl.getElementById("meta");
     els.btnToggle = rootEl.getElementById("btnToggle");
     els.btnReset = rootEl.getElementById("btnReset");
     els.toast = rootEl.getElementById("toast");
-
-    els.slot.innerHTML = OJ.gemSvg(problem.platform);
 
     if (ui && ui.pos && typeof ui.pos.left === "number" && typeof ui.pos.top === "number") {
       setHostPos(ui.pos.left, ui.pos.top);
@@ -306,7 +300,7 @@
 
   function start() {
     OJ.ext.storage.local.get({ timers: {}, settings: {}, ui: {} }).then(function (d) {
-      settings = Object.assign({}, OJ.DEFAULT_SETTINGS, d.settings || {});
+      settings = OJ.mergeSettings(d.settings || {});
       pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
       problem.title = detectTitle();
       buildUI(d.ui || {});
@@ -352,7 +346,7 @@
     OJ.ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
       if (changes.settings) {
-        settings = Object.assign({}, OJ.DEFAULT_SETTINGS, changes.settings.newValue || {});
+        settings = OJ.mergeSettings(changes.settings.newValue || {});
         pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
       }
       if (changes.timers) {

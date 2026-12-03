@@ -10,10 +10,36 @@ var OJ = (function () {
     atcoderHandle: "",
     luoguUid: "",
     autoStart: true,
+    autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true },
+    showNowPage: true,
+    ojPages: { codeforces: true, atcoder: true, luogu: true },
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true
   };
+
+  /* 深合并存储里的设置，避免旧版本缺字段时读不到默认值。 */
+  function mergeSettings(raw) {
+    var base = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    var src = raw && typeof raw === "object" ? raw : {};
+    Object.keys(src).forEach(function (k) {
+      var v = src[k];
+      if (v && typeof v === "object" && !Array.isArray(v) &&
+          base[k] && typeof base[k] === "object" && !Array.isArray(base[k])) {
+        Object.keys(v).forEach(function (kk) { base[k][kk] = v[kk]; });
+      } else if (v !== undefined) {
+        base[k] = v;
+      }
+    });
+    return base;
+  }
+
+  function autoStartFor(platform, settings) {
+    var s = settings || mergeSettings();
+    if (s.autoStart === false) return false;
+    var by = s.autoStartByPlatform || {};
+    return by[platform] !== false;
+  }
 
   var PLATFORMS = {
     codeforces: { id: "codeforces", name: "Codeforces", short: "CF", color: "#ef4444" },
@@ -258,6 +284,8 @@ var OJ = (function () {
     ext: ext,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     PLATFORMS: PLATFORMS,
+    mergeSettings: mergeSettings,
+    autoStartFor: autoStartFor,
     parseProblem: parseProblem,
     elapsedMs: elapsedMs,
     fmtDuration: fmtDuration,

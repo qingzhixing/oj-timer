@@ -23,11 +23,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshot-popup.png"><img src="docs/screenshot-popup.png" width="360" alt="OJ Timer 弹窗界面"></a>
+  <a href="docs/screenshot-popup.png"><img src="docs/screenshot-popup.png" width="360" alt="OJ Timer 当前题目页"></a>
    
   <a href="docs/screenshot-pill.png"><img src="docs/screenshot-pill.png" width="332" alt="页面右下角的悬浮胶囊"></a>
 </p>
-<p align="center"><sub>弹窗（计时页）与题目页右下角的悬浮胶囊；点击图片可查看原图。</sub></p>
+<p align="center"><sub>当前题目页与题目页右下角的悬浮胶囊；胶囊只保留凹陷计时窗与继续 / 重新计时两个按钮。点击图片可查看原图。</sub></p>
 
 OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷** 的题目页提供自动计时与 AC 记录。纯原生 JavaScript + Manifest V3，**零构建、零运行时依赖**，所有数据只写入本机 `chrome.storage.local`。
 
@@ -55,10 +55,13 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 | 能力                 | 说明                                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | **自动计时**         | 进入题目页即开始；刷新、切标签页、休眠都不丢时间。计时基于 `startedAt` / `accumulatedMs` 的时间戳差值，不依赖 `setInterval` 累加。 |
+| **按 OJ 控制**       | 设置里有总开关，也可分别开关 Codeforces / AtCoder / 洛谷的自动开始；还能隐藏当前题目页或任一 OJ 页。                               |
+| **当前题目页**       | 独立的大号计时页：显示平台、题号、题目名与实时用时；开始后按钮变为暂停，重新计时需二次确认。                                       |
+| **OJ 分页**          | 每个平台一页，顶部可绑定/修改用户名，下面分「正在解题」与「最近 AC」；最近 AC 可单条删除。                                         |
 | **自动 AC 检测**     | 后台轮询对应平台的提交记录；命中后冻结用时、写入历史并发送系统通知。                                                               |
-| **悬浮胶囊**         | 页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 手动标记 AC；整体位于 Shadow DOM，不受站点 CSS 影响。                            |
-| **切页自动暂停**     | 离开标签页超过设定分钟数自动暂停，回来后可继续。                                                                                   |
-| **历史与导出**       | 查看进行中的计时器与最近 500 条 AC 记录；可删除单条、导出 JSON / CSV，也可清空记录。                                               |
+| **悬浮胶囊**         | 页面右下角只留凹陷时间屏 + 继续/暂停 + 重新计时，不再显示平台图标；完成态只留「重做」，整体位于 Shadow DOM。                      |
+| **切页 / 关闭暂停**  | 离开标签页超过设定分钟数自动暂停；关闭当前题目标签页会立即暂停并记下关闭时间，回来后可继续。                                       |
+| **历史与导出**       | 查看最近 500 条 AC 记录；可删除单条、导出 JSON / CSV，也可清空记录。                                                               |
 | **已 AC 不重复计时** | 再次打开已 AC 的题目不会自动开始；需要时点「重做」重新计时。                                                                       |
 | **跨浏览器**         | 同一套源码提供 Chromium 与 Firefox 两份清单；支持 Chrome / Edge 102+、Firefox 115+。                                               |
 | **本地优先**         | 无账号、无后端、无遥测；只向题目平台与 AtCoder 社区 API 发请求。                                                                   |
@@ -67,12 +70,15 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 弹窗是 AE 浅色终端风格（参考 Applied Energistics 2 的材质语言，不是官方项目）：
 
-- 左侧竖排标签切换「计时 / 历史 / 设置」，当前标签保持按下态；悬停时微微提亮，按下时反向凹陷但不位移。
+- 左侧竖排标签：当前题目、Codeforces、AtCoder、洛谷、历史、设置。可在设置里隐藏「当前题目」或任一 OJ 页；当前标签保持按下态，悬停微微提亮，按下反向凹陷但不位移。
+- **当前题目**是一块大号计时卡：平台、题号、题目名、点阵计时与状态；「开始」后变为「暂停」，「重新计时」会先弹出一条紫色确认条。
+- 每个 **OJ 页**顶部可直接绑定或修改用户名，下面分「正在解题」与「最近 AC」；历史行右侧有删除按钮，行间用深色分割线区分。
+- **悬浮胶囊**做小号同款：左侧是凹陷的时间屏（时间在上、平台/题号在下），右侧只有继续/暂停与重新计时两个按钮；不再显示网站图标，完成态只留「重做」。
 - 控件统一 **2px 垂直倒角**：上亮、下暗，左右无高光；终端为纯色底，列表行和物品槽各自带凹陷边框。
 - 弹窗像一块立体 AE 方块：顶面与侧面等宽，3px 外框（完成态为紫色）连续包住顶面和侧面，侧面垂直、不使用梯形收角。
 - 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏，扩展图标外圈带灰紫包边。
-- 文字使用 [Ark Pixel 12px monospaced](https://github.com/TakWolf/ark-pixel-font)（OFL-1.1，未裁剪原文件）；行内按钮与左侧标签使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标。
-- 「进行中」标题前是静态紫色状态点，不闪烁；暂停、历史、设置页也都静止。
+- 文字使用 **MiSans**（小米，免费商用；官方 unicode-range 切片，未改动字形）；行内按钮与左侧标签使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标；计时数字仍是项目自绘的点阵 SVG。
+- 标题前的紫色状态点是静态的，不闪烁；暂停、历史、设置页也都静止。
 
 ## 支持平台
 
@@ -128,15 +134,31 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 留空时对应平台会显示「未配置」，计时本身仍然可用，只是无法自动检测 AC。用户名 / UID 只用于读取对应平台的提交记录，不会上传到本项目自己的服务器。
 
-设置页还有三个开关：
+设置页按三组排列：
 
-- **打开题目页自动开始计时**（默认开）
-- **切到后台自动暂停**（默认 5 分钟；可选关闭或调整）
-- **AC 时弹出系统通知**（默认开）
+- **页面显示**：显示「当前题目」页，以及分别显示 Codeforces / AtCoder / 洛谷页。隐藏只影响左侧导航，不影响计时与历史。
+- **自动计时**：总开关加每个 OJ 单独开关；两者都打开时，进入该 OJ 的题目页才会自动开始。
+- **行为**：切到后台自动暂停（默认 5 分钟；可选关闭或调整）、AC 时弹出系统通知（默认开）。
+
+用户名也可以在对应 OJ 页直接绑定或修改，和设置页共用同一个值。
 
 ## 使用
 
-### 计时页
+### 当前题目页
+
+打开过的题目会记录在主菜单第一项，页面显示平台、题号、题目名与整行的大号计时器：
+
+- 未开始显示「开始」，计时中显示「暂停」，暂停后显示「继续」。
+- 「重新计时」会先嵌入一条紫色确认栏，确认后才把用时清零。
+- 已 AC 的题目显示「已完成」，可点「重新计时」重新开始。
+
+### OJ 页
+
+设置里可以单独隐藏每个 OJ 的页面。开启后的 OJ 页包含：
+
+- **用户名**：直接在本页绑定或修改，和设置页共用同一个值。
+- **正在解题**：该 OJ 当前的计时器，行内四个按钮如下。
+- **最近 AC**：该 OJ 最近完成的题目，每行右侧的垃圾桶按钮可删除单条记录。
 
 每个计时器有四个行内按钮：
 
@@ -158,9 +180,10 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 ### 页面胶囊
 
-- 计时中显示暂停与重置；暂停时显示继续与重置。
+- 计时中显示暂停与重新计时；暂停时显示继续与重新计时；不显示网站图标。
 - 手动标记 AC 后会显示「AC · 用时 已记录」的 toast。
 - AC 状态只显示重做按钮，避免误触重置。
+- 关闭题目页会立即暂停对应计时，并在历史里记为「关闭页面」。
 - 胶囊和弹窗使用同一套 AE 浅色终端样式，但布局为横向，适合贴在题目页右下角。
 
 ## 工作原理
@@ -246,7 +269,7 @@ python scripts/package.py
 界面预览不用加载扩展：
 
 ```bash
-# 计时页；也可以在 URL 后加 ?view=history 或 ?view=settings
+# 当前题目页；也可以在 URL 后加 ?view=codeforces、?view=history 或 ?view=settings
 chrome --allow-file-access-from-files tests/preview.html
 
 # 页面胶囊的三种状态与 toast
@@ -262,11 +285,11 @@ oj-timer/
 ├── common.js              # 共享层：URL 解析、计时计算、存储读写、格式化
 ├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
 ├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 暂停检测
-├── popup.html / popup.css / popup.js  # 弹窗：配置、进行中、历史、导出
+├── popup.html / popup.css / popup.js  # 弹窗：当前题目 / 各 OJ / 历史 / 导出
 ├── docs/                  # README 截图（不打包）
-├── fonts/                 # Ark Pixel 12px 像素字体（woff2，OFL）
+├── fonts/misans/          # MiSans Regular 的 56 个官方 unicode-range 切片 + CSS
 ├── icons/                 # 16 / 32 / 48 / 128 图标（带灰紫包边的 AE 紫终端 + 白色沙漏）
-├── LICENSES/              # 第三方字体与图标授权（OFL / MIT）
+├── LICENSES/              # MiSans / pixelarticons 授权与来源说明
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
 ├── scripts/package.py     # 打包与自检
 └── tests/                 # run-tests.js；preview*.html 界面预览（都不打包）
@@ -304,18 +327,18 @@ python scripts/package.py
 - `dist/oj-timer-<version>-chrome.zip` —— Chrome / Edge 上传用
 - `dist/oj-timer-<version>-firefox.zip` —— Firefox 上传用（包里已把 `manifest.firefox.json` 改名成 `manifest.json`）
 
-脚本会自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/`、`docs/` 或 `scripts/`。进包的只有 14 个运行期文件。
+脚本会自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/`、`docs/` 或 `scripts/`。进包的只有运行期文件（固定脚本与图标，加上 `fonts/misans/` 的 57 个样式/字体文件）。
 
 <details>
 <summary><strong>维护者发布流程</strong></summary>
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.12`）。
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.13`）。
 2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
 3. commit 并 push 到 `main`，等 CI 变绿。
 4. 打 annotated tag 并推送：
    ```bash
-   git tag -a v1.0.12 -m "OJ Timer v1.0.12"
-   git push origin v1.0.12
+   git tag -a v1.0.13 -m "OJ Timer v1.0.13"
+   git push origin v1.0.13
    ```
 5. Release 工作流会校验 tag 与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release。
 
@@ -324,10 +347,10 @@ python scripts/package.py
 
 | 触发条件                           | 做什么                                                        |
 | ------------------------------------ | --------------------------------------------------------------- |
-| push 到任意分支、任意 PR、手动运行 | 跑 52 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
-| push 形如 `v1.0.12` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
+| push 到任意分支、任意 PR、手动运行 | 跑 62 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
+| push 形如 `v1.0.13` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
 
-tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.12` 却挂着旧版本包。
+tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.13` 却挂着旧版本包。
 
 **Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 
@@ -348,12 +371,13 @@ tag 与清单版本不一致时 release 流水线会失败；这是故意的，�
 
 - **报 Bug**：请附浏览器与版本、扩展版本、题目 URL、复现步骤，以及弹窗放大镜返回的错误信息或控制台报错。
 - **改代码**：先开 Issue 说明要解决什么问题；大改动请先讨论方案。提交前跑 `node tests/run-tests.js` 和 `node --check`。
-- **改 UI**：附上 `tests/preview.html` / `tests/preview-pill.html` 的截图，并确认弹窗与胶囊的 2px 垂直倒角、按下态一致。
+- **改 UI**：附上 `tests/preview.html` / `tests/preview-pill.html` 的截图，并确认弹窗与胶囊的外框、凹陷计时窗与按下态一致。
 - **提交信息**：沿用 `feat:` / `fix:` / `docs:` / `test:` 前缀即可。
 
 ## 致谢
 
-- [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) — 12px 像素字体（OFL-1.1）
+- [MiSans](https://hyperos.mi.com/font/zh/) — 界面字体（小米，MiSans 字体许可）
+- [misans](https://github.com/dsrkafuu/misans) — 官方 unicode-range 切片的 Web 构建（脚本 Apache-2.0）
 - [pixelarticons](https://github.com/halfmage/pixelarticons) — 行内与标签图标（MIT）
 - [kenkoooo / AtCoderProblems](https://github.com/kenkoooo/AtCoderProblems) — AtCoder 社区提交 API
 - [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — AE 浅色终端的视觉灵感（非官方）

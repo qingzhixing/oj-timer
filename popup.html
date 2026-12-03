@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OJ Timer</title>
+  <link rel="stylesheet" href="fonts/misans/misans.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -14,7 +15,7 @@
         <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
         <p class="brandSub">ME TERMINAL · CODEFORCES / ATCODER / 洛谷</p>
       </div>
-      <span class="ver" id="ver">v1.0.12</span>
+      <span class="ver" id="ver">v1.0.13</span>
     </header>
 
     <div class="channels" role="group" aria-label="平台账号">
@@ -43,18 +44,44 @@
 
     <div class="workspace">
       <nav class="rail" role="tablist" aria-label="面板切换">
-        <button class="tab active" type="button" role="tab" data-view="timer" aria-selected="true" aria-controls="viewTimer" title="进行中"></button>
+        <button class="tab active" type="button" role="tab" data-view="now" aria-selected="true" aria-controls="viewNow" title="当前题目"></button>
+        <button class="tab" type="button" role="tab" data-view="codeforces" aria-selected="false" aria-controls="view-codeforces" title="Codeforces"></button>
+        <button class="tab" type="button" role="tab" data-view="atcoder" aria-selected="false" aria-controls="view-atcoder" title="AtCoder"></button>
+        <button class="tab" type="button" role="tab" data-view="luogu" aria-selected="false" aria-controls="view-luogu" title="洛谷"></button>
         <button class="tab" type="button" role="tab" data-view="history" aria-selected="false" aria-controls="viewHistory" title="最近 AC"></button>
         <button class="tab" type="button" role="tab" data-view="settings" aria-selected="false" aria-controls="viewSettings" title="设置"></button>
       </nav>
 
       <main class="terminal" id="terminal">
-        <section class="view active" id="viewTimer" data-view="timer" role="tabpanel">
+        <section class="view active" id="viewNow" data-view="now" role="tabpanel">
           <div class="viewHead">
-            <h2><span class="statusMark" aria-hidden="true"></span>进行中</h2>
-            <span class="hint" id="activeHint"></span>
+            <h2><span class="statusMark" aria-hidden="true"></span>当前题目</h2>
+            <span class="hint" id="nowHint"></span>
           </div>
-          <div id="activeList" class="list"></div>
+          <div class="empty" id="nowEmpty">打开任意题目页，这里会显示大号计时器</div>
+          <div class="nowCard" id="nowCard" hidden>
+            <div class="nowTop">
+              <span class="slot" id="nowSlot" aria-hidden="true"></span>
+              <div class="nowNames">
+                <div class="nowPlatform" id="nowPlatform"></div>
+                <div class="nowPid" id="nowPid"></div>
+              </div>
+            </div>
+            <div class="nowTitle" id="nowTitle"></div>
+            <div class="nowClock" id="nowClock" aria-live="off"></div>
+            <div class="nowState" id="nowState"></div>
+            <div class="nowConfirm" id="nowConfirm" hidden>
+              <span>重新计时？当前进度将清零</span>
+              <span class="nowConfirmOps">
+                <button class="btn mini" id="nowConfirmYes" type="button">确认</button>
+                <button class="btn mini" id="nowConfirmNo" type="button">取消</button>
+              </span>
+            </div>
+            <div class="nowActions">
+              <button class="btn" id="nowToggle" type="button">开始</button>
+              <button class="btn" id="nowReset" type="button">重新计时</button>
+            </div>
+          </div>
         </section>
 
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
@@ -83,9 +110,39 @@
               <span>洛谷 UID</span>
               <input id="luoguUid" type="text" autocomplete="off" spellcheck="false" placeholder="数字 UID，如 123456">
             </label>
+            <div class="formTitle">页面显示</div>
+            <label class="switch">
+              <input type="checkbox" id="showNowPage">
+              <span>显示「当前题目」页</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="page-codeforces">
+              <span>显示 Codeforces 页</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="page-atcoder">
+              <span>显示 AtCoder 页</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="page-luogu">
+              <span>显示洛谷页</span>
+            </label>
+            <div class="formTitle">自动计时</div>
             <label class="switch">
               <input type="checkbox" id="autoStart">
-              <span>打开题目页自动开始计时</span>
+              <span>总开关：打开题目页自动开始</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="auto-codeforces">
+              <span>Codeforces 自动开始</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="auto-atcoder">
+              <span>AtCoder 自动开始</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="auto-luogu">
+              <span>洛谷自动开始</span>
             </label>
             <label class="field inline">
               <span>切到后台自动暂停</span>
@@ -102,6 +159,7 @@
               <input type="checkbox" id="notify">
               <span>AC 时弹出系统通知</span>
             </label>
+            <p class="fontCredit">界面字体：MiSans（小米）</p>
           </div>
         </section>
       </main>

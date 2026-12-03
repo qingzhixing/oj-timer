@@ -20,7 +20,7 @@ function readState() {
     return {
       timers: d.timers || {},
       history: d.history || [],
-      settings: Object.assign({}, OJ.DEFAULT_SETTINGS, d.settings || {}),
+      settings: OJ.mergeSettings(d.settings || {}),
       ui: d.ui || {}
     };
   });
@@ -43,7 +43,7 @@ function withStore(task) {
   return run;
 }
 
-function newTimer(p) {
+function newTimer(p, tabId) {
   var now = Date.now();
   return {
     key: p.key,
@@ -63,8 +63,22 @@ function newTimer(p) {
     pausedBy: null,
     attempts: 1,
     manualAc: false,
+    tabId: tabId == null ? null : tabId,
+    lastSeenAt: now,
     lastCheckAt: 0,
     lastError: null
+  };
+}
+
+function currentInfo(p, tabId, t) {
+  return {
+    key: p.key,
+    platform: p.platform,
+    pid: p.pid,
+    title: (t && t.title) || p.title || "",
+    url: (t && t.url) || p.url || "",
+    tabId: tabId == null ? (t ? t.tabId : null) : tabId,
+    at: Date.now()
   };
 }
 
@@ -84,10 +98,11 @@ function pushHistory(state, t, durationMs, acAt) {
 
 /* ---------------- 消息入口 ---------------- */
 
-async function handleMessage(msg) {
+async function handleMessage(msg, sender) {
+  var tabId = sender && sender.tab ? sender.tab.id : null;
   switch (msg && msg.type) {
-    case "hello": return enterProblem(msg.problem);
-    case "start": return startProblem(msg.problem);
+    case "hello": return enterProblem(msg.problem, tabId);
+    case "start": return startProblem(msg.problem, tabId);
     case "action": return applyAction(msg.key, msg.action);
     case "removeHistory": return removeHistory(msg.key, msg.acAt);
     case "poll": return pollKey(msg.key, !!msg.force);
@@ -101,16 +116,20 @@ async function getTimerState(key) {
   return { ok: true, timer: s.timers[key] ? clone(s.timers[key]) : null, settings: s.settings };
 }
 
-async function enterProblem(p) {
+async function enterProblem(p, tabId) {
   if (!p || !p.key) return { ok: false, error: "bad problem" };
   var out = await withStore(async function (s) {
     var t = s.timers[p.key];
     if (!t) {
-      if (s.settings.autoStart === false) return { timer: null };
-      t = s.timers[p.key] = newTimer(p);
+      if (!OJ.autoStartFor(p.platform, s.settings)) {
+        s.ui.current = currentInfo(p, tabId, null);
+        return { timer: null };
+      }
+      t = s.timers[p.key] = newTimer(p, tabId);
     } else {
       if (p.title && p.title !== t.title) t.title = p.title;
       if (p.url) t.url = p.url;
+      if (tabId != null) t.tabId = tabId;
       t.lastSeenAt = Date.now();
       if (t.status === "paused" && t.pausedBy === "auto") {
         t.status = "running";
@@ -119,18 +138,19 @@ async function enterProblem(p) {
       }
       if (t.status === "running" && !t.startedAt) t.startedAt = Date.now();
     }
+    s.ui.current = currentInfo(p, tabId, t);
     return { timer: clone(t) };
   });
   await updateBadge();
   return { ok: true, timer: out.timer };
 }
 
-async function startProblem(p) {
+async function startProblem(p, tabId) {
   if (!p || !p.key) return { ok: false, error: "bad problem" };
   var out = await withStore(async function (s) {
     var t = s.timers[p.key];
     if (!t) {
-      t = s.timers[p.key] = newTimer(p);
+      t = s.timers[p.key] = newTimer(p, tabId);
     } else if (t.status === "ac") {
       t.status = "running";
       t.startedAt = Date.now();
@@ -148,6 +168,8 @@ async function startProblem(p) {
       t.startedAt = Date.now();
       t.pausedBy = null;
     }
+    if (tabId != null) t.tabId = tabId;
+    s.ui.current = currentInfo(p, tabId, t);
     return { timer: clone(t) };
   });
   await updateBadge();
@@ -486,6 +508,28 @@ async function autoPauseStale() {
   });
 }
 
+/* 关闭题目页时暂停该标签页里正在走的计时器，并标记当前页已关闭。 */
+async function pauseForTab(tabId) {
+  if (tabId == null) return;
+  await withStore(async function (s) {
+    var now = Date.now();
+    Object.keys(s.timers).forEach(function (k) {
+      var t = s.timers[k];
+      if (t && t.status === "running" && Number(t.tabId) === Number(tabId)) {
+        t.accumulatedMs = OJ.elapsedMs(t, now);
+        t.startedAt = null;
+        t.status = "paused";
+        t.pausedBy = "tab";
+        t.updatedAt = now;
+      }
+    });
+    if (s.ui.current && Number(s.ui.current.tabId) === Number(tabId)) {
+      s.ui.current.closedAt = now;
+    }
+  });
+  await updateBadge();
+}
+
 /* ---------------- 徽标 / 通知 / 闹钟 ---------------- */
 
 async function updateBadge() {
@@ -530,7 +574,7 @@ function ensureAlarm() {
 
 ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || typeof msg !== "object") return;
-  handleMessage(msg).then(function (r) {
+  handleMessage(msg, sender).then(function (r) {
     sendResponse(r || { ok: true });
   }, function (err) {
     sendResponse({ ok: false, error: String((err && err.message) || err) });
@@ -541,6 +585,10 @@ ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 ext.alarms.onAlarm.addListener(function (alarm) {
   if (alarm && alarm.name === "oj-poll") tick(false);
 });
+
+if (ext.tabs && ext.tabs.onRemoved) {
+  ext.tabs.onRemoved.addListener(function (tabId) { pauseForTab(tabId); });
+}
 
 ext.runtime.onInstalled.addListener(function () {
   ensureAlarm();

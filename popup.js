@@ -1,15 +1,20 @@
-/* OJ Timer — popup：AE 终端式面板、设置、进行中计时器、AC 历史与导出。 */
+/* OJ Timer — popup：AE 终端式面板、当前题目、分平台页、设置、AC 历史与导出。 */
 (function () {
   "use strict";
 
   var ext = OJ.ext;
-  var state = { timers: {}, history: [], settings: Object.assign({}, OJ.DEFAULT_SETTINGS) };
+  var state = {
+    timers: {},
+    history: [],
+    settings: OJ.mergeSettings(),
+    ui: {}
+  };
   var live = [];
   var pendingPatch = null;
   var saveTimer = null;
   var toastTimer = null;
   var autoOpened = false;
-  var currentView = "timer";
+  var currentView = "now";
 
   /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
   function pixelIcon(body) {
@@ -89,20 +94,20 @@
     ],
     gear: [
       "................",
-      ".......##.......",
       "......####......",
-      "..##..####..##..",
-      "..############..",
-      "..##...##...##..",
-      ".##....##....##.",
-      ".##....##....##.",
-      ".##....##....##.",
-      "..##...##...##..",
-      "..############..",
-      "..##..####..##..",
+      ".....#....#.....",
+      "....#.#..#.#....",
+      "....#......#....",
+      "..#..#....#..#..",
+      "..#...####...#..",
+      "..#...#..#...#..",
+      "..#...#..#...#..",
+      "..#...####...#..",
+      "..#..#....#..#..",
+      "....#......#....",
+      "....#.#..#.#....",
+      ".....#....#.....",
       "......####......",
-      ".......##.......",
-      "................",
       "................"
     ]
   };
@@ -175,10 +180,11 @@
   }
 
   function load() {
-    return ext.storage.local.get({ timers: {}, history: [], settings: {} }).then(function (d) {
+    return ext.storage.local.get({ timers: {}, history: [], settings: {}, ui: {} }).then(function (d) {
       state.timers = d.timers || {};
       state.history = d.history || [];
-      state.settings = Object.assign({}, OJ.DEFAULT_SETTINGS, d.settings || {});
+      state.settings = OJ.mergeSettings(d.settings || {});
+      state.ui = d.ui || {};
       render();
       if (!autoOpened) {
         autoOpened = true;
@@ -224,6 +230,18 @@
     return "#34343e";
   }
 
+  function statusLabel(t) {
+    if (!t) return "未开始";
+    if (t.status === "running") return "计时中";
+    if (t.status === "paused") {
+      if (t.pausedBy === "auto") return "自动暂停";
+      if (t.pausedBy === "tab") return "页面已关闭，已暂停";
+      return "已暂停";
+    }
+    if (t.status === "ac") return "已完成";
+    return "未开始";
+  }
+
   function activeRow(t) {
     var row = document.createElement("div");
     row.className = "item";
@@ -241,9 +259,8 @@
     title.title = t.pid + (t.title ? " · " + t.title : "");
     var sub = document.createElement("div");
     sub.className = "sub";
-    var label = t.status === "running" ? "计时中" : (t.pausedBy === "auto" ? "自动暂停" : "已暂停");
     var note = t.lastError ? " · 检测异常" : "";
-    sub.textContent = t.pid + " · " + label + note;
+    sub.textContent = t.pid + " · " + statusLabel(t).replace("，已暂停", "") + note;
     if (t.lastError) {
       sub.textContent += "：" + t.lastError;
       sub.title = t.lastError;
@@ -254,7 +271,7 @@
     var dur = document.createElement("div");
     dur.className = "dur";
     pixelText(dur, OJ.fmtDuration(OJ.elapsedMs(t)), 2, durationColor(t.status));
-    live.push({ key: t.key, el: dur });
+    live.push({ key: t.key, el: dur, scale: 2 });
 
     var ops = document.createElement("div");
     ops.className = "ops";
@@ -330,19 +347,62 @@
     return row;
   }
 
-  function renderActive() {
-    var list = $("activeList");
-    list.textContent = "";
-    live = [];
-    var timers = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
-      .filter(function (t) { return t && (t.status === "running" || t.status === "paused"); })
+  function renderNow() {
+    var cur = state.ui && state.ui.current;
+    var empty = $("nowEmpty");
+    var card = $("nowCard");
+    if (!empty || !card) return;
+    empty.hidden = !!cur;
+    card.hidden = !cur;
+    $("nowHint").textContent = cur ? "最近打开" : "";
+    if (!cur) return;
+
+    var platform = OJ.PLATFORMS[cur.platform] || { name: cur.platform, short: "?" };
+    var t = state.timers[cur.key] || null;
+    $("nowSlot").innerHTML = OJ.gemSvg(cur.platform);
+    $("nowPlatform").textContent = platform.name;
+    $("nowPid").textContent = cur.pid || "";
+    $("nowTitle").textContent = cur.title || cur.pid || "";
+    $("nowState").textContent = statusLabel(t);
+    $("nowState").dataset.status = t ? t.status : "idle";
+
+    var status = t ? t.status : "idle";
+    var nowEl = $("nowClock");
+    pixelText(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "00:00", 4, durationColor(status));
+    if (t && t.status === "running") live.push({ key: t.key, el: nowEl, scale: 4 });
+
+    var toggle = $("nowToggle");
+    toggle.disabled = status === "ac";
+    if (status === "running") toggle.textContent = "暂停";
+    else if (status === "paused") toggle.textContent = "继续";
+    else if (status === "ac") toggle.textContent = "已完成";
+    else toggle.textContent = "开始";
+    $("nowReset").disabled = !t;
+    $("nowConfirm").hidden = true;
+  }
+
+  function renderPlatform(p) {
+    var active = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
+      .filter(function (t) { return t && t.platform === p && (t.status === "running" || t.status === "paused"); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-    $("activeHint").textContent = timers.length ? timers.length + " 个" : "";
-    if (!timers.length) {
-      list.appendChild(emptyBox("打开任意题目页即可自动计时"));
-      return;
-    }
-    timers.forEach(function (t) { list.appendChild(activeRow(t)); });
+    var hist = state.history.filter(function (h) { return h.platform === p; }).slice(0, 20);
+
+    var list = $("ojActive-" + p);
+    list.textContent = "";
+    $("ojActiveHint-" + p).textContent = active.length ? active.length + " 个" : "";
+    if (!active.length) list.appendChild(emptyBox("这个平台还没有进行中的题目"));
+    else active.forEach(function (t) { list.appendChild(activeRow(t)); });
+
+    var hlist = $("ojHist-" + p);
+    hlist.textContent = "";
+    var total = state.history.filter(function (h) { return h.platform === p; }).length;
+    $("ojHistHint-" + p).textContent = total ? total + " 条" : "";
+    if (!hist.length) hlist.appendChild(emptyBox("还没有 AC 记录"));
+    else hist.forEach(function (h) { hlist.appendChild(histRow(h)); });
+  }
+
+  function renderPlatforms() {
+    Object.keys(OJ.PLATFORMS).forEach(renderPlatform);
   }
 
   function renderHistory() {
@@ -362,16 +422,28 @@
       var el = $(k);
       if (el && document.activeElement !== el) el.value = state.settings[k] || "";
     });
-    $("autoStart").checked = state.settings.autoStart !== false;
-    $("notify").checked = state.settings.notify !== false;
-    $("autoPause").value = String(Number(state.settings.autoPauseMinutes) || 0);
-    setChannel("chanCf", state.settings.cfHandle);
-    setChannel("chanAt", state.settings.atcoderHandle);
-    setChannel("chanLg", state.settings.luoguUid);
+    var s = state.settings;
+    $("autoStart").checked = s.autoStart !== false;
+    $("showNowPage").checked = s.showNowPage !== false;
+    $("notify").checked = s.notify !== false;
+    $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
+    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      $("page-" + p).checked = s.ojPages[p] !== false;
+      $("auto-" + p).checked = s.autoStartByPlatform[p] !== false;
+      var input = $("handle-" + p);
+      if (input && document.activeElement !== input) {
+        input.value = s[handleKey(p)] || "";
+      }
+    });
+    setChannel("chanCf", s.cfHandle);
+    setChannel("chanAt", s.atcoderHandle);
+    setChannel("chanLg", s.luoguUid);
   }
 
   function render() {
-    renderActive();
+    renderRailVisibility();
+    renderNow();
+    renderPlatforms();
     renderHistory();
     renderSettings();
     try {
@@ -384,9 +456,16 @@
     var now = Date.now();
     live.forEach(function (row) {
       var t = state.timers[row.key];
-      if (t && t.status === "running") pixelText(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), 2,
+      if (t && t.status === "running") pixelText(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), row.scale || 2,
         durationColor(t.status));
     });
+  }
+
+  function visibleTabs() {
+    var tabs = document.querySelectorAll(".tab[data-view]");
+    var out = [];
+    for (var i = 0; i < tabs.length; i++) if (!tabs[i].hidden) out.push(tabs[i]);
+    return out;
   }
 
   function showView(name) {
@@ -394,7 +473,7 @@
     var views = document.querySelectorAll(".view[data-view]");
     var found = false;
     for (var i = 0; i < tabs.length; i++) {
-      var on = tabs[i].getAttribute("data-view") === name;
+      var on = tabs[i].getAttribute("data-view") === name && !tabs[i].hidden;
       tabs[i].classList.toggle("active", on);
       tabs[i].setAttribute("aria-selected", on ? "true" : "false");
       tabs[i].tabIndex = on ? 0 : -1;
@@ -406,29 +485,98 @@
       if (active) views[j].removeAttribute("hidden");
       else views[j].setAttribute("hidden", "");
     }
-    if (found) currentView = name;
+    if (found) {
+      currentView = name;
+      var activeView = document.querySelector('.view[data-view="' + name + '"]');
+      if (activeView) activeView.scrollTop = 0;
+    }
+  }
+
+  function renderRailVisibility() {
+    var s = state.settings;
+    var tabs = document.querySelectorAll(".tab[data-view]");
+    for (var i = 0; i < tabs.length; i++) {
+      var view = tabs[i].getAttribute("data-view");
+      var show = true;
+      if (view === "now") show = s.showNowPage !== false;
+      else if (OJ.PLATFORMS[view]) show = s.ojPages[view] !== false;
+      tabs[i].hidden = !show;
+    }
+    var still = document.querySelector('.tab[data-view="' + currentView + '"]');
+    if (!still || still.hidden) {
+      var first = visibleTabs()[0];
+      showView(first ? first.getAttribute("data-view") : "history");
+    }
   }
 
   function setupTabs() {
-    var icons = { timer: "clock", history: "list", settings: "gear" };
+    var icons = { now: "clock", history: "list", settings: "gear" };
     var tabs = document.querySelectorAll(".tab[data-view]");
     for (var i = 0; i < tabs.length; i++) {
       (function (tab) {
         var view = tab.getAttribute("data-view");
-        tab.innerHTML = ICON[icons[view]] || "";
+        if (OJ.PLATFORMS[view]) tab.innerHTML = OJ.gemSvg(view);
+        else tab.innerHTML = ICON[icons[view]] || "";
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
-        tab.addEventListener("click", function () { showView(view); });
+        tab.addEventListener("click", function () { if (!tab.hidden) showView(view); });
         tab.addEventListener("keydown", function (event) {
           if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
           event.preventDefault();
-          var next = event.key === "ArrowDown" ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
-          var target = tabs[next];
+          var list = visibleTabs();
+          var at = list.indexOf(tab);
+          if (at < 0) return;
+          var next = event.key === "ArrowDown" ? (at + 1) % list.length : (at - 1 + list.length) % list.length;
+          var target = list[next];
           target.focus();
           showView(target.getAttribute("data-view"));
         });
       })(tabs[i]);
     }
     showView(currentView);
+  }
+
+  function handleKey(p) {
+    if (p === "codeforces") return "cfHandle";
+    if (p === "atcoder") return "atcoderHandle";
+    return "luoguUid";
+  }
+
+  function handlePlaceholder(p) {
+    if (p === "codeforces") return "例如 tourist";
+    if (p === "atcoder") return "例如 chokudai";
+    return "数字 UID，如 123456";
+  }
+
+  function buildPlatformViews() {
+    var terminal = $("terminal");
+    var anchor = $("viewHistory");
+    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      var meta = OJ.PLATFORMS[p];
+      var sec = document.createElement("section");
+      sec.className = "view";
+      sec.id = "view-" + p;
+      sec.dataset.view = p;
+      sec.setAttribute("role", "tabpanel");
+      sec.hidden = true;
+      sec.innerHTML =
+        '<div class="viewHead">' +
+          '<h2><span class="statusMark" aria-hidden="true"></span>' + meta.name + '</h2>' +
+          '<span class="hint" id="ojHint-' + p + '"></span>' +
+        '</div>' +
+        '<div class="ojAccount">' +
+          '<span class="slot mini" data-gem="' + p + '" aria-hidden="true"></span>' +
+          '<label class="ojHandle"><span>用户名</span>' +
+            '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
+          '</label>' +
+        '</div>' +
+        '<div class="sectionHead"><h3>正在解题</h3><span class="hint" id="ojActiveHint-' + p + '"></span></div>' +
+        '<div class="list" id="ojActive-' + p + '"></div>' +
+        '<div class="sectionHead"><h3>最近 AC</h3><span class="hint" id="ojHistHint-' + p + '"></span></div>' +
+        '<div class="list history" id="ojHist-' + p + '"></div>';
+      terminal.insertBefore(sec, anchor);
+      var gem = sec.querySelector("[data-gem]");
+      if (gem) gem.innerHTML = OJ.gemSvg(p);
+    });
   }
 
   function flash(text) {
@@ -441,7 +589,7 @@
 
   function saveSettings(patch) {
     return ext.storage.local.get({ settings: {} }).then(function (d) {
-      var next = Object.assign({}, OJ.DEFAULT_SETTINGS, d.settings || {}, patch);
+      var next = OJ.mergeSettings(Object.assign({}, d.settings || {}, patch));
       return ext.storage.local.set({ settings: next });
     }).then(function () {
       flash("已保存");
@@ -510,15 +658,86 @@
     flash("已导出 CSV");
   }
 
+  function bindNow() {
+    $("nowToggle").addEventListener("click", function () {
+      var cur = state.ui && state.ui.current;
+      if (!cur) return;
+      var t = state.timers[cur.key];
+      if (!t) {
+        send({ type: "start", problem: cur }).then(load);
+      } else if (t.status === "running") {
+        send({ type: "action", key: cur.key, action: "pause" }).then(load);
+      } else if (t.status === "paused") {
+        send({ type: "action", key: cur.key, action: "resume" }).then(load);
+      }
+    });
+
+    $("nowReset").addEventListener("click", function () {
+      var cur = state.ui && state.ui.current;
+      var t = cur && state.timers[cur.key];
+      if (!t) return;
+      $("nowConfirm").hidden = false;
+      $("nowConfirmYes").focus();
+    });
+    $("nowConfirmNo").addEventListener("click", function () {
+      $("nowConfirm").hidden = true;
+    });
+    $("nowConfirmYes").addEventListener("click", function () {
+      var cur = state.ui && state.ui.current;
+      $("nowConfirm").hidden = true;
+      if (!cur) return;
+      send({ type: "action", key: cur.key, action: "reset" }).then(load);
+    });
+  }
+
   function bind() {
     ["cfHandle", "atcoderHandle", "luoguUid"].forEach(function (k) {
       var el = $(k);
       el.addEventListener("input", function () { queueSave(k, el.value.trim()); });
       el.addEventListener("blur", flushSave);
     });
+
+    var handles = document.querySelectorAll("[data-handle]");
+    for (var hi = 0; hi < handles.length; hi++) {
+      (function (el) {
+        var p = el.getAttribute("data-handle");
+        el.addEventListener("input", function () { queueSave(handleKey(p), el.value.trim()); });
+        el.addEventListener("blur", flushSave);
+      })(handles[hi]);
+    }
+
     $("autoStart").addEventListener("change", function () { saveSettings({ autoStart: this.checked }); });
+    $("showNowPage").addEventListener("change", function () {
+      var on = this.checked;
+      saveSettings({ showNowPage: on }).then(load);
+    });
     $("notify").addEventListener("change", function () { saveSettings({ notify: this.checked }); });
     $("autoPause").addEventListener("change", function () { saveSettings({ autoPauseMinutes: Number(this.value) || 0 }); });
+
+    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      $("page-" + p).addEventListener("change", function () {
+        var pages = Object.assign({}, state.settings.ojPages);
+        pages[p] = this.checked;
+        saveSettings({ ojPages: pages }).then(load);
+      });
+      $("auto-" + p).addEventListener("change", function () {
+        var auto = Object.assign({}, state.settings.autoStartByPlatform);
+        auto[p] = this.checked;
+        saveSettings({ autoStartByPlatform: auto });
+      });
+    });
+
+    var channels = document.querySelectorAll(".chan[data-platform]");
+    for (var ci = 0; ci < channels.length; ci++) {
+      (function (chan) {
+        chan.addEventListener("click", function () {
+          var p = chan.getAttribute("data-platform");
+          var tab = document.querySelector('.tab[data-view="' + p + '"]');
+          if (tab && !tab.hidden) showView(p);
+        });
+      })(channels[ci]);
+    }
+
     $("exportJson").addEventListener("click", exportJson);
     $("exportCsv").addEventListener("click", exportCsv);
     $("clearHist").addEventListener("click", function () {
@@ -529,6 +748,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    buildPlatformViews();
     pixelTitle($("brandTitle"), "OJ TIMER", 2);
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = tileIcon("hourglass", 24);
@@ -541,12 +761,13 @@
       labels[ci].innerHTML = OJ.pixelSvg(labels[ci].textContent, 1, { fill: "#3d3d49" });
     }
     setupTabs();
+    bindNow();
     bind();
     load();
     setInterval(tick, 500);
     ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
-      if (changes.timers || changes.history || changes.settings) load();
+      if (changes.timers || changes.history || changes.settings || changes.ui) load();
     });
   });
 })();

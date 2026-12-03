@@ -21,6 +21,10 @@
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
     .pill:active { cursor: grabbing; }
+    .pill::after {
+      content: ""; position: absolute; left: -3px; right: -3px; bottom: -7px;
+      height: 7px; background: #77748c; pointer-events: none;
+    }
     .slot {
       width: 40px; height: 40px; flex: none; display: grid; place-items: center;
       background: #b9b6c2; border: 2px solid #5f5f72;

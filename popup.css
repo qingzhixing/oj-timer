@@ -1035,7 +1035,8 @@ body { background: #cbccd4; }
   flex-direction: column;
   gap: 5px;
   height: 100%;
-  padding-right: 3px;
+  /* 顶部留白，避免输入框 focus 外环被滚动容器裁切 */
+  padding: 6px 3px 0 0;
   overflow-y: auto;
 }
 .viewHead {

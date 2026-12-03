@@ -338,7 +338,6 @@
     if (!empty || !card) return;
     empty.hidden = !!cur;
     card.hidden = !cur;
-    $("nowHint").textContent = cur ? "浏览器当前页" : "";
     if (!cur) return;
 
     var platform = OJ.PLATFORMS[cur.platform] || { name: cur.platform, short: "?" };

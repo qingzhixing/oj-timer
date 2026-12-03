@@ -451,6 +451,12 @@ async function testActiveTabSync() {
   ok("同步时清理题目后缀", store.ui.current && store.ui.current.title === "A. Sync",
     store.ui.current && store.ui.current.title);
 
+  store.ui.current.title = "A. Sync Full";
+  activeTab = Object.assign({}, cfTab, { title: "A" });
+  await send({ type: "syncActive" });
+  ok("tab 标题只有序号时保留完整题目名", store.ui.current && store.ui.current.title === "A. Sync Full",
+    store.ui.current && store.ui.current.title);
+
   activeTab = { id: 42, active: true, url: "https://example.com/", title: "Example" };
   await send({ type: "syncActive" });
   ok("切到非 OJ 页清空当前题目", !store.ui.current, store.ui.current);

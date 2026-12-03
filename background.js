@@ -93,19 +93,33 @@ function cleanTabTitle(raw, platform) {
   return t;
 }
 
-function tabProblemInfo(tab, timers) {
+function tabTitleIsWeak(title, p) {
+  return !title || title === p.index || title === p.pid || title.length <= 2;
+}
+
+function betterTabTitle(oldTitle, tabTitle, p) {
+  if (!oldTitle) return tabTitle;
+  if (!tabTitle) return oldTitle;
+  if (tabTitleIsWeak(tabTitle, p)) return oldTitle;
+  if (oldTitle.length > tabTitle.length && oldTitle.indexOf(tabTitle) === 0) return oldTitle;
+  return tabTitle;
+}
+
+function tabProblemInfo(tab, timers, current) {
   if (!tab || tab.id == null) return null;
   var p = OJ.parseProblem(tab.url || "");
   if (!p) return null;
   var t = timers ? timers[p.key] : null;
-  p.title = (t && t.title) || cleanTabTitle(tab.title, p.platform);
+  var keep = current && current.key === p.key ? current.title || "" : "";
+  var tabTitle = cleanTabTitle(tab.title, p.platform);
+  p.title = (t && t.title) || betterTabTitle(keep, tabTitle, p);
   return currentInfo(p, tab.id, t);
 }
 
 async function syncTab(tab) {
   if (!tab || tab.id == null) return null;
   return withStore(function (s) {
-    var info = tabProblemInfo(tab, s.timers);
+    var info = tabProblemInfo(tab, s.timers, s.ui && s.ui.current);
     s.ui.current = info;
     return info;
   });

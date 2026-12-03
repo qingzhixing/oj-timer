@@ -282,7 +282,7 @@
   }
 
   function detectTitle() {
-    var t = "";
+    var best = "";
     try {
       var el = null;
       if (problem.platform === "codeforces") {
@@ -292,13 +292,23 @@
       } else if (problem.platform === "luogu") {
         el = document.querySelector("h1");
       }
-      if (el && el.textContent) t = el.textContent;
-      if (!t) t = document.title || "";
-      t = OJ.cleanText(t);
-      t = t.replace(/^Problem\s*-\s*/i, "").replace(/\s*-\s*Codeforces\s*$/i, "").replace(/\s*-\s*洛谷.*$/, "");
-      if (t.length > 80) t = t.slice(0, 80);
+      var raw = [];
+      if (el && el.textContent) raw.push(el.textContent);
+      raw.push(document.title || "");
+      var meta = document.querySelector('meta[property="og:title"]');
+      if (meta && meta.content) raw.push(meta.content);
+      for (var i = 0; i < raw.length; i++) {
+        var t = OJ.cleanText(raw[i]);
+        t = t.replace(/^Problem\s*-\s*/i, "")
+             .replace(/\s*-\s*Codeforces\s*$/i, "")
+             .replace(/\s*-\s*AtCoder\s*$/i, "")
+             .replace(/\s*-\s*Luogu\s*$/i, "")
+             .replace(/\s*-\s*洛谷.*$/, "");
+        if (t.length > 80) t = t.slice(0, 80);
+        if (t.length > best.length) best = t;
+      }
     } catch (e) { /* 忽略 */ }
-    return t;
+    return best;
   }
 
   function start() {

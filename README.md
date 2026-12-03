@@ -54,14 +54,14 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 | 能力                 | 说明                                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **自动计时**         | 进入题目页即开始；刷新、切标签页、休眠都不丢时间。计时基于 `startedAt` / `accumulatedMs` 的时间戳差值，不依赖 `setInterval` 累加。 |
-| **按 OJ 控制**       | 设置里有总开关，也可分别开关 Codeforces / AtCoder / 洛谷的自动开始；还能隐藏当前题目页或任一 OJ 页。                               |
-| **当前题目页**       | 独立的大号计时页：显示平台、题号、题目名与实时用时；开始后按钮变为暂停，重新计时需二次确认。                                       |
-| **OJ 分页**          | 每个平台一页，顶部可绑定/修改用户名，下面分「正在解题」与「最近 AC」；最近 AC 可单条删除。                                         |
+| **自动计时**         | 进入题目页即开始；刷新、切标签页、休眠都不丢时间；每个 OJ 可在自己的页面单独关闭自动开始。计时基于 `startedAt` / `accumulatedMs` 的时间戳差值，不依赖 `setInterval` 累加。 |
+| **按 OJ 控制**       | 每个 OJ 页内都有「进入题目页时自动开始计时」开关；设置里还能隐藏当前题目页或任一 OJ 页。                                             |
+| **当前题目页**       | 独立的大号计时页：跟随浏览器当前激活的题目页，显示平台、题号、题目名与用时；计时中可暂停，重新计时 / 清空都要二次确认。             |
+| **OJ 分页**          | 顶部三个 OJ 按钮就是入口；页内可绑定/修改用户名，分「正在解题」与「最近 AC」，计时器可直接删除。                                     |
 | **自动 AC 检测**     | 后台轮询对应平台的提交记录；命中后冻结用时、写入历史并发送系统通知。                                                               |
 | **悬浮胶囊**         | 页面右下角只留凹陷时间屏 + 继续/暂停 + 重新计时，不再显示平台图标；完成态只留「重做」，整体位于 Shadow DOM。                      |
 | **切页 / 关闭暂停**  | 离开标签页超过设定分钟数自动暂停；关闭当前题目标签页会立即暂停并记下关闭时间，回来后可继续。                                       |
-| **历史与导出**       | 查看最近 500 条 AC 记录；可删除单条、导出 JSON / CSV，也可清空记录。                                                               |
+| **历史与导出**       | 查看最近 500 条 AC 记录；历史页可单条删除，设置页「记录管理」可导出 JSON / CSV 或清空全部记录。                                     |
 | **已 AC 不重复计时** | 再次打开已 AC 的题目不会自动开始；需要时点「重做」重新计时。                                                                       |
 | **跨浏览器**         | 同一套源码提供 Chromium 与 Firefox 两份清单；支持 Chrome / Edge 102+、Firefox 115+。                                               |
 | **本地优先**         | 无账号、无后端、无遥测；只向题目平台与 AtCoder 社区 API 发请求。                                                                   |
@@ -70,14 +70,14 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 弹窗是 AE 浅色终端风格（参考 Applied Energistics 2 的材质语言，不是官方项目）：
 
-- 左侧竖排标签：当前题目、Codeforces、AtCoder、洛谷、历史、设置。可在设置里隐藏「当前题目」或任一 OJ 页；当前标签保持按下态，悬停微微提亮，按下反向凹陷但不位移。
-- **当前题目**是一块大号计时卡：平台、题号、题目名、点阵计时与状态；「开始」后变为「暂停」，「重新计时」会先弹出一条紫色确认条。
-- 每个 **OJ 页**顶部可直接绑定或修改用户名，下面分「正在解题」与「最近 AC」；历史行右侧有删除按钮，行间用深色分割线区分。
-- **悬浮胶囊**做小号同款：左侧是凹陷的时间屏（时间在上、平台/题号在下），右侧只有继续/暂停与重新计时两个按钮；不再显示网站图标，完成态只留「重做」。
+- 顶部横排 Codeforces、AtCoder、洛谷三个按钮：显示当前用户名，点击进入对应 OJ 页；当前页保持按下态。左侧竖排只保留当前题目、最近 AC、设置三个入口，可在设置里隐藏当前题目页或任一 OJ 页。
+- **当前题目**是一块大号计时卡：平台、题号、题目名、56px 用时与状态；计时中显示「暂停」，暂停后显示「继续」，「重新计时」与「清空」都会先展开一条紫色确认条。
+- 每个 **OJ 页**顶部可直接绑定或修改用户名，并有「进入题目页时自动开始计时」开关；下面分「正在解题」与「最近 AC」，每道题都有独立边框，计时器可直接删除。
+- **悬浮胶囊**做小号同款：只有凹陷的居中时间屏，右侧是继续/暂停与重新计时两个按钮；不显示网站图标与题号，状态和题目名放在悬停提示里，完成态只留「重做」。
 - 控件统一 **2px 垂直倒角**：上亮、下暗，左右无高光；终端为纯色底，列表行和物品槽各自带凹陷边框。
 - 弹窗像一块立体 AE 方块：顶面与侧面等宽，3px 外框（完成态为紫色）连续包住顶面和侧面，侧面垂直、不使用梯形收角。
-- 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏，扩展图标外圈带灰紫包边。
-- 文字使用 **MiSans**（小米，免费商用；官方 unicode-range 切片，未改动字形）；行内按钮与左侧标签使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标；计时数字仍是项目自绘的点阵 SVG。
+- 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏，项目图标在标题栏直接平铺，扩展图标是平铺紫底白沙漏。
+- 文字中文使用 **MiSans**（小米，免费商用；官方 unicode-range 切片，未改动字形），英文使用 **OPPO Sans**；行内按钮使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标；计时数字为普通等宽数字，不再使用点阵 SVG。
 - 标题前的紫色状态点是静态的，不闪烁；暂停、历史、设置页也都静止。
 
 ## 支持平台
@@ -123,7 +123,7 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 1. 点击浏览器工具栏的 OJ Timer 图标，打开弹窗。
 2. 在「设置」页填写平台账号（见下表）。
-3. 打开任意支持平台的题目页，看到右下角胶囊即开始计时（自动开始默认开启）。
+3. 打开任意支持平台的题目页，看到右下角胶囊即开始计时（默认开启；可在对应 OJ 页关闭）。
 
 
 | 字段              | 填什么                              | 示例          |
@@ -134,11 +134,12 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 留空时对应平台会显示「未配置」，计时本身仍然可用，只是无法自动检测 AC。用户名 / UID 只用于读取对应平台的提交记录，不会上传到本项目自己的服务器。
 
-设置页按三组排列：
+设置页按四组排列：
 
-- **页面显示**：显示「当前题目」页，以及分别显示 Codeforces / AtCoder / 洛谷页。隐藏只影响左侧导航，不影响计时与历史。
-- **自动计时**：总开关加每个 OJ 单独开关；两者都打开时，进入该 OJ 的题目页才会自动开始。
-- **行为**：切到后台自动暂停（默认 5 分钟；可选关闭或调整）、AC 时弹出系统通知（默认开）。
+- **用户名**：Codeforces handle、AtCoder handle、洛谷 UID。
+- **页面显示**：显示「当前题目」页，以及分别显示 Codeforces / AtCoder / 洛谷页。隐藏只影响入口，不影响计时与历史。
+- **计时与通知**：切到后台自动暂停（默认 5 分钟；可选关闭或调整）、AC 时弹出系统通知（默认开）。
+- **记录管理**：导出 JSON / CSV，或清空全部历史。
 
 用户名也可以在对应 OJ 页直接绑定或修改，和设置页共用同一个值。
 
@@ -146,21 +147,23 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 ### 当前题目页
 
-打开过的题目会记录在主菜单第一项，页面显示平台、题号、题目名与整行的大号计时器：
+当前题目页跟随浏览器当前激活的标签页：切到某道受支持的题目，页面就显示它的平台、题号与题目名；没有计时器时显示 `--:--` 与「开始」。
 
 - 未开始显示「开始」，计时中显示「暂停」，暂停后显示「继续」。
-- 「重新计时」会先嵌入一条紫色确认栏，确认后才把用时清零。
+- 「重新计时」会先展开一条紫色确认栏，确认后才把用时清零。
+- 「清空」会删除当前计时（二次确认），但保留当前题目信息，方便重新开始。
 - 已 AC 的题目显示「已完成」，可点「重新计时」重新开始。
 
 ### OJ 页
 
-设置里可以单独隐藏每个 OJ 的页面。开启后的 OJ 页包含：
+顶部 Codeforces / AtCoder / 洛谷三个按钮就是 OJ 入口。每个 OJ 页包含：
 
 - **用户名**：直接在本页绑定或修改，和设置页共用同一个值。
-- **正在解题**：该 OJ 当前的计时器，行内四个按钮如下。
+- **自动开始开关**：「进入题目页时自动开始计时」，只控制当前 OJ。
+- **正在解题**：该 OJ 当前的计时器，行内五个按钮如下。
 - **最近 AC**：该 OJ 最近完成的题目，每行右侧的垃圾桶按钮可删除单条记录。
 
-每个计时器有四个行内按钮：
+每个计时器有五个行内按钮：
 
 
 | 按钮        | 作用                                                                 |
@@ -169,21 +172,23 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 | 暂停 / 继续 | 冻结或恢复当前计时。                                                 |
 | 重置        | 把用时归零，重新开始。                                               |
 | 勾选        | 手动标记 AC，写入历史。                                              |
+| 垃圾桶      | 删除这个计时器；若它正是当前题目，也会清空当前题目页的计时。         |
 
-已 AC 的计时器只保留「重做」按钮；它的作用和重置相同，但语义是「重新开始这道题」，历史记录不会被覆盖。
+已经 AC 的题目不会再出现在「正在解题」，只留在「最近 AC」；需要重做时在题目页胶囊点「重做」。
 
 ### 历史页
 
 - 显示最近 500 条 AC 记录：题目、平台、用时、AC 时间。
 - 每行右侧的垃圾桶按钮可删除单条记录；删除后立即从列表移除。
-- 底部「导出 JSON」「导出 CSV」用于备份或做统计；「清空记录」会删除全部历史。
+- 「导出 JSON」「导出 CSV」与「清空记录」都在设置页的「记录管理」中；导出用于备份或做统计。
 
 ### 页面胶囊
 
-- 计时中显示暂停与重新计时；暂停时显示继续与重新计时；不显示网站图标。
+- 计时中显示暂停与重新计时；暂停时显示继续与重新计时；不显示网站图标或题号。
+- 悬停胶囊可看到状态、平台题号、题目名与错误信息。
 - 手动标记 AC 后会显示「AC · 用时 已记录」的 toast。
 - AC 状态只显示重做按钮，避免误触重置。
-- 关闭题目页会立即暂停对应计时，并在历史里记为「关闭页面」。
+- 关闭题目标签会立即暂停对应计时；回到题目页可继续。
 - 胶囊和弹窗使用同一套 AE 浅色终端样式，但布局为横向，适合贴在题目页右下角。
 
 ## 工作原理
@@ -230,7 +235,7 @@ OJ Timer 不运营任何后端服务，也不收集遥测数据。设置、计�
 | `notifications`    | AC 时发送系统通知                   |
 | `host_permissions` | 仅限上表中的题目平台与 kenkoooo API |
 
-没有申请 `tabs`、`webRequest`、`clipboardRead` 等权限。扩展运行时不会请求 Repobeats、Shields.io 或任何统计服务；这些只出现在 README 中。
+没有申请 `tabs`、`webRequest`、`clipboardRead` 等权限。扩展会监听 `tabs.onActivated` / `tabs.onUpdated` 并查询当前激活标签页来同步「当前题目」，但没有 `tabs` 权限时只能读取 `host_permissions` 范围内页面的 URL 与标题。扩展运行时不会请求 Repobeats、Shields.io 或任何统计服务；这些只出现在 README 中。
 
 ## 已知限制与排查
 
@@ -240,8 +245,8 @@ OJ Timer 不运营任何后端服务，也不收集遥测数据。设置、计�
 | AC 后十几秒才记录           | AtCoder 走 kenkoooo 社区 API，本身有延迟；Codeforces / 洛谷通常更快。                   |
 | 洛谷返回 401 或「请先登录」 | 先在浏览器登录洛谷；确认填的是**数字 UID**，不是用户名；再点放大镜重试。                |
 | Codeforces 请求失败         | 公开 API 有限流；页面默认 10 秒、后台兜底 30 秒，不要多开大量计时器同时检测。           |
-| 计时没有开始                | 只在受支持的题目页自动开始；确认题目 URL 匹配上表，且「打开题目页自动开始计时」已开启。 |
-| 关掉题目页后时间还在走      | 计时按时间戳计算，页面关闭不影响已记录的时间；需要停止请回到题目页暂停或标记 AC。       |
+| 计时没有开始                | 只在受支持的题目页自动开始；确认题目 URL 匹配上表，且在对应 OJ 页打开「进入题目页时自动开始计时」。 |
+| 关掉题目页后时间还在走      | 关闭题目标签会立即暂停对应计时；若只是切走，超过「切到后台自动暂停」的分钟数也会暂停。                   |
 | 换电脑后没有历史            | 数据只在本机 `storage.local`，不跨设备同步；请用导出 JSON / CSV 备份。                  |
 | 想支持 Safari               | 目前只提供 Chromium 与 Firefox 清单，未做 Safari App Extension。                        |
 
@@ -284,12 +289,13 @@ oj-timer/
 ├── manifest.firefox.json  # Firefox 清单（MV3 + background.scripts + gecko id）
 ├── common.js              # 共享层：URL 解析、计时计算、存储读写、格式化
 ├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
-├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 暂停检测
-├── popup.html / popup.css / popup.js  # 弹窗：当前题目 / 各 OJ / 历史 / 导出
+├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 页面状态
+├── popup.html / popup.css / popup.js  # 弹窗：当前题目 / 各 OJ / 最近 AC / 设置
 ├── docs/                  # README 截图（不打包）
 ├── fonts/misans/          # MiSans Regular 的 56 个官方 unicode-range 切片 + CSS
-├── icons/                 # 16 / 32 / 48 / 128 图标（带灰紫包边的 AE 紫终端 + 白色沙漏）
-├── LICENSES/              # MiSans / pixelarticons 授权与来源说明
+├── fonts/oppo/            # OPPO Sans 拉丁切片 + CSS
+├── icons/                 # 16 / 32 / 48 / 128 图标（平铺紫底 + 白色沙漏）
+├── LICENSES/              # MiSans / OPPO Sans / pixelarticons 授权与来源说明
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
 ├── scripts/package.py     # 打包与自检
 └── tests/                 # run-tests.js；preview*.html 界面预览（都不打包）
@@ -327,18 +333,18 @@ python scripts/package.py
 - `dist/oj-timer-<version>-chrome.zip` —— Chrome / Edge 上传用
 - `dist/oj-timer-<version>-firefox.zip` —— Firefox 上传用（包里已把 `manifest.firefox.json` 改名成 `manifest.json`）
 
-脚本会自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/`、`docs/` 或 `scripts/`。进包的只有运行期文件（固定脚本与图标，加上 `fonts/misans/` 的 57 个样式/字体文件）。
+脚本会自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/`、`docs/` 或 `scripts/`。进包的只有运行期文件（固定脚本与图标，加上 `fonts/misans/` 的 56 个 woff2 与 `misans.css`、`fonts/oppo/` 的 CSS 与拉丁字体切片）。
 
 <details>
 <summary><strong>维护者发布流程</strong></summary>
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.13`）。
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.14`）。
 2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
 3. commit 并 push 到 `main`，等 CI 变绿。
 4. 打 annotated tag 并推送：
    ```bash
-   git tag -a v1.0.13 -m "OJ Timer v1.0.13"
-   git push origin v1.0.13
+   git tag -a v1.0.14 -m "OJ Timer v1.0.14"
+   git push origin v1.0.14
    ```
 5. Release 工作流会校验 tag 与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release。
 
@@ -347,10 +353,10 @@ python scripts/package.py
 
 | 触发条件                           | 做什么                                                        |
 | ------------------------------------ | --------------------------------------------------------------- |
-| push 到任意分支、任意 PR、手动运行 | 跑 62 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
-| push 形如 `v1.0.13` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
+| push 到任意分支、任意 PR、手动运行 | 跑 70 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
+| push 形如 `v1.0.14` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
 
-tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.13` 却挂着旧版本包。
+tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.14` 却挂着旧版本包。
 
 **Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 
@@ -376,8 +382,9 @@ tag 与清单版本不一致时 release 流水线会失败；这是故意的，�
 
 ## 致谢
 
-- [MiSans](https://hyperos.mi.com/font/zh/) — 界面字体（小米，MiSans 字体许可）
+- [MiSans](https://hyperos.mi.com/font/zh/) — 中文界面字体（小米，MiSans 字体许可）
 - [misans](https://github.com/dsrkafuu/misans) — 官方 unicode-range 切片的 Web 构建（脚本 Apache-2.0）
+- [OPPO Sans](https://www.coloros.com/article/A00000074/) — 英文界面字体（OPPO，OPPO Sans 字体许可；拉丁切片经 npm `@1adybug/oppo-sans` 取得）
 - [pixelarticons](https://github.com/halfmage/pixelarticons) — 行内与标签图标（MIT）
 - [kenkoooo / AtCoderProblems](https://github.com/kenkoooo/AtCoderProblems) — AtCoder 社区提交 API
 - [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — AE 浅色终端的视觉灵感（非官方）

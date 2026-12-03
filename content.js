@@ -15,10 +15,15 @@
       position: relative;
       display: flex; align-items: center; gap: 7px;
       padding: 5px; max-width: 360px; width: max-content;
-      background: #c8c5cf; border: 3px solid #34343e;
-      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #9a97ac, 0 5px 0 #77748c, 0 5px 0 3px #2b2936;
+      background: #c8c5cf; border: 3px solid #34343e; border-bottom: 0;
+      box-shadow: inset 0 2px 0 #ebe9f2;
       color: #34343e; cursor: grab; user-select: none; -webkit-user-select: none;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    }
+    .pill::after {
+      content: ""; position: absolute; left: -3px; right: -3px; top: 100%;
+      height: 8px; box-sizing: border-box; background: #77748c;
+      border: 3px solid #34343e; border-top: 0;
     }
     .pill:active { cursor: grabbing; }
     .slot {
@@ -37,8 +42,11 @@
     .pill.paused .time { color: #8a5a1f; }
     .pill.ac .time { color: #5e3a8e; }
     .pill.ac {
-      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #9a97ac,
-        0 0 0 2px #8a5cc4, 0 5px 0 #77748c, 0 5px 0 3px #2b2936;
+      border-color: #8a5cc4;
+      box-shadow: inset 0 2px 0 #ebe9f2;
+    }
+    .pill.ac::after {
+      border-color: #8a5cc4;
     }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
     .ic {

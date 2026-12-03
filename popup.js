@@ -15,6 +15,7 @@
   var toastTimer = null;
   var currentView = "now";
   var confirmKind = null;
+  var clearReturnFocus = null;
 
   /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
   function pixelIcon(body) {
@@ -207,6 +208,19 @@
     return "未开始";
   }
 
+  function textBtn(label, title, handler, danger) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn" + (danger ? " danger" : "");
+    b.textContent = label;
+    b.title = title;
+    b.addEventListener("click", function (event) {
+      event.stopPropagation();
+      handler(event);
+    });
+    return b;
+  }
+
   function activeRow(t) {
     var row = document.createElement("div");
     row.className = "item";
@@ -233,14 +247,41 @@
     grow.appendChild(title);
     grow.appendChild(sub);
 
+    var idle = t.status === "idle";
     var dur = document.createElement("div");
     dur.className = "dur";
-    setTime(dur, OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
-    live.push({ key: t.key, el: dur });
+    setTime(dur, idle ? "--:--" : OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
+    if (!idle) live.push({ key: t.key, el: dur });
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    ops.appendChild(iconBtn("search", "立即检测一次", function () {
+    if (idle) {
+      /* 重置/重做后保留未开始状态：显示 --:--，由用户手动开始。 */
+      ops.appendChild(textBtn("开始", "开始计时", function () {
+        send({
+          type: "start",
+          problem: {
+            key: t.key, platform: t.platform, pid: t.pid,
+            contestId: t.contestId, index: t.index, title: t.title, url: t.url
+          }
+        }).then(load);
+      }));
+      ops.appendChild(textBtn("清空", "取消本次计时", function () {
+        send({ type: "action", key: t.key, action: "remove" }).then(function (r) {
+          flash(r && r.ok ? "已删除计时" : "删除失败");
+          load();
+        });
+      }, true));
+      row.appendChild(grow);
+      row.appendChild(dur);
+      row.appendChild(ops);
+      return row;
+    }
+    ops.appendChild(textBtn(t.status === "running" ? "暂停" : "继续",
+      t.status === "running" ? "暂停计时" : "继续计时", function () {
+        send({ type: "action", key: t.key, action: t.status === "running" ? "pause" : "resume" });
+      }));
+    ops.appendChild(textBtn("检测", "立即检测一次", function () {
       send({ type: "poll", key: t.key, force: true }).then(function (r) {
         var msg;
         if (!r) msg = "后台无响应";
@@ -254,22 +295,18 @@
         load();
       });
     }));
-    ops.appendChild(iconBtn(t.status === "running" ? "pause" : "play",
-      t.status === "running" ? "暂停" : "继续", function () {
-        send({ type: "action", key: t.key, action: t.status === "running" ? "pause" : "resume" });
-      }));
-    ops.appendChild(iconBtn("reset", "重置计时", function () {
-      send({ type: "action", key: t.key, action: "reset" });
-    }));
-    ops.appendChild(iconBtn("check", "手动标记 AC", function () {
+    ops.appendChild(textBtn("完成", "手动标记为 AC", function () {
       send({ type: "action", key: t.key, action: "markac" });
     }));
-    ops.appendChild(iconBtn("trash", "删除这个计时", function () {
+    ops.appendChild(textBtn("重置", "重置计时", function () {
+      send({ type: "action", key: t.key, action: "reset" }).then(load);
+    }));
+    ops.appendChild(textBtn("清空", "取消本次计时", function () {
       send({ type: "action", key: t.key, action: "remove" }).then(function (r) {
         flash(r && r.ok ? "已删除计时" : "删除失败");
         load();
       });
-    }));
+    }, true));
     row.appendChild(grow);
     row.appendChild(dur);
     row.appendChild(ops);
@@ -335,7 +372,7 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
-    setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
+    setTime(nowEl, t && status !== "idle" ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
     var toggle = $("nowToggle");
@@ -343,13 +380,20 @@
     if (status === "running") toggle.textContent = "暂停";
     else if (status === "paused") toggle.textContent = "继续";
     else toggle.textContent = "开始";
-    $("nowReset").hidden = !t;
-    $("nowClear").hidden = !t;
+
+    var active = status === "running" || status === "paused";
+    $("nowCheck").hidden = !active;
+    $("nowReset").hidden = !t || status === "idle";
+    $("nowReset").textContent = status === "ac" ? "重做" : "重置";
+    $("nowMark").hidden = !active;
+    /* 完成态只保留“重做”；清空记录请到记录页操作。 */
+    $("nowClear").hidden = !active;
+    if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
   function renderPlatform(p) {
     var active = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
-      .filter(function (t) { return t && t.platform === p && (t.status === "running" || t.status === "paused"); })
+      .filter(function (t) { return t && t.platform === p && (t.status === "running" || t.status === "paused" || t.status === "idle"); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
     var hist = state.history.filter(function (h) { return h.platform === p; }).slice(0, 20);
 
@@ -545,6 +589,29 @@
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
   }
 
+  function closeConfirm() {
+    confirmKind = null;
+    var box = $("nowConfirm");
+    if (box) box.hidden = true;
+  }
+
+  function closeClearConfirm() {
+    var box = $("clearConfirm");
+    if (!box) return;
+    box.hidden = true;
+    if (clearReturnFocus && document.contains(clearReturnFocus)) clearReturnFocus.focus();
+    clearReturnFocus = null;
+  }
+
+  function openClearConfirm() {
+    var box = $("clearConfirm");
+    if (!box) return;
+    $("clearConfirmText").textContent = "将删除 " + state.history.length + " 条 AC 记录，此操作不可撤销。";
+    clearReturnFocus = document.activeElement;
+    box.hidden = false;
+    $("clearConfirmNo").focus();
+  }
+
   function saveSettings(patch) {
     return ext.storage.local.get({ settings: {} }).then(function (d) {
       var next = OJ.mergeSettings(Object.assign({}, d.settings || {}, patch));
@@ -621,7 +688,7 @@
       var cur = state.ui && state.ui.current;
       if (!cur) return;
       var t = state.timers[cur.key];
-      if (!t) {
+      if (!t || t.status === "idle") {
         send({ type: "start", problem: cur }).then(load);
       } else if (t.status === "running") {
         send({ type: "action", key: cur.key, action: "pause" }).then(load);
@@ -630,30 +697,60 @@
       }
     });
 
+    $("nowCheck").addEventListener("click", function () {
+      var cur = state.ui && state.ui.current;
+      var t = cur && state.timers[cur.key];
+      if (!t) return;
+      send({ type: "poll", key: t.key, force: true }).then(function (r) {
+        var msg;
+        if (!r) msg = "后台无响应";
+        else if (r.state === "ac") msg = "检测到 AC，已结束计时";
+        else if (r.ok === false) msg = "检测出错：" + (r.error || "未知");
+        else if (r.state === "unconfigured") msg = r.message || "该平台未配置账号";
+        else if (r.state === "idle") msg = "计时器已停止";
+        else if (r.state === "pending") msg = "尚未发现 AC";
+        else msg = "结果：" + r.state;
+        flash(msg);
+        load();
+      });
+    });
+
     function askConfirm(kind) {
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
       if (!t) return;
       confirmKind = kind;
       $("nowConfirmText").textContent = kind === "remove"
-        ? "清空当前计时？这条记录会被删除"
-        : "重新计时？当前进度将清零";
+        ? "取消本次计时？这条计时会被删除"
+        : kind === "markac"
+          ? "手动标记为 AC？将结束计时并写入记录"
+          : "重置计时？当前进度将清零";
       $("nowConfirm").hidden = false;
       $("nowConfirmYes").focus();
     }
 
-    $("nowReset").addEventListener("click", function () { askConfirm("reset"); });
-    $("nowClear").addEventListener("click", function () { askConfirm("remove"); });
-    $("nowConfirmNo").addEventListener("click", function () {
-      $("nowConfirm").hidden = true;
+    $("nowReset").addEventListener("click", function () {
+      var cur = state.ui && state.ui.current;
+      var t = cur && state.timers[cur.key];
+      /* 完成后的“重做”直接回到未开始，由用户手动开始，不再多一次确认。 */
+      if (t && t.status === "ac") {
+        send({ type: "action", key: cur.key, action: "reset" }).then(load);
+        return;
+      }
+      askConfirm("reset");
     });
+    $("nowClear").addEventListener("click", function () { askConfirm("remove"); });
+    $("nowMark").addEventListener("click", function () { askConfirm("markac"); });
+    $("nowConfirmNo").addEventListener("click", closeConfirm);
     $("nowConfirmYes").addEventListener("click", function () {
       var cur = state.ui && state.ui.current;
-      var action = confirmKind === "remove" ? "remove" : "reset";
-      $("nowConfirm").hidden = true;
-      confirmKind = null;
-      if (!cur) return;
-      send({ type: "action", key: cur.key, action: action }).then(load);
+      var action = confirmKind;
+      closeConfirm();
+      if (!cur || !action) return;
+      send({ type: "action", key: cur.key, action: action }).then(function () {
+        if (action === "markac") flash("已完成 · 已写入记录");
+        load();
+      });
     });
   }
 
@@ -697,8 +794,20 @@
     $("exportCsv").addEventListener("click", exportCsv);
     $("clearHist").addEventListener("click", function () {
       if (!state.history.length) { flash("暂无记录"); return; }
-      if (!window.confirm("确定清空 " + state.history.length + " 条 AC 记录？此操作不可撤销。")) return;
-      ext.storage.local.set({ history: [] }).then(function () { flash("已清空"); });
+      openClearConfirm();
+    });
+    $("clearConfirmNo").addEventListener("click", closeClearConfirm);
+    $("clearConfirmYes").addEventListener("click", function () {
+      ext.storage.local.set({ history: [] }).then(function () {
+        closeClearConfirm();
+        flash("已清空");
+      });
+    });
+    $("clearConfirm").addEventListener("click", function (event) {
+      if (event.target === this) closeClearConfirm();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !$("clearConfirm").hidden) closeClearConfirm();
     });
   }
 

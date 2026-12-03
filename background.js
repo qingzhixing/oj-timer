@@ -7,7 +7,7 @@ if (typeof importScripts === "function" && typeof OJ === "undefined") {
 
 var ext = OJ.ext;
 var MIN_POLL_MS = 6000;            // 两次相邻检测的最小间隔
-var SLACK_MS = 5 * 60 * 1000;      // 认为"这次 AC"属于当前计时的时间回溯窗口
+/* AC 只认本轮计时开始之后提交的；不回看开始前的旧 AC。 */
 var STALE_MS = 6 * 60 * 60 * 1000; // 单题连续计时超过 6 小时自动暂停
 var HISTORY_LIMIT = 500;
 
@@ -179,7 +179,9 @@ async function enterProblem(p, tabId, active) {
   var out = await withStore(async function (s) {
     var t = s.timers[p.key];
     if (!t) {
-      if (!OJ.autoStartFor(p.platform, s.settings)) {
+      /* 已经 AC 过的题目不再自动开计时，必须由用户手动开始。 */
+      var done = (s.history || []).some(function (h) { return h && h.key === p.key; });
+      if (done || !OJ.autoStartFor(p.platform, s.settings)) {
         if (active !== false) s.ui.current = currentInfo(p, tabId, null);
         return { timer: null };
       }
@@ -212,6 +214,18 @@ async function startProblem(p, tabId, active) {
     var t = s.timers[p.key];
     if (!t) {
       t = s.timers[p.key] = newTimer(p, tabId);
+    } else if (t.status === "idle") {
+      t.status = "running";
+      t.startedAt = Date.now();
+      t.accumulatedMs = 0;
+      t.createdAt = Date.now();
+      t.acAt = null;
+      t.durationMs = null;
+      t.acSource = null;
+      t.pausedBy = null;
+      t.lastCheckAt = 0;
+      t.lastError = null;
+      t.manualAc = false;
     } else if (t.status === "ac") {
       t.status = "running";
       t.startedAt = Date.now();
@@ -258,13 +272,14 @@ async function applyAction(key, action) {
         t.pausedBy = null;
       }
     } else if (action === "reset") {
+      /* 重置/重做都回到未开始：保留题目，由用户手动点“开始”，不会因重新进入页面自动开计时。 */
       var wasAc = t.status === "ac";
-      t.status = "running";
+      t.status = "idle";
       t.accumulatedMs = 0;
-      t.startedAt = now;
-      t.createdAt = now;
+      t.startedAt = null;
       t.acAt = null;
       t.durationMs = null;
+      t.acSource = null;
       t.pausedBy = null;
       t.lastCheckAt = 0;
       t.lastError = null;
@@ -349,19 +364,21 @@ async function checkCodeforces(t, s) {
   var url = "https://codeforces.com/api/user.status?handle=" + encodeURIComponent(handle) + "&from=1&count=40";
   var data = await fetchJson(url);
   if (!data || data.status !== "OK") throw new Error((data && data.comment) || "Codeforces API 返回异常");
-  var since = (t.createdAt || Date.now()) - SLACK_MS;
+  var since = t.createdAt || Date.now();
   var subs = data.result || [];
+  var best = null;
   for (var i = 0; i < subs.length; i++) {
     var sub = subs[i];
     if (!sub.problem) continue;
     if (String(sub.problem.contestId) !== String(t.contestId)) continue;
     if (String(sub.problem.index || "").toUpperCase() !== String(t.index || "").toUpperCase()) continue;
-    if (!sub.creationTimeSeconds || sub.creationTimeSeconds * 1000 < since) continue;
-    if (sub.verdict === "OK") {
-      return { state: "ac", at: sub.creationTimeSeconds * 1000, submissionId: sub.id };
-    }
+    if (!sub.creationTimeSeconds) continue;
+    var at = sub.creationTimeSeconds * 1000;
+    if (at < since) continue;
+    if (sub.verdict !== "OK") continue;
+    if (!best || at > best.at) best = { state: "ac", at: at, submissionId: sub.id };
   }
-  return { state: "pending" };
+  return best || { state: "pending" };
 }
 
 /* 洛谷的响应层级不固定（currentData.records.result / records.result / 直接数组），递归找提交数组。 */
@@ -400,6 +417,7 @@ function luoguEmbeddedState(html) {
 }
 
 function luoguMatch(list, t, since) {
+  var best = null;
   for (var i = 0; i < list.length; i++) {
     var rec = list[i];
     if (!rec) continue;
@@ -407,9 +425,9 @@ function luoguMatch(list, t, since) {
     var when = Number(rec.submitTime) * 1000;
     if (!when || when < since) continue;
     if (rec.problem && rec.problem.pid && t.pid && String(rec.problem.pid) !== String(t.pid)) continue;
-    return { state: "ac", at: when, submissionId: rec.id };
+    if (!best || when > best.at) best = { state: "ac", at: when, submissionId: rec.id };
   }
-  return null;
+  return best;
 }
 
 /* 洛谷：record/list 加 _contentOnly=1 返回 JSON，status 12 即 AC；
@@ -418,7 +436,7 @@ async function checkLuogu(t, s) {
   var uid = (s.luoguUid || "").trim();
   if (!uid) return { state: "unconfigured", message: "未填写洛谷 UID" };
   if (!/^\d+$/.test(uid)) throw new Error("洛谷 UID 必须是纯数字（个人主页链接 luogu.com.cn/user/ 后面那段）");
-  var since = (t.createdAt || Date.now()) - SLACK_MS;
+  var since = t.createdAt || Date.now();
   var url = "https://www.luogu.com.cn/record/list?user=" + encodeURIComponent(uid) +
             "&pid=" + encodeURIComponent(t.pid) + "&_contentOnly=1";
   var text = await fetchText(url, {
@@ -450,39 +468,47 @@ async function checkLuogu(t, s) {
 async function checkAtCoder(t, s) {
   var handle = (s.atcoderHandle || "").trim();
   if (!handle) return { state: "unconfigured", message: "未填写 AtCoder 用户名" };
-  var since = (t.createdAt || Date.now()) - SLACK_MS;
+  var since = t.createdAt || Date.now();
   var from = Math.floor((since - 60000) / 1000);
   var url = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=" +
             encodeURIComponent(handle) + "&from_second=" + from;
   var subs = await fetchJson(url);
   if (!Array.isArray(subs)) throw new Error("AtCoder API 返回异常");
+  var best = null;
   for (var i = 0; i < subs.length; i++) {
     var sub = subs[i];
     if (sub.problem_id !== t.pid) continue;
     if (sub.result !== "AC") continue;
-    if (!sub.epoch_second || sub.epoch_second * 1000 < since) continue;
-    return { state: "ac", at: sub.epoch_second * 1000, submissionId: sub.id };
+    var at = sub.epoch_second ? sub.epoch_second * 1000 : 0;
+    if (!at || at < since) continue;
+    if (!best || at > best.at) best = { state: "ac", at: at, submissionId: sub.id };
   }
-  return { state: "pending" };
+  return best || { state: "pending" };
+}
+
+function isPollable(t) {
+  return !!t && (t.status === "running" || t.status === "paused");
 }
 
 async function finishAC(key, result) {
   var finished = null;
   await withStore(async function (s) {
     var t = s.timers[key];
-    if (!t || t.status !== "running") return;
+    if (!isPollable(t)) return;
     var now = Date.now();
-    var dur = OJ.elapsedMs(t, now);
+    /* 以 AC 提交时间收尾；若接口时间略超前本地时钟，最多按当前时间算。 */
+    var at = result && result.at ? Math.min(now, Math.max(result.at, t.createdAt || 0)) : now;
+    var dur = OJ.elapsedMs(t, at);
     t.status = "ac";
     t.startedAt = null;
     t.accumulatedMs = dur;
     t.durationMs = dur;
-    t.acAt = now;
+    t.acAt = at;
     t.pausedBy = null;
     t.lastCheckAt = now;
     t.lastError = null;
     t.acSource = result && result.submissionId ? String(result.submissionId) : null;
-    pushHistory(s, t, dur, now);
+    pushHistory(s, t, dur, at);
     finished = clone(t);
   });
   await updateBadge();
@@ -493,7 +519,7 @@ async function finishAC(key, result) {
 async function pollKey(key, force) {
   var s = await readState();
   var t = s.timers[key];
-  if (!t || t.status !== "running") return { ok: true, state: "idle" };
+  if (!isPollable(t)) return { ok: true, state: "idle" };
   var now = Date.now();
   if (!force && now - (t.lastCheckAt || 0) < MIN_POLL_MS) return { ok: true, state: "throttled" };
 
@@ -537,9 +563,12 @@ function tick(force) {
     try {
       var s = await readState();
       var now = Date.now();
+      var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
       var keys = Object.keys(s.timers).filter(function (k) {
         var t = s.timers[k];
-        return t.status === "running" && (force || now - (t.lastCheckAt || 0) >= MIN_POLL_MS);
+        /* 暂停中的当前题也要自动检测；其它暂停计时器只在手动检测时查询，避免长期堆积请求。 */
+        var watch = t.status === "running" || (t.status === "paused" && k === currentKey);
+        return watch && (force || now - (t.lastCheckAt || 0) >= MIN_POLL_MS);
       });
       for (var i = 0; i < keys.length; i++) {
         await pollKey(keys[i], force);

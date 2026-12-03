@@ -348,6 +348,31 @@ body {
   box-shadow: inset 2px 2px 0 var(--recess-shadow);
   cursor: pointer;
 }
+/* 正在解题：时间与题目标题同处一行并垂直居中，操作按钮单独一行。 */
+.item:not(.hist) {
+  row-gap: 5px;
+}
+.item:not(.hist) .dur {
+  justify-self: end;
+  align-self: center;
+  min-width: 0;
+}
+.item:not(.hist) .ops {
+  justify-self: stretch;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.item:not(.hist) .ops .btn {
+  height: 30px;
+  padding: 5px 2px 9px;
+  font-size: 10px;
+}
+.item:not(.hist) .ops .btn:active:not(:disabled) {
+  padding: 9px 2px 5px;
+}
+
 .item:hover {
   background: #a4a9bd;
   border-color: var(--rim);
@@ -443,24 +468,38 @@ body {
   box-shadow: inset 2px 2px 0 var(--recess-shadow);
 }
 
-/* ---------- 滚动条 ---------- */
-::-webkit-scrollbar { width: 20px; height: 20px; }
+/* ---------- 滚动条：正面色底 + 居中的短凹槽 + 按钮式滑块 ---------- */
+::-webkit-scrollbar { width: 18px; height: 10px; }
 ::-webkit-scrollbar-track {
-  background: #bab7c2;
-  border-left: 2px solid var(--edge);
-  box-shadow: inset 2px 0 0 #d7d4df;
+  background-color: #cbccd4;
+  background-image: linear-gradient(to right,
+    #f2f2f2 0 2px,
+    #9a9fb4 2px 10px,
+    #f2f2f2 10px 12px);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 12px calc(100% - 12px);
 }
 ::-webkit-scrollbar-thumb {
-  min-height: 32px;
-  background: var(--accent);
-  border: 2px solid var(--edge);
-  box-shadow: inset 0 2px 0 #b28ade, inset 0 -2px 0 #5e3a8e;
+  min-height: 48px;
+  background-color: #878fa5;
+  background-image:
+    linear-gradient(#cbccd4, #cbccd4),
+    linear-gradient(#f2f2f2, #f2f2f2);
+  background-repeat: no-repeat;
+  background-position: left 2px top 2px, left top;
+  background-size:
+    calc(100% - 4px) calc(100% - 8px),
+    100% calc(100% - 4px);
+  border: 2px solid #413f54;
+  box-shadow: none;
 }
-::-webkit-scrollbar-thumb:hover { background: #9b70d0; }
+::-webkit-scrollbar-thumb:hover { background-color: #878fa5; }
+::-webkit-scrollbar-corner { background: #cbccd4; }
 @supports not selector(::-webkit-scrollbar) {
   .view {
     scrollbar-width: auto;
-    scrollbar-color: #8a5cc4 #bab7c2;
+    scrollbar-color: #cbccd4 #878fa5;
   }
 }
 
@@ -1092,9 +1131,9 @@ body { background: #cbccd4; }
 }
 .nowConfirm {
   color: #3f4152;
-  background: #b8bccd;
+  background: #cbccd4;
   border: 2px solid #413f54;
-  box-shadow: inset 0 2px 0 #d7d9e4, inset 0 -4px 0 #878fa5;
+  box-shadow: inset 0 0 0 2px #f2f2f2;
 }
 .nowConfirm .btn.mini { height: 24px; }
 
@@ -1226,28 +1265,35 @@ body { background: #cbccd4; }
 
 /* 激活标签的 2u 桥接插片由 ::after 绘制，见上方标签规则。 */
 
-/* ---------- 滚动条：方形硬边滑块 ---------- */
-::-webkit-scrollbar { width: 16px; height: 16px; }
-::-webkit-scrollbar-track {
-  background: #878fa5;
-  border-left: 2px solid #413f54;
-  box-shadow: none;
-}
-::-webkit-scrollbar-thumb {
-  min-height: 32px;
-  background: #cbccd4;
-  border: 2px solid #413f54;
-  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -2px 0 #9a9fb4;
-}
-::-webkit-scrollbar-thumb:hover { background: #f2f2f2; }
+/* 滚动条样式统一在上方定义；主视图不显示滚动条。 */
 
-/* ---------- 提示：浅色面板 + 硬投影 ---------- */
+/* ---------- 提示：主窗口同款深框 + 白包边 + 硬投影 ---------- */
 .tooltip {
-  background: #cbccd4;
-  border: 2px solid #413f54;
-  box-shadow: 0 4px 0 #878fa5;
+  padding: 9px 13px 13px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  isolation: isolate;
   color: #3f4152;
   text-shadow: none;
+}
+.tooltip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #878fa5;
+  border: 2px solid #413f54;
+  pointer-events: none;
+}
+.tooltip::after {
+  content: "";
+  position: absolute;
+  inset: 2px 2px 6px;
+  z-index: -1;
+  background: #cbccd4;
+  border: 2px solid #f2f2f2;
+  pointer-events: none;
 }
 
 /* ---------- 主视图滚动条不占宽；悬停顶面轻微提亮 ---------- */
@@ -1261,6 +1307,98 @@ body { background: #cbccd4; }
 }
 
 /* 旧的选择器特异性更高，这里统一到 36px 基线与 4u 位移。 */
-.nowActions .btn { height: 36px; }
+.nowActions .btn { height: 36px; font-size: 11px; }
 .dataActions .btn { padding: 8px 3px 12px; }
 .dataActions .btn:active:not(:disabled) { padding: 12px 3px 8px; }
+
+/* 大计时器底部固定告警坞：确认条覆盖状态文字，不改变数字屏高度。 */
+.nowDock {
+  position: relative;
+  flex: 0 0 36px;
+  height: 36px;
+}
+.nowDock .nowState {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nowDock .nowConfirm {
+  position: absolute;
+  inset: 0;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 2px 4px;
+}
+.nowDock .nowConfirm > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 清空记录：主窗口同款确认弹窗 ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(65, 63, 84, .56);
+}
+.modal[hidden] { display: none; }
+.modalPanel {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  padding: 2px 2px 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.modalPanel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #878fa5;
+  border: 2px solid #413f54;
+  pointer-events: none;
+}
+.modalPanel::after {
+  content: "";
+  position: absolute;
+  inset: 2px 2px 8px;
+  z-index: -1;
+  background: #cbccd4;
+  border: 2px solid #f2f2f2;
+  pointer-events: none;
+}
+.modalBody {
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.modalTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3f4152;
+}
+.modalText {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #3f4152;
+  text-shadow: none;
+}
+.modalOps {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.modalOps .btn { flex: 1 1 0; }

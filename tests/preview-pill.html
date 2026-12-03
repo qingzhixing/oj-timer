@@ -10,6 +10,7 @@
   .host { display: block; position: relative; width: max-content; }
   .label { color: #6f6f80; letter-spacing: 1px; text-transform: uppercase; }
   #h4 { margin-top: 44px; }
+  #h5 { margin-top: 96px; }
 </style>
 </head>
 <body>
@@ -21,6 +22,8 @@
 <div class="host" id="h3"></div>
 <div class="label">toast</div>
 <div class="host" id="h4"></div>
+<div class="label">confirm</div>
+<div class="host" id="h5"></div>
 
 <script src="../common.js"></script>
 <script>
@@ -43,8 +46,10 @@
     '<rect x="11" y="12" width="4" height="2" fill="#8a5cc4"/>' +
     '</svg>';
 
-  function markup(state, time, toast) {
+  function markup(state, time, toast, confirm) {
     var ac = state === "ac";
+    var idle = state === "idle";
+    var active = state === "running" || state === "paused";
     var icon = ac ? ICONS.redo : (state === "paused" ? ICONS.play : ICONS.pause);
     var label = ac ? "重做" : (state === "paused" ? "继续" : "暂停");
     return '<div class="pill ' + state + '">' +
@@ -53,12 +58,16 @@
         '<span class="time">' + time + '</span>' +
       '</span>' +
       '<span class="actions">' +
-        '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' +
-        (ac ? '' : '<button class="ic" type="button" title="重置">' + ICONS.reset + '</button>') +
+        (!ac ? '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' : '') +
+        (active ? '<button class="ic" type="button" title="检测">' + ICONS.search + '</button>' : '') +
+        (active ? '<button class="ic" type="button" title="手动标记 AC">' + ICONS.check + '</button>' : '') +
+        (!idle ? '<button class="ic" type="button" title="重置">' + (ac ? ICONS.redo : ICONS.reset) + '</button>' : '') +
+        (active ? '<button class="ic" type="button" title="取消本次计时">' + ICONS.trash + '</button>' : '') +
       '</span>' +
       '</div>' +
-      '</div>' +
-      (toast ? '<div class="toast show">AC · ' + time + ' 已记录</div>' : '');
+      (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
+      (confirm ? '<div class="confirm"><div>重置计时？当前进度将清零</div><div class="confirmOps"><button class="cbtn" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
+      '</div>';
   }
 
   fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
@@ -67,14 +76,15 @@
     var iconObj = src.indexOf("var ICON = {");
     var iconEnd = src.indexOf("};", iconObj) + 2;
     ICONS = new Function(src.slice(iconStart, iconEnd) + " return ICON;")();
-    function mount(id, state, time, toast) {
+    function mount(id, state, time, toast, confirm) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast);
+      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm);
     }
     mount("h1", "running", "23:05", false);
     mount("h2", "paused", "08:12", false);
     mount("h3", "ac", "41:37", false);
     mount("h4", "ac", "41:37", true);
+    mount("h5", "running", "23:05", false, true);
   }).catch(function (e) {
     document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
   });

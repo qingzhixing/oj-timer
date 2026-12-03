@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 逻辑自测（52 项）
+      - name: 逻辑自测
         run: node tests/run-tests.js
 
       - name: 清单与版本号校验 + 打包

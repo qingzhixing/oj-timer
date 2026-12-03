@@ -152,7 +152,8 @@ function setSettings(patch) {
 }
 
 function nowSec() {
-  return Math.floor(Date.now() / 1000);
+  /* 轮询接口只有秒级时间；向上取整，模拟“计时开始之后”的提交。 */
+  return Math.ceil(Date.now() / 1000);
 }
 
 /* ---------------- 用例 ---------------- */
@@ -236,6 +237,66 @@ async function testCodeforcesAc() {
 
   var idle = await send({ type: "poll", key: problem.key, force: true });
   ok("AC 后 poll 返回 idle", idle.state === "idle", idle);
+
+  var removed = await send({ type: "action", key: problem.key, action: "remove" });
+  ok("可以删除已 AC 的计时器", removed.ok === true && removed.timer === null, removed);
+
+  var reopen = await send({ type: "hello", problem: problem });
+  ok("已 AC 且计时器已删除时，重进不自动开始", reopen.timer === null, reopen);
+
+  var manual = await send({ type: "start", problem: problem });
+  ok("已 AC 题目仍可手动开始", manual.timer && manual.timer.status === "running", manual.timer);
+
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  var paused = await send({ type: "action", key: problem.key, action: "pause" });
+  var frozen = paused.timer.accumulatedMs;
+  ok("暂停后积累时间大于 0", frozen > 0, frozen);
+
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [{ id: 78, verdict: "OK", creationTimeSeconds: nowSec() + 2,
+      problem: { contestId: 1900, index: "A" } }]
+  };
+  var pausedPoll = await send({ type: "poll", key: problem.key, force: true });
+  ok("暂停状态也能检测 AC", pausedPoll && pausedPoll.state === "ac", pausedPoll);
+
+  var pausedState = await send({ type: "state", key: problem.key });
+  ok("暂停时 AC 直接记录当前计时", pausedState.timer && pausedState.timer.durationMs === frozen,
+    { frozen: frozen, timer: pausedState.timer });
+}
+
+async function testAcBoundary() {
+  section("AC 轮询：只认本轮计时开始之后、并且最新的一条");
+  setSettings({ cfHandle: "tourist" });
+  var problem = {
+    key: "cf:1910A", platform: "codeforces", pid: "1910A",
+    contestId: 1910, index: "A", title: "A. Boundary",
+    url: "https://codeforces.com/problemset/problem/1910/A"
+  };
+  await send({ type: "hello", problem: problem });
+
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [{ id: 40, verdict: "OK", creationTimeSeconds: nowSec() - 1,
+      problem: { contestId: 1910, index: "A" } }]
+  };
+  var before = await send({ type: "poll", key: problem.key, force: true });
+  ok("计时开始前 1 秒的 AC 不触发", before.state === "pending", before);
+
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [
+      { id: 42, verdict: "OK", creationTimeSeconds: nowSec() + 1,
+        problem: { contestId: 1910, index: "A" } },
+      { id: 43, verdict: "OK", creationTimeSeconds: nowSec() + 3,
+        problem: { contestId: 1910, index: "A" } }
+    ]
+  };
+  var latest = await send({ type: "poll", key: problem.key, force: true });
+  var st = await send({ type: "state", key: problem.key });
+  ok("开始之后有 AC 时触发", latest.state === "ac", latest);
+  ok("选择最晚的一条 AC", st.timer && st.timer.acSource === "43", st.timer && st.timer.acSource);
 }
 
 async function testCodeforcesPending() {
@@ -260,7 +321,7 @@ async function testCodeforcesPending() {
       problem: { contestId: 1901, index: "B" } }]
   };
   var old = await send({ type: "poll", key: problem.key, force: true });
-  ok("一小时前的旧 AC 不触发（超出回溯窗口）", old.state === "pending", old);
+  ok("一小时前的旧 AC 不触发（不在本轮计时内）", old.state === "pending", old);
 
   delete routes["https://codeforces.com"];
   var err = await send({ type: "poll", key: problem.key, force: true });
@@ -362,7 +423,17 @@ async function testActions() {
   ok("重复删除返回错误", deletedAgain.ok === false, deletedAgain);
 
   var reset = await send({ type: "action", key: problem.key, action: "reset" });
-  ok("重置回到 running", reset.timer.status === "running" && reset.timer.accumulatedMs === 0, reset.timer);
+  ok("重置回到未开始",
+    reset.ok === true && reset.timer.status === "idle" && reset.timer.accumulatedMs === 0 &&
+    reset.timer.startedAt === null, reset.timer);
+
+  var reopenAfterReset = await send({ type: "hello", problem: problem });
+  ok("重置后重新进入页面不自动开始",
+    reopenAfterReset.timer && reopenAfterReset.timer.status === "idle", reopenAfterReset.timer);
+
+  var restarted = await send({ type: "start", problem: problem });
+  ok("重置后需要手动开始", restarted.timer && restarted.timer.status === "running" &&
+    restarted.timer.accumulatedMs === 0, restarted.timer);
 
   store.ui = store.ui || {};
   store.ui.current = {
@@ -527,6 +598,7 @@ async function testLuoguRobust() {
 (async function main() {
   await testParsing();
   await testCodeforcesAc();
+  await testAcBoundary();
   await testCodeforcesPending();
   await testLuogu();
   await testLuoguRobust();

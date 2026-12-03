@@ -117,6 +117,40 @@ body {
 ```
 > **成组网格容器**：当多个一级子窗口排成紧密网格时，外围可用 `border: var(--u) solid #f2f2f2; background: #cbccd4; padding: var(--u); gap: var(--u);` 包裹。
 
+### 2.3 浮动窗 / 对话框 / Toast / Tooltip（外框必须包住侧面）
+
+浮起的小窗和主窗口一样，**深色外轮廓必须同时包住顶面与底部侧面**。严禁用“元素自身 border + `box-shadow: 0 Nu 0 side`”来画侧面，因为阴影会落到 border 外面，形成“侧面跑到外轮廓外”的错误。
+
+正确做法是宿主透明，两个伪元素分别画外壳与顶面：
+
+```css
+.ui-float {
+  position: relative;
+  isolation: isolate;
+  padding: var(--u) var(--u) calc(4 * var(--u)); /* 1u 外框 + 3u 侧面 */
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.ui-float::before { /* 外轮廓 + 侧面，包住整体 */
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: #878fa5;
+  border: var(--u) solid #413f54;
+  pointer-events: none;
+}
+.ui-float::after { /* 顶面 + 四边闭合白包边 */
+  content: ""; position: absolute; inset: var(--u) var(--u) calc(4 * var(--u)); z-index: -1;
+  background: #cbccd4;
+  border: var(--u) solid #f2f2f2;
+  pointer-events: none;
+}
+```
+
+* 侧厚 `3u` 的对话框/主窗口外层，`::after` 下边距用 `4u`（`3u` 侧面 + `1u` 外框）。
+* 侧厚 `2u` 的 Toast / 提示条，`::after` 下边距改为 `3u`，宿主下 padding 也改为 `3u`。
+* 宿主内容盒必须额外让出 `2u`（外框 `1u` + 顶面包边 `1u`），否则文字会压到包边上。
+* 内容层保持透明，不要重复画 border/background；弹窗内部按钮直接复用第 4 节按钮模板。
+
 ---
 
 ## 3. 标签页规范（激活融合 + 切换零位移）
@@ -271,36 +305,56 @@ DOM 宿主只负责占位与接收事件，视觉完全由两个绝对定位伪�
 * **信息/链接青**：`#7dd3fc`
 
 ### 5.4 悬浮提示框 (Tooltip)
-* 背景 `#140c1c`，闭合内框 `border: var(--u) solid #5c2a9d`，外扩硬边 `box-shadow: 0 0 0 var(--u) #140c1c`，文字 `#fcfcfc`（带 `0 var(--u) 0 #2a1d36` 阴影）。
+* 与主窗口/对话框同一套浅色外壳：`#cbccd4` 顶面、`#f2f2f2` 四边闭合包边、`#878fa5` 侧面、`#413f54` 外轮廓，按 2.3 节用双伪元素实现。
+* 文字 `#3f4152`，无文字阴影；不得使用深色紫框旧样式。
 
 ---
 
-## 6. 滚动条（外置、不占内容宽度）
+## 6. 滚动条（正面色底 + 中央短槽 + 按钮式滑块）
 
-滚动条必须画在容器外缘，不能挤压内容，也不能因为轨道透明而露出页面底色形成“缝隙”。
+轨道整条使用主界面正面色 `#cbccd4`，不画左侧深色分界。中央压出一条 `4u` 宽的凹槽（`#9a9fb4`），凹槽两侧各 `1u` 白边（`#f2f2f2`），并且凹槽上下各留 `3u`，不要从轨道顶端一直贯到底端。滑块本身就是一个普通按钮：外轮廓包住顶面和底部 `2u` 侧面，顶面四边白包边闭合，顶面与侧面相接处不得再画横向深线；hover 不变色，也不支持按下。
 
 ```css
 .ui-scroll {
   overflow-y: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: #cbccd4 #878fa5;
+  scrollbar-width: auto;
+  scrollbar-color: #cbccd4 #9a9fb4;
 }
 
-.ui-scroll::-webkit-scrollbar { width: calc(2 * var(--u)); }
+.ui-scroll::-webkit-scrollbar { width: 18px; height: 10px; }
+
+/* 正面色底；中央 4u 槽 + 左右各 1u 白边；槽上下各短 3u */
 .ui-scroll::-webkit-scrollbar-track {
-  background: #878fa5;
-  border-left: var(--u) solid #413f54;
+  background-color: #cbccd4;
+  background-image: linear-gradient(to right,
+    #f2f2f2 0 2px,
+    #9a9fb4 2px 10px,
+    #f2f2f2 10px 12px);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 12px calc(100% - 12px);
 }
+
+/* 滑块 = 顶面 + 四边白包边 + 2u 侧面，外面再包 1u 深色轮廓 */
 .ui-scroll::-webkit-scrollbar-thumb {
-  background: #cbccd4;
-  border: var(--u) solid #413f54;
-  box-shadow: inset 0 var(--u) 0 #f2f2f2, inset 0 calc(-1 * var(--u)) 0 #9a9fb4;
+  min-height: 48px;
+  background-color: #878fa5; /* 底部 2u 侧面 */
+  background-image:
+    linear-gradient(#cbccd4, #cbccd4),   /* 顶面 */
+    linear-gradient(#f2f2f2, #f2f2f2);   /* 顶面四边闭合白包边 */
+  background-repeat: no-repeat;
+  background-position: left 2px top 2px, left top;
+  background-size:
+    calc(100% - 4px) calc(100% - 8px),
+    100% calc(100% - 4px);
+  border: 2px solid #413f54; /* 外轮廓包住顶面与侧面 */
+  box-shadow: none;
 }
-.ui-scroll::-webkit-scrollbar-thumb:hover { background: #f2f2f2; }
+.ui-scroll::-webkit-scrollbar-thumb:hover { background-color: #878fa5; }
+.ui-scroll::-webkit-scrollbar-corner { background: #cbccd4; }
 ```
 
-一级子窗口的滚动条贴在一级包边内侧；二级深凹子窗口的滚动条贴在二级包边内侧；两级都不得占用文字内容宽度。
+一级子窗口的滚动条贴在一级包边内侧；二级深凹子窗口的滚动条贴在二级包边内侧。滚动条占独立窄列，内容不得压到轨道下方；轨道本身必须有不透明底色，不能出现透明缝。
 
 ---
 
@@ -310,7 +364,8 @@ DOM 宿主只负责占位与接收事件，视觉完全由两个绝对定位伪�
 - [ ] 全局是否没有任何圆角（`border-radius: 0`）和模糊阴影？
 - [ ] 所有边框、侧面厚度与内凹阴影是否 **100% 仅沿 Y 轴竖直分布**，没有任何左右明暗不对称？
 - [ ] 英文/数字是否命中 `OPPO Sans`（动态数字开启 `tabular-nums`），中文是否命中 `MiSans`？
-- [ ] 按钮按下（`:active`）时底部 `2u` 侧面是否完全隐藏，且顶面上缘、文字、外框均未移动？
+- [ ] 按钮按下（`:active`）时底部 `2u` 侧面是否完全隐藏，顶面与文字是否一起下沉 `2u`，外框上缘是否仍停在原位？
 - [ ] 按钮顶面的四边包边是否完整，没有被底部侧面或外框压住？
 - [ ] 激活标签页是否不绘制底部侧面，未激活标签页是否保留侧面？
-- [ ] 滚动条是否外置、不挤压内容，且没有露出页面底色形成透明缝隙？
+- [ ] 滚动条是否是正面色底、中央 `4u` 短槽、槽两侧 `1u` 白边、槽上下留空，且滑块外轮廓包住顶面与 `2u` 侧面、接缝处没有横线？
+- [ ] 弹窗 / Toast / Tooltip 的侧面是否被外轮廓完整包住，没有用 `box-shadow: 0 Nu 0 side` 把侧面画到外框之外？

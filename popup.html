@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">ME TERMINAL · 计时终端</p>
         </div>
-        <span class="ver" id="ver">v1.0.14</span>
+        <span class="ver" id="ver">v1.1.0</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -53,18 +53,22 @@
             </div>
             <div class="nowTitle" id="nowTitle"></div>
             <div class="nowClock" id="nowClock" aria-live="off"></div>
-            <div class="nowState" id="nowState"></div>
-            <div class="nowConfirm" id="nowConfirm" hidden>
-              <span id="nowConfirmText">重新计时？当前进度将清零</span>
-              <span class="nowConfirmOps">
-                <button class="btn mini" id="nowConfirmYes" type="button">确认</button>
-                <button class="btn mini" id="nowConfirmNo" type="button">取消</button>
-              </span>
+            <div class="nowDock" id="nowDock">
+              <div class="nowState" id="nowState"></div>
+              <div class="nowConfirm" id="nowConfirm" hidden>
+                <span id="nowConfirmText">重新计时？当前进度将清零</span>
+                <span class="nowConfirmOps">
+                  <button class="btn mini" id="nowConfirmYes" type="button">确认</button>
+                  <button class="btn mini" id="nowConfirmNo" type="button">取消</button>
+                </span>
+              </div>
             </div>
             <div class="nowActions">
               <button class="btn" id="nowToggle" type="button">开始</button>
-              <button class="btn" id="nowReset" type="button">重新计时</button>
-              <button class="btn danger" id="nowClear" type="button">清空</button>
+              <button class="btn" id="nowCheck" type="button" title="立即检测一次">检测</button>
+              <button class="btn" id="nowMark" type="button" title="手动标记为 AC">完成</button>
+              <button class="btn" id="nowReset" type="button" title="重置计时">重置</button>
+              <button class="btn danger" id="nowClear" type="button" title="取消本次计时">清空</button>
             </div>
           </div>
         </section>
@@ -109,6 +113,18 @@
           </div>
         </section>
       </main>
+    </div>
+    <div class="modal" id="clearConfirm" hidden>
+      <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="clearConfirmTitle" aria-describedby="clearConfirmText">
+        <div class="modalBody">
+          <div class="modalTitle" id="clearConfirmTitle">清空全部记录？</div>
+          <p class="modalText" id="clearConfirmText"></p>
+          <div class="modalOps">
+            <button class="btn danger" id="clearConfirmYes" type="button">确认清空</button>
+            <button class="btn" id="clearConfirmNo" type="button">取消</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

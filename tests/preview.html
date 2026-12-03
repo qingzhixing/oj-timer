@@ -50,7 +50,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.0.14" }; },',
+    '    getManifest: function () { return { version: "1.1.0" }; },',
     '    sendMessage: function () { return Promise.resolve({ ok: true, state: "pending" }); }',
     '  },',
     '  storage: {',
@@ -86,6 +86,32 @@
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
+  if (params.get("ac") === "1") {
+    var acTimer = SAMPLE.timers["cf:1900A"];
+    acTimer.status = "ac";
+    acTimer.lastState = "ac";
+    acTimer.acAt = Date.now() - 120000;
+    acTimer.durationMs = 23 * 60000 + 120000;
+    acTimer.accumulatedMs = acTimer.durationMs;
+    acTimer.startedAt = null;
+    SAMPLE.history.unshift({
+      key: acTimer.key, platform: acTimer.platform, title: acTimer.title,
+      url: acTimer.url, pid: acTimer.pid,
+      durationMs: acTimer.durationMs, duration: acTimer.durationMs,
+      acAt: acTimer.acAt, finishedAt: acTimer.acAt
+    });
+  }
+  if (params.get("many") === "1") {
+    var base = SAMPLE.history.slice();
+    while (SAMPLE.history.length < 18) {
+      var src = base[SAMPLE.history.length % base.length];
+      var copy = {};
+      for (var hk in src) copy[hk] = src[hk];
+      copy.acAt = Date.now() - SAMPLE.history.length * 3600000;
+      copy.finishedAt = copy.acAt;
+      SAMPLE.history.push(copy);
+    }
+  }
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;

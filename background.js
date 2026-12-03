@@ -269,7 +269,7 @@ async function applyAction(key, action) {
       }
     } else if (action === "remove") {
       delete s.timers[key];
-      if (s.ui && s.ui.current && s.ui.current.key === key) s.ui.current = null;
+      /* 清空计时保留当前题目，弹窗仍显示题名并可直接重新开始。 */
       return { ok: true, timer: null };
     } else {
       return { ok: false, error: "unknown action" };

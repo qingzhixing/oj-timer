@@ -351,17 +351,16 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
-    setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "00:00", durationColor(status));
+    setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
     var toggle = $("nowToggle");
-    toggle.disabled = status === "ac";
+    toggle.hidden = status === "ac";
     if (status === "running") toggle.textContent = "暂停";
     else if (status === "paused") toggle.textContent = "继续";
-    else if (status === "ac") toggle.textContent = "已完成";
     else toggle.textContent = "开始";
-    $("nowReset").disabled = !t;
-    $("nowClear").disabled = !t;
+    $("nowReset").hidden = !t;
+    $("nowClear").hidden = !t;
     $("nowConfirm").hidden = true;
     confirmKind = null;
   }

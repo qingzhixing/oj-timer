@@ -364,9 +364,18 @@ async function testActions() {
   var reset = await send({ type: "action", key: problem.key, action: "reset" });
   ok("重置回到 running", reset.timer.status === "running" && reset.timer.accumulatedMs === 0, reset.timer);
 
+  store.ui = store.ui || {};
+  store.ui.current = {
+    key: problem.key, platform: problem.platform, pid: problem.pid,
+    title: "保留题目", url: problem.url, tabId: 1
+  };
+
   var removed = await send({ type: "action", key: problem.key, action: "remove" });
   ok("移除计时器", removed.ok === true && removed.timer === null, removed);
-  ok("删除计时后清空当前题目", !store.ui || store.ui.current === null, store.ui && store.ui.current);
+  ok("清空计时后保留当前题目",
+    store.ui && store.ui.current && store.ui.current.key === problem.key &&
+    store.ui.current.title === "保留题目" && !(store.timers || {})[problem.key],
+    store.ui && store.ui.current);
 
   var missing = await send({ type: "action", key: "nope:1", action: "pause" });
   ok("不存在的 key 返回错误", missing.ok === false, missing);

@@ -127,18 +127,18 @@ body {
 /* ---------- 平台通道（与侧栏按钮同材质） ---------- */
 .channels {
   display: flex;
-  gap: 3px;
-  padding: 8px 0 0;
+  gap: 4px;
+  padding: 10px 0 0;
 }
 
 .chan {
   flex: 1 1 0;
   min-width: 0;
-  height: 32px;
+  height: 40px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 3px;
+  gap: 5px;
+  padding: 0 6px;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -150,16 +150,16 @@ body {
 .chan[data-platform] { cursor: pointer; }
 .chan[data-platform]:hover:not(.disabled) { background: #dedbe6; }
 .chan.active {
-  background: #a3a0af;
-  box-shadow: inset 0 3px 0 #605e72, inset 0 -2px 0 #e8e6ef;
+  background: #aaa7b5;
+  box-shadow: inset 0 2px 0 #7e7b90, inset 0 -2px 0 #e8e6ef;
 }
 .chan.active:hover:not(:active):not(.disabled) {
-  background: #adaaba;
-  box-shadow: inset 0 3px 0 #605e72, inset 0 -2px 0 #f0eef6;
+  background: #b0adbb;
+  box-shadow: inset 0 2px 0 #7e7b90, inset 0 -2px 0 #f0eef6;
 }
 .chan[data-platform]:active:not(.disabled) {
-  background: #aaa7b6;
-  box-shadow: inset 0 2px 0 #767487, inset 0 -2px 0 #e8e6ef;
+  background: #a5a2b1;
+  box-shadow: inset 0 2px 0 #747185, inset 0 -2px 0 #e8e6ef;
 }
 .chan[data-platform]:focus-visible {
   outline: 2px solid var(--accent);
@@ -168,8 +168,8 @@ body {
 .chan.disabled { cursor: default; opacity: .6; }
 
 .chanSlot {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   flex: none;
   display: grid;
   place-items: center;
@@ -182,7 +182,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
 }
 
 .chanTop {
@@ -197,7 +197,7 @@ body {
   flex: none;
   display: block;
   font-family: "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -.02em;
@@ -209,7 +209,7 @@ body {
   width: 100%;
   min-width: 0;
   font-style: normal;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.2;
   color: #56546a;
   white-space: nowrap;
@@ -251,16 +251,16 @@ body {
 .tab:hover { background: #dedbe6; }
 .tab.active {
   color: var(--txt);
-  background: #a3a0af;
-  box-shadow: inset 0 3px 0 #605e72, inset 0 -2px 0 #e8e6ef;
+  background: #aaa7b5;
+  box-shadow: inset 0 2px 0 #7e7b90, inset 0 -2px 0 #e8e6ef;
 }
 .tab.active:hover:not(:active) {
-  background: #adaaba;
-  box-shadow: inset 0 3px 0 #605e72, inset 0 -2px 0 #f0eef6;
+  background: #b0adbb;
+  box-shadow: inset 0 2px 0 #7e7b90, inset 0 -2px 0 #f0eef6;
 }
 .tab:active {
-  background: #aaa7b6;
-  box-shadow: inset 0 2px 0 #767487, inset 0 -2px 0 #e8e6ef;
+  background: #a5a2b1;
+  box-shadow: inset 0 2px 0 #747185, inset 0 -2px 0 #e8e6ef;
 }
 .tab svg { display: block; }
 
@@ -659,14 +659,15 @@ body {
 .nowConfirmOps { display: flex; gap: 3px; margin-left: auto; }
 
 .nowActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  display: flex;
   gap: 4px;
 }
 .nowActions .btn {
+  flex: 1 1 0;
   height: 32px;
   font-size: 12px;
 }
+.nowActions .btn[hidden] { display: none; }
 
 .btn.mini {
   flex: none;

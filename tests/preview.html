@@ -85,6 +85,7 @@
   var params = new URLSearchParams(location.search);
   var wanted = params.get("view");
   var clickId = params.get("click");
+  if (params.get("cleared") === "1") SAMPLE.timers = {};
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;

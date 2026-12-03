@@ -40,9 +40,10 @@
       border: var(--frame-strong);
       box-shadow: inset 0 2px 0 #ebe9f2;
       color: var(--edge); user-select: none; -webkit-user-select: none;
-      cursor: move;
+      cursor: grab;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
+    .pill:active { cursor: grabbing; }
     .screen {
       /* 只有时间一行，水平垂直都居中；固定高度与右侧 32px 按钮齐平。 */
       display: grid; place-items: center; min-width: 96px; height: 32px;

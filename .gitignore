@@ -1,0 +1,24 @@
+# 打包产物（发布用的 zip 与解压目录）
+dist/
+*.zip
+web-ext-artifacts/
+*.crx
+*.xpi
+
+# 签名私钥，绝对不要提交
+*.pem
+*.key
+
+# 依赖与工具缓存
+node_modules/
+__pycache__/
+*.pyc
+
+# 编辑器 / 系统
+.vscode/
+*.code-workspace
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -1,0 +1,425 @@
+/* OJ Timer — 逻辑自测（Node，无需浏览器）。
+   用 vm 在假的 chrome.* 环境里加载 common.js + background.js，
+   通过真实的消息入口驱动「开计时 -> 轮询 AC -> 落历史」全链路。 */
+"use strict";
+
+var fs = require("fs");
+var path = require("path");
+var vm = require("vm");
+
+var root = path.join(__dirname, "..");
+var pass = 0;
+var fail = 0;
+
+function ok(name, cond, extra) {
+  if (cond) {
+    pass++;
+    console.log("  ok   " + name);
+  } else {
+    fail++;
+    console.log("  FAIL " + name + (extra !== undefined ? "  -> " + JSON.stringify(extra) : ""));
+  }
+}
+
+function section(title) {
+  console.log("\n# " + title);
+}
+
+/* ---------------- 假浏览器环境 ---------------- */
+
+var store = { settings: {} };
+var listener = null;
+var alarmListener = null;
+var routes = {};
+var notifications = [];
+
+function deepCopy(v) {
+  return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+}
+
+var chrome = {
+  runtime: {
+    lastError: null,
+    getManifest: function () { return { version: "1.0.0" }; },
+    onMessage: { addListener: function (fn) { listener = fn; } },
+    onInstalled: { addListener: function () {} },
+    onStartup: { addListener: function () {} }
+  },
+  storage: {
+    local: {
+      get: function (defaults) {
+        var out = {};
+        if (typeof defaults === "string") {
+          out[defaults] = deepCopy(store[defaults]);
+        } else if (defaults && typeof defaults === "object") {
+          Object.keys(defaults).forEach(function (k) {
+            out[k] = store[k] === undefined ? deepCopy(defaults[k]) : deepCopy(store[k]);
+          });
+        }
+        return Promise.resolve(out);
+      },
+      set: function (obj) {
+        Object.keys(obj).forEach(function (k) { store[k] = deepCopy(obj[k]); });
+        return Promise.resolve();
+      }
+    },
+    onChanged: { addListener: function () {} }
+  },
+  alarms: {
+    get: function () { return Promise.resolve(null); },
+    create: function () {},
+    onAlarm: { addListener: function (fn) { alarmListener = fn; } }
+  },
+  notifications: {
+    onClicked: { addListener: function () {} },
+    create: function (id, opts) { notifications.push({ id: id, opts: opts }); return Promise.resolve(id); },
+    clear: function () { return Promise.resolve(true); }
+  },
+  tabs: { create: function () {} },
+  action: {
+    setBadgeText: function () { return Promise.resolve(); },
+    setBadgeBackgroundColor: function () { return Promise.resolve(); }
+  }
+};
+
+function stubFetch(url) {
+  var handler = null;
+  Object.keys(routes).forEach(function (prefix) {
+    if (!handler && String(url).indexOf(prefix) === 0) handler = routes[prefix];
+  });
+  return Promise.resolve().then(function () {
+    if (!handler) throw new Error("no route for " + url);
+    var data = typeof handler === "function" ? handler(url) : handler;
+    return {
+      ok: true,
+      status: 200,
+      url: url,
+      json: function () { return Promise.resolve(data); },
+      text: function () { return Promise.resolve(typeof data === "string" ? data : JSON.stringify(data)); }
+    };
+  });
+}
+
+var ctx = {
+  chrome: chrome,
+  fetch: stubFetch,
+  URL: URL,
+  URLSearchParams: URLSearchParams,
+  AbortController: AbortController,
+  console: console,
+  setTimeout: setTimeout,
+  clearTimeout: clearTimeout,
+  __notifications: notifications
+};
+vm.createContext(ctx);
+["common.js", "background.js"].forEach(function (f) {
+  var code = fs.readFileSync(path.join(root, f), "utf8");
+  vm.runInContext(code, ctx, { filename: f });
+});
+
+var OJ = ctx.OJ;
+
+function send(msg) {
+  return new Promise(function (resolve, reject) {
+    if (!listener) return reject(new Error("listener not registered"));
+    var settled = false;
+    var t = setTimeout(function () {
+      if (!settled) reject(new Error("timeout on " + msg.type));
+    }, 4000);
+    listener(msg, {}, function (resp) {
+      settled = true;
+      clearTimeout(t);
+      resolve(resp);
+    });
+  });
+}
+
+function setSettings(patch) {
+  store.settings = Object.assign({}, store.settings, patch);
+}
+
+function nowSec() {
+  return Math.floor(Date.now() / 1000);
+}
+
+/* ---------------- 用例 ---------------- */
+
+async function testParsing() {
+  section("parseProblem：URL -> 统一题目标识");
+  var cases = [
+    ["https://codeforces.com/problemset/problem/1900/A", "codeforces"],
+    ["https://codeforces.com/contest/1900/problem/A?locale=en", "codeforces"],
+    ["https://codeforces.com/gym/104468/problem/B", "codeforces"],
+    ["https://atcoder.jp/contests/abc350/tasks/abc350_c?lang=ja", "atcoder"],
+    ["https://atcoder.jp/contests/abc350/tasks/abc350_c", "atcoder"],
+    ["https://www.luogu.com.cn/problem/P1001", "luogu"],
+    ["https://www.luogu.com.cn/problem/CF1900A", "luogu"]
+  ];
+  cases.forEach(function (c) {
+    var p = OJ.parseProblem(c[0]);
+    ok(c[0] + " -> " + c[1], p && p.platform === c[1] && !!p.key && !!p.pid, p);
+  });
+
+  var a = OJ.parseProblem("https://codeforces.com/problemset/problem/1900/A");
+  var b = OJ.parseProblem("https://codeforces.com/contest/1900/problem/A");
+  ok("同一题不同入口得到同一 key", a && b && a.key === b.key, [a && a.key, b && b.key]);
+
+  var c1 = OJ.parseProblem("https://codeforces.com/problemset/problem/1900/A");
+  var c2 = OJ.parseProblem("https://codeforces.com/problemset/problem/1900/B");
+  ok("不同题目 key 不同", c1.key !== c2.key, [c1.key, c2.key]);
+
+  ok("非题目页返回 null", OJ.parseProblem("https://codeforces.com/") === null,
+    OJ.parseProblem("https://codeforces.com/"));
+
+  section("计时格式化");
+  ok("elapsedMs 运行中", OJ.elapsedMs({ status: "running", startedAt: 1000, accumulatedMs: 500 }, 3000) === 2500);
+  ok("elapsedMs 暂停后冻结", OJ.elapsedMs({ status: "paused", startedAt: null, accumulatedMs: 4200 }, 99999) === 4200);
+  ok("fmtDuration 59s", OJ.fmtDuration(59000) === "00:59", OJ.fmtDuration(59000));
+  ok("fmtDuration 1h2m3s", OJ.fmtDuration(3723000) === "1:02:03", OJ.fmtDuration(3723000));
+}
+
+async function testCodeforcesAc() {
+  section("Codeforces：官方 API 命中 OK 自动结束计时");
+  setSettings({ cfHandle: "tourist", autoStart: true, notify: true });
+  delete routes["https://www.luogu.com.cn"];
+  delete routes["https://kenkoooo.com"];
+
+  var problem = {
+    key: "cf:1900A",
+    platform: "codeforces",
+    pid: "1900A",
+    contestId: 1900,
+    index: "A",
+    title: "A. Test Problem",
+    url: "https://codeforces.com/problemset/problem/1900/A"
+  };
+
+  var hello = await send({ type: "hello", problem: problem });
+  ok("hello 自动开计时", hello && hello.timer && hello.timer.status === "running", hello);
+
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [
+      { id: 11, verdict: "WRONG_ANSWER", creationTimeSeconds: nowSec(),
+        problem: { contestId: 1900, index: "A" } },
+      { id: 12, verdict: "OK", creationTimeSeconds: nowSec(),
+        problem: { contestId: 1900, index: "A" } }
+    ]
+  };
+
+  var poll = await send({ type: "poll", key: problem.key, force: true });
+  ok("poll 返回 ac", poll && poll.state === "ac", poll);
+
+  var st = await send({ type: "state", key: problem.key });
+  ok("计时器状态变为 ac", st.timer && st.timer.status === "ac", st.timer);
+  ok("durationMs 已冻结", st.timer && typeof st.timer.durationMs === "number" && st.timer.durationMs >= 0, st.timer && st.timer.durationMs);
+  ok("历史记录写入 1 条", (store.history || []).length === 1, store.history && store.history.length);
+  ok("历史记录 key 正确", (store.history || [])[0].key === problem.key, (store.history || [])[0]);
+  ok("发送了 AC 通知", notifications.some(function (n) { return n.id === "ac:" + problem.key; }),
+    notifications.map(function (n) { return n.id; }));
+
+  var again = await send({ type: "hello", problem: problem });
+  ok("AC 后再进页面不重新计时", again.timer && again.timer.status === "ac", again.timer);
+
+  var idle = await send({ type: "poll", key: problem.key, force: true });
+  ok("AC 后 poll 返回 idle", idle.state === "idle", idle);
+}
+
+async function testCodeforcesPending() {
+  section("Codeforces：别的题目 AC 不算");
+  var problem = {
+    key: "cf:1901B", platform: "codeforces", pid: "1901B",
+    contestId: 1901, index: "B", title: "B. Other",
+    url: "https://codeforces.com/problemset/problem/1901/B"
+  };
+  await send({ type: "hello", problem: problem });
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [{ id: 21, verdict: "OK", creationTimeSeconds: nowSec(),
+      problem: { contestId: 1901, index: "C" } }]
+  };
+  var poll = await send({ type: "poll", key: problem.key, force: true });
+  ok("不同 index 的 OK 不触发", poll.state === "pending", poll);
+
+  routes["https://codeforces.com"] = {
+    status: "OK",
+    result: [{ id: 22, verdict: "OK", creationTimeSeconds: nowSec() - 3600,
+      problem: { contestId: 1901, index: "B" } }]
+  };
+  var old = await send({ type: "poll", key: problem.key, force: true });
+  ok("一小时前的旧 AC 不触发（超出回溯窗口）", old.state === "pending", old);
+
+  delete routes["https://codeforces.com"];
+  var err = await send({ type: "poll", key: problem.key, force: true });
+  ok("网络失败返回 error 而不抛异常", err.ok === false && err.state === "error", err);
+
+  var throttled = await send({ type: "poll", key: problem.key });
+  ok("非 force 轮询被节流", throttled.state === "throttled", throttled);
+}
+
+async function testLuogu() {
+  section("洛谷：_contentOnly JSON，status 12 为 AC");
+  var problem = {
+    key: "lg:P1001", platform: "luogu", pid: "P1001", title: "A+B Problem",
+    url: "https://www.luogu.com.cn/problem/P1001"
+  };
+  setSettings({ luoguUid: "" });
+  await send({ type: "hello", problem: problem });
+  var noUid = await send({ type: "poll", key: problem.key, force: true });
+  ok("未填 UID 时提示未配置", noUid.ok === true && noUid.state === "unconfigured", noUid);
+
+  setSettings({ luoguUid: "123456" });
+  routes["https://www.luogu.com.cn"] = {
+    currentData: {
+      records: {
+        result: [
+          { id: 900, status: 7, submitTime: nowSec() },
+          { id: 901, status: 12, submitTime: nowSec() }
+        ]
+      }
+    }
+  };
+  var poll = await send({ type: "poll", key: problem.key, force: true });
+  ok("status=12 触发 AC", poll.state === "ac", poll);
+
+  var st = await send({ type: "state", key: problem.key });
+  ok("洛谷记录进入历史", st.timer.status === "ac" && store.history[0].platform === "luogu",
+    { status: st.timer.status, hist: store.history[0] });
+
+  routes["https://www.luogu.com.cn"] = {
+    currentData: { records: { result: [{ id: 902, status: 7, submitTime: nowSec() }] } }
+  };
+  var problem2 = { key: "lg:P1002", platform: "luogu", pid: "P1002",
+    title: "B", url: "https://www.luogu.com.cn/problem/P1002" };
+  await send({ type: "hello", problem: problem2 });
+  var pending = await send({ type: "poll", key: problem2.key, force: true });
+  ok("非 12 状态保持 pending", pending.state === "pending", pending);
+}
+
+async function testAtCoder() {
+  section("AtCoder：kenkoooo 提交接口");
+  setSettings({ atcoderHandle: "kenkoooo" });
+  var problem = {
+    key: "atc:abc350_c", platform: "atcoder", pid: "abc350_c",
+    title: "C - Sort",
+    url: "https://atcoder.jp/contests/abc350/tasks/abc350_c"
+  };
+  await send({ type: "hello", problem: problem });
+  routes["https://kenkoooo.com"] = [
+    { id: 1, problem_id: "abc350_d", result: "AC", epoch_second: nowSec() },
+    { id: 2, problem_id: "abc350_c", result: "AC", epoch_second: nowSec() }
+  ];
+  var poll = await send({ type: "poll", key: problem.key, force: true });
+  ok("problem_id 匹配且 AC 触发", poll.state === "ac", poll);
+
+  var problem2 = { key: "atc:abc351_a", platform: "atcoder", pid: "abc351_a",
+    title: "A", url: "https://atcoder.jp/contests/abc351/tasks/abc351_a" };
+  await send({ type: "hello", problem: problem2 });
+  routes["https://kenkoooo.com"] = [
+    { id: 3, problem_id: "abc351_a", result: "WA", epoch_second: nowSec() }
+  ];
+  var pending = await send({ type: "poll", key: problem2.key, force: true });
+  ok("WA 不触发 AC", pending.state === "pending", pending);
+}
+
+async function testActions() {
+  section("手动操作：暂停 / 继续 / 重置 / 标记 AC");
+  var problem = { key: "lg:B2005", platform: "luogu", pid: "B2005",
+    title: "C", url: "https://www.luogu.com.cn/problem/B2005" };
+  await send({ type: "hello", problem: problem });
+
+  var paused = await send({ type: "action", key: problem.key, action: "pause" });
+  ok("暂停后状态 paused", paused.timer.status === "paused" && paused.timer.pausedBy === "user", paused.timer);
+  ok("暂停累积时间已冻结", typeof paused.timer.accumulatedMs === "number", paused.timer.accumulatedMs);
+
+  var resumed = await send({ type: "action", key: problem.key, action: "resume" });
+  ok("继续后状态 running", resumed.timer.status === "running" && resumed.timer.startedAt > 0, resumed.timer);
+
+  var before = store.history.length;
+  var marked = await send({ type: "action", key: problem.key, action: "markac" });
+  ok("手动标记 AC", marked.timer.status === "ac" && marked.timer.manualAc === true, marked.timer);
+  ok("手动标记写入历史", store.history.length === before + 1, store.history.length);
+
+  var reset = await send({ type: "action", key: problem.key, action: "reset" });
+  ok("重置回到 running", reset.timer.status === "running" && reset.timer.accumulatedMs === 0, reset.timer);
+
+  var removed = await send({ type: "action", key: problem.key, action: "remove" });
+  ok("移除计时器", removed.ok === true && removed.timer === null, removed);
+
+  var missing = await send({ type: "action", key: "nope:1", action: "pause" });
+  ok("不存在的 key 返回错误", missing.ok === false, missing);
+}
+
+async function testAutoStartOff() {
+  section("关闭自动计时后不新建计时器");
+  setSettings({ autoStart: false });
+  var problem = { key: "cf:9999Z", platform: "codeforces", pid: "9999Z",
+    contestId: 9999, index: "Z", title: "Z", url: "https://codeforces.com/problemset/problem/9999/Z" };
+  var hello = await send({ type: "hello", problem: problem });
+  ok("autoStart=false 不创建计时器", hello.timer === null, hello);
+  ok("storage 中没有该计时器", !(store.timers || {})[problem.key], Object.keys(store.timers || {}));
+}
+
+async function testLuoguRobust() {
+  section("洛谷：未登录 / 风控 / 内嵌数据的兜底");
+  setSettings({ luoguUid: "321" });
+  var mk = function (key, pid) {
+    return { key: key, platform: "luogu", pid: pid, title: pid, url: "https://www.luogu.com.cn/problem/" + pid };
+  };
+
+  var p1 = mk("lg:P3001", "P3001");
+  await send({ type: "hello", problem: p1 });
+  routes["https://www.luogu.com.cn"] = { code: 401, message: "请先登录" };
+  var r1 = await send({ type: "poll", key: p1.key, force: true });
+  ok("code=401 报错并说明原因", r1.ok === false && /code=401/.test(r1.error) && /登录/.test(r1.error), r1);
+
+  var inner = JSON.stringify({ currentData: { records: { result: [{ id: 77, status: 12, submitTime: nowSec() }] } } });
+  var html = '<!DOCTYPE html><html><body><script>window._feInjection = JSON.parse(decodeURIComponent("' +
+    encodeURIComponent(inner) + '"));</script></body></html>';
+  routes["https://www.luogu.com.cn"] = html;
+  var p2 = mk("lg:P3002", "P3002");
+  await send({ type: "hello", problem: p2 });
+  var r2 = await send({ type: "poll", key: p2.key, force: true });
+  ok("HTML 内嵌 _feInjection 也能识别 AC", r2.state === "ac", r2);
+
+  routes["https://www.luogu.com.cn"] = { records: { result: [{ id: 88, status: 12, submitTime: nowSec() }] } };
+  var p3 = mk("lg:P3003", "P3003");
+  await send({ type: "hello", problem: p3 });
+  var r3 = await send({ type: "poll", key: p3.key, force: true });
+  ok("records.result 薄层级也能识别", r3.state === "ac", r3);
+
+  routes["https://www.luogu.com.cn"] = { code: 200, currentData: { records: { result: [] } } };
+  var p4 = mk("lg:P3004", "P3004");
+  await send({ type: "hello", problem: p4 });
+  var r4 = await send({ type: "poll", key: p4.key, force: true });
+  ok("空记录保持 pending", r4.state === "pending", r4);
+  var st4 = await send({ type: "state", key: p4.key });
+  ok("lastState 写回便于排查", st4.timer.lastState === "pending", st4.timer && st4.timer.lastState);
+
+  setSettings({ luoguUid: "my-name" });
+  var p6 = mk("lg:P3006", "P3006");
+  await send({ type: "hello", problem: p6 });
+  var r6 = await send({ type: "poll", key: p6.key, force: true });
+  ok("非数字 UID 直接报错", r6.ok === false && /纯数字/.test(r6.error), r6);
+  setSettings({ luoguUid: "321" });
+
+  routes["https://www.luogu.com.cn"] = "just a plain text error";
+  var p5 = mk("lg:P3005", "P3005");
+  await send({ type: "hello", problem: p5 });
+  var r5 = await send({ type: "poll", key: p5.key, force: true });
+  ok("无法解析的内容报错而不是静默 pending", r5.ok === false && /无法解析/.test(r5.error), r5);
+}
+
+(async function main() {
+  await testParsing();
+  await testCodeforcesAc();
+  await testCodeforcesPending();
+  await testLuogu();
+  await testLuoguRobust();
+  await testAtCoder();
+  await testActions();
+  await testAutoStartOff();
+
+  console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
+  process.exit(fail === 0 ? 0 : 1);
+})();

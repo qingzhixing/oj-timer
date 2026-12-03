@@ -1,0 +1,123 @@
+# OJ Timer — 算法竞赛刷题计时
+
+跨浏览器（Chrome / Edge / Firefox）的刷题计时扩展。打开题目页自动开始计时，检测到 Accepted 自动停止并写入历史。纯原生 JavaScript + Manifest V3，零构建、零依赖。
+
+支持平台：**Codeforces**、**AtCoder**、**洛谷**。
+
+## 功能
+
+- **自动计时**：进入题目页即开始，页面刷新、切标签页、浏览器休眠都不会丢时间（计时基于时间戳差值，不是 `setInterval` 累加）。
+- **自动 AC 检测**：后台轮询对应平台的提交记录，命中后冻结用时、写入历史并发送浏览器通知。
+- **悬浮胶囊计时器**：页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 标记 AC / 折叠；整体包在 Shadow DOM 里，不受站点 CSS 影响。
+- **切页自动暂停**：离开标签页超过设定分钟数自动暂停，回来可选择继续。
+- **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可导出 JSON / CSV。
+- **已 AC 的题不重复计时**：再次打开已 AC 的题目不会自动开始，需要时用「重做」重新计时。
+
+## 安装
+
+### Chrome / Edge
+
+1. 打开 `chrome://extensions`（Edge 为 `edge://extensions`）。
+2. 打开右上角「开发者模式」。
+3. 点「加载已解压的扩展程序」，选择本项目根目录（含 `manifest.json` 的那一层）。
+
+### Firefox
+
+Firefox 只认 `manifest.json`，而本项目的 Firefox 版清单叫 `manifest.firefox.json`（Firefox 的后台脚本用 `background.scripts`，Chromium 用 `service_worker`，两者不能共用一份文件）。
+
+临时试用：
+
+1. 复制一份项目目录。
+2. 在副本里用 `manifest.firefox.json` 覆盖 `manifest.json`。
+3. 打开 `about:debugging#/runtime/this-firefox` → 「临时载入附加组件」→ 选择副本里的 `manifest.json`。
+
+> 临时载入的扩展在重启 Firefox 后会消失。要长期使用需打包并提交 addons.mozilla.org 签名（`web-ext sign` 或网页上传）。
+
+## 首次配置
+
+点工具栏图标，在上方填写：
+
+| 字段 | 说明 |
+| --- | --- |
+| Codeforces handle | 你的 CF 用户名（用于调用官方 API） |
+| AtCoder handle | 你的 AtCoder 用户名（用于 kenkoooo API） |
+| 洛谷 UID | 数字 UID，见个人主页 URL `luogu.com.cn/user/123456` |
+
+下方设置项：自动开始计时、离开多久自动暂停、轮询间隔、AC 通知。留空用户名时对应平台会提示「未配置」，计时本身仍然可用。
+
+## AC 检测怎么做的
+
+| 平台 | 数据源 | 判定 |
+| --- | --- | --- |
+| Codeforces | 官方 API `/api/user.status?handle=&from=1&count=40` | `verdict === "OK"` 且 `contestId + index` 与当前题目一致 |
+| AtCoder | 社区 API `kenkoooo.com/atcoder/atcoder-api/v3/user/submissions` | `problem_id` 匹配且 `result === "AC"` |
+| 洛谷 | `/record/list?user=&pid=&_contentOnly=1` 返回的 JSON | 记录 `status === 12`（Accepted） |
+
+只认「本次开始计时之后」的提交（留 5 分钟回看余量），因此重做旧题不会被历史 AC 记录误判。轮询默认 10 秒一次，且同一题 6 秒内不重复请求，避免触发平台限流。
+
+## 数据存储
+
+全部存在 `chrome.storage.local`：
+
+- `settings` — 上面的配置项。
+- `timers` — 进行中的计时器，键为统一题目标识：`cf:1900A` / `atc:abc350_c` / `lg:P1001`。同一题从题库页、比赛页、gym 进入都会归到同一个键。
+- `history` — 最近 500 条 AC 记录（超出自动丢弃最旧的）。
+
+## 目录结构
+
+```
+oj-timer/
+├── manifest.json          # Chromium / Edge 清单（MV3 + service_worker）
+├── manifest.firefox.json  # Firefox 清单（MV3 + background.scripts + gecko id）
+├── common.js              # 共享层：URL 解析、计时计算、存储读写、格式化
+├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
+├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 暂停检测
+├── popup.html / popup.css / popup.js   # 弹窗面板：配置、进行中、历史、导出
+├── icons/                 # 16 / 32 / 48 / 128 图标
+├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
+└── tests/run-tests.js     # 逻辑自测（Node，假 chrome + 假 fetch）
+```
+
+## 自测
+
+```bash
+node tests/run-tests.js
+```
+
+在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 43 项断言。
+
+## 已知限制
+
+- AtCoder 走 community API，AC 后有几秒到十几秒延迟；WebSocket 式的即时检测需要抓提交页 DOM，本项目为保持轻量未做。
+- 洛谷必须填**纯数字 UID**（`luogu.com.cn/user/123456` 末尾那段），填用户名无效；记录列表对未登录/风控请求可能返回 `code=401`，此时请在浏览器里登录洛谷后重试。
+- 弹窗里每个计时器左侧的放大镜按钮是「立即检测一次」，会把该平台的真实返回结果或错误原因直接弹出来，排查问题时先点它。
+- Codeforces 未登录也能查（公开 API），但匿名请求有限流，轮询间隔不要调得过低。
+- 只统计「在浏览器里打开题目页」的时间。用命令行工具提交不影响 AC 检测（后台轮询），但计时需要开着题目页。
+- 数据只在本机 `storage.local`，不跨设备同步。
+
+## 发布与打包
+
+仓库里只放源码；商店上传用的 zip 由脚本生成，不进版本库（已在 `.gitignore` 里忽略）。
+
+```bash
+python scripts/package.py
+```
+
+产物：
+
+- `dist/oj-timer-<version>-chrome.zip` —— Chrome / Edge 上传用
+- `dist/oj-timer-<version>-firefox.zip` —— Firefox 上传用（包里已把 `manifest.firefox.json` 改名成 `manifest.json`）
+
+脚本打包后会自动自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/` 或 `scripts/`。
+
+进包的只有 11 个运行期文件：清单、`common.js`、`background.js`、`content.js`、`popup.html/css/js`、4 个图标。`tests/`、`scripts/`、`README.md`、`.gitignore` 都不进包。
+
+### 提交前检查
+
+- [ ] 改过代码就把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起 +1（商店不接受重复版本号）
+- [ ] `node tests/run-tests.js` 全绿
+- [ ] `python scripts/package.py` 自检通过
+- [ ] Chrome Web Store：上传 chrome zip，另需至少一张截图、商店描述、权限用途说明（`storage` 存计时与历史，`alarms` 定时轮询，`notifications` 发 AC 提醒）
+- [ ] Firefox AMO：上传 firefox zip；`browser_specific_settings.gecko.id` 现在是占位值 `oj-timer@example.com`，正式发布前换成自己的
+- [ ] 不要把签名私钥（`*.pem`）或 `web-ext-artifacts/` 提交进仓库
+

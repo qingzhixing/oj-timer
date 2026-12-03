@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""把扩展按浏览器打成两个 zip（只用标准库）。
+
+    python scripts/package.py
+
+产物：
+    dist/oj-timer-<version>-chrome.zip   manifest.json（service_worker 版）
+    dist/oj-timer-<version>-firefox.zip  manifest.json（由 manifest.firefox.json 改名）
+
+只打包运行期文件；tests/、scripts/、README.md 不进包，商店上传不需要它们。
+"""
+import json
+import pathlib
+import zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+
+# 运行期文件白名单：只有这些会进 zip
+COMMON_FILES = [
+    "common.js",
+    "background.js",
+    "content.js",
+    "popup.html",
+    "popup.css",
+    "popup.js",
+    "icons/icon16.png",
+    "icons/icon32.png",
+    "icons/icon48.png",
+    "icons/icon128.png",
+]
+
+TARGETS = {
+    "chrome": ("manifest.json", "manifest.json"),
+    "firefox": ("manifest.firefox.json", "manifest.json"),
+}
+
+
+def build(target):
+    src_manifest, arc_manifest = TARGETS[target]
+    manifest_path = ROOT / src_manifest
+    version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
+    out = DIST / ("oj-timer-%s-%s.zip" % (version, target))
+
+    missing = [f for f in COMMON_FILES if not (ROOT / f).is_file()]
+    if missing:
+        raise SystemExit("缺少文件：" + ", ".join(missing))
+
+    DIST.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        zf.write(manifest_path, arc_manifest)
+        for name in COMMON_FILES:
+            zf.write(ROOT / name, name)
+    return out
+
+
+def verify(path, expect_bg, expect_gecko):
+    with zipfile.ZipFile(path) as zf:
+        names = zf.namelist()
+        manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+    assert "manifest.json" in names, "zip 根部必须有 manifest.json"
+    assert names[0] == "manifest.json", "manifest.json 必须是第一个条目"
+    assert expect_bg in manifest.get("background", {}), "background 缺少 %s" % expect_bg
+    assert bool(manifest.get("browser_specific_settings")) == expect_gecko, "gecko 配置不符合预期"
+    assert all(not n.startswith(("tests/", "scripts/", "dist/")) for n in names), "zip 里混入了开发文件"
+    return names, manifest
+
+
+def main():
+    for target in TARGETS:
+        path = build(target)
+        expect_bg = "service_worker" if target == "chrome" else "scripts"
+        names, manifest = verify(path, expect_bg, target == "firefox")
+        size = path.stat().st_size
+        print("%-30s %6d B  %2d files  v%d.%s" % (
+            path.relative_to(ROOT), size, len(names), manifest["manifest_version"], manifest["version"]))
+        for n in names:
+            print("    " + n)
+
+
+if __name__ == "__main__":
+    main()

@@ -956,13 +956,27 @@ body { background: #cbccd4; }
   background: #cbccd4;
   border-color: #413f54;
   border-bottom: 0;
-  box-shadow: inset 0 2px 0 #f2f2f2, inset 2px 0 0 #f2f2f2, inset -2px 0 0 #f2f2f2;
+  box-shadow:
+    inset 0 2px 0 #f2f2f2,
+    inset 2px 0 0 #f2f2f2,
+    inset -2px 0 0 #f2f2f2,
+    inset 0 -4px 0 #878fa5;
   text-shadow: none;
 }
 .tabbar .tab:hover:not(.active),
 .tabbar .chan:hover:not(.active):not(.disabled) { background: #9a9fb4; }
 .tabbar .tab.active:hover:not(:active),
-.tabbar .chan.active:hover:not(:active):not(.disabled) { background: #cbccd4; }
+.tabbar .chan.active:hover:not(:active):not(.disabled) {
+  color: #3f4152;
+  background: #cbccd4;
+  border-color: #413f54;
+  box-shadow:
+    inset 0 2px 0 #f2f2f2,
+    inset 2px 0 0 #f2f2f2,
+    inset -2px 0 0 #f2f2f2,
+    inset 0 -4px 0 #878fa5;
+  text-shadow: none;
+}
 .tabbar .tab:active:not(.active),
 .tabbar .chan:active:not(.active):not(.disabled) {
   background: #7c8197;
@@ -1083,46 +1097,74 @@ body { background: #cbccd4; }
 }
 .switch span { color: #3f4152; }
 
-/* ---------- 硬边按钮 ---------- */
+/* ---------- 硬边按钮：顶面内圈 + 底部侧面 ---------- */
 .btn {
+  position: relative;
+  isolation: isolate;
   height: 32px;
   padding: 0 4px;
+  margin-bottom: 6px;
   font: inherit;
   font-size: 11px;
   color: #fcfcfc;
   background: var(--button);
   border: 2px solid #413f54;
   border-radius: 0;
-  box-shadow: inset 0 2px 0 var(--button-hi), inset 0 -4px 0 var(--button-side);
+  box-shadow: inset 0 0 0 2px var(--button-hi);
   text-shadow: 0 2px 0 #4d4d67;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) { background: #a4a9bd; }
+.btn::after,
+.ic::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: calc(100% + 2px);
+  height: 6px;
+  background: var(--button-side);
+  border: 2px solid #413f54;
+  border-top: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.btn:hover:not(:disabled) {
+  background: #a4a9bd;
+  box-shadow: inset 0 0 0 2px #f2f2f2;
+}
 .btn:active:not(:disabled) {
   background: #8f94a9;
-  box-shadow: inset 0 2px 0 var(--recess-shadow);
+  box-shadow: inset 0 2px 0 var(--recess-shadow), inset 0 0 0 2px var(--button-hi);
   text-shadow: none;
 }
+.btn:active:not(:disabled)::after { display: none; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.danger { color: #ffd2cc; }
 .btn.mini { height: 24px; padding: 0 8px; font-size: 10px; }
 
 .ic {
+  position: relative;
+  isolation: isolate;
   width: 28px;
   height: 28px;
   padding: 0;
+  margin-bottom: 6px;
   color: #fcfcfc;
   background: var(--button);
   border: 2px solid #413f54;
   border-radius: 0;
-  box-shadow: inset 0 2px 0 var(--button-hi), inset 0 -4px 0 var(--button-side);
+  box-shadow: inset 0 0 0 2px var(--button-hi);
   cursor: pointer;
 }
-.ic:hover { background: #a4a9bd; }
+.ic:hover {
+  background: #a4a9bd;
+  box-shadow: inset 0 0 0 2px #f2f2f2;
+}
 .ic:active {
   background: #8f94a9;
-  box-shadow: inset 0 2px 0 var(--recess-shadow);
+  box-shadow: inset 0 2px 0 var(--recess-shadow), inset 0 0 0 2px var(--button-hi);
 }
+.ic:active::after { display: none; }
 .ic:focus-visible {
   outline: 2px solid #413f54;
   outline-offset: -2px;

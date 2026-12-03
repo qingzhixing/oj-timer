@@ -15,15 +15,16 @@
       position: relative;
       display: flex; align-items: center; gap: 7px;
       padding: 5px; max-width: 360px; width: max-content;
-      background: #c8c5cf; border: 3px solid #34343e; border-bottom: 7px solid #77748c;
-      box-shadow: inset 0 2px 0 #ebe9f2, 0 3px 0 #34343e;
+      background: #c8c5cf; border: 3px solid #34343e;
+      box-shadow: inset 0 2px 0 #ebe9f2;
       color: #34343e; cursor: grab; user-select: none; -webkit-user-select: none;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
     .pill:active { cursor: grabbing; }
     .pill::after {
-      content: ""; position: absolute; left: -3px; right: -3px; bottom: -7px;
-      height: 7px; background: #77748c; pointer-events: none;
+      content: ""; position: absolute; left: -3px; right: -3px; top: calc(100% + 3px);
+      box-sizing: border-box; height: 10px; background: #77748c;
+      border: 3px solid #34343e; border-top: 0; pointer-events: none;
     }
     .slot {
       width: 40px; height: 40px; flex: none; display: grid; place-items: center;
@@ -42,9 +43,9 @@
     .pill.ac .time { color: #5e3a8e; }
     .pill.ac {
       border-color: #8a5cc4;
-      border-bottom-color: #77748c;
-      box-shadow: inset 0 2px 0 #ebe9f2, 0 3px 0 #8a5cc4;
+      box-shadow: inset 0 2px 0 #ebe9f2;
     }
+    .pill.ac::after { border-color: #8a5cc4; }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
     .ic {
       width: 28px; height: 28px; padding: 0; border: 2px solid #5f5f72; border-radius: 0;

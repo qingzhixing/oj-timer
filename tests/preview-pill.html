@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>OJ Timer · capsule preview</title>
+<style>
+  html, body { margin: 0; background: #05080b; }
+  body { padding: 26px 22px; display: grid; gap: 18px; justify-content: start;
+    font: 12px/1.4 ui-monospace, Consolas, monospace; color: #4a5967; }
+  .host { display: block; position: relative; width: max-content; }
+  .label { color: #3f4b57; letter-spacing: 1px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="label">running</div>
+<div class="host" id="h1"></div>
+<div class="label">paused</div>
+<div class="host" id="h2"></div>
+<div class="label">accepted</div>
+<div class="host" id="h3"></div>
+<div class="label">toast</div>
+<div class="host" id="h4"></div>
+
+<script>
+  var ICONS = {
+    pause: '<svg viewBox="0 0 12 12" width="12" height="12"><rect x="2" y="2" width="3" height="8" rx="1" fill="currentColor"/><rect x="7" y="2" width="3" height="8" rx="1" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M3 1.6l7 4.4-7 4.4z" fill="currentColor"/></svg>',
+    reset: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M10 6a4 4 0 1 1-1.3-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.2 1.6v2.6H7.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fold: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function markup(state, time, meta) {
+    return '<div class="pill ' + state + '">' +
+      '<span class="dot"></span>' +
+      '<span class="time">' + time + '</span>' +
+      '<span class="meta">' + meta + '</span>' +
+      '<span class="actions">' +
+        '<button class="ic" type="button">' + (state === "paused" ? ICONS.play : ICONS.pause) + '</button>' +
+        '<button class="ic" type="button">' + ICONS.reset + '</button>' +
+        '<button class="ic" type="button">' + ICONS.fold + '</button>' +
+      '</span></div>';
+  }
+
+  fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
+    var css = src.split("var CSS = \`")[1].split("\`;")[0];
+    function mount(id, state, time, meta, toast) {
+      var root = document.getElementById(id).attachShadow({ mode: "open" });
+      root.innerHTML = "<style>" + css + "</style>" +
+        (toast ? '<div class="toast show">AC · 23:05 已记录</div>' : "") +
+        markup(state, time, meta);
+    }
+    mount("h1", "running", "23:05", "1900A · 计时中", false);
+    mount("h2", "paused", "08:12", "P1001 · 已暂停", false);
+    mount("h3", "ac", "41:37", "abc350_c · AC", false);
+    mount("h4", "running", "41:37", "abc350_c · AC", true);
+  }).catch(function (e) {
+    document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
+  });
+</script>
+</body>
+</html>

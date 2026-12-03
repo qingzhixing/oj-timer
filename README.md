@@ -12,6 +12,7 @@
 - **切页自动暂停**：离开标签页超过设定分钟数自动暂停，回来可选择继续。
 - **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可导出 JSON / CSV。
 - **已 AC 的题不重复计时**：再次打开已 AC 的题目不会自动开始，需要时用「重做」重新计时。
+- **ME 终端风界面**：弹窗和页面胶囊模仿 Minecraft 里 Applied Energistics 2 的 ME 终端——深色面板、青绿 LED、斜面按钮、5x7 点阵标题，顶部三条通道指示灯显示各平台账号配置状态。
 
 ## 安装
 
@@ -75,7 +76,7 @@ oj-timer/
 ├── popup.html / popup.css / popup.js   # 弹窗面板：配置、进行中、历史、导出
 ├── icons/                 # 16 / 32 / 48 / 128 图标
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
-└── tests/run-tests.js     # 逻辑自测（Node，假 chrome + 假 fetch）
+└── tests/                 # run-tests.js 逻辑自测；preview*.html 界面预览（都不打包）
 ```
 
 ## 自测
@@ -84,7 +85,15 @@ oj-timer/
 node tests/run-tests.js
 ```
 
-在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 43 项断言。
+在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 50 项断言。
+
+界面预览不用加载扩展：浏览器直接打开 `tests/preview.html`，它会内联弹窗的 HTML/CSS/JS 并用示例数据渲染；因为要 `fetch` 本地文件，启动时需加参数：
+
+```bash
+chrome --allow-file-access-from-files tests/preview.html
+```
+
+`tests/preview-pill.html` 同法预览页面内悬浮胶囊的三种状态（计时中 / 已暂停 / AC）。这两个页面只做界面检查，不参与打包。
 
 ## 已知限制
 

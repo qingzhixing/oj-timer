@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>OJ Timer · popup preview</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #05080b; }
+  iframe { display: block; width: 380px; height: 500px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="frame"></iframe>
+<script>
+  var SAMPLE = {
+    timers: {
+      "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
+        url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
+        startedAt: Date.now() - 23 * 60000, accumulatedMs: 0, status: "running",
+        lastState: "pending" },
+      "lg:P1001": { key: "lg:P1001", platform: "luogu", title: "P1001 A+B Problem",
+        url: "https://www.luogu.com.cn/problem/P1001", pid: "P1001",
+        startedAt: Date.now() - 8 * 60000, accumulatedMs: 0, status: "paused",
+        lastState: "pending" }
+    },
+    history: [
+      { key: "atc:abc350_c", platform: "atcoder", title: "C - Sort",
+        url: "https://atcoder.jp/contests/abc350/tasks/abc350_c", pid: "abc350_c",
+        durationMs: 754000, duration: 754000, acAt: Date.now() - 86400000, finishedAt: Date.now() - 86400000 },
+      { key: "cf:1899B", platform: "codeforces", title: "B. 250 Thousand Tons of TNT",
+        url: "https://codeforces.com/contest/1899/problem/B", pid: "1899B",
+        durationMs: 1250000, duration: 1250000, acAt: Date.now() - 2 * 86400000, finishedAt: Date.now() - 2 * 86400000 },
+      { key: "lg:P1046", platform: "luogu", title: "P1046 陶陶摘苹果",
+        url: "https://www.luogu.com.cn/problem/P1046", pid: "P1046",
+        durationMs: 430000, duration: 430000, acAt: Date.now() - 3 * 86400000, finishedAt: Date.now() - 3 * 86400000 }
+    ],
+    settings: { cfHandle: "tourist", atcoderHandle: "chokudai", luoguUid: "123456",
+      autoStart: true, autoPauseMinutes: 5, notify: true }
+  };
+
+  var STUB = [
+    'var store = window.__SAMPLE__;',
+    'window.chrome = {',
+    '  runtime: {',
+    '    id: "preview",',
+    '    getManifest: function () { return { version: "1.1.0" }; },',
+    '    sendMessage: function () { return Promise.resolve({ ok: true, state: "pending" }); }',
+    '  },',
+    '  storage: {',
+    '    local: {',
+    '      get: function (d) {',
+    '        var out = {}; var k;',
+    '        for (k in (d || {})) out[k] = d[k];',
+    '        for (k in store) out[k] = store[k];',
+    '        return Promise.resolve(out);',
+    '      },',
+    '      set: function () { return Promise.resolve(); }',
+    '    },',
+    '    onChanged: { addListener: function () {} }',
+    '  },',
+    '  tabs: { create: function () {} }',
+    '};',
+    'window.addEventListener("error", function (e) {',
+    '  var d = document.createElement("pre");',
+    '  d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;margin:0;padding:6px;' +
+    'background:#7a1f1f;color:#fff;font:11px monospace;white-space:pre-wrap";',
+    '  d.textContent = e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno;',
+    '  if (document.documentElement) document.documentElement.appendChild(d);',
+    '});'
+  ].join("\n");
+
+  function grab(url) {
+    return fetch(url).then(function (r) { return r.text(); });
+  }
+
+  Promise.all([grab("../popup.html"), grab("../popup.css"), grab("../common.js"), grab("../popup.js")])
+    .then(function (parts) {
+      var html = parts[0];
+      html = html.replace('<link rel="stylesheet" href="popup.css">',
+        "<style>\n" + parts[1] + "\n</style>");
+      var boot = "<scr" + "ipt>\nwindow.__SAMPLE__ = " + JSON.stringify(SAMPLE) + ";\n" + STUB + "\n</scr" + "ipt>";
+      html = html.replace('<script src="common.js"><\/script>',
+        boot + "<scr" + "ipt>\n" + parts[2] + "\n</scr" + "ipt>");
+      html = html.replace('<script src="popup.js"><\/script>',
+        "<scr" + "ipt>\n" + parts[3] + "\n</scr" + "ipt>");
+      document.getElementById("frame").srcdoc = html;
+    })
+    .catch(function (err) {
+      document.getElementById("frame").srcdoc =
+        "<pre style='color:#e0736a;font:12px monospace;padding:12px'>" + err + "</pre>";
+    });
+</script>
+</body>
+</html>

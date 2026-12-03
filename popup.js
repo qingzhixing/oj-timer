@@ -19,6 +19,47 @@
     search: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7.7 7.7l2.3 2.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
   };
 
+  /* 5x7 点阵字模：只渲染拉丁标题，中文仍走系统字体 */
+  var PIXEL = {
+    " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+    O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+    T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+    M: ["10001", "11011", "10101", "10001", "10001", "10001", "10001"],
+    E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"]
+  };
+
+  function pixelTitle(el, text, scale) {
+    if (!el) return;
+    scale = scale || 2;
+    var w = (text.length * 6 - 1) * scale;
+    var h = 7 * scale;
+    var rects = "";
+    for (var i = 0; i < text.length; i++) {
+      var rows = PIXEL[text[i]] || PIXEL[" "];
+      for (var y = 0; y < 7; y++) {
+        for (var x = 0; x < 5; x++) {
+          if (rows[y].charAt(x) !== "1") continue;
+          rects += '<rect x="' + ((i * 6 + x) * scale) + '" y="' + (y * scale) +
+            '" width="' + scale + '" height="' + scale + '"/>';
+        }
+      }
+    }
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + (h + scale) + '" width="' + w +
+      '" height="' + (h + scale) + '" role="img" aria-label="' + text + '">' +
+      '<g fill="rgba(0,0,0,.55)" transform="translate(' + scale + ',' + scale + ')">' + rects + "</g>" +
+      '<g fill="currentColor">' + rects + "</g></svg>";
+  }
+
+  function setChannel(id, value) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = value || "未配置";
+    if (el.parentNode) el.parentNode.classList.toggle("on", !!value);
+  }
+
   function $(id) { return document.getElementById(id); }
 
   function send(msg) {
@@ -200,6 +241,9 @@
     $("autoStart").checked = state.settings.autoStart !== false;
     $("notify").checked = state.settings.notify !== false;
     $("autoPause").value = String(Number(state.settings.autoPauseMinutes) || 0);
+    setChannel("chanCf", state.settings.cfHandle);
+    setChannel("chanAt", state.settings.atcoderHandle);
+    setChannel("chanLg", state.settings.luoguUid);
   }
 
   function render() {
@@ -318,6 +362,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    pixelTitle($("brandTitle"), "OJ TIMER", 2);
     bind();
     load();
     setInterval(tick, 500);

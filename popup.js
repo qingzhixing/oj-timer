@@ -13,7 +13,6 @@
   var pendingPatch = null;
   var saveTimer = null;
   var toastTimer = null;
-  var autoOpened = false;
   var currentView = "now";
   var confirmKind = null;
 
@@ -148,15 +147,6 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function setChannel(id, value) {
-    var el = $(id);
-    if (!el) return;
-    el.textContent = value || "未配置";
-    el.title = value || "";
-    var chan = el.closest ? el.closest(".chan") : el.parentNode;
-    if (chan) chan.classList.toggle("on", !!value);
-  }
-
   function send(msg) {
     try {
       var p = ext.runtime.sendMessage(msg);
@@ -177,11 +167,6 @@
       state.settings = OJ.mergeSettings(d.settings || {});
       state.ui = d.ui || {};
       render();
-      if (!autoOpened) {
-        autoOpened = true;
-        var s = state.settings;
-        if (!s.cfHandle && !s.atcoderHandle && !s.luoguUid) showView("settings");
-      }
     }).catch(function () { /* 忽略 */ });
   }
 
@@ -399,16 +384,10 @@
   }
 
   function renderSettings() {
-    ["cfHandle", "atcoderHandle", "luoguUid"].forEach(function (k) {
-      var el = $(k);
-      if (el && document.activeElement !== el) el.value = state.settings[k] || "";
-    });
     var s = state.settings;
-    $("showNowPage").checked = s.showNowPage !== false;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
-      $("page-" + p).checked = s.ojPages[p] !== false;
       var auto = $("auto-" + p);
       if (auto) auto.checked = s.autoStartByPlatform[p] !== false;
       var input = $("handle-" + p);
@@ -416,13 +395,9 @@
         input.value = s[handleKey(p)] || "";
       }
     });
-    setChannel("chanCf", s.cfHandle);
-    setChannel("chanAt", s.atcoderHandle);
-    setChannel("chanLg", s.luoguUid);
   }
 
   function render() {
-    renderRailVisibility();
     renderNow();
     renderPlatforms();
     renderHistory();
@@ -450,21 +425,11 @@
     return out;
   }
 
-  function canShowView(name) {
-    if (OJ.PLATFORMS[name]) return state.settings.ojPages[name] !== false;
-    if (name === "now") return state.settings.showNowPage !== false;
-    return true;
-  }
-
   /* 顶部六项标签条：主标签与 OJ 账号同组，OJ 账号只在这里切换。 */
   function markChannels() {
     var channels = document.querySelectorAll(".chan[data-platform]");
     for (var i = 0; i < channels.length; i++) {
       var p = channels[i].getAttribute("data-platform");
-      var enabled = canShowView(p);
-      channels[i].classList.toggle("disabled", !enabled);
-      channels[i].disabled = !enabled;
-      channels[i].setAttribute("aria-disabled", enabled ? "false" : "true");
       var on = currentView === p;
       channels[i].classList.toggle("active", on);
       channels[i].setAttribute("aria-selected", on ? "true" : "false");
@@ -474,12 +439,11 @@
   }
 
   function showView(name) {
-    if (!canShowView(name)) return;
     var tabs = document.querySelectorAll(".tab[data-view]");
     var views = document.querySelectorAll(".view[data-view]");
     var found = false;
     for (var i = 0; i < tabs.length; i++) {
-      var on = tabs[i].getAttribute("data-view") === name && !tabs[i].hidden;
+      var on = tabs[i].getAttribute("data-view") === name;
       tabs[i].classList.toggle("active", on);
       tabs[i].setAttribute("aria-selected", on ? "true" : "false");
       tabs[i].tabIndex = on ? 0 : -1;
@@ -499,23 +463,6 @@
     markChannels();
   }
 
-  function renderRailVisibility() {
-    var s = state.settings;
-    var tabs = document.querySelectorAll(".tab[data-view]");
-    for (var i = 0; i < tabs.length; i++) {
-      var view = tabs[i].getAttribute("data-view");
-      var show = true;
-      if (view === "now") show = s.showNowPage !== false;
-      tabs[i].hidden = !show;
-    }
-    if (!canShowView(currentView)) {
-      var first = visibleTabs()[0];
-      showView(first ? first.getAttribute("data-view") : "history");
-    } else {
-      markChannels();
-    }
-  }
-
   function setupTabs() {
     var tabs = document.querySelectorAll(".tab[data-view]");
     for (var i = 0; i < tabs.length; i++) {
@@ -528,7 +475,7 @@
         tabLabel.textContent = tab.getAttribute("data-label") || "";
         tab.appendChild(tabLabel);
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
-        tab.addEventListener("click", function () { if (!tab.hidden) showView(view); });
+        tab.addEventListener("click", function () { showView(view); });
         tab.addEventListener("keydown", function (event) {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
@@ -711,12 +658,6 @@
   }
 
   function bind() {
-    ["cfHandle", "atcoderHandle", "luoguUid"].forEach(function (k) {
-      var el = $(k);
-      el.addEventListener("input", function () { queueSave(k, el.value.trim()); });
-      el.addEventListener("blur", flushSave);
-    });
-
     var handles = document.querySelectorAll("[data-handle]");
     for (var hi = 0; hi < handles.length; hi++) {
       (function (el) {
@@ -726,20 +667,8 @@
       })(handles[hi]);
     }
 
-    $("showNowPage").addEventListener("change", function () {
-      var on = this.checked;
-      saveSettings({ showNowPage: on }).then(load);
-    });
     $("notify").addEventListener("change", function () { saveSettings({ notify: this.checked }); });
     $("autoPause").addEventListener("change", function () { saveSettings({ autoPauseMinutes: Number(this.value) || 0 }); });
-
-    Object.keys(OJ.PLATFORMS).forEach(function (p) {
-      $("page-" + p).addEventListener("change", function () {
-        var pages = Object.assign({}, state.settings.ojPages);
-        pages[p] = this.checked;
-        saveSettings({ ojPages: pages }).then(load);
-      });
-    });
 
     var autos = document.querySelectorAll("[data-auto]");
     for (var ai = 0; ai < autos.length; ai++) {
@@ -760,7 +689,7 @@
         var p = chan.getAttribute("data-platform");
         var meta = OJ.PLATFORMS[p] || {};
         chan.setAttribute("aria-label", "打开 " + (meta.name || p) + " 页");
-        chan.addEventListener("click", function () { if (canShowView(p)) showView(p); });
+        chan.addEventListener("click", function () { showView(p); });
       })(channels[ci]);
     }
 

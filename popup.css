@@ -562,7 +562,7 @@ body {
   font-size: 10px;
   letter-spacing: .02em;
   color: #777785;
-  text-align: right;
+  text-align: center;
 }
 
 /* ---------- 当前题目 ---------- */
@@ -927,11 +927,7 @@ body { background: #cbccd4; }
   cursor: pointer;
   overflow: visible;
 }
-.tabbar .tab { flex: 0.9 1 0; }
-.tabbar .chan { flex: 1.16 1 0; }
-.tabbar .chan[data-platform="codeforces"] { flex: 1.5 1 0; }
-.tabbar .chan[data-platform="atcoder"] { flex: 1.2 1 0; }
-.tabbar .chan[data-platform="luogu"] { flex: 1.0 1 0; }
+/* 六项标签共用基础规则 flex: 1 1 0，保持等宽。 */
 .tabbar .tabLabel {
   font-size: 9px;
   line-height: 1.1;

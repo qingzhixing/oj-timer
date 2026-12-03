@@ -58,7 +58,7 @@ body {
   left: -3px;
   right: -3px;
   top: 100%;
-  height: 12px;
+  height: 9px;
   box-sizing: border-box;
   background: #77748c;
   border: 3px solid var(--edge);
@@ -176,7 +176,6 @@ body {
   flex: none;
   background: #88869a;
   border: 2px solid #605e74;
-  box-shadow: inset 0 2px 0 #cbc8d2;
 }
 .chan.on em { color: #3f3f4b; }
 .chan.on .led { background: var(--accent); }
@@ -206,7 +205,6 @@ body {
   color: #4a4a57;
   background: transparent;
   border: 2px solid #5e5c72;
-  border-right: 0;
   border-radius: 0;
   box-shadow: inset 0 2px 0 #dfdde7, inset 0 -2px 0 #78768b;
   cursor: pointer;
@@ -215,9 +213,7 @@ body {
 .tab.active {
   color: var(--txt);
   background: var(--bg-panel);
-  margin-right: -2px;
   box-shadow: inset 0 2px 0 #7c7a8f, inset 0 -2px 0 #dfdde7;
-  z-index: 1;
 }
 .tab svg { display: block; }
 
@@ -267,7 +263,6 @@ body {
   margin-right: 7px;
   vertical-align: 1px;
   background: var(--accent);
-  box-shadow: 2px 2px 0 var(--hi);
 }
 
 .hint {

@@ -22,7 +22,7 @@
     }
     .pill::after {
       content: ""; position: absolute; left: -3px; right: -3px; top: 100%;
-      height: 8px; box-sizing: border-box; background: #77748c;
+      height: 7px; box-sizing: border-box; background: #77748c;
       border: 3px solid #34343e; border-top: 0;
     }
     .pill:active { cursor: grabbing; }

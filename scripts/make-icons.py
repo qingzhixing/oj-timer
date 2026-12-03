@@ -1,24 +1,61 @@
-"""Generate OJ Timer icons in the AE (Applied Energistics) style, pure stdlib.
+"""Generate OJ Timer icons: a purple AE terminal tile with a pixel stopwatch.
 
-A light AE panel frame holds a purple terminal tile with the "AE" wordmark in
-pixel letters. Everything is drawn with 4x supersampling and box-filtered down.
+The 16x16 tile and glyph rows are shared with popup.js (tileIcon/GLYPH), so the
+browser action icon and the popup menu icons stay one visual family. Icons are
+drawn at 1x, 2x, 3x and 8x with nearest-neighbour scaling: no anti-aliasing.
 """
 import os
 import struct
 import zlib
 
-S = 4  # supersampling factor
-PANEL = (198, 198, 207)      # AE light panel #c6c6cf
-EDGE = (52, 52, 62)          # #34343e
-PURPLE_TOP = (128, 84, 186)  # #8054ba
-PURPLE_BOT = (94, 56, 143)   # #5e388f
-PURPLE_HI = (160, 118, 214)  # bevel highlight
-LETTER = (246, 241, 255)     # #f6f1ff
-LETTER_SH = (66, 38, 95)     # letter drop shadow
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
+TILE = [
+    "DDDDDDDDDDDDDDDD",
+    "DHPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DSPPPPPPPPPPPPSD",
+    "DDDDDDDDDDDDDDDD",
+]
 
-A = ("00100", "01110", "10001", "11111", "10001", "10001", "10001")
-E = ("11111", "10000", "10000", "11110", "10000", "10000", "11111")
+STOPWATCH = [
+    "................",
+    ".......##.......",
+    ".......##.......",
+    ".....######.....",
+    "....########....",
+    "...##......##...",
+    "..##........##..",
+    "..##...##...##..",
+    "..##...####.##..",
+    "..##........##..",
+    "...##......##...",
+    "....########....",
+    ".....######.....",
+    "................",
+    "................",
+    "................",
+]
+
+COLORS = {
+    "D": (28, 17, 41),
+    "P": (107, 63, 160),
+    "H": (168, 117, 224),
+    "S": (59, 35, 86),
+    "W": (246, 241, 255),
+    "#": (246, 241, 255),
+}
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
 
 
 def crc_table():
@@ -58,97 +95,23 @@ def write_png(path, w, h, rgba):
         f.write(data)
 
 
-def in_round_rect(x, y, rx, ry, rw, rh, r):
-    dx = abs(x - (rx + rw / 2.0)) - (rw / 2.0 - r)
-    dy = abs(y - (ry + rh / 2.0)) - (rh / 2.0 - r)
-    return (max(dx, 0.0) ** 2 + max(dy, 0.0) ** 2) <= r * r
-
-
-def letter_mask(ch):
-    return A if ch == "A" else E
-
-
-def in_letter(px, py, ox, oy):
-    """ox, oy = top-left of the 5x7 letter cell grid, in 0..1 units."""
-    for ch, bx in (("A", ox), ("E", ox + 5 * CELL + GAP)):
-        col = int((px - bx) / CELL)
-        row = int((py - oy) / CELL)
-        if 0 <= col < 5 and 0 <= row < 7:
-            if letter_mask(ch)[row][col] == "1":
-                return True
-    return False
-
-
-CELL = 0.060
-GAP = 0.080
-LETTER_W = 10 * CELL + GAP
-LETTER_X = (1.0 - LETTER_W) / 2.0 - 0.005
-LETTER_Y = (1.0 - 7 * CELL) / 2.0 + 0.01
-
-
-def glyph(x, y):
-    return in_letter(x, y - 0.012, LETTER_X, LETTER_Y)
-
-
-def tile(x, y):
-    return in_letter(x, y, LETTER_X, LETTER_Y)
+def cell(gx, gy):
+    ch = STOPWATCH[gy][gx]
+    if ch == ".":
+        ch = TILE[gy][gx]
+    return COLORS[ch]
 
 
 def render(n):
-    hs = n * S
-    hi = bytearray(hs * hs * 4)
-    for y in range(hs):
-        py = (y + 0.5) / hs
-        base = y * hs * 4
-        for x in range(hs):
-            px = (x + 0.5) / hs
-            if not in_round_rect(px, py, 0.0, 0.0, 1.0, 1.0, 0.225):
-                continue
-            # outer AE panel
-            if not in_round_rect(px, py, 0.0, 0.0, 1.0, 1.0, 0.225):
-                continue
-            inside_frame = in_round_rect(px, py, 0.085, 0.085, 0.83, 0.83, 0.10)
-            if not inside_frame:
-                r, g, b = PANEL
-                # 1px dark rim just inside the window edge
-                if not in_round_rect(px, py, 0.03, 0.03, 0.94, 0.94, 0.20):
-                    r, g, b = EDGE
-            else:
-                t = (py - 0.085) / 0.83
-                r = int(PURPLE_TOP[0] + (PURPLE_BOT[0] - PURPLE_TOP[0]) * t + 0.5)
-                g = int(PURPLE_TOP[1] + (PURPLE_BOT[1] - PURPLE_TOP[1]) * t + 0.5)
-                b = int(PURPLE_TOP[2] + (PURPLE_BOT[2] - PURPLE_TOP[2]) * t + 0.5)
-                if py < 0.085 + 0.012:
-                    r, g, b = PURPLE_HI
-                if tile(px, py):
-                    r, g, b = LETTER
-                elif glyph(px, py):
-                    r, g, b = LETTER_SH
-            o = base + x * 4
-            hi[o] = r
-            hi[o + 1] = g
-            hi[o + 2] = b
-            hi[o + 3] = 255
-    out = bytearray(n * n * 4)
-    area = S * S
-    for y in range(n):
-        for x in range(n):
-            ar = ag = ab = aa = 0
-            for sy in range(S):
-                row = ((y * S + sy) * hs + x * S) * 4
-                for sx in range(S):
-                    o = row + sx * 4
-                    a = hi[o + 3]
-                    ar += hi[o] * a
-                    ag += hi[o + 1] * a
-                    ab += hi[o + 2] * a
-                    aa += a
-            o = (y * n + x) * 4
-            if aa:
-                out[o] = ar // aa
-                out[o + 1] = ag // aa
-                out[o + 2] = ab // aa
-                out[o + 3] = aa // area
+    scale = n // 16
+    out = bytearray()
+    for gy in range(16):
+        row = bytearray()
+        for gx in range(16):
+            r, g, b = cell(gx, gy)
+            row += bytes((r, g, b, 255)) * scale
+        for _ in range(scale):
+            out += row
     return out
 
 

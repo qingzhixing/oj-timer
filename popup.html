@@ -14,7 +14,7 @@
         <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
         <p class="brandSub">ME TERMINAL · CODEFORCES / ATCODER / 洛谷</p>
       </div>
-      <span class="ver" id="ver">v1.0.2</span>
+      <span class="ver" id="ver">v1.0.3</span>
     </header>
 
     <div class="channels" role="group" aria-label="平台账号">
@@ -42,7 +42,7 @@
       <main class="terminal" id="terminal">
         <section class="view active" id="viewTimer" data-view="timer" role="tabpanel">
           <div class="viewHead">
-            <h2>进行中</h2>
+            <h2><span class="statusMark" aria-hidden="true"></span>进行中</h2>
             <span class="hint" id="activeHint"></span>
           </div>
           <div id="activeList" class="list"></div>
@@ -50,7 +50,7 @@
 
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
-            <h2>最近 AC</h2>
+            <h2><span class="statusMark" aria-hidden="true"></span>最近 AC</h2>
             <span class="hint" id="histHint"></span>
           </div>
           <div id="histList" class="list history"></div>
@@ -58,7 +58,7 @@
 
         <section class="view" id="viewSettings" data-view="settings" role="tabpanel" hidden>
           <div class="viewHead">
-            <h2>设置</h2>
+            <h2><span class="statusMark" aria-hidden="true"></span>设置</h2>
             <span class="hint">用户名 / 自动计时</span>
           </div>
           <div class="form" id="settingsCard">

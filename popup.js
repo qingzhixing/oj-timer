@@ -22,9 +22,135 @@
     play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
     reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
     check: pixelIcon('<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>'),
-    clock: pixelIcon('<path d="M6 2h12v2H6zM2 6h2v12H2zm18 0h2v12h-2zm-2-2h2v2h-2zM4 4h2v2H4zm2 18h12v-2H6zm12-2h2v-2h-2zM4 20h2v-2H4zm7-14h2v7h-2zm2 7h2v2h-2zm2 2h2v2h-2z"/>'),
-    list: pixelIcon('<path d="M4 2h16v2H4zm2 5h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-6 5h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>'),
-    gear: pixelIcon('<path d="M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z"/>')
+  };
+
+  /* 应用图标与菜单图标共用一套 16×16 像素贴片，全部由行数据生成 SVG。
+     扩展图标由 scripts/make-icons.py 用同一组行数据生成 PNG。 */
+  var TILE = [
+    "DDDDDDDDDDDDDDDD",
+    "DHPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DPPPPPPPPPPPPPPD",
+    "DSPPPPPPPPPPPPSD",
+    "DDDDDDDDDDDDDDDD"
+  ];
+  var TILE_COLORS = { D: "#1c1129", P: "#6b3fa0", H: "#a875e0", S: "#3b2356", W: "#f6f1ff" };
+
+  var GLYPH = {
+    stopwatch: [
+      "................",
+      ".......##.......",
+      ".......##.......",
+      ".....######.....",
+      "....########....",
+      "...##......##...",
+      "..##........##..",
+      "..##...##...##..",
+      "..##...####.##..",
+      "..##........##..",
+      "...##......##...",
+      "....########....",
+      ".....######.....",
+      "................",
+      "................",
+      "................"
+    ],
+    list: [
+      "................",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    gear: [
+      "................",
+      ".......##.......",
+      "......####......",
+      "..##..####..##..",
+      "..############..",
+      "..##...##...##..",
+      ".##....##....##.",
+      ".##....##....##.",
+      ".##....##....##.",
+      "..##...##...##..",
+      "..############..",
+      "..##..####..##..",
+      "......####......",
+      ".......##.......",
+      "................",
+      "................"
+    ]
+  };
+
+  var STATUS_ROWS = [
+    "....#....",
+    "...#M#...",
+    "..#MLM#..",
+    ".#MLLLM#.",
+    "#MLLLLLM#",
+    ".#MLLLM#.",
+    "..#MLM#..",
+    "...#M#...",
+    "....#...."
+  ];
+
+  function pixelRows(rows, colors) {
+    var body = "";
+    for (var r = 0; r < rows.length; r++) {
+      var c = 0;
+      while (c < rows[r].length) {
+        var ch = rows[r][c];
+        if (ch === ".") { c++; continue; }
+        var n = 1;
+        while (c + n < rows[r].length && rows[r][c + n] === ch) n++;
+        var fill = colors[ch];
+        if (fill) {
+          body += '<rect x="' + c + '" y="' + r + '" width="' + n + '" height="1" fill="' + fill + '"/>';
+        }
+        c += n;
+      }
+    }
+    return body;
+  }
+
+  function tileIcon(name, size) {
+    return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size +
+      '" shape-rendering="crispEdges" aria-hidden="true">' +
+      pixelRows(TILE, TILE_COLORS) +
+      pixelRows(GLYPH[name], { "#": TILE_COLORS.W }) + "</svg>";
+  }
+
+  function statusIcon(size) {
+    return '<svg viewBox="0 0 9 9" width="' + size + '" height="' + size +
+      '" shape-rendering="crispEdges" aria-hidden="true">' +
+      pixelRows(STATUS_ROWS, { "#": "#4a2c6b", M: "#8a5cc4", L: "#d9b8ff" }) + "</svg>";
+  }
+
+  var TAB_ICON = {
+    timer: tileIcon("stopwatch", 24),
+    history: tileIcon("list", 24),
+    settings: tileIcon("gear", 24)
   };
 
   /* 标题：AE 面板上的浅刻字（深色字面 + 1 像素白色投影）。 */
@@ -45,24 +171,6 @@
       shadow: true,
       shadowColor: "#f4f4f8"
     });
-  }
-
-  /* AE2 紫色迷宫方块：品牌 logo。 */
-  function aeTile(size) {
-    var bars = [
-      [3, 2, 2, 7], [9, 2, 4, 2], [15, 2, 2, 9], [3, 9, 7, 2],
-      [12, 6, 2, 6], [3, 13, 2, 7], [7, 11, 6, 2], [13, 15, 6, 2], [17, 3, 2, 3]
-    ];
-    var body = '<rect width="20" height="20" fill="#2b1a3d"/>' +
-      '<rect x="1" y="1" width="18" height="18" fill="#6b3fa0"/>';
-    bars.forEach(function (b) {
-      body += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] +
-        '" height="' + b[3] + '" fill="#a875e0"/>';
-    });
-    body += '<rect x="1" y="1" width="18" height="1" fill="#c9a3f5"/>' +
-      '<rect x="1" y="18" width="18" height="1" fill="#3b2356"/>';
-    return '<svg viewBox="0 0 20 20" width="' + (size || 24) + '" height="' + (size || 24) +
-      '" shape-rendering="crispEdges" aria-hidden="true">' + body + "</svg>";
   }
 
   function $(id) { return document.getElementById(id); }
@@ -236,6 +344,10 @@
     var timers = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
       .filter(function (t) { return t && (t.status === "running" || t.status === "paused"); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    var timerView = $("viewTimer");
+    if (timerView) {
+      timerView.classList.toggle("live", timers.some(function (t) { return t.status === "running"; }));
+    }
     $("activeHint").textContent = timers.length ? timers.length + " 个" : "";
     if (!timers.length) {
       list.appendChild(emptyBox("打开任意题目页即可自动计时"));
@@ -309,12 +421,12 @@
   }
 
   function setupTabs() {
-    var icons = { timer: "clock", history: "list", settings: "gear" };
+    var icons = TAB_ICON;
     var tabs = document.querySelectorAll(".tab[data-view]");
     for (var i = 0; i < tabs.length; i++) {
       (function (tab) {
         var view = tab.getAttribute("data-view");
-        tab.innerHTML = ICON[icons[view]] || "";
+        tab.innerHTML = icons[view] || "";
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
         tab.addEventListener("click", function () { showView(view); });
         tab.addEventListener("keydown", function (event) {
@@ -430,7 +542,9 @@
   document.addEventListener("DOMContentLoaded", function () {
     pixelTitle($("brandTitle"), "OJ TIMER", 2);
     var logo = $("brandLogo");
-    if (logo) logo.innerHTML = aeTile(24);
+    if (logo) logo.innerHTML = tileIcon("stopwatch", 24);
+    var marks = document.querySelectorAll(".statusMark");
+    for (var mi = 0; mi < marks.length; mi++) marks[mi].innerHTML = statusIcon(9);
     var gems = document.querySelectorAll("[data-gem]");
     for (var gi = 0; gi < gems.length; gi++) {
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));

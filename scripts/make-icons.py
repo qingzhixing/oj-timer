@@ -1,8 +1,9 @@
-"""Generate OJ Timer icons: a purple AE terminal tile with a pixel hourglass.
+"""Generate OJ Timer icons: a framed purple terminal tile with a pixel hourglass.
 
-The 16x16 tile and glyph rows are shared with popup.js (tileIcon/GLYPH), so the
-browser action icon and the popup menu icons stay one visual family. Icons are
-drawn at 1x, 2x, 3x and 8x with nearest-neighbour scaling: no anti-aliasing.
+The 16x16 glyph rows are shared with popup.js (GLYPH), and the tile uses the
+same gray frame as the popup menu buttons, so the browser action icon and the
+popup stay one visual family. Icons are drawn at 1x, 2x, 3x and 8x with
+nearest-neighbour scaling: no anti-aliasing.
 """
 import os
 import struct
@@ -10,26 +11,26 @@ import zlib
 
 TILE = [
     "DDDDDDDDDDDDDDDD",
-    "DHPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DPPPPPPPPPPPPPPD",
-    "DSPPPPPPPPPPPPSD",
+    "DFFFFFFFFFFFFFFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFPPPPPPPPPPPPFD",
+    "DFFFFFFFFFFFFFFD",
     "DDDDDDDDDDDDDDDD",
 ]
 
 HOURGLASS = [
     "................",
-    "...##########...",
+    "................",
     "...##########...",
     "....#......#....",
     "....#.####.#....",
@@ -42,15 +43,14 @@ HOURGLASS = [
     "....#.####.#....",
     "....#......#....",
     "...##########...",
-    "...##########...",
+    "................",
     "................",
 ]
 
 COLORS = {
     "D": (28, 17, 41),
+    "F": (94, 92, 114),
     "P": (107, 63, 160),
-    "H": (168, 117, 224),
-    "S": (59, 35, 86),
     "W": (246, 241, 255),
     "#": (246, 241, 255),
 }

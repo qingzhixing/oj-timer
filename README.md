@@ -70,7 +70,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 - 左侧竖排标签切换「计时 / 历史 / 设置」，当前标签保持按下态；悬停时微微提亮，按下时反向凹陷但不位移。
 - 控件统一 **2px 垂直倒角**：上亮、下暗，左右无高光；终端为纯色底，列表行和物品槽各自带凹陷边框。
 - 弹窗像一块立体 AE 方块：顶面与侧面等宽，3px 外框（完成态为紫色）连续包住顶面和侧面，侧面垂直、不使用梯形收角。
-- 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏。
+- 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏，扩展图标外圈带灰紫包边。
 - 文字使用 [Ark Pixel 12px monospaced](https://github.com/TakWolf/ark-pixel-font)（OFL-1.1，未裁剪原文件）；行内按钮与左侧标签使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标。
 - 「进行中」标题前是静态紫色状态点，不闪烁；暂停、历史、设置页也都静止。
 
@@ -265,7 +265,7 @@ oj-timer/
 ├── popup.html / popup.css / popup.js  # 弹窗：配置、进行中、历史、导出
 ├── docs/                  # README 截图（不打包）
 ├── fonts/                 # Ark Pixel 12px 像素字体（woff2，OFL）
-├── icons/                 # 16 / 32 / 48 / 128 图标（AE 紫终端 + 白色沙漏）
+├── icons/                 # 16 / 32 / 48 / 128 图标（带灰紫包边的 AE 紫终端 + 白色沙漏）
 ├── LICENSES/              # 第三方字体与图标授权（OFL / MIT）
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
 ├── scripts/package.py     # 打包与自检
@@ -309,13 +309,13 @@ python scripts/package.py
 <details>
 <summary><strong>维护者发布流程</strong></summary>
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.11`）。
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.12`）。
 2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
 3. commit 并 push 到 `main`，等 CI 变绿。
 4. 打 annotated tag 并推送：
    ```bash
-   git tag -a v1.0.11 -m "OJ Timer v1.0.11"
-   git push origin v1.0.11
+   git tag -a v1.0.12 -m "OJ Timer v1.0.12"
+   git push origin v1.0.12
    ```
 5. Release 工作流会校验 tag 与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release。
 
@@ -325,9 +325,9 @@ python scripts/package.py
 | 触发条件                           | 做什么                                                        |
 | ------------------------------------ | --------------------------------------------------------------- |
 | push 到任意分支、任意 PR、手动运行 | 跑 52 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
-| push 形如 `v1.0.11` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
+| push 形如 `v1.0.12` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
 
-tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.11` 却挂着旧版本包。
+tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.12` 却挂着旧版本包。
 
 **Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 

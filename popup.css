@@ -15,6 +15,14 @@
   --hi: #f0eef6;
   --lo: #9492a6;
   --slot: #b9b6c2;
+  --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+  --bevel-sunken: inset 0 2px 0 #78768b, inset 0 -2px 0 #dfdde7;
+  --bevel-pressed: inset 0 2px 0 #726f84, inset 0 -2px 0 #e8e6ef;
+  --frame: 2px solid #605e74;
+  --frame-soft: 2px solid #747485;
+  --frame-rail: 2px solid #5e5c72;
+  --frame-strong: 2px solid #555369;
+  --focus-ring: 2px solid var(--edge-dark);
   --txt: #34343e;
   --muted: #6f6f7d;
   --head: #4b4b59;
@@ -76,14 +84,15 @@ body {
 }
 
 .brandIcon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
   flex: none;
   display: grid;
   place-items: center;
-  background: #2b1a3d;
-  border: 2px solid #1c1129;
-  box-shadow: inset 0 2px 0 #5a3a7c, inset 0 -2px 0 #120a1b;
+  background: var(--bg-panel);
+  border: var(--frame-rail);
+  box-shadow: inset 0 2px 0 #dfdde7, inset 0 -2px 0 #78768b;
 }
 .brandIcon svg { display: block; width: 24px; height: 24px; }
 
@@ -133,7 +142,7 @@ body {
   gap: 4px;
   padding: 3px;
   background: #bfbfca;
-  border: 2px solid #747485;
+  border: var(--frame-soft);
   box-shadow: inset 0 2px 0 #9b9bab, inset 0 -2px 0 #e6e4ee;
 }
 
@@ -144,8 +153,8 @@ body {
   display: grid;
   place-items: center;
   background: var(--slot);
-  border: 2px solid #605e74;
-  box-shadow: inset 0 2px 0 #78768b, inset 0 -2px 0 #dfdde7;
+  border: var(--frame);
+  box-shadow: var(--bevel-sunken);
 }
 .chanSlot svg { display: block; width: 24px; height: 24px; }
 
@@ -223,7 +232,7 @@ body {
   place-items: center;
   color: #4a4a57;
   background: transparent;
-  border: 2px solid #5e5c72;
+  border: var(--frame-rail);
   border-radius: 0;
   box-shadow: inset 0 2px 0 #dfdde7, inset 0 -2px 0 #78768b;
   cursor: pointer;
@@ -251,7 +260,7 @@ body {
   padding: 7px;
   overflow: hidden;
   background: var(--bg-panel);
-  border: 2px solid #555369;
+  border: var(--frame-strong);
   box-shadow: inset 0 2px 0 #8b899d, inset 0 -2px 0 #e4e2ec;
 }
 
@@ -343,8 +352,8 @@ body {
   display: grid;
   place-items: center;
   background: var(--slot);
-  border: 2px solid #605e74;
-  box-shadow: inset 0 2px 0 #78768b, inset 0 -2px 0 #dfdde7;
+  border: var(--frame);
+  box-shadow: var(--bevel-sunken);
 }
 .slot svg { display: block; width: 24px; height: 24px; }
 
@@ -394,15 +403,19 @@ body {
   place-items: center;
   color: #34343e;
   background: #cbc8d2;
-  border: 2px solid #555369;
+  border: var(--frame-strong);
   border-radius: 0;
-  box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+  box-shadow: var(--bevel-raised);
   cursor: pointer;
 }
 .ic:hover { background: #e5e2ec; }
 .ic:active {
   background: #a8a5b4;
-  box-shadow: inset 0 2px 0 #726f84, inset 0 -2px 0 #e8e6ef;
+  box-shadow: var(--bevel-pressed);
+}
+.ic:focus-visible {
+  outline: none;
+  background: #e5e2ec;
 }
 .ic svg { display: block; }
 
@@ -460,7 +473,7 @@ body {
   font-size: 11px;
   color: #30303a;
   background: #dfdce6;
-  border: 2px solid #605e74;
+  border: var(--frame);
   border-radius: 0;
   outline: none;
   box-shadow: inset 0 2px 0 #88869a, inset 0 -2px 0 var(--hi);
@@ -509,7 +522,7 @@ body {
   display: grid;
   place-items: center;
   background: #dfdce6;
-  border: 2px solid #605e74;
+  border: var(--frame);
   border-radius: 0;
   box-shadow: inset 0 2px 0 #88869a, inset 0 -2px 0 #f0eef6;
   cursor: pointer;
@@ -544,15 +557,15 @@ body {
   font-size: 11px;
   color: #35353f;
   background: #c9c6d0;
-  border: 2px solid #555369;
+  border: var(--frame-strong);
   border-radius: 0;
-  box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+  box-shadow: var(--bevel-raised);
   cursor: pointer;
 }
 .btn:hover { background: #e5e2ec; }
 .btn:active {
   background: #a8a5b4;
-  box-shadow: inset 0 2px 0 #726f84, inset 0 -2px 0 #e8e6ef;
+  box-shadow: var(--bevel-pressed);
 }
 .btn.danger { color: var(--danger); }
 
@@ -582,7 +595,7 @@ body {
 
 /* ---------- 焦点与动效 ---------- */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring);
   outline-offset: -3px;
 }
 

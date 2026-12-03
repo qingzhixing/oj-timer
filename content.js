@@ -9,27 +9,44 @@
   if (!OJ.ext || !OJ.ext.runtime || !OJ.ext.runtime.id) return;
 
   var CSS = `
-    :host { all: initial; }
+    :host {
+      all: initial;
+      --edge: #34343e;
+      --edge-soft: #5f5f72;
+      --face: #c8c5cf;
+      --face-hi: #cbc8d2;
+      --face-hover: #e4e1ea;
+      --face-press: #a8a5b4;
+      --slot: #b9b6c2;
+      --hi: #f0eef6;
+      --lo: #9492a6;
+      --side: #77748c;
+      --accent: #8a5cc4;
+      --accent-dk: #5e3a8e;
+      --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+      --bevel-sunken: inset 0 2px 0 #9492a6, inset 0 -2px 0 #f0eef6;
+      --bevel-pressed: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
+      --frame: 2px solid var(--edge-soft);
+      --frame-strong: 3px solid var(--edge);
+    }
     * { box-sizing: border-box; }
+    /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
-      position: relative;
       display: flex; align-items: center; gap: 7px;
-      padding: 5px; max-width: 360px; width: max-content;
-      background: #c8c5cf; border: 3px solid #34343e;
+      padding: 5px 5px 15px; max-width: 360px; width: max-content;
+      background:
+        linear-gradient(var(--side), var(--side)) left bottom / 100% 7px no-repeat,
+        var(--face);
+      border: var(--frame-strong);
       box-shadow: inset 0 2px 0 #ebe9f2;
-      color: #34343e; cursor: grab; user-select: none; -webkit-user-select: none;
+      color: var(--edge); cursor: grab; user-select: none; -webkit-user-select: none;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
     .pill:active { cursor: grabbing; }
-    .pill::after {
-      content: ""; position: absolute; left: -3px; right: -3px; top: calc(100% + 3px);
-      box-sizing: border-box; height: 10px; background: #77748c;
-      border: 3px solid #34343e; border-top: 0; pointer-events: none;
-    }
     .slot {
       width: 40px; height: 40px; flex: none; display: grid; place-items: center;
-      background: #b9b6c2; border: 2px solid #5f5f72;
-      box-shadow: inset 0 2px 0 #9492a6, inset 0 -2px 0 #f0eef6;
+      background: var(--slot); border: var(--frame);
+      box-shadow: var(--bevel-sunken);
     }
     .slot svg { display: block; width: 24px; height: 24px; }
     .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -42,27 +59,27 @@
     .pill.paused .time { color: #8a5a1f; }
     .pill.ac .time { color: #5e3a8e; }
     .pill.ac {
-      border-color: #8a5cc4;
+      border-color: var(--accent);
       box-shadow: inset 0 2px 0 #ebe9f2;
     }
-    .pill.ac::after { border-color: #8a5cc4; }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
     .ic {
-      width: 28px; height: 28px; padding: 0; border: 2px solid #5f5f72; border-radius: 0;
-      background: #cbc8d2; color: #34343e; cursor: pointer; display: grid; place-items: center;
-      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+      width: 28px; height: 28px; padding: 0; border: var(--frame); border-radius: 0;
+      background: var(--face-hi); color: var(--edge); cursor: pointer; display: grid; place-items: center;
+      box-shadow: var(--bevel-raised); outline: none;
     }
-    .ic:hover { background: #e4e1ea; }
+    .ic:hover { background: var(--face-hover); }
     .ic:active {
-      background: #a8a5b4;
-      box-shadow: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
+      background: var(--face-press);
+      box-shadow: var(--bevel-pressed);
     }
-    .ic:focus-visible { outline: 2px solid #8a5cc4; outline-offset: -3px; }
+    /* 键盘焦点只做轻微底色，不再画紫色描边。 */
+    .ic:focus-visible { background: var(--face-hover); }
     .ic svg { display: block; }
     .ic[hidden] { display: none; }
     .toast {
       position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
-      padding: 5px 10px; background: #1b1b26; border: 2px solid #5e3a8e;
+      padding: 5px 10px; background: #1b1b26; border: 2px solid var(--accent-dk);
       box-shadow: 0 0 0 2px #0c0c12; color: #efe9f7; font-size: 11px; line-height: 1.35;
       opacity: 0; transform: translateY(6px);
       transition: opacity .12s ease, transform .12s ease;

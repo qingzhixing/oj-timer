@@ -53,18 +53,18 @@
     stopwatch: [
       "................",
       ".......##.......",
-      ".......##.......",
-      ".....######.....",
+      "......#..#......",
+      ".....##..##.....",
       "....########....",
-      "...##......##...",
-      "..##........##..",
-      "..##...##...##..",
-      "..##...####.##..",
-      "..##........##..",
-      "...##......##...",
+      "...#####x####...",
+      "..######x#####..",
+      "..######x#####..",
+      "..######xxx###..",
+      "..############..",
+      "..############..",
+      "...##########...",
       "....########....",
-      ".....######.....",
-      "................",
+      "......####......",
       "................",
       "................"
     ],
@@ -106,18 +106,6 @@
     ]
   };
 
-  var STATUS_ROWS = [
-    "....#....",
-    "...#M#...",
-    "..#MLM#..",
-    ".#MLLLM#.",
-    "#MLLLLLM#",
-    ".#MLLLM#.",
-    "..#MLM#..",
-    "...#M#...",
-    "....#...."
-  ];
-
   function pixelRows(rows, colors) {
     var body = "";
     for (var r = 0; r < rows.length; r++) {
@@ -141,16 +129,8 @@
     return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size +
       '" shape-rendering="crispEdges" aria-hidden="true">' +
       pixelRows(TILE, TILE_COLORS) +
-      pixelRows(GLYPH[name], { "#": TILE_COLORS.W }) + "</svg>";
+      pixelRows(GLYPH[name], { "#": TILE_COLORS.W, "x": TILE_COLORS.D }) + "</svg>";
   }
-
-  function statusIcon(size) {
-    return '<svg viewBox="0 0 9 9" width="' + size + '" height="' + size +
-      '" shape-rendering="crispEdges" aria-hidden="true">' +
-      pixelRows(STATUS_ROWS, { "#": "#4a2c6b", M: "#8a5cc4", L: "#d9b8ff" }) + "</svg>";
-  }
-
-
 
   /* 标题：AE 面板上的浅刻字（深色字面 + 1 像素白色投影）。 */
   function pixelTitle(el, text, scale) {
@@ -178,7 +158,9 @@
     var el = $(id);
     if (!el) return;
     el.textContent = value || "未配置";
-    if (el.parentNode) el.parentNode.classList.toggle("on", !!value);
+    el.title = value || "";
+    var chan = el.closest ? el.closest(".chan") : el.parentNode;
+    if (chan) chan.classList.toggle("on", !!value);
   }
 
   function send(msg) {
@@ -343,10 +325,6 @@
     var timers = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
       .filter(function (t) { return t && (t.status === "running" || t.status === "paused"); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-    var timerView = $("viewTimer");
-    if (timerView) {
-      timerView.classList.toggle("live", timers.some(function (t) { return t.status === "running"; }));
-    }
     $("activeHint").textContent = timers.length ? timers.length + " 个" : "";
     if (!timers.length) {
       list.appendChild(emptyBox("打开任意题目页即可自动计时"));
@@ -542,8 +520,6 @@
     pixelTitle($("brandTitle"), "OJ TIMER", 2);
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = tileIcon("stopwatch", 24);
-    var marks = document.querySelectorAll(".statusMark");
-    for (var mi = 0; mi < marks.length; mi++) marks[mi].innerHTML = statusIcon(9);
     var gems = document.querySelectorAll("[data-gem]");
     for (var gi = 0; gi < gems.length; gi++) {
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));

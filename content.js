@@ -11,23 +11,23 @@
   var CSS = `
     :host {
       all: initial;
-      --edge: #5d6175;
-      --edge-soft: #8e92a8;
-      --face: #d1d3de;
-      --face-hi: #b8bcd0;
-      --face-hover: #c6cada;
-      --face-press: #9fa4ba;
-      --slot: #9ba0b5;
-      --hi: #ffffff;
-      --lo: #8e92a8;
-      --side: #8e92a8;
-      --accent: #2f6f9f;
-      --accent-dk: #245a82;
-      --bevel-raised: inset 0 2px 0 #ffffff, inset 0 -2px 0 #8e92a8;
-      --bevel-sunken: inset 0 2px 0 #6b6f85, inset 0 -2px 0 #ffffff;
-      --bevel-pressed: inset 0 2px 0 #6b6f85, inset 0 -2px 0 #b8bcd0;
-      --frame: 2px solid #6b6f85;
-      --frame-strong: 3px solid #5d6175;
+      --edge: #34343e;
+      --edge-soft: #5f5f72;
+      --face: #c8c5cf;
+      --face-hi: #cbc8d2;
+      --face-hover: #e4e1ea;
+      --face-press: #a8a5b4;
+      --slot: #b9b6c2;
+      --hi: #f0eef6;
+      --lo: #9492a6;
+      --side: #77748c;
+      --accent: #8a5cc4;
+      --accent-dk: #5e3a8e;
+      --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+      --bevel-sunken: inset 0 2px 0 #9492a6, inset 0 -2px 0 #f0eef6;
+      --bevel-pressed: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
+      --frame: 2px solid var(--edge-soft);
+      --frame-strong: 3px solid var(--edge);
     }
     * { box-sizing: border-box; }
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
@@ -38,7 +38,7 @@
         linear-gradient(var(--side), var(--side)) left bottom / 100% 7px no-repeat,
         var(--face);
       border: var(--frame-strong);
-      box-shadow: inset 0 2px 0 var(--hi);
+      box-shadow: inset 0 2px 0 #ebe9f2;
       color: var(--edge); user-select: none; -webkit-user-select: none;
       cursor: grab;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
@@ -51,15 +51,15 @@
       box-shadow: var(--bevel-sunken);
     }
     .time {
-      display: block; color: #24262e;
+      display: block; color: #2b2b33;
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
       font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
     }
-    .pill.paused .time { color: #24262e; }
-    .pill.ac .time { color: #245a82; }
+    .pill.paused .time { color: #2b2b33; }
+    .pill.ac .time { color: #55327f; }
     .pill.ac {
       border-color: var(--accent);
-      box-shadow: inset 0 2px 0 var(--hi);
+      box-shadow: inset 0 2px 0 #ebe9f2;
     }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
     .ic {
@@ -79,8 +79,8 @@
     .ic[hidden] { display: none; }
     .toast {
       position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
-      padding: 5px 10px; background: #3e404a; border: 2px solid var(--edge);
-      box-shadow: 0 0 0 2px #2b2d36; color: #ffffff; font-size: 11px; line-height: 1.35;
+      padding: 5px 10px; background: #1b1b26; border: 2px solid var(--accent-dk);
+      box-shadow: 0 0 0 2px #0c0c12; color: #efe9f7; font-size: 11px; line-height: 1.35;
       opacity: 0; transform: translateY(6px);
       transition: opacity .12s ease, transform .12s ease;
       pointer-events: none; white-space: nowrap;

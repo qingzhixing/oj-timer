@@ -1,0 +1,280 @@
+---
+name: orthogonal-light-industrial-ui
+description: 正交 Y 轴浅色工业 UI 设计系统规范。当编写或修改任何前端界面、组件、按钮、标签页、列表或面板样式时，Agent 必须严格遵守本视觉与几何规范。
+---
+
+# Orthogonal Light Industrial UI 设计规范
+
+本规范定义了一套**冷灰紫金属质感 + 纯正交 Y 轴立体结构 + 零圆角硬边**的现代浅色工业 UI 设计系统。
+
+---
+
+## 0. 核心禁令（最高优先级）
+
+Agent 在生成 CSS / Tailwind / 组件代码时，严禁触发以下默认习惯：
+
+1. **严禁圆角**：全局所有元素强制 `border-radius: 0 !important`（禁止使用 `rounded-*`）。
+2. **严禁模糊阴影与发光**：所有 `box-shadow` 与 `text-shadow` 的模糊半径（blur）必须为 `0`，禁止半透明环境投影、毛玻璃（`backdrop-filter`）或渐变阴影。
+3. **严禁斜向光源（45° 倒角）**：所有立体侧面、内凹阴影、文字投影 **100% 沿竖直 Y 轴延伸**（X 轴偏移永远为 `0`），严禁出现左亮右暗或斜向偏移。
+4. **严禁按钮按压引起布局抖动**：按钮 `:active` 按下时必须隐藏底部侧面，同时保持外部包围盒（`offsetWidth` / `offsetHeight`）尺寸 `0px` 变化，禁止直接用 `transform: translateY()` 导致留白或挤压相邻元素。
+5. **严禁套用框架默认灰阶**：所有面板、边框、凹槽、按钮色值必须严格取自下方色号表，禁止混用 Tailwind 默认 `gray` / `slate` 或纯白背景。
+
+---
+
+## 1. 字体规范（英文/数字 OPPO Sans + 中文 MiSans）
+
+全局采用现代无衬线字体平滑渲染（禁止像素锯齿字体）：**英文、数字与符号强制使用 `OPPO Sans`，中文自动回退至 `MiSans`**。
+
+```css
+/* 英文、数字与基础符号锁定 OPPO Sans */
+@font-face {
+  font-family: 'UI-OPPOSans';
+  src: local('OPPO Sans'), local('OPPOSans'), local('OPPO Sans 4.0'),
+       local('OPPOSans-Medium'), local('OPPOSans-Regular');
+  unicode-range: U+0020-007F, U+00A0-00FF, U+2000-206F, U+2190-21FF;
+  font-display: swap;
+}
+
+:root {
+  --u: 2px; /* 基础几何单位：紧凑界面取 2px，常规/大屏界面可取 3px */
+  --font-ui: 'UI-OPPOSans', 'OPPO Sans', 'OPPOSans', 'MiSans', 'MiSans VF',
+             'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+body {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 动态变化的数字、读数、计数器强制开启等宽数字 */
+.ui-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+```
+
+### 文字色彩与阴影规则
+* **主窗口浅色顶面 (`#cbccd4`) 上的标题/标签文字**：使用 `#3f4152`，字重 `600`，**不加任何文字阴影**。
+* **内凹子窗口 (`#9a9fb4`) 与按钮内的文字/图标**：使用 `#fcfcfc`（或按钮文字 `#f2f2f2`），必须加 **Y 轴正下方 `1u` 硬阴影**（子窗口文字阴影 `#3e3e3f`，默认按钮文字阴影 `#4d4d67`）：
+  `text-shadow: 0 var(--u) 0 #3e3e3f;`
+
+---
+
+## 2. 几何比例与核心容器规范
+
+设所有窗口与组件的基础包边粗细为 `1u`（即 `var(--u)`）：
+* **包边粗细**：统一 `1u`，且顶面包边必须是**四边完全闭合**的矩形框。
+* **厚度侧面（沿 Y 轴正下方）**：主窗口侧面厚 `3u`；标签页与按钮侧面厚 `2u`。
+* **内凹阴影（沿 Y 轴正上方）**：一级子窗口顶部内阴影高 `2u`；二级深凹子窗口顶部内阴影高 `4u`。
+
+### 2.1 主窗口 (Main Window)
+* **外框包边 (`1u`)**：`#413f54`
+* **内部侧面（底部 `3u`）**：`#878fa5`
+* **内部顶面包边（四边闭合 `1u`）**：`#f2f2f2`
+* **内部顶面填充**：`#cbccd4`
+
+```css
+.ui-window {
+  background: #878fa5;
+  padding-bottom: calc(3 * var(--u));
+  border: var(--u) solid #413f54;
+}
+
+.ui-window-surface {
+  background: #cbccd4;
+  border: var(--u) solid #f2f2f2;
+  padding: calc(6 * var(--u));
+}
+```
+
+### 2.2 子窗口 / 内凹容器 (Recessed Sub-Window)
+用于显示屏、输入框、数据卡片、单元格槽位、进度条轨道等内凹区域：
+* **外部闭合包边 (`1u`)**：`#f2f2f2`
+* **内部填充**：`#9a9fb4`
+* **顶部正交内阴影**：`#696d88`（一级深度 `2u`，二级深度 `4u`）
+* **内部文字**：`#fcfcfc` + 正下方 `1u` 阴影 `#3e3e3f`
+
+```css
+/* 一级子窗口：常规内凹区、输入框、列表槽、进度条底槽 */
+.ui-panel-lv1 {
+  border: var(--u) solid #f2f2f2;
+  background: #9a9fb4;
+  box-shadow: inset 0 calc(2 * var(--u)) 0 0 #696d88;
+  color: #fcfcfc;
+  text-shadow: 0 var(--u) 0 #3e3e3f;
+}
+
+/* 二级子窗口：核心主显示屏、重点高亮内凹容器 */
+.ui-panel-lv2 {
+  border: var(--u) solid #f2f2f2;
+  background: #9a9fb4;
+  box-shadow: inset 0 calc(4 * var(--u)) 0 0 #696d88;
+  color: #fcfcfc;
+  text-shadow: 0 var(--u) 0 #3e3e3f;
+}
+```
+> **成组网格容器**：当多个一级子窗口排成紧密网格时，外围可用 `border: var(--u) solid #f2f2f2; background: #cbccd4; padding: var(--u); gap: var(--u);` 包裹。
+
+---
+
+## 3. 标签页规范（激活融合 + 切换零位移）
+
+### 3.1 颜色参数
+* **未激活标签页**：
+  * 外部包边 (`1u`)：`#413f54`（贴靠主窗口一侧无边框）
+  * 内部顶面：`#878fa5`
+  * 内部顶面包边 (`1u`)：`#acafc3`
+  * 内部侧面（底部 `2u`）：`#9a9fb4`
+  * 文字：`#f2f2f2` + 阴影 `#4d4d67`
+* **激活的标签页**：
+  * 外部包边 (`1u`)：`#413f54`
+  * 内部顶面：`#cbccd4`
+  * 内部顶面包边 (`1u`)：`#f2f2f2`
+  * 内部侧面：`#878fa5`（侧边标签底部保留 `2u` 侧面；顶部标签直接与主窗口连通）
+  * 文字：`#3f4152`（无阴影）
+
+### 3.2 结构融合与防抖动规则
+1. **突出 `2u` 尺寸差**：激活标签页在远离主窗口的那一侧比未激活标签页多出 `2u` 的高度（顶栏）或宽度（侧栏）。
+2. **布局零位移补偿**：未激活的顶部标签必须设置 `margin-top: calc(2 * var(--u))`（左侧标签设置 `margin-left: calc(2 * var(--u))`），确保切换激活态时外部总占位高度/宽度恒定不变。
+3. **无缝桥接主窗口**：激活标签页靠近主窗口的一侧去除自身内外包边，并用伪元素 `::after` 伸入主窗口 `2u`，覆盖主窗口原有的 `1u #413f54 + 1u #f2f2f2` 双层边线，使 `#cbccd4` 顶面贯通且 `#f2f2f2` 高光包边呈 90° 直角相连。
+
+---
+
+## 4. 按钮规范（按下无侧面 + 响应式尺寸恒定）
+
+### 4.1 默认按钮色值
+* **外框包边 (`1u`)**：`#413f54`
+* **内部顶面**：`#9a9fb4`
+* **顶面闭合包边 (`1u`)**：`#adb0c4`（Hover 悬停时提亮为 `#f2f2f2`）
+* **内部侧面（底部 `2u`）**：`#878fa5`（或与顶面同色 `#9a9fb4`）
+* **文字与图标**：`#f2f2f2` + 正下方 `1u` 阴影 `#4d4d67`
+
+### 4.2 零位移按压实现模板（强制使用）
+采用双伪元素绘制框体，按下（`:active` 或 `.is-active`）时顶面下移 `2u` 贴合底边框，**使底部 `2u` 侧面完全消失**；同时通过上下 `padding` 等和置换（总和恒为 `6u + 2 * --btn-py`），保证按钮外部宽高 `0px` 变化：
+
+```css
+.ui-btn {
+  --btn-outer: #413f54;
+  --btn-top: #9a9fb4;
+  --btn-bevel: #adb0c4;
+  --btn-side: #878fa5;
+  --btn-fg: #f2f2f2;
+  --btn-shadow: #4d4d67;
+  --btn-py: calc(2 * var(--u));
+  --btn-px: calc(4 * var(--u));
+
+  appearance: none;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+  border: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  color: var(--btn-fg);
+  text-shadow: 0 var(--u) 0 var(--btn-shadow);
+  cursor: pointer;
+  user-select: none;
+
+  /* 默认态：上 2u + 下 4u */
+  padding-top: calc(2 * var(--u) + var(--btn-py));
+  padding-bottom: calc(4 * var(--u) + var(--btn-py));
+  padding-left: calc(2 * var(--u) + var(--btn-px));
+  padding-right: calc(2 * var(--u) + var(--btn-px));
+}
+
+/* 外框包边 + 底部侧面层 */
+.ui-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--btn-side);
+  border: var(--u) solid var(--btn-outer);
+  z-index: -2;
+  pointer-events: none;
+}
+
+/* 四边闭合顶面包边 + 顶面层（底部留出 2u 侧面 + 1u 外框 = 3u） */
+.ui-btn::after {
+  content: "";
+  position: absolute;
+  inset: var(--u) var(--u) calc(3 * var(--u)) var(--u);
+  background: var(--btn-top);
+  border: var(--u) solid var(--btn-bevel);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ui-btn:hover:not(:disabled)::after {
+  filter: brightness(1.06);
+  border-color: #f2f2f2;
+}
+
+/* 按下态 / 锁定激活态：顶面下沉 2u，侧面归 0u，外部宽高完全不变 */
+.ui-btn:active:not(:disabled),
+.ui-btn.is-active {
+  padding-top: calc(4 * var(--u) + var(--btn-py));
+  padding-bottom: calc(2 * var(--u) + var(--btn-py));
+}
+
+.ui-btn:active:not(:disabled)::before,
+.ui-btn.is-active::before {
+  inset: calc(2 * var(--u)) 0 0 0;
+}
+
+.ui-btn:active:not(:disabled)::after,
+.ui-btn.is-active::after {
+  inset: calc(3 * var(--u)) var(--u) var(--u) var(--u);
+}
+```
+
+---
+
+## 5. 扩展语义与状态色板
+
+需要表达语义操作、进度分段、徽章标签或高亮数值时，使用以下同质感配色变量：
+
+### 5.1 彩色立体按钮变量表
+直接覆盖 `.ui-btn` 的 CSS 变量即可生成语义按钮：
+
+| 语义类型 | 顶面 `--btn-top` | 顶包边 `--btn-bevel` | 侧面 `--btn-side` | 外框 `--btn-outer` | 文字阴影 `--btn-shadow` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **确认 / 成功 (Green)** | `#4ca66b` | `#7ad496` | `#357a4d` | `#2a3f33` | `#224d31` |
+| **警告 / 暂停 (Amber)** | `#d4882a` | `#f2b45c` | `#9e6018` | `#413528` | `#59350b` |
+| **危险 / 重置 (Red)** | `#c45151` | `#e38181` | `#8f3636` | `#452c33` | `#592020` |
+| **特殊 / 标记 (Purple)** | `#8655b5` | `#b185db` | `#61398a` | `#382b4a` | `#3d2259` |
+| **信息 / 同步 (Blue)** | `#4c8cc7` | `#8ac5ff` | `#356494` | `#2d3d54` | `#1f3d5c` |
+
+### 5.2 正交进度条格段与徽章三层色（上亮边 `1u` + 主体色 + 下暗边 `1u`）
+在 `.ui-panel-lv1` 轨道内绘制分段进度条或彩色小标签/芯片时，每个亮起块遵守正交三层色：
+* **翠绿 (Emerald)**：上边 `#7bf29b` | 主体 `#3cd070` | 下边 `#218544`
+* **琥珀 (Amber)**：上边 `#ffd27d` | 主体 `#f09828` | 下边 `#a8550c`
+* **珊瑚红 (Coral)**：上边 `#ff9999` | 主体 `#e05252` | 下边 `#912424`
+* **奥术紫 (Purple)**：上边 `#e0aaff` | 主体 `#9d4edd` | 下边 `#5a189a`
+* **天青蓝 (Cyan)**：上边 `#bae6fd` | 主体 `#38bdf8` | 下边 `#0284c7`
+* **赤金 (Crimson Gold)**：上边 `#f5c542` | 主体 `#b7282e` | 下边 `#6e1418`
+
+### 5.3 内凹深色屏高亮文字色（均配 `0 var(--u) 0 #3e3e3f` 文字阴影）
+* **正常/运行绿**：`#55ff55`
+* **待机/注意橙**：`#ffaa00`
+* **告警/超时红**：`#ff5555`
+* **高阶/特殊紫**：`#d56bff`
+* **信息/链接青**：`#7dd3fc`
+
+### 5.4 悬浮提示框 (Tooltip)
+* 背景 `#140c1c`，闭合内框 `border: var(--u) solid #5c2a9d`，外扩硬边 `box-shadow: 0 0 0 var(--u) #140c1c`，文字 `#fcfcfc`（带 `0 var(--u) 0 #2a1d36` 阴影）。
+
+---
+
+## 6. 交付前自检清单
+
+每次编写或修改 UI 代码后，必须逐项确认：
+- [ ] 全局是否没有任何圆角（`border-radius: 0`）和模糊阴影？
+- [ ] 所有边框、侧面厚度与内凹阴影是否 **100% 仅沿 Y 轴竖直分布**，没有任何左右明暗不对称？
+- [ ] 英文/数字是否命中 `OPPO Sans`（动态数字开启 `tabular-nums`），中文是否命中 `MiSans`？
+- [ ] 按钮按下（`:active`）时底部 `2u` 侧面是否完全隐藏，且未导致自身或父容器发生任何宽高抖动？
+- [ ] 激活标签页是否与主窗口无缝贯通，且切换标签时顶栏/侧栏无位移？

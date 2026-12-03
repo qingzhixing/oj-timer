@@ -15,15 +15,10 @@
       position: relative;
       display: flex; align-items: center; gap: 7px;
       padding: 5px; max-width: 360px; width: max-content;
-      background: #c8c5cf; border: 3px solid #34343e; border-bottom: 0;
-      box-shadow: inset 0 2px 0 #ebe9f2;
+      background: #c8c5cf; border: 3px solid #34343e; border-bottom: 7px solid #77748c;
+      box-shadow: inset 0 2px 0 #ebe9f2, 0 3px 0 #34343e;
       color: #34343e; cursor: grab; user-select: none; -webkit-user-select: none;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-    }
-    .pill::after {
-      content: ""; position: absolute; left: -3px; right: -3px; top: 100%;
-      height: 7px; box-sizing: border-box; background: #77748c;
-      border: 3px solid #34343e; border-top: 0;
     }
     .pill:active { cursor: grabbing; }
     .slot {
@@ -43,10 +38,8 @@
     .pill.ac .time { color: #5e3a8e; }
     .pill.ac {
       border-color: #8a5cc4;
-      box-shadow: inset 0 2px 0 #ebe9f2;
-    }
-    .pill.ac::after {
-      border-color: #8a5cc4;
+      border-bottom-color: #77748c;
+      box-shadow: inset 0 2px 0 #ebe9f2, 0 3px 0 #8a5cc4;
     }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
     .ic {
@@ -62,6 +55,7 @@
     }
     .ic:focus-visible { outline: 2px solid #8a5cc4; outline-offset: -3px; }
     .ic svg { display: block; }
+    .ic[hidden] { display: none; }
     .toast {
       position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
       padding: 5px 10px; background: #1b1b26; border: 2px solid #5e3a8e;
@@ -98,7 +92,8 @@
   var ICON = {
     pause: pixelIcon('<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>'),
     play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
-    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>')
+    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
+    redo: pixelIcon('<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>')
   };
 
   var settings = Object.assign({}, OJ.DEFAULT_SETTINGS);
@@ -224,6 +219,7 @@
     pill.classList.toggle("paused", status === "paused");
     pill.classList.toggle("ac", status === "ac");
     pill.classList.toggle("idle", status === "idle");
+    els.btnReset.hidden = status === "ac" || status === "idle";
 
     els.time.innerHTML = timer
       ? OJ.pixelSvg(OJ.fmtDuration(OJ.elapsedMs(timer)), 2, { shadow: true, shadowColor: "#f4f4f8" })
@@ -247,7 +243,7 @@
       els.btnToggle.innerHTML = ICON.play;
       els.btnToggle.title = "继续";
     } else {
-      els.btnToggle.innerHTML = ICON.reset;
+      els.btnToggle.innerHTML = ICON.redo;
       els.btnToggle.title = "重做（重新计时）";
     }
   }

@@ -318,6 +318,15 @@ body {
 }
 .item:focus-visible { outline-offset: 0; }
 
+.item.hist {
+  grid-template-columns: 40px minmax(0, 1fr) auto 28px;
+  grid-template-areas:
+    "slot grow dur del";
+  border-bottom-color: #9c9aac;
+}
+.item.hist .ops { grid-area: del; margin-left: 2px; }
+.item.hist:last-child { border-bottom-color: transparent; }
+
 .slot {
   grid-area: slot;
   width: 40px;

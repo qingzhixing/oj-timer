@@ -10,7 +10,7 @@
 - **自动 AC 检测**：后台轮询对应平台的提交记录，命中后冻结用时、写入历史并发送浏览器通知。
 - **悬浮胶囊计时器**：页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 标记 AC；整体包在 Shadow DOM 里，不受站点 CSS 影响。
 - **切页自动暂停**：离开标签页超过设定分钟数自动暂停，回来可选择继续。
-- **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可导出 JSON / CSV。
+- **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可删除单条记录，可导出 JSON / CSV。
 - **已 AC 的题不重复计时**：再次打开已 AC 的题目不会自动开始，需要时用「重做」重新计时。
 - **AE 浅色终端界面**：弹窗与页面胶囊沿用 Applied Energistics 2 的浅灰终端材质——2px 垂直倒角（弹窗另有 3px 实色外框与底部侧面）、纯色终端、凹陷物品槽、竖排终端标签与平台芯片图标；弹窗文字用 Ark Pixel 像素字，顶部三条账号通道各显示平台缩写、状态灯与完整用户名（两行布局）。
 
@@ -24,9 +24,9 @@
 - 终端空白区为纯色，不再铺物品槽网格；列表行和物品槽各自带凹陷边框。
 - 平台标识是 12×12 像素的 AE 电路芯片，红色 Codeforces、蓝色 AtCoder、绿色洛谷。
 - 界面文字用现成的 Ark Pixel 12px monospaced 像素字（OFL-1.1，原文件未裁剪，授权见 `LICENSES/ark-pixel-OFL.txt`）；标题与计时数字用内置像素字模 SVG。
-- 左侧标签用 pixelarticons 单色 24×24 图标（clock / list-box / gear），与行内按钮保持同一套像素线条；标题栏 logo 与扩展图标共用同一枚 16×16 紫色 AE 终端贴片：白色像素表盘 + 深色指针，扩展 PNG 由同一组 16×16 像素行数据生成。
+- 左侧标签用 pixelarticons 单色 24×24 图标（clock / list-box / gear），与行内按钮保持同一套像素线条；标题栏 logo 与扩展图标共用同一枚 16×16 紫色 AE 终端贴片：白色像素沙漏，扩展 PNG 由同一组 16×16 像素行数据生成。
 - 「进行中」标题前是静态紫色状态点，不闪烁；暂停、历史、设置页也都静止。
-- 行内操作按钮（搜索 / 暂停 / 播放 / 重置 / 勾选）来自 pixelarticons（MIT），24×24 像素网格原尺寸渲染，授权见 `LICENSES/pixelarticons.txt`。
+- 行内操作按钮（搜索 / 暂停 / 播放 / 重置 / 勾选 / 删除）来自 pixelarticons（MIT），24×24 像素网格原尺寸渲染，授权见 `LICENSES/pixelarticons.txt`。
 - 题目页右下角胶囊同材质，按钮横排，整体在 Shadow DOM 内，站点样式改不到它。
 
 ## 安装
@@ -102,7 +102,7 @@ oj-timer/
 node tests/run-tests.js
 ```
 
-在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 50 项断言。
+在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 52 项断言。
 
 界面预览不用加载扩展：浏览器直接打开 `tests/preview.html`，它会内联弹窗的 HTML/CSS/JS 并用示例数据渲染；因为要 `fetch` 本地文件，启动时需加参数：
 
@@ -145,16 +145,16 @@ python scripts/package.py
 | 触发条件 | 做什么 |
 | --- | --- |
 | push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（50 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
-| push 形如 `v1.0.5` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
+| push 形如 `v1.0.6` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
 
 发版的固定动作：
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.5`（不一致或格式非法时 `package.py` 会直接报错）
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.6`（不一致或格式非法时 `package.py` 会直接报错）
 2. commit 并 push，等 CI 变绿
-3. `git tag v1.0.5 && git push origin v1.0.5`
+3. `git tag v1.0.6 && git push origin v1.0.6`
 4. 到 Release 页面直接下载 zip 上传商店
 
-> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.5` 却挂着旧版本包。
+> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.6` 却挂着旧版本包。
 
 ### Firefox 扩展 ID
 

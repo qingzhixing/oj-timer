@@ -22,6 +22,7 @@
     play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
     reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
     check: pixelIcon('<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>'),
+    trash: pixelIcon('<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>'),
     clock: pixelIcon('<path d="M6 2h12v2H6zM2 6h2v12H2zm18 0h2v12h-2zm-2-2h2v2h-2zM4 4h2v2H4zm2 18h12v-2H6zm12-2h2v-2h-2zM4 20h2v-2H4zm7-14h2v7h-2zm2 7h2v2h-2zm2 2h2v2h-2z"/>'),
     list: pixelIcon('<path d="M4 2h16v2H4zm2 5h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-6 5h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>'),
     gear: pixelIcon('<path d="M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z"/>')
@@ -50,22 +51,22 @@
   var TILE_COLORS = { D: "#1c1129", P: "#6b3fa0", H: "#a875e0", S: "#3b2356", W: "#f6f1ff" };
 
   var GLYPH = {
-    stopwatch: [
+    hourglass: [
       "................",
-      ".......##.......",
-      "......#..#......",
-      ".....##..##.....",
-      "....########....",
-      "...#####x####...",
-      "..######x#####..",
-      "..######x#####..",
-      "..######xxx###..",
-      "..############..",
-      "..############..",
       "...##########...",
-      "....########....",
+      "...##########...",
+      "....#......#....",
+      "....#.####.#....",
+      ".....#.##.#.....",
       "......####......",
-      "................",
+      ".......##.......",
+      ".......##.......",
+      "......####......",
+      ".....#.##.#.....",
+      "....#.####.#....",
+      "....#......#....",
+      "...##########...",
+      "...##########...",
       "................"
     ],
     list: [
@@ -290,7 +291,7 @@
 
   function histRow(h) {
     var row = document.createElement("div");
-    row.className = "item";
+    row.className = "item hist";
     row.dataset.status = "ac";
 
     var grow = document.createElement("div");
@@ -312,6 +313,17 @@
     row.appendChild(chip(h.platform));
     row.appendChild(grow);
     row.appendChild(dur);
+
+    var ops = document.createElement("div");
+    ops.className = "ops";
+    ops.appendChild(iconBtn("trash", "删除这条记录", function () {
+      send({ type: "removeHistory", key: h.key, acAt: h.acAt }).then(function (r) {
+        flash(r && r.ok ? "已删除记录" : "删除失败");
+        load();
+      });
+    }));
+    row.appendChild(ops);
+
     if (h.url) {
       row.addEventListener("click", function () { ext.tabs.create({ url: h.url }); });
     }
@@ -519,7 +531,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     pixelTitle($("brandTitle"), "OJ TIMER", 2);
     var logo = $("brandLogo");
-    if (logo) logo.innerHTML = tileIcon("stopwatch", 24);
+    if (logo) logo.innerHTML = tileIcon("hourglass", 24);
     var gems = document.querySelectorAll("[data-gem]");
     for (var gi = 0; gi < gems.length; gi++) {
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));

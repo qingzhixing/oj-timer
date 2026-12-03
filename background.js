@@ -89,6 +89,7 @@ async function handleMessage(msg) {
     case "hello": return enterProblem(msg.problem);
     case "start": return startProblem(msg.problem);
     case "action": return applyAction(msg.key, msg.action);
+    case "removeHistory": return removeHistory(msg.key, msg.acAt);
     case "poll": return pollKey(msg.key, !!msg.force);
     case "state": return getTimerState(msg.key);
     default: return { ok: false, error: "unknown message" };
@@ -208,6 +209,20 @@ async function applyAction(key, action) {
   });
   await updateBadge();
   return out;
+}
+
+async function removeHistory(key, acAt) {
+  if (!key) return { ok: false, error: "bad key" };
+  return withStore(function (s) {
+    for (var i = 0; i < s.history.length; i++) {
+      var h = s.history[i];
+      if (h.key === key && Number(h.acAt) === Number(acAt)) {
+        s.history.splice(i, 1);
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: "history not found" };
+  });
 }
 
 /* ---------------- AC 检测 ---------------- */

@@ -43,7 +43,9 @@
     '</svg>';
 
   function markup(state, time, meta, toast, platform) {
-    var icon = state === "paused" ? ICONS.play : ICONS.pause;
+    var ac = state === "ac";
+    var icon = ac ? ICONS.redo : (state === "paused" ? ICONS.play : ICONS.pause);
+    var label = ac ? "重做" : (state === "paused" ? "继续" : "暂停");
     return '<div class="pill ' + state + '">' +
       '<span class="slot">' + OJ.gemSvg(platform) + '</span>' +
       '<span class="body">' +
@@ -51,8 +53,8 @@
         '<span class="meta">' + meta + '</span>' +
       '</span>' +
       '<span class="actions">' +
-        '<button class="ic" type="button" title="暂停">' + icon + '</button>' +
-        '<button class="ic" type="button" title="重置">' + ICONS.reset + '</button>' +
+        '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' +
+        (ac ? '' : '<button class="ic" type="button" title="重置">' + ICONS.reset + '</button>') +
       '</span>' +
       (toast ? '<div class="toast show">AC · ' + time + ' 已记录</div>' : '') +
       '</div>';
@@ -71,7 +73,7 @@
     mount("h1", "running", "23:05", "1900A · 计时中", false, "codeforces");
     mount("h2", "paused", "08:12", "P1001 · 已暂停", false, "luogu");
     mount("h3", "ac", "41:37", "abc350_c · AC", false, "atcoder");
-    mount("h4", "running", "41:37", "abc350_c · AC", true, "atcoder");
+    mount("h4", "ac", "41:37", "abc350_c · AC", true, "atcoder");
   }).catch(function (e) {
     document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
   });

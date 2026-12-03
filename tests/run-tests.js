@@ -340,6 +340,14 @@ async function testActions() {
   ok("手动标记 AC", marked.timer.status === "ac" && marked.timer.manualAc === true, marked.timer);
   ok("手动标记写入历史", store.history.length === before + 1, store.history.length);
 
+  var histEntry = store.history[store.history.length - 1];
+  var deleted = await send({ type: "removeHistory", key: histEntry.key, acAt: histEntry.acAt });
+  ok("删除单条历史", deleted.ok === true && store.history.length === before,
+    { deleted: deleted, len: store.history.length });
+
+  var deletedAgain = await send({ type: "removeHistory", key: histEntry.key, acAt: histEntry.acAt });
+  ok("重复删除返回错误", deletedAgain.ok === false, deletedAgain);
+
   var reset = await send({ type: "action", key: problem.key, action: "reset" });
   ok("重置回到 running", reset.timer.status === "running" && reset.timer.accumulatedMs === 0, reset.timer);
 

@@ -1,4 +1,4 @@
-"""Generate OJ Timer icons: a purple AE terminal tile with a pixel stopwatch.
+"""Generate OJ Timer icons: a purple AE terminal tile with a pixel hourglass.
 
 The 16x16 tile and glyph rows are shared with popup.js (tileIcon/GLYPH), so the
 browser action icon and the popup menu icons stay one visual family. Icons are
@@ -27,22 +27,22 @@ TILE = [
     "DDDDDDDDDDDDDDDD",
 ]
 
-CLOCK = [
+HOURGLASS = [
     "................",
-    ".......##.......",
-    "......#..#......",
-    ".....##..##.....",
-    "....########....",
-    "...#####x####...",
-    "..######x#####..",
-    "..######x#####..",
-    "..######xxx###..",
-    "..############..",
-    "..############..",
     "...##########...",
-    "....########....",
+    "...##########...",
+    "....#......#....",
+    "....#.####.#....",
+    ".....#.##.#.....",
     "......####......",
-    "................",
+    ".......##.......",
+    ".......##.......",
+    "......####......",
+    ".....#.##.#.....",
+    "....#.####.#....",
+    "....#......#....",
+    "...##########...",
+    "...##########...",
     "................",
 ]
 
@@ -51,7 +51,6 @@ COLORS = {
     "P": (107, 63, 160),
     "H": (168, 117, 224),
     "S": (59, 35, 86),
-    "x": (28, 17, 41),
     "W": (246, 241, 255),
     "#": (246, 241, 255),
 }
@@ -97,7 +96,7 @@ def write_png(path, w, h, rgba):
 
 
 def cell(gx, gy):
-    ch = CLOCK[gy][gx]
+    ch = HOURGLASS[gy][gx]
     if ch == ".":
         ch = TILE[gy][gx]
     return COLORS[ch]

@@ -192,6 +192,121 @@ async function testParsing() {
   ok("fmtDuration 1h2m3s", OJ.fmtDuration(3723000) === "1:02:03", OJ.fmtDuration(3723000));
 }
 
+async function testSharedContract() {
+  section("共享计时契约：动作矩阵、状态与确认文案");
+  function actions(timer, surface) {
+    return OJ.Timer.actionsFor(timer, surface).join(",");
+  }
+
+  ok("idle 当前页只有开始", actions({ status: "idle" }, "now") === "start",
+    actions({ status: "idle" }, "now"));
+  ok("idle 胶囊只有开始", actions({ status: "idle" }, "pill") === "start");
+  ok("idle OJ 行有开始和清空", actions({ status: "idle" }, "row") === "start,remove");
+  ok("running 五个动作", actions({ status: "running" }, "now") ===
+    "pause,check,markac,reset,remove", actions({ status: "running" }, "now"));
+  ok("paused 五个动作", actions({ status: "paused" }, "row") ===
+    "resume,check,markac,reset,remove", actions({ status: "paused" }, "row"));
+  ok("ac 当前页只有重做", actions({ status: "ac" }, "now") === "reset");
+  ok("ac OJ 行不显示动作", actions({ status: "ac" }, "row") === "");
+  ok("没有计时器时按 idle 处理", actions(null, "now") === "start" && actions(null, "row") === "start,remove");
+
+  var reset = OJ.Timer.actionMeta("reset", "running");
+  ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);
+  var redo = OJ.Timer.actionMeta("reset", "ac");
+  ok("完成后重置变成重做", redo && redo.label === "重做" && redo.icon === "redo", redo);
+  var remove = OJ.Timer.actionMeta("remove", "running");
+  ok("清空是危险动作", remove && remove.label === "清空" && remove.danger === true, remove);
+  ok("检测走 poll 消息", OJ.Timer.actionMeta("check", "running").type === "poll");
+  ok("未知动作返回 null", OJ.Timer.actionMeta("nope", "running") === null);
+
+  ok("未开始状态文字", OJ.Timer.statusText(null) === "未开始");
+  ok("计时中状态文字", OJ.Timer.statusText({ status: "running" }) === "计时中");
+  ok("自动暂停状态文字", OJ.Timer.statusText({ status: "paused", pausedBy: "auto" }) === "自动暂停");
+  ok("页面关闭状态文字",
+    OJ.Timer.statusText({ status: "paused", pausedBy: "tab" }) === "页面已关闭，已暂停");
+  ok("手动暂停状态文字", OJ.Timer.statusText({ status: "paused", pausedBy: "user" }) === "已暂停");
+  ok("完成状态文字", OJ.Timer.statusText({ status: "ac" }) === "已完成");
+
+  ok("检测无响应", OJ.Timer.describePoll(null) === "后台无响应");
+  ok("检测 AC", OJ.Timer.describePoll({ state: "ac" }) === "检测到 AC，已结束计时");
+  ok("检测报错", OJ.Timer.describePoll({ ok: false, error: "boom" }) === "检测出错：boom");
+  ok("检测报错缺原因", OJ.Timer.describePoll({ ok: false }) === "检测出错：未知");
+  ok("未配置账号使用后台文案",
+    OJ.Timer.describePoll({ state: "unconfigured", message: "请填写用户名" }) === "请填写用户名");
+  ok("未配置账号兜底文案",
+    OJ.Timer.describePoll({ state: "unconfigured" }) === "该平台未配置账号");
+  ok("检测已停止", OJ.Timer.describePoll({ state: "idle" }) === "计时器已停止");
+  ok("检测暂无 AC", OJ.Timer.describePoll({ state: "pending" }) === "尚未发现 AC");
+  ok("未知检测结果", OJ.Timer.describePoll({ state: "throttled" }) === "结果：throttled");
+
+  ok("重置确认文案", OJ.Timer.confirmFor("reset").text === "重置计时？当前进度将清零",
+    OJ.Timer.confirmFor("reset"));
+  ok("完成确认文案",
+    OJ.Timer.confirmFor("markac").text === "手动标记为 AC？将结束计时并写入记录");
+  ok("清空确认文案", OJ.Timer.confirmFor("remove").text === "取消本次计时？这条计时会被删除");
+  ok("未知确认返回 null", OJ.Timer.confirmFor("nope") === null);
+
+  section("共享计时契约：标题清洗与状态迁移");
+  ok("去掉 Codeforces 后缀",
+    OJ.cleanProblemTitle("A. Remove Smallest - Codeforces") === "A. Remove Smallest",
+    OJ.cleanProblemTitle("A. Remove Smallest - Codeforces"));
+  ok("去掉 Problem 前缀和 AtCoder 后缀",
+    OJ.cleanProblemTitle("Problem - B. X - AtCoder") === "B. X");
+  ok("去掉洛谷后缀", OJ.cleanProblemTitle("P1001 A+B - 洛谷") === "P1001 A+B");
+  ok("标题最长 80 字", OJ.cleanProblemTitle(new Array(100).join("x")).length === 80);
+
+  var t = OJ.Timer.create({
+    key: "cf:1A", platform: "codeforces", pid: "1A", contestId: 1,
+    index: "A", title: "A. Test", url: "https://codeforces.com/problemset/problem/1/A"
+  }, 9, 1000);
+  ok("create 写入初始状态", t.status === "running" && t.attempts === 1 &&
+    t.startedAt === 1000 && t.accumulatedMs === 0 && t.tabId === 9 && t.manualAc === false, t);
+  ok("duration 运行中实时累加", OJ.Timer.duration(t, 1500) === 500, OJ.Timer.duration(t, 1500));
+
+  OJ.Timer.pause(t, 1500, "auto");
+  ok("pause 冻结累计时间", t.status === "paused" && t.accumulatedMs === 500 &&
+    t.startedAt === null && t.pausedBy === "auto", t);
+  ok("暂停后 duration 不再增长", OJ.Timer.duration(t, 9000) === 500);
+
+  OJ.Timer.resume(t, 2000);
+  ok("resume 回到 running", t.status === "running" && t.startedAt === 2000 && t.pausedBy === null, t);
+
+  var dur = OJ.Timer.finish(t, 3000, { manual: true });
+  ok("finish 返回本次时长", dur === 1500, dur);
+  ok("finish 写入完成字段", t.status === "ac" && t.durationMs === 1500 && t.acAt === 3000 &&
+    t.manualAc === true && t.acSource === null && t.startedAt === null, t);
+  ok("重复 finish 不再覆盖", OJ.Timer.finish(t, 4000, {}) === null && t.acAt === 3000);
+
+  var acAttempts = t.attempts;
+  OJ.Timer.begin(t, 5000);
+  ok("从完成开始新一轮", t.status === "running" && t.attempts === acAttempts + 1 &&
+    t.accumulatedMs === 0 && t.acAt === null && t.durationMs === null && t.manualAc === false, t);
+  ok("新一轮 createdAt 重置", t.createdAt === 5000, t.createdAt);
+
+  var t2 = OJ.Timer.create({ key: "atc:x", platform: "atcoder", pid: "x" }, null, 1000);
+  OJ.Timer.finish(t2, 2000, { source: 42, checked: true });
+  ok("轮询完成记录提交编号", t2.status === "ac" && t2.manualAc === false &&
+    t2.acSource === "42" && t2.lastCheckAt === 2000, t2);
+  OJ.Timer.reset(t2, 3000);
+  ok("reset 回到未开始并增加尝试次数", t2.status === "idle" && t2.attempts === 2 &&
+    t2.accumulatedMs === 0 && t2.acAt === null && t2.acSource === null, t2);
+
+  var st = await OJ.readState();
+  ok("readState 补齐四块默认值", st.timers && typeof st.timers === "object" &&
+    Array.isArray(st.history) && st.settings && typeof st.settings === "object" &&
+    st.ui && typeof st.ui === "object", st);
+  ok("readState 合并设置默认值", st.settings.autoPauseMinutes === 5, st.settings.autoPauseMinutes);
+
+  ok("动作图标生成 SVG", OJ.Icons.action("play").indexOf("<svg") === 0);
+  ok("贴片图标生成 SVG", OJ.Icons.tile("hourglass", 24).indexOf('viewBox="0 0 16 16"') > 0);
+  ok("消息常量覆盖旧入口与新写入口", OJ.Msg.HELLO === "hello" && OJ.Msg.START === "start" &&
+    OJ.Msg.SETTINGS_SAVE === "settings:save" && OJ.Msg.HISTORY_CLEAR === "history:clear" &&
+    OJ.Msg.UI_SAVE_PILL === "ui:savePill");
+  ok("Msg.send 暴露为函数", typeof OJ.Msg.send === "function");
+  ok("STATE_DEFAULTS 暴露四块", !!OJ.STATE_DEFAULTS.timers && !!OJ.STATE_DEFAULTS.history &&
+    !!OJ.STATE_DEFAULTS.settings && !!OJ.STATE_DEFAULTS.ui);
+}
+
 async function testCodeforcesAc() {
   section("Codeforces：官方 API 命中 OK 自动结束计时");
   setSettings({ cfHandle: "tourist", notify: true });
@@ -597,6 +712,7 @@ async function testLuoguRobust() {
 
 (async function main() {
   await testParsing();
+  await testSharedContract();
   await testCodeforcesAc();
   await testAcBoundary();
   await testCodeforcesPending();

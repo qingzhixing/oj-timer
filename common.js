@@ -17,6 +17,28 @@ var OJ = (function () {
     notify: true
   };
 
+  /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
+  var STATE_DEFAULTS = {
+    timers: {},
+    history: [],
+    settings: DEFAULT_SETTINGS,
+    ui: {}
+  };
+
+  /** 读取所有界面需要的完整快照，并补齐默认值。
+   * @returns {Promise<{timers:Object, history:Array, settings:Object, ui:Object}>} */
+  function readState() {
+    return ext.storage.local.get(STATE_DEFAULTS).then(function (raw) {
+      var st = raw || {};
+      return {
+        timers: st.timers && typeof st.timers === "object" ? st.timers : {},
+        history: Array.isArray(st.history) ? st.history : [],
+        settings: mergeSettings(st.settings),
+        ui: st.ui && typeof st.ui === "object" ? st.ui : {}
+      };
+    });
+  }
+
   /* 深合并存储里的设置，避免旧版本缺字段时读不到默认值。 */
   function mergeSettings(raw) {
     var base = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -149,6 +171,18 @@ var OJ = (function () {
 
   function cleanText(s) {
     return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+  }
+
+  /* 去掉浏览器标题里的站点后缀；background 与 content 共用同一套规则。 */
+  function cleanProblemTitle(raw) {
+    var t = cleanText(raw || "");
+    t = t.replace(/^Problem\s*-\s*/i, "")
+         .replace(/\s*-\s*Codeforces\s*$/i, "")
+         .replace(/\s*-\s*AtCoder\s*$/i, "")
+         .replace(/\s*-\s*Luogu\s*$/i, "")
+         .replace(/\s*-\s*洛谷.*$/, "");
+    if (t.length > 80) t = t.slice(0, 80);
+    return t;
   }
 
   /* ---------- 像素素材：AE 风格电路芯片 12×12、5×7 点阵字（popup 与 content 共用） ---------- */
@@ -344,6 +378,408 @@ var OJ = (function () {
     return svg;
   }
 
+  /* ---------------- 共享图标 ---------------- */
+
+  function pixelIcon(body) {
+    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"' +
+      ' shape-rendering="crispEdges" aria-hidden="true">' + body + "</svg>";
+  }
+
+  var ACTION_PATHS = {
+    search: '<path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm14 0h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>',
+    pause: '<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>',
+    play: '<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>',
+    reset: '<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>',
+    redo: '<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>',
+    check: '<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>',
+    trash: '<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>'
+  };
+
+  function actionIcon(name) {
+    return ACTION_PATHS[name] ? pixelIcon(ACTION_PATHS[name]) : "";
+  }
+
+  var TILE = [];
+  for (var tileRow = 0; tileRow < 16; tileRow++) TILE.push("PPPPPPPPPPPPPPPP");
+  var TILE_COLORS = { P: "#6b3fa0", W: "#f6f1ff" };
+
+  var GLYPH = {
+    hourglass: [
+      "................",
+      "...##########...",
+      "...##########...",
+      "....#......#....",
+      "....#.####.#....",
+      ".....#.##.#.....",
+      "......####......",
+      ".......##.......",
+      ".......##.......",
+      "......####......",
+      ".....#.##.#.....",
+      "....#.####.#....",
+      "....#......#....",
+      "...##########...",
+      "...##########...",
+      "................"
+    ],
+    list: [
+      "................",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "...##..######...",
+      "...##..######...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    gear: [
+      "................",
+      "......####......",
+      ".....#....#.....",
+      "....#.#..#.#....",
+      "....#......#....",
+      "..#..#....#..#..",
+      "..#...####...#..",
+      "..#...#..#...#..",
+      "..#...#..#...#..",
+      "..#...####...#..",
+      "..#..#....#..#..",
+      "....#......#....",
+      "....#.#..#.#....",
+      ".....#....#.....",
+      "......####......",
+      "................"
+    ]
+  };
+
+  function pixelRows(rows, colors) {
+    var body = "";
+    for (var r = 0; r < rows.length; r++) {
+      var c = 0;
+      while (c < rows[r].length) {
+        var ch = rows[r][c];
+        if (ch === ".") { c++; continue; }
+        var n = 1;
+        while (c + n < rows[r].length && rows[r][c + n] === ch) n++;
+        var fill = colors[ch];
+        if (fill) {
+          body += '<rect x="' + c + '" y="' + r + '" width="' + n + '" height="1" fill="' + fill + '"/>';
+        }
+        c += n;
+      }
+    }
+    return body;
+  }
+
+  function tileIcon(name, size) {
+    return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size +
+      '" shape-rendering="crispEdges" aria-hidden="true">' +
+      pixelRows(TILE, TILE_COLORS) +
+      pixelRows(GLYPH[name], { "#": TILE_COLORS.W }) + "</svg>";
+  }
+
+  var Icons = { action: actionIcon, tile: tileIcon };
+
+  /* ---------------- 共享计时模型 ---------------- */
+
+  /**
+   * 计时器记录；形状与 background 写入 storage.timers[key] 的记录一致。
+   * @typedef {Object} TimerRecord
+   * @property {string} key
+   * @property {string} platform
+   * @property {string} pid
+   * @property {?number} contestId
+   * @property {?string} index
+   * @property {string} title
+   * @property {string} url
+   * @property {"idle"|"running"|"paused"|"ac"} status
+   * @property {?number} startedAt
+   * @property {number} accumulatedMs
+   * @property {number} createdAt
+   * @property {number} updatedAt
+   * @property {?number} acAt
+   * @property {?number} durationMs
+   * @property {?string} pausedBy
+   * @property {number} attempts
+   * @property {boolean} manualAc
+   * @property {?number} tabId
+   * @property {number} lastSeenAt
+   * @property {number} lastCheckAt
+   * @property {?string} lastError
+   * @property {?string} acSource
+   * @property {?string} lastState
+   * @property {?string} lastNote
+   */
+
+  /**
+   * 按钮动作描述；popup 与 content 只负责按 surface 渲染。
+   * @typedef {Object} ActionSpec
+   * @property {string} action
+   * @property {"start"|"action"|"poll"} type
+   * @property {string} label
+   * @property {string} title
+   * @property {string} icon
+   * @property {boolean} danger
+   */
+
+  var TIMER_STATUS = { IDLE: "idle", RUNNING: "running", PAUSED: "paused", AC: "ac" };
+
+  /** @param {Object} p @param {?number} tabId @param {number=} now @returns {TimerRecord} */
+  function timerCreate(p, tabId, now) {
+    p = p || {};
+    now = now == null ? Date.now() : now;
+    return {
+      key: p.key,
+      platform: p.platform,
+      pid: p.pid,
+      contestId: p.contestId || null,
+      index: p.index || null,
+      title: p.title || "",
+      url: p.url || "",
+      status: "running",
+      startedAt: now,
+      accumulatedMs: 0,
+      createdAt: now,
+      updatedAt: now,
+      acAt: null,
+      durationMs: null,
+      pausedBy: null,
+      attempts: 1,
+      manualAc: false,
+      tabId: tabId == null ? null : tabId,
+      lastSeenAt: now,
+      lastCheckAt: 0,
+      lastError: null
+    };
+  }
+
+  function timerBegin(t, now) {
+    if (!t) return null;
+    now = now == null ? Date.now() : now;
+    if (t.status === "paused") {
+      t.status = "running";
+      t.startedAt = now;
+      t.pausedBy = null;
+    } else if (t.status === "idle" || t.status === "ac") {
+      var wasAc = t.status === "ac";
+      t.status = "running";
+      t.startedAt = now;
+      t.accumulatedMs = 0;
+      t.createdAt = now;
+      t.acAt = null;
+      t.durationMs = null;
+      t.acSource = null;
+      t.pausedBy = null;
+      t.lastCheckAt = 0;
+      t.lastError = null;
+      t.manualAc = false;
+      if (wasAc) t.attempts = (t.attempts || 1) + 1;
+    } else if (t.status === "running" && !t.startedAt) {
+      t.startedAt = now;
+    }
+    t.updatedAt = now;
+    return t;
+  }
+
+  function timerPause(t, now, by) {
+    if (!t || t.status !== "running") return t;
+    now = now == null ? Date.now() : now;
+    t.accumulatedMs = elapsedMs(t, now);
+    t.startedAt = null;
+    t.status = "paused";
+    t.pausedBy = by || "user";
+    t.updatedAt = now;
+    return t;
+  }
+
+  function timerResume(t, now) {
+    if (!t || t.status !== "paused") return t;
+    now = now == null ? Date.now() : now;
+    t.status = "running";
+    t.startedAt = now;
+    t.pausedBy = null;
+    t.updatedAt = now;
+    return t;
+  }
+
+  function timerReset(t, now) {
+    if (!t) return null;
+    now = now == null ? Date.now() : now;
+    var wasAc = t.status === "ac";
+    t.status = "idle";
+    t.accumulatedMs = 0;
+    t.startedAt = null;
+    t.acAt = null;
+    t.durationMs = null;
+    t.acSource = null;
+    t.pausedBy = null;
+    t.lastCheckAt = 0;
+    t.lastError = null;
+    t.manualAc = false;
+    if (wasAc) t.attempts = (t.attempts || 1) + 1;
+    t.updatedAt = now;
+    return t;
+  }
+
+  function timerFinish(t, now, options) {
+    if (!t || t.status === "ac") return null;
+    now = now == null ? Date.now() : now;
+    options = options || {};
+    var dur = elapsedMs(t, now);
+    t.status = "ac";
+    t.startedAt = null;
+    t.accumulatedMs = dur;
+    t.durationMs = dur;
+    t.acAt = now;
+    t.pausedBy = null;
+    t.manualAc = !!options.manual;
+    t.acSource = options.source == null || options.source === "" ? null : String(options.source);
+    if (options.checked) {
+      t.lastCheckAt = now;
+      t.lastError = null;
+    }
+    t.updatedAt = now;
+    return dur;
+  }
+
+  function timerDuration(t, now) {
+    return elapsedMs(t, now);
+  }
+
+  var ACTION_META = {
+    start: { type: "start", label: "开始", title: "开始计时", icon: "play" },
+    pause: { type: "action", label: "暂停", title: "暂停计时", icon: "pause" },
+    resume: { type: "action", label: "继续", title: "继续计时", icon: "play" },
+    check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search" },
+    markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check" },
+    reset: { type: "action", label: "重置", title: "重置计时", icon: "reset" },
+    remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true }
+  };
+
+  /** @param {string} action @param {string=} status @returns {?ActionSpec} */
+  function actionMeta(action, status) {
+    var base = ACTION_META[action];
+    if (!base) return null;
+    var out = {
+      action: action,
+      type: base.type,
+      label: base.label,
+      title: base.title,
+      icon: base.icon,
+      danger: !!base.danger
+    };
+    if (action === "reset" && status === "ac") {
+      out.label = "重做";
+      out.title = "重新计时";
+      out.icon = "redo";
+    }
+    return out;
+  }
+
+  /** @param {TimerRecord=} t @param {"now"|"pill"|"row"=} surface @returns {string[]} */
+  function timerActions(t, surface) {
+    var status = t && t.status ? t.status : "idle";
+    if (status === "ac") return surface === "row" ? [] : ["reset"];
+    if (status === "running") return ["pause", "check", "markac", "reset", "remove"];
+    if (status === "paused") return ["resume", "check", "markac", "reset", "remove"];
+    if (surface === "row") return ["start", "remove"];
+    return ["start"];
+  }
+
+  function timerActionSpecs(t, surface) {
+    var status = t && t.status ? t.status : "idle";
+    return timerActions(t, surface).map(function (action) {
+      return actionMeta(action, status);
+    }).filter(function (spec) { return !!spec; });
+  }
+
+  function timerStatusText(t) {
+    if (!t || t.status === "idle") return "未开始";
+    if (t.status === "running") return "计时中";
+    if (t.status === "ac") return "已完成";
+    if (t.status === "paused") {
+      if (t.pausedBy === "auto") return "自动暂停";
+      if (t.pausedBy === "tab") return "页面已关闭，已暂停";
+      return "已暂停";
+    }
+    return "未开始";
+  }
+
+  function describePoll(res) {
+    if (!res) return "后台无响应";
+    if (res.state === "ac") return "检测到 AC，已结束计时";
+    if (res.ok === false) return "检测出错：" + (res.error || "未知");
+    if (res.state === "unconfigured") return res.message || "该平台未配置账号";
+    if (res.state === "idle") return "计时器已停止";
+    if (res.state === "pending") return "尚未发现 AC";
+    return "结果：" + res.state;
+  }
+
+  var CONFIRM_TEXT = {
+    reset: "重置计时？当前进度将清零",
+    markac: "手动标记为 AC？将结束计时并写入记录",
+    remove: "取消本次计时？这条计时会被删除"
+  };
+
+  function confirmFor(action) {
+    if (!CONFIRM_TEXT[action]) return null;
+    return {
+      action: action,
+      text: CONFIRM_TEXT[action],
+      confirmLabel: "确认",
+      cancelLabel: "取消"
+    };
+  }
+
+  /* ---------------- 共享消息 ---------------- */
+
+  var Msg = {
+    HELLO: "hello",
+    START: "start",
+    SYNC_ACTIVE: "syncActive",
+    ACTION: "action",
+    REMOVE_HISTORY: "removeHistory",
+    POLL: "poll",
+    STATE: "state",
+    SETTINGS_SAVE: "settings:save",
+    HISTORY_CLEAR: "history:clear",
+    UI_SAVE_PILL: "ui:savePill",
+    send: function (msg) {
+      try {
+        var p = ext.runtime.sendMessage(msg);
+        if (p && typeof p.then === "function") return p.catch(function () { return null; });
+        return Promise.resolve(p || null);
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    }
+  };
+
+  var Timer = {
+    STATUS: TIMER_STATUS,
+    create: timerCreate,
+    begin: timerBegin,
+    pause: timerPause,
+    resume: timerResume,
+    reset: timerReset,
+    finish: timerFinish,
+    duration: timerDuration,
+    actionsFor: timerActions,
+    actionSpecs: timerActionSpecs,
+    actionMeta: actionMeta,
+    statusText: timerStatusText,
+    describePoll: describePoll,
+    confirmFor: confirmFor
+  };
+
   return {
     ext: ext,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
@@ -357,6 +793,12 @@ var OJ = (function () {
     isoTime: isoTime,
     csvEscape: csvEscape,
     cleanText: cleanText,
+    cleanProblemTitle: cleanProblemTitle,
+    STATE_DEFAULTS: STATE_DEFAULTS,
+    readState: readState,
+    Msg: Msg,
+    Icons: Icons,
+    Timer: Timer,
     gemSvg: gemSvg,
     navChipSvg: navChipSvg,
     pixelSvg: pixelSvg

@@ -207,7 +207,7 @@
   }
 
   function durationColor(status) {
-    return status === "ac" ? "#5e3a8e" : "#34343e";
+    return status === "ac" ? "#245a82" : "#34343e";
   }
 
   function statusLabel(t) {

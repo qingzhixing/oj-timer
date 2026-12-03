@@ -1,30 +1,35 @@
 /* OJ Timer — popup：AE（应用能源）浅色终端材质。
-   面板基调取自 AE-Light-Style：灰紫面板、2px 垂直倒角 + 3px 实色外框、纯色终端、凹陷物品槽、竖向终端标签。 */
+   冷蓝灰面板 + 2px 上下双边倒角；无模糊阴影；AC 用深蓝。 */
 :root {
-  --bg: #c8c5cf;
-  --bg-panel: #c5c2cc;
-  --edge: #34343e;
-  --edge-soft: #7d7b90;
-  --edge-dark: #605e74;
-  --hi: #f0eef6;
-  --lo: #9492a6;
-  --slot: #b9b6c2;
-  --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
-  --bevel-sunken: inset 0 2px 0 #78768b, inset 0 -2px 0 #dfdde7;
-  --bevel-pressed: inset 0 2px 0 #726f84, inset 0 -2px 0 #e8e6ef;
-  --frame: 2px solid #605e74;
-  --frame-soft: 2px solid #747485;
-  --frame-rail: 2px solid #5e5c72;
-  --frame-strong: 2px solid #555369;
-  --focus-ring: 2px solid var(--edge-dark);
-  --txt: #34343e;
-  --muted: #6f6f7d;
-  --head: #4b4b59;
-  --accent: #8a5cc4;
-  --accent-dk: #5e3a8e;
+  --bg: #d1d3de;
+  --bg-panel: #c9ccd9;
+  --edge: #5d6175;
+  --edge-soft: #8e92a8;
+  --edge-dark: #6b6f85;
+  --hi: #ffffff;
+  --lo: #8e92a8;
+  --slot: #b1b6c9;
+  --console: #9ba0b5;
+  --button: #b8bcd0;
+  --button-hover: #c6cada;
+  --button-press: #9fa4ba;
+  --select: #8ac5ff;
+  --bevel-raised: inset 0 2px 0 #ffffff, inset 0 -2px 0 #8e92a8;
+  --bevel-sunken: inset 0 2px 0 #8b90a6, inset 0 -2px 0 #ffffff;
+  --bevel-pressed: inset 0 2px 0 #6b6f85, inset 0 -2px 0 #b8bcd0;
+  --frame: 2px solid var(--edge);
+  --frame-soft: 2px solid var(--edge-soft);
+  --frame-rail: 2px solid var(--edge);
+  --frame-strong: 2px solid var(--edge);
+  --focus-ring: 2px solid var(--select);
+  --txt: #40434e;
+  --muted: #6b6e80;
+  --head: #40434e;
+  --accent: #2f6f9f;
+  --accent-dk: #245a82;
   --ok: #2f6b3f;
   --warn: #8a5a1f;
-  --danger: #8f2f2a;
+  --danger: #a33a34;
   --font: "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
 }
 
@@ -446,13 +451,13 @@ body {
   min-height: 32px;
   background: var(--accent);
   border: 2px solid var(--edge);
-  box-shadow: inset 0 2px 0 #b28ade, inset 0 -2px 0 #5e3a8e;
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 #4e93c9;
 }
-::-webkit-scrollbar-thumb:hover { background: #9b70d0; }
+::-webkit-scrollbar-thumb:hover { background: #a9d7ff; }
 @supports not selector(::-webkit-scrollbar) {
   .view {
     scrollbar-width: auto;
-    scrollbar-color: #8a5cc4 #bab7c2;
+    scrollbar-color: var(--select) var(--slot);
   }
 }
 
@@ -491,7 +496,7 @@ body {
 .field input[type="text"]:focus,
 .field select:focus {
   border-color: var(--accent-dk);
-  box-shadow: inset 0 2px 0 #6b3fa0, inset 0 -2px 0 var(--hi), 0 0 0 2px #b79ad8;
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 var(--hi), 0 0 0 2px var(--select);
 }
 
 .field select {
@@ -542,7 +547,7 @@ body {
 }
 .switch input:checked::after {
   background: var(--accent);
-  box-shadow: inset 0 2px 0 #b79ad8, inset 0 -2px 0 #5e3a8e;
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 #4e93c9;
 }
 .switch input:focus-visible {
   outline: 2px solid var(--accent);
@@ -731,7 +736,7 @@ body {
 .ojHandle input::placeholder { color: #9292a0; }
 .ojHandle input:focus {
   border-color: var(--accent-dk);
-  box-shadow: inset 0 2px 0 #6b3fa0, inset 0 -2px 0 var(--hi), 0 0 0 2px #b79ad8;
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 var(--hi), 0 0 0 2px var(--select);
 }
 
 .sectionHead {
@@ -821,4 +826,183 @@ body {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ---------- 冷蓝灰材质与蓝色高亮 ---------- */
+.window {
+  border-color: var(--edge);
+  box-shadow: inset 0 3px 0 var(--hi);
+}
+.window::after {
+  background: var(--edge-soft);
+}
+.titlebar {
+  border-bottom-color: var(--edge-soft);
+  box-shadow: 0 2px 0 var(--hi);
+}
+.ver {
+  color: var(--txt);
+  background: var(--button);
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.chan, .tab {
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.chan[data-platform]:hover:not(.disabled),
+.tab:hover { background: #e2e5ef; }
+.chan.active, .tab.active {
+  background: var(--select);
+  color: var(--txt);
+  box-shadow: inset 0 2px 0 #4e7fa8, inset 0 -2px 0 var(--hi);
+}
+.chan.active:hover:not(:active):not(.disabled),
+.tab.active:hover:not(:active) {
+  background: #a9d7ff;
+  box-shadow: inset 0 2px 0 #4e7fa8, inset 0 -2px 0 var(--hi);
+}
+.chan[data-platform]:active:not(.disabled),
+.tab:active {
+  background: #6fb6f2;
+  box-shadow: inset 0 2px 0 #3f78a8, inset 0 -2px 0 var(--hi);
+}
+.chan[data-platform]:focus-visible { outline-color: var(--select); }
+.chan em { color: #5f6272; }
+.chan.on em { color: var(--txt); }
+.hint { color: var(--muted); }
+.terminal {
+  background: var(--bg-panel);
+  border-color: var(--edge);
+  box-shadow: inset 0 2px 0 #8b90a6, inset 0 -2px 0 var(--hi);
+}
+.viewHead {
+  border-bottom-color: var(--edge-soft);
+  box-shadow: 0 2px 0 var(--hi);
+}
+.statusMark { background: var(--select); }
+.item {
+  background: #c9ccd9;
+  border-color: var(--edge-soft);
+  box-shadow: var(--bevel-raised);
+}
+.item:hover {
+  background: #d7dae7;
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.item.hist {
+  border-color: var(--edge-soft);
+}
+.item.hist:hover { border-color: var(--edge); }
+.title { color: var(--txt); }
+.sub { color: var(--muted); }
+.dur { color: var(--txt); }
+.ic {
+  color: var(--txt);
+  background: var(--button);
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.ic:hover { background: var(--button-hover); }
+.ic:active {
+  background: var(--button-press);
+  box-shadow: var(--bevel-pressed);
+}
+.ic:focus-visible {
+  outline: 2px solid var(--select);
+  outline-offset: 0;
+  background: var(--button-hover);
+}
+.empty {
+  background: var(--slot);
+  border-color: var(--edge-soft);
+  box-shadow: var(--bevel-sunken);
+  color: var(--muted);
+}
+::-webkit-scrollbar-track {
+  background: var(--slot);
+  border-left-color: var(--edge);
+  box-shadow: inset 2px 0 0 var(--hi);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--select);
+  border-color: var(--edge);
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 #4e93c9;
+}
+::-webkit-scrollbar-thumb:hover { background: #a9d7ff; }
+@supports not selector(::-webkit-scrollbar) {
+  .view { scrollbar-color: var(--select) var(--slot); }
+}
+.field > span, .ojHandle > span { color: #5f6272; }
+.field input[type="text"], .field select, .ojHandle input {
+  color: var(--txt);
+  background-color: var(--slot);
+  border-color: var(--edge-dark);
+  box-shadow: var(--bevel-sunken);
+}
+.field input[type="text"]::placeholder,
+.ojHandle input::placeholder { color: #737789; }
+.field input[type="text"]:focus, .field select:focus, .ojHandle input:focus {
+  border-color: var(--edge);
+  box-shadow: var(--bevel-sunken), 0 0 0 2px var(--select);
+}
+.switch { color: var(--txt); }
+.ojPrefs .switch { color: var(--txt); }
+.switch input {
+  background: var(--slot);
+  border-color: var(--edge-dark);
+  box-shadow: var(--bevel-sunken);
+}
+.switch input:checked::after {
+  background: var(--select);
+  box-shadow: inset 0 2px 0 #c6e6ff, inset 0 -2px 0 #4e93c9;
+}
+.switch input:focus-visible { outline-color: var(--select); }
+.fontCredit { color: var(--muted); }
+.nowCard {
+  background: #c9ccd9;
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.nowPlatform { color: #5f6272; }
+.nowPid { color: var(--muted); }
+.nowTitle { color: var(--txt); }
+.nowClock { color: var(--txt); }
+.nowState { color: var(--muted); }
+.nowState[data-status="running"],
+.nowState[data-status="paused"] { color: var(--txt); }
+.nowConfirm {
+  color: #34495e;
+  background: #d7e8f8;
+  border-color: var(--select);
+  box-shadow: inset 0 2px 0 var(--hi), inset 0 -2px 0 #a9d7ff;
+}
+.ojAccount, .ojPrefs {
+  background: #c9ccd9;
+  border-color: var(--edge-soft);
+  box-shadow: var(--bevel-raised);
+}
+.sectionHead {
+  border-bottom-color: var(--edge-soft);
+  box-shadow: 0 2px 0 var(--hi);
+}
+.formTitle { border-bottom-color: var(--edge-soft); }
+.btn {
+  color: var(--txt);
+  background: var(--button);
+  border-color: var(--edge);
+  box-shadow: var(--bevel-raised);
+}
+.btn:hover:not(:disabled) { background: var(--button-hover); }
+.btn:active {
+  background: var(--button-press);
+  box-shadow: var(--bevel-pressed);
+}
+.btn.danger { color: var(--danger); }
+.tooltip {
+  background: #3e404a;
+  border-color: var(--edge);
+  box-shadow: 0 0 0 2px #2b2d36;
+  color: var(--hi);
 }

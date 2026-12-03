@@ -121,10 +121,10 @@ body {
   padding: 2px 5px;
   font-size: 10px;
   line-height: 1.2;
-  color: var(--txt);
-  background: #c1bec8;
-  border: 2px solid var(--edge);
-  box-shadow: inset 0 2px 0 #78768b, inset 0 -2px 0 var(--hi);
+  color: #2f2d3c;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 2px 2px 0 var(--recess-shadow);
 }
 
 /* ---------- 平台通道（与侧栏按钮同材质） ---------- */
@@ -292,10 +292,10 @@ body {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  background: var(--bg-panel);
-  padding: 2px 3px 5px;
-  border-bottom: 2px solid var(--edge-soft);
-  box-shadow: 0 2px 0 var(--hi);
+  background: transparent;
+  padding: 2px 3px 4px;
+  border-bottom: 0;
+  box-shadow: none;
 }
 
 .viewHead h2 {
@@ -432,10 +432,10 @@ body {
   padding: 18px 8px;
   text-align: center;
   font-size: 11px;
-  color: #6f6f7d;
-  background: #c1bec7;
-  border: 2px solid var(--edge);
-  box-shadow: inset 0 2px 0 #a4a4b2, inset 0 -2px 0 #e4e2ec;
+  color: #34323f;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 2px 2px 0 var(--recess-shadow);
 }
 
 /* ---------- 滚动条 ---------- */
@@ -684,18 +684,18 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 5px;
-  background: var(--recess);
-  border: 2px solid var(--rim);
-  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  padding: 0 1px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .ojPrefs {
-  margin-top: 3px;
-  padding: 3px 5px;
-  background: var(--recess);
-  border: 2px solid var(--rim);
-  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  margin-top: 1px;
+  padding: 0 1px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .ojPrefs .switch {
   gap: 6px;
@@ -722,7 +722,8 @@ body {
   padding: 4px 6px;
   font: inherit;
   font-size: 11px;
-  color: #30303a;
+  color: #fff;
+  caret-color: #fff;
   background: var(--recess);
   border: 2px solid var(--rim);
   border-radius: 0;
@@ -731,7 +732,7 @@ body {
   -webkit-appearance: none;
   appearance: none;
 }
-.ojHandle input::placeholder { color: #5a5868; }
+.ojHandle input::placeholder { color: #cfd2df; }
 .ojHandle input:focus {
   border-color: var(--accent-dk);
   box-shadow: inset 2px 2px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
@@ -745,7 +746,6 @@ body {
   margin-top: 2px;
   padding: 5px 3px 3px;
   border-bottom: 2px solid var(--edge-soft);
-  box-shadow: 0 2px 0 var(--hi);
 }
 .sectionHead h3 {
   margin: 0;
@@ -824,6 +824,7 @@ body {
 .ojHandle > span,
 .ojPrefs .switch,
 .terminal .sectionHead h3,
+.terminal .fontCredit,
 .item .title { color: #34323f; }
 
 .terminal .nowState[data-status="running"],

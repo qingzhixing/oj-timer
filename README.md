@@ -24,7 +24,7 @@
 - 终端空白区为纯色，不再铺物品槽网格；列表行和物品槽各自带凹陷边框。
 - 平台标识是 12×12 像素的 AE 电路芯片，红色 Codeforces、蓝色 AtCoder、绿色洛谷。
 - 界面文字用现成的 Ark Pixel 12px monospaced 像素字（OFL-1.1，原文件未裁剪，授权见 `LICENSES/ark-pixel-OFL.txt`）；标题与计时数字用内置像素字模 SVG。
-- 左侧标签、标题栏 logo 与扩展图标共用同一套 16×16 紫色 AE 终端贴片（stopwatch / list / gear），扩展 PNG 由同一组像素行数据生成。
+- 左侧标签用 pixelarticons 单色 24×24 图标（clock / list-box / gear），与行内按钮保持同一套像素线条；标题栏 logo 与扩展图标共用 16×16 紫色 AE 终端贴片（stopwatch），扩展 PNG 由同一组像素行数据生成。
 - 「进行中」标题前的紫色钻石在计时运行时闪烁；暂停、历史、设置页保持静止。
 - 行内操作按钮（搜索 / 暂停 / 播放 / 重置 / 勾选）来自 pixelarticons（MIT），24×24 像素网格原尺寸渲染，授权见 `LICENSES/pixelarticons.txt`。
 - 题目页右下角胶囊同材质，按钮横排，整体在 Shadow DOM 内，站点样式改不到它。
@@ -145,16 +145,16 @@ python scripts/package.py
 | 触发条件 | 做什么 |
 | --- | --- |
 | push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（50 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
-| push 形如 `v1.0.3` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
+| push 形如 `v1.0.4` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
 
 发版的固定动作：
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.3`（不一致或格式非法时 `package.py` 会直接报错）
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.4`（不一致或格式非法时 `package.py` 会直接报错）
 2. commit 并 push，等 CI 变绿
-3. `git tag v1.0.3 && git push origin v1.0.3`
+3. `git tag v1.0.4 && git push origin v1.0.4`
 4. 到 Release 页面直接下载 zip 上传商店
 
-> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.3` 却挂着旧版本包。
+> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.4` 却挂着旧版本包。
 
 ### Firefox 扩展 ID
 

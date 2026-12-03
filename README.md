@@ -19,7 +19,7 @@
 弹窗是 AE 终端的浅色风格（参考 AE-Light-Style 材质包）：
 
 - 左侧竖排标签切换「计时 / 历史 / 设置」，选中标签呈按压态并高亮。
-- 面板底色 `#c8c5cf`、终端 `#c5c2cc`，带紫调的灰阶；控件统一 2px 垂直倒角（上亮、下暗，左右无高光），按下时反过来凹陷。
+- 面板底色 `#c8c5cf`、终端 `#c5c2cc`，带紫调的灰阶；控件统一 2px 垂直倒角（上亮、下暗，左右无高光）；悬停时底色提亮，按下时向右下偏移 2px、底色加深并反过来凹陷。
 - 整个弹窗像一块立体的 AE 方块：顶面与侧面等宽，侧面直接从顶面底部延伸出来，接缝不描边；3px 深色外框只包整体轮廓，底部 6px 实色侧面 + 3px 深色收边，不使用模糊投影。
 - 终端空白区为纯色，不再铺物品槽网格；列表行和物品槽各自带凹陷边框。
 - 平台标识是 12×12 像素的 AE 电路芯片，红色 Codeforces、蓝色 AtCoder、绿色洛谷。
@@ -144,17 +144,17 @@ python scripts/package.py
 
 | 触发条件 | 做什么 |
 | --- | --- |
-| push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（50 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
-| push 形如 `v1.0.6` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
+| push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（52 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
+| push 形如 `v1.0.7` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
 
 发版的固定动作：
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.6`（不一致或格式非法时 `package.py` 会直接报错）
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.7`（不一致或格式非法时 `package.py` 会直接报错）
 2. commit 并 push，等 CI 变绿
-3. `git tag v1.0.6 && git push origin v1.0.6`
+3. `git tag -a v1.0.7 -m "OJ Timer v1.0.7" && git push origin v1.0.7`
 4. 到 Release 页面直接下载 zip 上传商店
 
-> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.6` 却挂着旧版本包。
+> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.7` 却挂着旧版本包。
 
 ### Firefox 扩展 ID
 

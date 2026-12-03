@@ -47,11 +47,11 @@
       background: #cbc8d2; color: #34343e; cursor: pointer; display: grid; place-items: center;
       box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
     }
-    .ic:hover { background: #d5d2dc; }
+    .ic:hover { background: #e4e1ea; }
     .ic:active {
-      background: #b8b5c2;
-      box-shadow: inset 0 2px 0 #828095, inset 0 -2px 0 #ebe9f2;
-      transform: translate(1px, 1px);
+      background: #a8a5b4;
+      box-shadow: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
+      transform: translate(2px, 2px);
     }
     .ic:focus-visible { outline: 2px solid #8a5cc4; outline-offset: -3px; }
     .ic svg { display: block; }

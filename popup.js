@@ -523,6 +523,10 @@
         var view = tab.getAttribute("data-view");
         if (OJ.PLATFORMS[view]) tab.innerHTML = OJ.gemSvg(view);
         else tab.innerHTML = OJ.navChipSvg(view);
+        var tabLabel = document.createElement("span");
+        tabLabel.className = "tabLabel";
+        tabLabel.textContent = tab.getAttribute("data-label") || "";
+        tab.appendChild(tabLabel);
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
         tab.addEventListener("click", function () { if (!tab.hidden) showView(view); });
         tab.addEventListener("keydown", function (event) {

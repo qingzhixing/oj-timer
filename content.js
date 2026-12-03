@@ -61,20 +61,31 @@
     .pill.ac .screen { border-color: var(--accent); }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
     .ic {
-      /* 32 - 2×2 边框 - 24 图标 = 每侧 2px，图标不贴深色边框。 */
-      width: 32px; height: 32px; padding: 0; border: 2px solid var(--edge); border-radius: 0;
-      background: var(--slot); color: #fcfcfc; cursor: pointer; display: grid; place-items: center;
-      box-shadow: inset 0 2px 0 #adb0c4, inset 0 -4px 0 var(--side); outline: none;
+      position: relative; isolation: isolate;
+      width: 32px; height: 32px; padding: 6px 0 10px;
+      border: 0; border-radius: 0; background: transparent; box-shadow: none;
+      color: #fcfcfc; cursor: pointer; display: grid; place-items: center; outline: none;
     }
-    .ic:hover { background: #a4a9bd; }
-    .ic:active {
-      background: #8f94a9;
-      box-shadow: inset 0 2px 0 var(--recess-shadow);
+    .ic::before {
+      content: ""; position: absolute; inset: 0;
+      background: var(--side); border: 2px solid var(--edge);
+      z-index: -2; pointer-events: none;
     }
-    /* 键盘焦点只做轻微底色，不再画紫色描边。 */
-    .ic:focus-visible { background: #a4a9bd; outline: 2px solid #413f54; outline-offset: -2px; }
-    .ic svg { display: block; filter: drop-shadow(0 2px 0 #4d4d67); }
-    .ic:active svg { filter: none; }
+    .ic::after {
+      content: ""; position: absolute; inset: 2px 2px 6px;
+      background: var(--slot); border: 2px solid #adb0c4;
+      z-index: -1; pointer-events: none;
+    }
+    .ic:hover::after { background: #a4a9bd; border-color: #f2f2f2; }
+    .ic:active { padding: 10px 0 6px; background: transparent; box-shadow: none; }
+    .ic:active::before { top: 4px; }
+    .ic:active::after { inset: 6px 2px 2px; }
+    /* 键盘焦点保持深色外框，不改变立体结构。 */
+    .ic:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+    .ic svg {
+      position: relative; z-index: 1; display: block;
+      width: 20px; height: 20px; filter: drop-shadow(0 2px 0 #4d4d67);
+    }
     .ic[hidden] { display: none; }
     .toast {
       position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;

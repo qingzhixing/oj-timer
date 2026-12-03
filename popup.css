@@ -889,16 +889,21 @@ body { background: #cbccd4; }
 
 /* ---------- 六项标签条：主标签与 OJ 账号同组 ---------- */
 .tabbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   gap: 2px;
   height: 54px;
+  margin-bottom: 0;
   padding: 0 2px;
 }
 .tabbar .tab,
 .tabbar .chan {
   flex: 1 1 0;
   min-width: 0;
+  position: relative;
+  z-index: 1;
   height: 48px;
   margin-top: 6px;
   padding: 4px 3px 3px;
@@ -912,19 +917,22 @@ body { background: #cbccd4; }
   text-align: center;
   background: #878fa5;
   border: 2px solid #413f54;
+  border-bottom: 0;
   border-radius: 0;
-  box-shadow: inset 0 0 0 2px #acafc3, inset 0 -4px 0 #9a9fb4;
+  box-shadow:
+    inset 0 2px 0 #acafc3,
+    inset 2px 0 0 #acafc3,
+    inset -2px 0 0 #acafc3;
   text-shadow: 0 2px 0 #4d4d67;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
 }
 .tabbar .tab { flex: 0.9 1 0; }
 .tabbar .chan { flex: 1.16 1 0; }
 .tabbar .chan[data-platform="codeforces"] { flex: 1.5 1 0; }
 .tabbar .chan[data-platform="atcoder"] { flex: 1.2 1 0; }
 .tabbar .chan[data-platform="luogu"] { flex: 1.0 1 0; }
-.tabbar .tab::after {
-  content: attr(data-label);
+.tabbar .tabLabel {
   font-size: 9px;
   line-height: 1.1;
   letter-spacing: .02em;
@@ -955,6 +963,7 @@ body { background: #cbccd4; }
 .tabbar .chan.active {
   height: 54px;
   margin-top: 0;
+  padding: 6px 3px 3px;
   color: #3f4152;
   background: #cbccd4;
   border-color: #413f54;
@@ -962,9 +971,21 @@ body { background: #cbccd4; }
   box-shadow:
     inset 0 2px 0 #f2f2f2,
     inset 2px 0 0 #f2f2f2,
-    inset -2px 0 0 #f2f2f2,
-    inset 0 -4px 0 #878fa5;
+    inset -2px 0 0 #f2f2f2;
   text-shadow: none;
+}
+
+.tabbar .tab.active::after,
+.tabbar .chan.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 4px;
+  background: #cbccd4;
+  box-shadow: inset 2px 0 0 #f2f2f2, inset -2px 0 0 #f2f2f2;
+  pointer-events: none;
 }
 .tabbar .tab:hover:not(.active),
 .tabbar .chan:hover:not(.active):not(.disabled) { background: #9a9fb4; }
@@ -976,8 +997,7 @@ body { background: #cbccd4; }
   box-shadow:
     inset 0 2px 0 #f2f2f2,
     inset 2px 0 0 #f2f2f2,
-    inset -2px 0 0 #f2f2f2,
-    inset 0 -4px 0 #878fa5;
+    inset -2px 0 0 #f2f2f2;
   text-shadow: none;
 }
 .tabbar .tab:active:not(.active),
@@ -998,14 +1018,17 @@ body { background: #cbccd4; }
 
 /* ---------- 顶面内容区 ---------- */
 .terminal {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-width: 0;
-  height: 340px;
+  height: 342px;
   padding: 6px 0 0;
   overflow: hidden;
   background: transparent;
   border: 0;
-  box-shadow: none;
+  border-top: 2px solid #413f54;
+  box-shadow: inset 0 2px 0 var(--rim);
 }
 .view {
   display: flex;
@@ -1040,7 +1063,7 @@ body { background: #cbccd4; }
 }
 .item .title { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
 .item .sub,
-.item .hint { color: #f4f4f6; font-weight: 600; text-shadow: none; }
+.item .hint { color: #d5d6df; font-weight: 600; text-shadow: none; }
 .item .dur { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
 
 .empty {
@@ -1134,8 +1157,8 @@ body { background: #cbccd4; }
 
 .btn {
   flex: 1 1 0;
-  height: 32px;
-  padding: 6px 8px 10px;
+  height: 36px;
+  padding: 8px 8px 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1154,13 +1177,16 @@ body { background: #cbccd4; }
   border-color: #f2f2f2;
 }
 .btn:active:not(:disabled) {
+  padding: 12px 8px 8px;
   background: transparent;
   box-shadow: none;
 }
-.btn:active:not(:disabled)::after { inset: 2px 2px 2px; }
+.btn:active:not(:disabled)::before { top: 4px; }
+.btn:active:not(:disabled)::after { inset: 6px 2px 2px; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.danger { color: #ffd2cc; }
 .btn.mini { height: 24px; padding: 4px 8px 8px; font-size: 10px; }
+.btn.mini:active:not(:disabled) { padding: 8px 8px 4px; }
 
 
 .ic {
@@ -1181,10 +1207,12 @@ body { background: #cbccd4; }
   border-color: #f2f2f2;
 }
 .ic:active {
+  padding: 10px 0 6px;
   background: transparent;
   box-shadow: none;
 }
-.ic:active::after { inset: 2px 2px 2px; }
+.ic:active::before { top: 4px; }
+.ic:active::after { inset: 6px 2px 2px; }
 .ic:focus-visible {
   outline: 2px solid #413f54;
   outline-offset: -2px;
@@ -1199,16 +1227,7 @@ body { background: #cbccd4; }
   filter: drop-shadow(0 2px 0 #4d4d67);
 }
 
-/* 未激活标签保留侧面；激活标签不渲染侧面，直接与顶面连通。 */
-.tabbar .tab.active,
-.tabbar .chan.active,
-.tabbar .tab.active:hover:not(:active),
-.tabbar .chan.active:hover:not(:active):not(.disabled) {
-  box-shadow:
-    inset 0 2px 0 #f2f2f2,
-    inset 2px 0 0 #f2f2f2,
-    inset -2px 0 0 #f2f2f2;
-}
+/* 激活标签的 2u 桥接插片由 ::after 绘制，见上方标签规则。 */
 
 /* ---------- 滚动条：方形硬边滑块 ---------- */
 ::-webkit-scrollbar { width: 16px; height: 16px; }
@@ -1243,3 +1262,8 @@ body { background: #cbccd4; }
   background: #a9aec1;
   border-color: #f2f2f2;
 }
+
+/* 旧的选择器特异性更高，这里统一到 36px 基线与 4u 位移。 */
+.nowActions .btn { height: 36px; }
+.dataActions .btn { padding: 8px 3px 12px; }
+.dataActions .btn:active:not(:disabled) { padding: 12px 3px 8px; }

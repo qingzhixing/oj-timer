@@ -58,7 +58,7 @@ body {
 * **主窗口浅色顶面 (`#cbccd4`) 上的标题/标签文字**：使用 `#3f4152`，字重 `600`，**不加任何文字阴影**。
 * **内凹子窗口 (`#9a9fb4`) 与按钮内的文字/图标**：使用 `#fcfcfc`（或按钮文字 `#f2f2f2`），必须加 **Y 轴正下方 `1u` 硬阴影**（子窗口文字阴影 `#3e3e3f`，默认按钮文字阴影 `#4d4d67`）：
   `text-shadow: 0 var(--u) 0 #3e3e3f;`
-* **例外：内凹面上的辅助小字**（题目编号、平台/状态行等 10–11px 信息）：使用 `#f4f4f6`、字重 `600`，**不加文字阴影**，避免细字被硬阴影糊住。
+* **例外：内凹面上的辅助小字**（题目编号、平台/状态行等 10–11px 信息）：使用 `#d5d6df`、字重 `600`，**不加文字阴影**，避免细字被硬阴影糊住，同时与白色标题形成层级。
 
 ---
 
@@ -126,19 +126,21 @@ body {
   * 外部包边 (`1u`)：`#413f54`（贴靠主窗口一侧无边框）
   * 内部顶面：`#878fa5`
   * 内部顶面包边 (`1u`)：`#acafc3`
-  * 内部侧面（底部 `2u`）：`#9a9fb4`
+  * 内部侧面：**仅侧边标签栏**在底部保留 `2u` `#9a9fb4`；顶部标签栏不画侧面，直接露出主窗口顶边
   * 文字：`#f2f2f2` + 阴影 `#4d4d67`
 * **激活的标签页**：
   * 外部包边 (`1u`)：`#413f54`
   * 内部顶面：`#cbccd4`
   * 内部顶面包边 (`1u`)：`#f2f2f2`
-  * 内部侧面：`#878fa5`（侧边标签底部保留 `2u` 侧面；顶部标签直接与主窗口连通）
+  * 内部侧面：顶部标签不画侧面，直接与主窗口连通；侧边标签保留底部侧面，但插片停在底边 `2u` 之上
   * 文字：`#3f4152`（无阴影）
 
 ### 3.2 结构融合与防抖动规则
 1. **突出 `2u` 尺寸差**：激活标签页在远离主窗口的那一侧比未激活标签页多出 `2u` 的高度（顶栏）或宽度（侧栏）。
 2. **布局零位移补偿**：未激活的顶部标签必须设置 `margin-top: calc(2 * var(--u))`（左侧标签设置 `margin-left: calc(2 * var(--u))`），确保切换激活态时外部总占位高度/宽度恒定不变。
-3. **无缝桥接主窗口**：激活标签页靠近主窗口的一侧去除自身内外包边，并用伪元素 `::after` 伸入主窗口 `2u`，覆盖主窗口原有的 `1u #413f54 + 1u #f2f2f2` 双层边线，使 `#cbccd4` 顶面贯通且 `#f2f2f2` 高光包边呈 90° 直角相连。
+3. **无缝桥接主窗口**：标签栏紧贴主窗口上沿（`margin-bottom: 0`），所有标签 `border-bottom: none`。主窗口上沿本身是 `1u #413f54` 外框 + `1u #f2f2f2` 内包边；未激活标签不额外画底线，直接借用这条顶边。激活标签的 `::after` 从标签底边向下伸入主窗口 `2u`（`bottom: calc(-2 * var(--u)); height: calc(2 * var(--u))`），填 `#cbccd4`，左右各 `inset 1u #f2f2f2`，覆盖外框并让白色包边呈 90° L 角；插片左右不得再画深色外框。
+4. **顶部标签只向上生长**：标签栏 `align-items: flex-end` 锁死底边，激活标签 `padding-top` 比未激活多 `2u`；不要用向下加高或 `translateY`，否则切换时底边抖动。
+5. **文字占位让位**：若标签文字原本由 `::after` 生成，必须先把文字移入 `<span>`，空出 `::after` 作为桥接插片。
 
 ---
 
@@ -152,7 +154,11 @@ body {
 * **文字与图标**：`#f2f2f2` + 正下方 `1u` 阴影 `#4d4d67`
 
 ### 4.2 零位移按压实现模板（强制使用）
-采用双伪元素绘制框体：`::before` 永远固定为完整外框 + 底部侧面，`::after` 是四边闭合的顶面。按下（`:active` 或 `.is-active`）时**只把顶面的下边缘向下扩展 `2u`**，使底部 `2u` 侧面被顶面覆盖而消失；顶面上缘、文字和外框均不动，外部宽高 `0px` 变化。不要用 `padding` 位移或整块下沉，那会在顶部露出侧面并破坏外框。
+DOM 宿主只负责占位与接收事件，视觉完全由两个绝对定位伪元素绘制。宿主常态 `padding-top: 4u; padding-bottom: 6u`，按下交换为 `6u / 4u`；两者总和恒为 `10u`，外部包围盒 `0px` 变化，文字随内容盒下沉 `2u`。
+
+* `::before` 常态 `inset: 0`，画 `1u` 外框 + `2u` 底部侧面；按下只把 `top` 改为 `2u`，让出顶部 `2u` 透明下沉区。
+* `::after` 常态 `top/left/right: 1u; bottom: 3u`，画顶面与四边闭合 `1u` 包边；按下 `top: 3u; bottom: 1u`，同步下移 `2u`，盖住侧面；顶面包边保持闭合。
+* 不要用 `transform`、`translateY` 或改 `height`；不要只扩展底边；否则顶面和外框会错位。
 
 ```css
 .ui-btn {
@@ -162,8 +168,6 @@ body {
   --btn-side: #878fa5;
   --btn-fg: #f2f2f2;
   --btn-shadow: #4d4d67;
-  --btn-py: calc(2 * var(--u));
-  --btn-px: calc(4 * var(--u));
 
   appearance: none;
   position: relative;
@@ -171,7 +175,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(2 * var(--u));
+  height: calc(18 * var(--u));
+  padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));
   border: none;
   background: transparent;
   font-family: var(--font-ui);
@@ -180,12 +185,6 @@ body {
   text-shadow: 0 var(--u) 0 var(--btn-shadow);
   cursor: pointer;
   user-select: none;
-
-  /* 默认态：固定 padding，按下时不做上下置换 */
-  padding-top: calc(2 * var(--u) + var(--btn-py));
-  padding-bottom: calc(4 * var(--u) + var(--btn-py));
-  padding-left: calc(2 * var(--u) + var(--btn-px));
-  padding-right: calc(2 * var(--u) + var(--btn-px));
 }
 
 /* 外框包边 + 底部侧面层 */
@@ -216,14 +215,27 @@ body {
   border-color: #f2f2f2;
 }
 
-/* 按下态 / 锁定激活态：外框与顶面上缘不动，只把顶面下缘向下扩 2u，覆盖底部侧面 */
+/* 按下态 / 锁定激活态：padding 与两层伪元素同步下移 2u */
+.ui-btn:active:not(:disabled),
+.ui-btn.is-active {
+  padding-top: calc(6 * var(--u));
+  padding-bottom: calc(4 * var(--u));
+}
+.ui-btn:active:not(:disabled)::before,
+.ui-btn.is-active::before {
+  top: calc(2 * var(--u));
+}
 .ui-btn:active:not(:disabled)::after,
 .ui-btn.is-active::after {
-  inset: var(--u) var(--u) var(--u) var(--u);
+  inset: calc(3 * var(--u)) var(--u) var(--u);
   background: var(--btn-top);
   border-color: var(--btn-bevel);
 }
 ```
+
+> **小尺寸按钮**：`24px` mini 按钮可用 `2u / 4u` 的上下 padding，`32px` 图标按钮可用 `3u / 5u`；按下时互换并保持总和不变，`::before` 仍下移 `2u`，`::after` 仍同步下移 `2u`。
+>
+> **悬浮胶囊内的图标按钮**：直接复用同一套 `.ic` 双伪元素模板（32px 宿主、顶面 `inset 1u 1u 3u`、20px 图标、1u 闭合包边、2u 底部侧面），不要退回扁平底色加 inset 阴影的旧做法。
 
 ---
 

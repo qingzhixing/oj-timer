@@ -10,44 +10,32 @@
 </head>
 <body>
   <div class="window">
-    <header class="titlebar">
-      <span class="brandIcon" id="brandLogo" aria-hidden="true"></span>
-      <div class="brandText">
-        <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
-        <p class="brandSub">ME TERMINAL · CODEFORCES / ATCODER / 洛谷</p>
-      </div>
-      <span class="ver" id="ver">v1.0.14</span>
-    </header>
+    <div class="surface">
+      <header class="titlebar">
+        <span class="brandIcon" id="brandLogo" aria-hidden="true"></span>
+        <div class="brandText">
+          <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
+          <p class="brandSub">ME TERMINAL · 计时终端</p>
+        </div>
+        <span class="ver" id="ver">v1.0.14</span>
+      </header>
 
-    <div class="channels" role="group" aria-label="平台账号">
-      <button class="chan" type="button" data-platform="codeforces">
-        <span class="chanSlot" data-gem="codeforces" aria-hidden="true"></span>
-        <span class="chanBody">
-          <span class="chanTop"><b>Codeforces</b></span>
-          <em id="chanCf">未配置</em>
-        </span>
-      </button>
-      <button class="chan" type="button" data-platform="atcoder">
-        <span class="chanSlot" data-gem="atcoder" aria-hidden="true"></span>
-        <span class="chanBody">
-          <span class="chanTop"><b>AtCoder</b></span>
-          <em id="chanAt">未配置</em>
-        </span>
-      </button>
-      <button class="chan" type="button" data-platform="luogu">
-        <span class="chanSlot" data-gem="luogu" aria-hidden="true"></span>
-        <span class="chanBody">
-          <span class="chanTop"><b>洛谷</b></span>
-          <em id="chanLg">未配置</em>
-        </span>
-      </button>
-    </div>
-
-    <div class="workspace">
-      <nav class="rail" role="tablist" aria-label="面板切换">
-        <button class="tab active" type="button" role="tab" data-view="now" aria-selected="true" aria-controls="viewNow" title="当前题目"></button>
-        <button class="tab" type="button" role="tab" data-view="history" aria-selected="false" aria-controls="viewHistory" title="最近 AC"></button>
-        <button class="tab" type="button" role="tab" data-view="settings" aria-selected="false" aria-controls="viewSettings" title="设置"></button>
+      <nav class="tabbar" role="tablist" aria-label="面板切换">
+        <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目"></button>
+        <button class="tab" type="button" role="tab" data-view="history" data-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC"></button>
+        <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置"></button>
+        <button class="chan" type="button" role="tab" data-platform="codeforces" aria-selected="false" aria-label="Codeforces 账号" title="Codeforces 账号">
+          <span class="chanSlot" data-gem="codeforces" aria-hidden="true"></span>
+          <span class="chanLabel">Codeforces</span>
+        </button>
+        <button class="chan" type="button" role="tab" data-platform="atcoder" aria-selected="false" aria-label="AtCoder 账号" title="AtCoder 账号">
+          <span class="chanSlot" data-gem="atcoder" aria-hidden="true"></span>
+          <span class="chanLabel">AtCoder</span>
+        </button>
+        <button class="chan" type="button" role="tab" data-platform="luogu" aria-selected="false" aria-label="洛谷账号" title="洛谷账号">
+          <span class="chanSlot" data-gem="luogu" aria-hidden="true"></span>
+          <span class="chanLabel">洛谷</span>
+        </button>
       </nav>
 
       <main class="terminal" id="terminal">
@@ -151,7 +139,6 @@
         </section>
       </main>
     </div>
-
   </div>
 
   <div class="tooltip" id="toast" role="status"></div>

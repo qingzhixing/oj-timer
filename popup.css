@@ -1,28 +1,32 @@
 /* OJ Timer — popup：AE（应用能源）浅色终端材质。
    面板基调取自 AE-Light-Style：灰紫面板、2px 垂直倒角 + 3px 实色外框、纯色终端、凹陷物品槽、竖向终端标签。 */
 :root {
-  --bg: #c8c5cf;
-  --bg-panel: #c5c2cc;
+  --u: 2px;
+  --bg: #cbccd4;
+  --bg-panel: #cbccd4;
   --edge: #413f54;
   --edge-soft: #413f54;
   --edge-dark: #413f54;
-  --hi: #f0eef6;
-  --lo: #9492a6;
-  --slot: #b9b6c2;
-  --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
-  --bevel-sunken: inset 0 2px 0 #78768b, inset 0 -2px 0 #dfdde7;
-  --bevel-pressed: inset 0 2px 0 #726f84, inset 0 -2px 0 #e8e6ef;
+  --hi: #f2f2f2;
+  --lo: #878fa5;
+  --slot: #9a9fb4;
+  --bevel-raised: inset 0 2px 0 #adb0c4, inset 0 -4px 0 #878fa5;
+  --bevel-sunken: inset 0 4px 0 #696d88;
+  --bevel-pressed: inset 0 2px 0 #696d88;
   --frame: 2px solid var(--edge);
   --frame-soft: 2px solid var(--edge);
   --frame-rail: 2px solid var(--edge);
   --frame-strong: 2px solid var(--edge);
   --focus-ring: 2px solid var(--edge-dark);
-  --txt: #413f54;
-  --muted: #6f6f7d;
-  --head: #413f54;
+  --txt: #3f4152;
+  --muted: #5f6274;
+  --head: #3f4152;
   --rim: #f2f2f2;
   --recess: #9a9fb4;
   --recess-shadow: #696d88;
+  --button: #9a9fb4;
+  --button-hi: #adb0c4;
+  --button-side: #878fa5;
   --accent: #8a5cc4;
   --accent-dk: #5e3a8e;
   --ok: #2f6b3f;
@@ -816,7 +820,6 @@ body {
 /* ---------- 深色内嵌面上的文字 ---------- */
 .terminal .hint,
 .terminal .sub,
-.terminal .empty,
 .terminal .formTitle,
 .terminal .field > span,
 .terminal .nowPlatform,
@@ -824,8 +827,7 @@ body {
 .ojHandle > span,
 .ojPrefs .switch,
 .terminal .sectionHead h3,
-.terminal .fontCredit,
-.item .title { color: #34323f; }
+.terminal .fontCredit { color: #34323f; }
 
 .terminal .nowState[data-status="running"],
 .terminal .nowState[data-status="paused"] { color: #2f2d3c; }
@@ -841,4 +843,308 @@ body {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ============================================================
+   正交浅色工业 UI（orthogonal-light-industrial-ui）
+   2px 逻辑单位、左上 45°、硬边与 Y 轴阴影、无圆角。
+   ============================================================ */
+body { background: #cbccd4; }
+
+.window {
+  width: 356px;
+  margin: 0 auto;
+  padding: 0 0 6px;
+  background: #878fa5;
+  border: 2px solid #413f54;
+  box-shadow: none;
+}
+.window::after { display: none; }
+
+.surface {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 6px;
+  background: #cbccd4;
+  border: 2px solid #f2f2f2;
+}
+
+.titlebar {
+  padding: 2px 2px 8px;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.wordmark { color: #3f4152; }
+.brandSub { color: #5f6274; }
+.ver {
+  color: #f2f2f2;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+  text-shadow: 0 2px 0 #3e3e3f;
+}
+
+/* ---------- 六项标签条：主标签与 OJ 账号同组 ---------- */
+.tabbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 46px;
+  padding: 0 2px;
+}
+.tabbar .tab,
+.tabbar .chan {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 42px;
+  margin-top: 4px;
+  padding: 3px 1px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  color: #f2f2f2;
+  text-align: center;
+  background: #878fa5;
+  border: 2px solid #413f54;
+  border-bottom: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px #acafc3, inset 0 -4px 0 #9a9fb4;
+  text-shadow: 0 2px 0 #4d4d67;
+  cursor: pointer;
+  overflow: hidden;
+}
+.tabbar .tab::after {
+  content: attr(data-label);
+  font-size: 9px;
+  line-height: 1.1;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.tabbar .tab svg,
+.tabbar .chanSlot svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.tabbar .chanSlot {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.tabbar .chanLabel {
+  font-size: 9px;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.tabbar .tab:not(.active) svg,
+.tabbar .chan:not(.active) svg {
+  filter: drop-shadow(0 2px 0 #4d4d67);
+}
+.tabbar .tab.active,
+.tabbar .chan.active {
+  height: 46px;
+  margin-top: 0;
+  color: #3f4152;
+  background: #cbccd4;
+  border-color: #413f54;
+  box-shadow: inset 0 0 0 2px #f2f2f2;
+  text-shadow: none;
+}
+.tabbar .tab:hover:not(.active),
+.tabbar .chan:hover:not(.active):not(.disabled) { background: #9a9fb4; }
+.tabbar .tab.active:hover:not(:active),
+.tabbar .chan.active:hover:not(:active):not(.disabled) { background: #cbccd4; }
+.tabbar .tab:active:not(.active),
+.tabbar .chan:active:not(.active):not(.disabled) {
+  background: #7c8197;
+  box-shadow: inset 0 0 0 2px #acafc3;
+}
+.tabbar .chan.disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.tabbar .tab[hidden] { display: none; }
+.tabbar .tab:focus-visible,
+.tabbar .chan:focus-visible {
+  outline: 2px solid #413f54;
+  outline-offset: -2px;
+}
+
+/* ---------- 顶面内容区 ---------- */
+.terminal {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 340px;
+  padding: 6px 0 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+  padding-right: 3px;
+  overflow-y: auto;
+}
+.viewHead {
+  padding: 2px 3px 4px;
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.viewHead h2 { color: #3f4152; }
+.hint { color: #5f6274; }
+
+/* ---------- 深色子窗口：卡片、屏幕、输入框 ---------- */
+.item {
+  padding: 6px 5px;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+.item:hover,
+.item.hist,
+.item.hist:hover {
+  background: #a4a9bd;
+  border-color: var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+.item .title { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
+.item .sub,
+.item .hint { color: #dfe1ea; text-shadow: 0 2px 0 #3e3e3f; }
+.item .dur { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
+
+.empty {
+  color: #fcfcfc;
+  text-shadow: 0 2px 0 #3e3e3f;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+
+.nowPlatform { color: #4b4d60; }
+.nowPid { color: #5f6274; }
+.nowTitle { color: #3f4152; }
+.nowState { color: #5f6274; }
+.nowState[data-status="running"],
+.nowState[data-status="paused"] { color: #3f4152; }
+.nowClock {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  padding: 0 6px;
+  overflow: hidden;
+  color: #fcfcfc;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+  text-shadow: 0 2px 0 #3e3e3f;
+}
+.nowConfirm {
+  color: #3f4152;
+  background: #b8bccd;
+  border: 2px solid #413f54;
+  box-shadow: inset 0 2px 0 #d7d9e4, inset 0 -4px 0 #878fa5;
+}
+.nowConfirm .btn.mini { height: 24px; }
+
+.field input[type=text],
+.field select,
+.ojHandle input {
+  color: #fcfcfc;
+  caret-color: #fcfcfc;
+  background-color: var(--recess);
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+.field input::placeholder,
+.ojHandle input::placeholder { color: #d5d7e2; }
+.field input[type=text]:focus,
+.field select:focus,
+.ojHandle input:focus {
+  border-color: var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow), 0 0 0 2px #413f54;
+}
+.field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2f2f2' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+}
+.switch span { color: #3f4152; }
+
+/* ---------- 硬边按钮 ---------- */
+.btn {
+  height: 32px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 11px;
+  color: #fcfcfc;
+  background: var(--button);
+  border: 2px solid #413f54;
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 var(--button-hi), inset 0 -4px 0 var(--button-side);
+  text-shadow: 0 2px 0 #4d4d67;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: #a4a9bd; }
+.btn:active:not(:disabled) {
+  background: #8f94a9;
+  box-shadow: inset 0 2px 0 var(--recess-shadow);
+  text-shadow: none;
+}
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.danger { color: #ffd2cc; }
+.btn.mini { height: 24px; padding: 0 8px; font-size: 10px; }
+
+.ic {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #fcfcfc;
+  background: var(--button);
+  border: 2px solid #413f54;
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 var(--button-hi), inset 0 -4px 0 var(--button-side);
+  cursor: pointer;
+}
+.ic:hover { background: #a4a9bd; }
+.ic:active {
+  background: #8f94a9;
+  box-shadow: inset 0 2px 0 var(--recess-shadow);
+}
+.ic:focus-visible {
+  outline: 2px solid #413f54;
+  outline-offset: -2px;
+}
+.ic svg { filter: drop-shadow(0 2px 0 #4d4d67); }
+.ic:active svg { filter: none; }
+
+/* ---------- 滚动条：方形硬边滑块 ---------- */
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track {
+  background: #878fa5;
+  border-left: 2px solid #413f54;
+  box-shadow: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  background: #cbccd4;
+  border: 2px solid #413f54;
+  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -2px 0 #9a9fb4;
+}
+::-webkit-scrollbar-thumb:hover { background: #f2f2f2; }
+
+/* ---------- 提示：浅色面板 + 硬投影 ---------- */
+.tooltip {
+  background: #cbccd4;
+  border: 2px solid #413f54;
+  box-shadow: 0 4px 0 #878fa5;
+  color: #3f4152;
+  text-shadow: none;
 }

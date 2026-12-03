@@ -48,6 +48,7 @@
     var icon = ac ? ICONS.redo : (state === "paused" ? ICONS.play : ICONS.pause);
     var label = ac ? "重做" : (state === "paused" ? "继续" : "暂停");
     return '<div class="pill ' + state + '">' +
+      '<div class="pillFace">' +
       '<span class="screen">' +
         '<span class="time">' + time + '</span>' +
       '</span>' +
@@ -55,8 +56,9 @@
         '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' +
         (ac ? '' : '<button class="ic" type="button" title="重置">' + ICONS.reset + '</button>') +
       '</span>' +
-      (toast ? '<div class="toast show">AC · ' + time + ' 已记录</div>' : '') +
-      '</div>';
+      '</div>' +
+      '</div>' +
+      (toast ? '<div class="toast show">AC · ' + time + ' 已记录</div>' : '');
   }
 
   fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {

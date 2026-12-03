@@ -13,74 +13,73 @@
       all: initial;
       --edge: #413f54;
       --edge-soft: #413f54;
-      --face: #c8c5cf;
-      --face-hi: #cbc8d2;
-      --face-hover: #e4e1ea;
-      --face-press: #a8a5b4;
-      --slot: #b9b6c2;
-      --hi: #f0eef6;
-      --lo: #9492a6;
-      --side: #77748c;
+      --face: #cbccd4;
+      --face-hi: #cbccd4;
+      --face-hover: #b8bccd;
+      --face-press: #9a9fb4;
+      --slot: #9a9fb4;
+      --hi: #f2f2f2;
+      --lo: #878fa5;
+      --side: #878fa5;
+      --recess-shadow: #696d88;
       --accent: #8a5cc4;
       --accent-dk: #5e3a8e;
-      --bevel-raised: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
-      --bevel-sunken: inset 0 2px 0 #9492a6, inset 0 -2px 0 #f0eef6;
-      --bevel-pressed: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
+      --bevel-raised: inset 0 2px 0 #adb0c4, inset 0 -4px 0 #878fa5;
+      --bevel-sunken: inset 0 4px 0 #696d88;
+      --bevel-pressed: inset 0 2px 0 #696d88;
       --frame: 2px solid var(--edge-soft);
-      --frame-strong: 3px solid var(--edge);
+      --frame-strong: 2px solid var(--edge);
     }
     * { box-sizing: border-box; }
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
-      display: flex; align-items: center; gap: 6px;
-      padding: 7px 6px 16px; max-width: 300px; width: max-content;
-      background:
-        linear-gradient(var(--side), var(--side)) left bottom / 100% 7px no-repeat,
-        var(--face);
-      border: var(--frame-strong);
-      box-shadow: inset 0 2px 0 #ebe9f2;
+      max-width: 300px; width: max-content; padding: 0 0 4px;
+      background: var(--side); border: var(--frame-strong);
       color: var(--edge); user-select: none; -webkit-user-select: none;
       cursor: grab;
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    }
+    .pillFace {
+      display: flex; align-items: center; gap: 6px; padding: 4px;
+      background: var(--face); border: 2px solid var(--hi);
     }
     .pill:active { cursor: grabbing; }
     .screen {
       /* 只有时间一行，水平垂直都居中；固定高度与右侧 32px 按钮齐平。 */
       display: grid; place-items: center; min-width: 96px; height: 32px;
-      padding: 0 8px; background: var(--slot); border: var(--frame);
+      padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
       box-shadow: var(--bevel-sunken);
     }
     .time {
-      display: block; color: #413f54;
+      display: block; color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f;
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
       font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
     }
-    .pill.paused .time { color: #413f54; }
-    .pill.ac .time { color: #55327f; }
-    .pill.ac {
-      border-color: var(--accent);
-      box-shadow: inset 0 2px 0 #ebe9f2;
-    }
+    .pill.paused .time { color: #fcfcfc; }
+    .pill.ac .time { color: #f0e6ff; }
+    .pill.ac { border-color: var(--accent); }
+    .pill.ac .screen { border-color: var(--accent); }
     .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
     .ic {
       /* 32 - 2×2 边框 - 24 图标 = 每侧 2px，图标不贴深色边框。 */
-      width: 32px; height: 32px; padding: 0; border: var(--frame); border-radius: 0;
-      background: var(--face-hi); color: var(--edge); cursor: pointer; display: grid; place-items: center;
-      box-shadow: var(--bevel-raised); outline: none;
+      width: 32px; height: 32px; padding: 0; border: 2px solid var(--edge); border-radius: 0;
+      background: var(--slot); color: #fcfcfc; cursor: pointer; display: grid; place-items: center;
+      box-shadow: inset 0 2px 0 #adb0c4, inset 0 -4px 0 var(--side); outline: none;
     }
-    .ic:hover { background: var(--face-hover); }
+    .ic:hover { background: #a4a9bd; }
     .ic:active {
-      background: var(--face-press);
-      box-shadow: var(--bevel-pressed);
+      background: #8f94a9;
+      box-shadow: inset 0 2px 0 var(--recess-shadow);
     }
     /* 键盘焦点只做轻微底色，不再画紫色描边。 */
-    .ic:focus-visible { background: var(--face-hover); }
-    .ic svg { display: block; }
+    .ic:focus-visible { background: #a4a9bd; outline: 2px solid #413f54; outline-offset: -2px; }
+    .ic svg { display: block; filter: drop-shadow(0 2px 0 #4d4d67); }
+    .ic:active svg { filter: none; }
     .ic[hidden] { display: none; }
     .toast {
       position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
-      padding: 5px 10px; background: #1b1b26; border: 2px solid var(--accent-dk);
-      box-shadow: 0 0 0 2px #0c0c12; color: #efe9f7; font-size: 11px; line-height: 1.35;
+      padding: 4px 8px; background: var(--face); border: 2px solid var(--edge);
+      box-shadow: 0 4px 0 var(--side); color: #3f4152; font-size: 11px; line-height: 1.35;
       opacity: 0; transform: translateY(6px);
       transition: opacity .12s ease, transform .12s ease;
       pointer-events: none; white-space: nowrap;
@@ -93,6 +92,7 @@
 
   var HTML = [
     '<div class="pill running" id="pill">',
+    '  <div class="pillFace">',
     '  <span class="screen">',
     '    <span class="time" id="time">--:--</span>',
     '  </span>',
@@ -100,6 +100,7 @@
     '    <button class="ic" id="btnToggle" type="button" title="暂停"></button>',
     '    <button class="ic" id="btnReset" type="button" title="重置计时"></button>',
     '  </span>',
+    '  </div>',
     '</div>'
   ].join("");
 

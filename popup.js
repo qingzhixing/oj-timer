@@ -207,7 +207,7 @@
   }
 
   function durationColor(status) {
-    return status === "ac" ? "#5e3a8e" : "#34343e";
+    return status === "ac" ? "#f0e6ff" : "#fcfcfc";
   }
 
   function statusLabel(t) {
@@ -458,7 +458,7 @@
     return true;
   }
 
-  /* 顶部三个 OJ 通道是唯一入口；侧栏只保留当前题目、历史与设置。 */
+  /* 顶部六项标签条：主标签与 OJ 账号同组，OJ 账号只在这里切换。 */
   function markChannels() {
     var channels = document.querySelectorAll(".chan[data-platform]");
     for (var i = 0; i < channels.length; i++) {
@@ -469,6 +469,7 @@
       channels[i].setAttribute("aria-disabled", enabled ? "false" : "true");
       var on = currentView === p;
       channels[i].classList.toggle("active", on);
+      channels[i].setAttribute("aria-selected", on ? "true" : "false");
       if (on) channels[i].setAttribute("aria-current", "page");
       else channels[i].removeAttribute("aria-current");
     }
@@ -527,12 +528,12 @@
         tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
         tab.addEventListener("click", function () { if (!tab.hidden) showView(view); });
         tab.addEventListener("keydown", function (event) {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
           var list = visibleTabs();
           var at = list.indexOf(tab);
           if (at < 0) return;
-          var next = event.key === "ArrowDown" ? (at + 1) % list.length : (at - 1 + list.length) % list.length;
+          var next = event.key === "ArrowRight" ? (at + 1) % list.length : (at - 1 + list.length) % list.length;
           var target = list[next];
           target.focus();
           showView(target.getAttribute("data-view"));

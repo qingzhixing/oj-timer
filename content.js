@@ -50,8 +50,7 @@
     .ic:hover { background: #e4e1ea; }
     .ic:active {
       background: #a8a5b4;
-      box-shadow: inset 0 2px 0 #78758a, inset 0 -2px 0 #e8e6ef;
-      transform: translate(2px, 2px);
+      box-shadow: inset 0 2px 0 #78758a;
     }
     .ic:focus-visible { outline: 2px solid #8a5cc4; outline-offset: -3px; }
     .ic svg { display: block; }

@@ -1,4 +1,4 @@
-/* OJ Timer — popup：设置、进行中计时器、AC 历史与导出。 */
+/* OJ Timer — popup：AE 终端式面板、设置、进行中计时器、AC 历史与导出。 */
 (function () {
   "use strict";
 
@@ -9,49 +9,63 @@
   var saveTimer = null;
   var toastTimer = null;
   var autoOpened = false;
+  var currentView = "timer";
+
+  /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
+  function pixelIcon(body) {
+    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + body + '</svg>';
+  }
 
   var ICON = {
-    pause: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2" y="2" width="3" height="8" rx="1" fill="currentColor"/><rect x="7" y="2" width="3" height="8" rx="1" fill="currentColor"/></svg>',
-    play: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.6l7 4.4-7 4.4z" fill="currentColor"/></svg>',
-    reset: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M10 6a4 4 0 1 1-1.3-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.2 1.6v2.6H7.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    check: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6.4l2.6 2.6L10 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    open: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M5 2.5H2.5v7h7V7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6.8 2.2h3v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.7 2.3L5.9 6.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    search: '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7.7 7.7l2.3 2.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
+    search: pixelIcon('<path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm14 0h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>'),
+    pause: pixelIcon('<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>'),
+    play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
+    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
+    check: pixelIcon('<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>'),
+    clock: pixelIcon('<path d="M6 2h12v2H6zM2 6h2v12H2zm18 0h2v12h-2zm-2-2h2v2h-2zM4 4h2v2H4zm2 18h12v-2H6zm12-2h2v-2h-2zM4 20h2v-2H4zm7-14h2v7h-2zm2 7h2v2h-2zm2 2h2v2h-2z"/>'),
+    list: pixelIcon('<path d="M4 2h16v2H4zm2 5h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-6 5h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>'),
+    gear: pixelIcon('<path d="M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z"/>')
   };
 
-  /* 5x7 点阵字模：只渲染拉丁标题，中文仍走系统字体 */
-  var PIXEL = {
-    " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
-    O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-    J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
-    T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-    I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
-    M: ["10001", "11011", "10101", "10001", "10001", "10001", "10001"],
-    E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-    R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"]
-  };
-
+  /* 标题：AE 面板上的浅刻字（深色字面 + 1 像素白色投影）。 */
   function pixelTitle(el, text, scale) {
     if (!el) return;
-    scale = scale || 2;
-    var w = (text.length * 6 - 1) * scale;
-    var h = 7 * scale;
-    var rects = "";
-    for (var i = 0; i < text.length; i++) {
-      var rows = PIXEL[text[i]] || PIXEL[" "];
-      for (var y = 0; y < 7; y++) {
-        for (var x = 0; x < 5; x++) {
-          if (rows[y].charAt(x) !== "1") continue;
-          rects += '<rect x="' + ((i * 6 + x) * scale) + '" y="' + (y * scale) +
-            '" width="' + scale + '" height="' + scale + '"/>';
-        }
-      }
-    }
-    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + (h + scale) + '" width="' + w +
-      '" height="' + (h + scale) + '" role="img" aria-label="' + text + '">' +
-      '<g fill="rgba(0,0,0,.55)" transform="translate(' + scale + ',' + scale + ')">' + rects + "</g>" +
-      '<g fill="currentColor">' + rects + "</g></svg>";
+    el.innerHTML = OJ.pixelSvg(text, scale || 3, {
+      fill: "#3b3b47",
+      shadow: true,
+      shadowColor: "#ffffff"
+    });
   }
+
+  /* 计时数字：同一套点阵，按状态给字面颜色，白色投影保持刻入面板的观感。 */
+  function pixelText(el, text, scale, color) {
+    if (!el) return;
+    el.innerHTML = OJ.pixelSvg(text, scale || 2, {
+      fill: color || "#34343e",
+      shadow: true,
+      shadowColor: "#f4f4f8"
+    });
+  }
+
+  /* AE2 紫色迷宫方块：品牌 logo。 */
+  function aeTile(size) {
+    var bars = [
+      [3, 2, 2, 7], [9, 2, 4, 2], [15, 2, 2, 9], [3, 9, 7, 2],
+      [12, 6, 2, 6], [3, 13, 2, 7], [7, 11, 6, 2], [13, 15, 6, 2], [17, 3, 2, 3]
+    ];
+    var body = '<rect width="20" height="20" fill="#2b1a3d"/>' +
+      '<rect x="1" y="1" width="18" height="18" fill="#6b3fa0"/>';
+    bars.forEach(function (b) {
+      body += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] +
+        '" height="' + b[3] + '" fill="#a875e0"/>';
+    });
+    body += '<rect x="1" y="1" width="18" height="1" fill="#c9a3f5"/>' +
+      '<rect x="1" y="18" width="18" height="1" fill="#3b2356"/>';
+    return '<svg viewBox="0 0 20 20" width="' + (size || 24) + '" height="' + (size || 24) +
+      '" shape-rendering="crispEdges" aria-hidden="true">' + body + "</svg>";
+  }
+
+  function $(id) { return document.getElementById(id); }
 
   function setChannel(id, value) {
     var el = $(id);
@@ -59,8 +73,6 @@
     el.textContent = value || "未配置";
     if (el.parentNode) el.parentNode.classList.toggle("on", !!value);
   }
-
-  function $(id) { return document.getElementById(id); }
 
   function send(msg) {
     try {
@@ -81,16 +93,16 @@
       if (!autoOpened) {
         autoOpened = true;
         var s = state.settings;
-        if (!s.cfHandle && !s.atcoderHandle && !s.luoguUid) $("settingsCard").open = true;
+        if (!s.cfHandle && !s.atcoderHandle && !s.luoguUid) showView("settings");
       }
     }).catch(function () { /* 忽略 */ });
   }
 
   function chip(platform) {
     var el = document.createElement("span");
-    el.className = "chip";
-    el.dataset.platform = platform;
-    el.textContent = (OJ.PLATFORMS[platform] || {}).short || "?";
+    el.className = "slot";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = OJ.gemSvg(platform);
     return el;
   }
 
@@ -101,7 +113,10 @@
     b.title = label;
     b.setAttribute("aria-label", label);
     b.innerHTML = ICON[kind];
-    b.addEventListener("click", handler);
+    b.addEventListener("click", function (event) {
+      event.stopPropagation();
+      handler(event);
+    });
     return b;
   }
 
@@ -112,9 +127,21 @@
     return el;
   }
 
+  function durationColor(status) {
+    if (status === "running") return "#2f5f3a";
+    if (status === "paused") return "#8a5a1f";
+    if (status === "ac") return "#5e3a8e";
+    return "#34343e";
+  }
+
   function activeRow(t) {
     var row = document.createElement("div");
     row.className = "item";
+    row.dataset.status = t.status;
+    if (t.url) {
+      row.title = "打开题目";
+      row.addEventListener("click", function () { ext.tabs.create({ url: t.url }); });
+    }
 
     var grow = document.createElement("div");
     grow.className = "grow";
@@ -136,7 +163,7 @@
 
     var dur = document.createElement("div");
     dur.className = "dur";
-    dur.textContent = OJ.fmtDuration(OJ.elapsedMs(t));
+    pixelText(dur, OJ.fmtDuration(OJ.elapsedMs(t)), 2, durationColor(t.status));
     live.push({ key: t.key, el: dur });
 
     var ops = document.createElement("div");
@@ -165,10 +192,6 @@
     ops.appendChild(iconBtn("check", "手动标记 AC", function () {
       send({ type: "action", key: t.key, action: "markac" });
     }));
-    ops.appendChild(iconBtn("open", "打开题目", function () {
-      if (t.url) ext.tabs.create({ url: t.url });
-    }));
-
     row.appendChild(chip(t.platform));
     row.appendChild(grow);
     row.appendChild(dur);
@@ -179,7 +202,7 @@
   function histRow(h) {
     var row = document.createElement("div");
     row.className = "item";
-    row.style.cursor = "pointer";
+    row.dataset.status = "ac";
 
     var grow = document.createElement("div");
     grow.className = "grow";
@@ -195,7 +218,7 @@
 
     var dur = document.createElement("div");
     dur.className = "dur";
-    dur.textContent = OJ.fmtDuration(h.durationMs);
+    pixelText(dur, OJ.fmtDuration(h.durationMs), 2, durationColor("ac"));
 
     row.appendChild(chip(h.platform));
     row.appendChild(grow);
@@ -260,8 +283,51 @@
     var now = Date.now();
     live.forEach(function (row) {
       var t = state.timers[row.key];
-      if (t && t.status === "running") row.el.textContent = OJ.fmtDuration(OJ.elapsedMs(t, now));
+      if (t && t.status === "running") pixelText(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), 2,
+        durationColor(t.status));
     });
+  }
+
+  function showView(name) {
+    var tabs = document.querySelectorAll(".tab[data-view]");
+    var views = document.querySelectorAll(".view[data-view]");
+    var found = false;
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute("data-view") === name;
+      tabs[i].classList.toggle("active", on);
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].tabIndex = on ? 0 : -1;
+      if (on) found = true;
+    }
+    for (var j = 0; j < views.length; j++) {
+      var active = views[j].getAttribute("data-view") === name;
+      views[j].classList.toggle("active", active);
+      if (active) views[j].removeAttribute("hidden");
+      else views[j].setAttribute("hidden", "");
+    }
+    if (found) currentView = name;
+  }
+
+  function setupTabs() {
+    var icons = { timer: "clock", history: "list", settings: "gear" };
+    var tabs = document.querySelectorAll(".tab[data-view]");
+    for (var i = 0; i < tabs.length; i++) {
+      (function (tab) {
+        var view = tab.getAttribute("data-view");
+        tab.innerHTML = ICON[icons[view]] || "";
+        tab.tabIndex = tab.classList.contains("active") ? 0 : -1;
+        tab.addEventListener("click", function () { showView(view); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          var next = event.key === "ArrowDown" ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+          var target = tabs[next];
+          target.focus();
+          showView(target.getAttribute("data-view"));
+        });
+      })(tabs[i]);
+    }
+    showView(currentView);
   }
 
   function flash(text) {
@@ -363,6 +429,17 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     pixelTitle($("brandTitle"), "OJ TIMER", 2);
+    var logo = $("brandLogo");
+    if (logo) logo.innerHTML = aeTile(24);
+    var gems = document.querySelectorAll("[data-gem]");
+    for (var gi = 0; gi < gems.length; gi++) {
+      gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));
+    }
+    var labels = document.querySelectorAll(".chan b");
+    for (var ci = 0; ci < labels.length; ci++) {
+      labels[ci].innerHTML = OJ.pixelSvg(labels[ci].textContent, 1, { fill: "#3d3d49" });
+    }
+    setupTabs();
     bind();
     load();
     setInterval(tick, 500);

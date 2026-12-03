@@ -8,11 +8,24 @@
 
 - **自动计时**：进入题目页即开始，页面刷新、切标签页、浏览器休眠都不会丢时间（计时基于时间戳差值，不是 `setInterval` 累加）。
 - **自动 AC 检测**：后台轮询对应平台的提交记录，命中后冻结用时、写入历史并发送浏览器通知。
-- **悬浮胶囊计时器**：页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 标记 AC / 折叠；整体包在 Shadow DOM 里，不受站点 CSS 影响。
+- **悬浮胶囊计时器**：页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 标记 AC；整体包在 Shadow DOM 里，不受站点 CSS 影响。
 - **切页自动暂停**：离开标签页超过设定分钟数自动暂停，回来可选择继续。
 - **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可导出 JSON / CSV。
 - **已 AC 的题不重复计时**：再次打开已 AC 的题目不会自动开始，需要时用「重做」重新计时。
-- **ME 终端风界面**：弹窗和页面胶囊模仿 Minecraft 里 Applied Energistics 2 的 ME 终端——深色面板、青绿 LED、斜面按钮、5x7 点阵标题，顶部三条通道指示灯显示各平台账号配置状态。
+- **AE 浅色终端界面**：弹窗与页面胶囊沿用 Applied Energistics 2 的浅灰终端材质——2px 垂直倒角（弹窗另有 3px 实色外框与底部侧面）、纯色终端、凹陷物品槽、竖排终端标签与平台芯片图标；弹窗文字用 Ark Pixel 像素字，顶部三条账号通道显示配置状态。
+
+## 界面
+
+弹窗是 AE 终端的浅色风格（参考 AE-Light-Style 材质包）：
+
+- 左侧竖排标签切换「计时 / 历史 / 设置」，选中标签呈按压态，与右侧终端面板融合。
+- 面板底色 `#c8c5cf`、终端 `#c5c2cc`，带紫调的灰阶；控件统一 2px 垂直倒角（上亮、下暗，左右无高光），按下时反过来凹陷。
+- 整个弹窗像一块立体的 AE 方块：3px 深色外框，底部 7px 实色侧面 + 3px 深色边，不使用模糊投影。
+- 终端空白区为纯色，不再铺物品槽网格；列表行和物品槽各自带凹陷边框。
+- 平台标识是 12×12 像素的 AE 电路芯片，红色 Codeforces、蓝色 AtCoder、绿色洛谷。
+- 界面文字用现成的 Ark Pixel 12px monospaced 像素字（OFL-1.1，原文件未裁剪，授权见 `LICENSES/ark-pixel-OFL.txt`）；标题与计时数字用内置像素字模 SVG。
+- 按钮图标来自 pixelarticons（MIT），24×24 像素网格原尺寸渲染，授权见 `LICENSES/pixelarticons.txt`。
+- 题目页右下角胶囊同材质，按钮横排，整体在 Shadow DOM 内，站点样式改不到它。
 
 ## 安装
 
@@ -74,7 +87,9 @@ oj-timer/
 ├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
 ├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 暂停检测
 ├── popup.html / popup.css / popup.js   # 弹窗面板：配置、进行中、历史、导出
-├── icons/                 # 16 / 32 / 48 / 128 图标
+├── fonts/                 # Ark Pixel 12px 像素字体（woff2，OFL）
+├── LICENSES/              # 第三方字体与图标授权（OFL / MIT）
+├── icons/                 # 16 / 32 / 48 / 128 图标（AE 紫终端）
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
 └── tests/                 # run-tests.js 逻辑自测；preview*.html 界面预览（都不打包）
 ```
@@ -119,7 +134,7 @@ python scripts/package.py
 
 脚本打包后会自动自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/` 或 `scripts/`。
 
-进包的只有 11 个运行期文件：清单、`common.js`、`background.js`、`content.js`、`popup.html/css/js`、4 个图标。`tests/`、`scripts/`、`README.md`、`.gitignore` 都不进包。
+进包的只有 14 个运行期文件：清单、`common.js`、`background.js`、`content.js`、`popup.html/css/js`、`fonts/ark-pixel-12px-monospaced-zh_hans.woff2`、两份第三方授权（`LICENSES/ark-pixel-OFL.txt`、`LICENSES/pixelarticons.txt`）、4 个图标。`tests/`、`scripts/`、`README.md`、`.gitignore` 都不进包。
 
 ### 自动构建（GitHub Actions）
 

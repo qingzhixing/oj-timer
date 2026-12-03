@@ -12,70 +12,85 @@
     :host { all: initial; }
     * { box-sizing: border-box; }
     .pill {
-      display: flex; align-items: center; gap: 8px;
-      padding: 7px 8px 7px 10px; border-radius: 4px;
-      background: rgba(23, 29, 36, .97); color: #c7d2d9; border: 1px solid #2a333d;
-      cursor: grab; user-select: none; -webkit-user-select: none;
-      font: 500 13px/1.15 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .06),
-        inset 0 -1px 0 rgba(0, 0, 0, .55),
-        inset 1px 0 0 rgba(255, 255, 255, .03),
-        inset -1px 0 0 rgba(0, 0, 0, .45),
-        0 10px 26px rgba(0, 0, 0, .5);
-      width: max-content; max-width: 340px;
+      position: relative;
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px; max-width: 360px; width: max-content;
+      background: #c8c5cf; border: 3px solid #34343e;
+      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #9a97ac, 0 5px 0 #77748c, 0 5px 0 3px #2b2936;
+      color: #34343e; cursor: grab; user-select: none; -webkit-user-select: none;
+      font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
-    .pill.ac { border-color: rgba(69, 214, 179, .75);
-      background: linear-gradient(160deg, rgba(20, 54, 46, .97), rgba(13, 18, 23, .97));
-      box-shadow: inset 0 1px 0 rgba(69, 214, 179, .2), 0 10px 26px rgba(0, 0, 0, .5); }
-    .dot { width: 8px; height: 8px; flex: none; background: #45d6b3;
-      box-shadow: 0 0 6px rgba(69, 214, 179, .7), inset 0 0 0 1px rgba(0, 0, 0, .35);
-      animation: ojpulse 1.8s ease-in-out infinite; }
-    .pill.paused .dot { background: #e5b25a; box-shadow: 0 0 6px rgba(229, 178, 90, .6), inset 0 0 0 1px rgba(0, 0, 0, .35); animation: none; }
-    .pill.idle .dot { background: #64737f; box-shadow: none; animation: none; }
-    @keyframes ojpulse { 0% { opacity: 1; } 50% { opacity: .4; } 100% { opacity: 1; } }
-    .time { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 17px;
-      font-weight: 600; letter-spacing: 1px; font-variant-numeric: tabular-nums; color: #45d6b3;
-      text-shadow: 0 0 8px rgba(69, 214, 179, .28); }
-    .pill.paused .time { color: #e5b25a; text-shadow: none; }
-    .pill.ac .time { color: #7ef0cf; }
-    .meta { color: #7c8996; font-size: 11px; max-width: 116px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .actions { display: flex; gap: 4px; margin-left: 2px; }
-    .ic { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 2px;
-      background: #1a2129; color: #9fb0bd; cursor: pointer; display: grid; place-items: center;
-      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .07), inset -1px -1px 0 rgba(0, 0, 0, .55); }
-    .ic:hover { background: #232c36; color: #dfe9ee; }
-    .ic:active { box-shadow: inset -1px -1px 0 rgba(255, 255, 255, .06), inset 1px 1px 0 rgba(0, 0, 0, .6); }
-    .pill.collapsed .meta, .pill.collapsed .ic[data-fold="1"] { display: none; }
-    .toast { position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
-      padding: 7px 11px; border-radius: 3px; background: #171d24; color: #cfe9e1;
-      border: 1px solid #2a333d; border-left: 3px solid #45d6b3;
-      font: 600 12px/1.2 ui-monospace, Consolas, "Microsoft YaHei", monospace;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, .5); opacity: 0; transform: translateY(6px);
-      transition: opacity .18s ease, transform .18s ease; pointer-events: none; white-space: nowrap; }
+    .pill:active { cursor: grabbing; }
+    .slot {
+      width: 40px; height: 40px; flex: none; display: grid; place-items: center;
+      background: #b9b6c2; border: 2px solid #5f5f72;
+      box-shadow: inset 0 2px 0 #9492a6, inset 0 -2px 0 #f0eef6;
+    }
+    .slot svg { display: block; width: 24px; height: 24px; }
+    .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .time { display: block; line-height: 0; color: #34343e; }
+    .time svg { display: block; }
+    .meta {
+      color: #6d6d7b; font-size: 10px; max-width: 176px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .pill.paused .time { color: #8a5a1f; }
+    .pill.ac .time { color: #5e3a8e; }
+    .pill.ac {
+      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #9a97ac,
+        0 0 0 2px #8a5cc4, 0 5px 0 #77748c, 0 5px 0 3px #2b2936;
+    }
+    .actions { display: flex; flex-wrap: nowrap; gap: 3px; margin-left: 3px; }
+    .ic {
+      width: 28px; height: 28px; padding: 0; border: 2px solid #5f5f72; border-radius: 0;
+      background: #cbc8d2; color: #34343e; cursor: pointer; display: grid; place-items: center;
+      box-shadow: inset 0 2px 0 #ebe9f2, inset 0 -2px 0 #828095;
+    }
+    .ic:hover { background: #d5d2dc; }
+    .ic:active {
+      background: #b8b5c2;
+      box-shadow: inset 0 2px 0 #828095, inset 0 -2px 0 #ebe9f2;
+      transform: translate(1px, 1px);
+    }
+    .ic:focus-visible { outline: 2px solid #8a5cc4; outline-offset: -3px; }
+    .ic svg { display: block; }
+    .toast {
+      position: absolute; right: 0; bottom: 100%; margin-bottom: 8px;
+      padding: 5px 10px; background: #1b1b26; border: 2px solid #5e3a8e;
+      box-shadow: 0 0 0 2px #0c0c12; color: #efe9f7; font-size: 11px; line-height: 1.35;
+      opacity: 0; transform: translateY(6px);
+      transition: opacity .12s ease, transform .12s ease;
+      pointer-events: none; white-space: nowrap;
+    }
     .toast.show { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { transition: none; }
+    }
   `;
 
   var HTML = [
     '<div class="pill running" id="pill">',
-    '  <span class="dot"></span>',
-    '  <span class="time" id="time">--:--</span>',
-    '  <span class="meta" id="meta"></span>',
+    '  <span class="slot" id="slot"></span>',
+    '  <span class="body">',
+    '    <span class="time" id="time">--:--</span>',
+    '    <span class="meta" id="meta"></span>',
+    '  </span>',
     '  <span class="actions">',
     '    <button class="ic" id="btnToggle" type="button" title="暂停"></button>',
-    '    <button class="ic" id="btnReset" type="button" title="重置计时" data-fold="1"></button>',
-    '    <button class="ic" id="btnFold" type="button" title="收起"></button>',
+    '    <button class="ic" id="btnReset" type="button" title="重置计时"></button>',
     '  </span>',
     '</div>'
   ].join("");
 
+  /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
+  function pixelIcon(body) {
+    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + body + '</svg>';
+  }
+
   var ICON = {
-    pause: '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2" y="2" width="3" height="8" rx="1" fill="currentColor"/><rect x="7" y="2" width="3" height="8" rx="1" fill="currentColor"/></svg>',
-    play: '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.6l7 4.4-7 4.4z" fill="currentColor"/></svg>',
-    reset: '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M10 6a4 4 0 1 1-1.3-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.2 1.6v2.6H7.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    fold: '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    expand: '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    pause: pixelIcon('<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>'),
+    play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
+    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>')
   };
 
   var settings = Object.assign({}, OJ.DEFAULT_SETTINGS);
@@ -83,7 +98,6 @@
   var host = null;
   var rootEl = null;
   var els = {};
-  var collapsed = false;
   var dragging = null;
   var hiddenTimeout = null;
   var toastTimer = null;
@@ -111,7 +125,6 @@
   function persistUI(pos) {
     return OJ.ext.storage.local.get({ ui: {} }).then(function (d) {
       var ui = d.ui || {};
-      if (collapsed) ui.collapsed = true; else delete ui.collapsed;
       if (pos) ui.pos = pos;
       return OJ.ext.storage.local.set({ ui: ui });
     }).catch(function () {});
@@ -126,32 +139,23 @@
     document.documentElement.appendChild(host);
 
     els.pill = rootEl.getElementById("pill");
+    els.slot = rootEl.getElementById("slot");
     els.time = rootEl.getElementById("time");
     els.meta = rootEl.getElementById("meta");
     els.btnToggle = rootEl.getElementById("btnToggle");
     els.btnReset = rootEl.getElementById("btnReset");
-    els.btnFold = rootEl.getElementById("btnFold");
     els.toast = rootEl.getElementById("toast");
 
-    collapsed = !!(ui && ui.collapsed);
+    els.slot.innerHTML = OJ.gemSvg(problem.platform);
+
     if (ui && ui.pos && typeof ui.pos.left === "number" && typeof ui.pos.top === "number") {
       setHostPos(ui.pos.left, ui.pos.top);
     }
-    els.btnFold.innerHTML = collapsed ? ICON.expand : ICON.fold;
-    els.btnFold.title = collapsed ? "展开" : "收起";
     els.btnReset.innerHTML = ICON.reset;
 
     els.pill.addEventListener("pointerdown", onPointerDown);
     els.btnToggle.addEventListener("click", onToggle);
     els.btnReset.addEventListener("click", onReset);
-    els.btnFold.addEventListener("click", function (e) {
-      e.stopPropagation();
-      collapsed = !collapsed;
-      els.btnFold.innerHTML = collapsed ? ICON.expand : ICON.fold;
-      els.btnFold.title = collapsed ? "展开" : "收起";
-      persistUI(null);
-      render();
-    });
   }
 
   function onPointerDown(e) {
@@ -212,9 +216,10 @@
     pill.classList.toggle("paused", status === "paused");
     pill.classList.toggle("ac", status === "ac");
     pill.classList.toggle("idle", status === "idle");
-    pill.classList.toggle("collapsed", collapsed);
 
-    els.time.textContent = timer ? OJ.fmtDuration(OJ.elapsedMs(timer)) : "--:--";
+    els.time.innerHTML = timer
+      ? OJ.pixelSvg(OJ.fmtDuration(OJ.elapsedMs(timer)), 2, { shadow: true, shadowColor: "#f4f4f8" })
+      : OJ.pixelSvg("--:--", 2, { shadow: true, shadowColor: "#f4f4f8" });
 
     var meta;
     if (!timer) meta = "未开始";
@@ -314,7 +319,8 @@
 
     setInterval(function () {
       if (timer && timer.status === "running" && els.time) {
-        els.time.textContent = OJ.fmtDuration(OJ.elapsedMs(timer));
+        els.time.innerHTML = OJ.pixelSvg(OJ.fmtDuration(OJ.elapsedMs(timer)), 2,
+          { shadow: true, shadowColor: "#f4f4f8" });
       }
     }, 250);
 

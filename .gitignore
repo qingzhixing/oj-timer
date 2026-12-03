@@ -13,6 +13,7 @@ web-ext-artifacts/
 node_modules/
 __pycache__/
 *.pyc
+tools/cache/
 
 # 编辑器 / 系统
 .vscode/
@@ -25,4 +26,5 @@ desktop.ini
 
 # 开发自检产物（截图与临时浏览器用户目录）
 tests/*.png
-tests/.chrome/
+tests/.chrome*/
+tests/shot-icons.html

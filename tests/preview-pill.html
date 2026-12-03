@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>OJ Timer · capsule preview</title>
 <style>
-  html, body { margin: 0; background: #05080b; }
+  html, body { margin: 0; background: #2c2f3a; }
   body { padding: 26px 22px; display: grid; gap: 18px; justify-content: start;
-    font: 12px/1.4 ui-monospace, Consolas, monospace; color: #4a5967; }
+    font: 12px/1.4 ui-monospace, Consolas, monospace; color: #a7a7b6; }
   .host { display: block; position: relative; width: max-content; }
-  .label { color: #3f4b57; letter-spacing: 1px; text-transform: uppercase; }
+  .label { color: #6f6f80; letter-spacing: 1px; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -21,38 +21,57 @@
 <div class="label">toast</div>
 <div class="host" id="h4"></div>
 
+<script src="../common.js"></script>
 <script>
-  var ICONS = {
-    pause: '<svg viewBox="0 0 12 12" width="12" height="12"><rect x="2" y="2" width="3" height="8" rx="1" fill="currentColor"/><rect x="7" y="2" width="3" height="8" rx="1" fill="currentColor"/></svg>',
-    play: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M3 1.6l7 4.4-7 4.4z" fill="currentColor"/></svg>',
-    reset: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M10 6a4 4 0 1 1-1.3-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.2 1.6v2.6H7.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    fold: '<svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  };
 
-  function markup(state, time, meta) {
+  /* 图标直接从 content.js 的 pixelIcon/ICON 块求值，避免预览与真实胶囊各维护一份。 */
+  var ICONS = null;
+
+  var CLOCK = '<svg viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges">' +
+    '<rect x="10" y="2" width="4" height="2" fill="#6f6f80"/>' +
+    '<rect x="6" y="5" width="12" height="2" fill="#6f6f80"/>' +
+    '<rect x="5" y="7" width="2" height="2" fill="#6f6f80"/>' +
+    '<rect x="17" y="7" width="2" height="2" fill="#6f6f80"/>' +
+    '<rect x="4" y="9" width="2" height="8" fill="#6f6f80"/>' +
+    '<rect x="18" y="9" width="2" height="8" fill="#6f6f80"/>' +
+    '<rect x="5" y="17" width="2" height="2" fill="#6f6f80"/>' +
+    '<rect x="17" y="17" width="2" height="2" fill="#6f6f80"/>' +
+    '<rect x="6" y="19" width="12" height="2" fill="#6f6f80"/>' +
+    '<rect x="11" y="8" width="2" height="5" fill="#8a5cc4"/>' +
+    '<rect x="10" y="7" width="4" height="2" fill="#8a5cc4"/>' +
+    '<rect x="11" y="12" width="4" height="2" fill="#8a5cc4"/>' +
+    '</svg>';
+
+  function markup(state, time, meta, toast, platform) {
+    var icon = state === "paused" ? ICONS.play : ICONS.pause;
     return '<div class="pill ' + state + '">' +
-      '<span class="dot"></span>' +
-      '<span class="time">' + time + '</span>' +
-      '<span class="meta">' + meta + '</span>' +
+      '<span class="slot">' + OJ.gemSvg(platform) + '</span>' +
+      '<span class="body">' +
+        '<span class="time">' + OJ.pixelSvg(time, 2, { shadow: true, shadowColor: "#f4f4f8" }) + '</span>' +
+        '<span class="meta">' + meta + '</span>' +
+      '</span>' +
       '<span class="actions">' +
-        '<button class="ic" type="button">' + (state === "paused" ? ICONS.play : ICONS.pause) + '</button>' +
-        '<button class="ic" type="button">' + ICONS.reset + '</button>' +
-        '<button class="ic" type="button">' + ICONS.fold + '</button>' +
-      '</span></div>';
+        '<button class="ic" type="button" title="暂停">' + icon + '</button>' +
+        '<button class="ic" type="button" title="重置">' + ICONS.reset + '</button>' +
+      '</span>' +
+      (toast ? '<div class="toast show">AC · ' + time + ' 已记录</div>' : '') +
+      '</div>';
   }
 
   fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
     var css = src.split("var CSS = \`")[1].split("\`;")[0];
-    function mount(id, state, time, meta, toast) {
+    var iconStart = src.indexOf("function pixelIcon");
+    var iconObj = src.indexOf("var ICON = {");
+    var iconEnd = src.indexOf("};", iconObj) + 2;
+    ICONS = new Function(src.slice(iconStart, iconEnd) + " return ICON;")();
+    function mount(id, state, time, meta, toast, platform) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + css + "</style>" +
-        (toast ? '<div class="toast show">AC · 23:05 已记录</div>' : "") +
-        markup(state, time, meta);
+      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, meta, toast, platform);
     }
-    mount("h1", "running", "23:05", "1900A · 计时中", false);
-    mount("h2", "paused", "08:12", "P1001 · 已暂停", false);
-    mount("h3", "ac", "41:37", "abc350_c · AC", false);
-    mount("h4", "running", "41:37", "abc350_c · AC", true);
+    mount("h1", "running", "23:05", "1900A · 计时中", false, "codeforces");
+    mount("h2", "paused", "08:12", "P1001 · 已暂停", false, "luogu");
+    mount("h3", "ac", "41:37", "abc350_c · AC", false, "atcoder");
+    mount("h4", "running", "41:37", "abc350_c · AC", true, "atcoder");
   }).catch(function (e) {
     document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
   });

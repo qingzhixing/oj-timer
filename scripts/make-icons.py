@@ -1,13 +1,24 @@
-"""Generate OJ Timer icons (rounded-square + stopwatch glyph), pure stdlib."""
+"""Generate OJ Timer icons in the AE (Applied Energistics) style, pure stdlib.
+
+A light AE panel frame holds a purple terminal tile with the "AE" wordmark in
+pixel letters. Everything is drawn with 4x supersampling and box-filtered down.
+"""
 import os
 import struct
 import zlib
 
 S = 4  # supersampling factor
-TOP = (52, 211, 153)     # emerald 400
-BOTTOM = (5, 150, 105)   # emerald 600
-WHITE = (255, 255, 255)
+PANEL = (198, 198, 207)      # AE light panel #c6c6cf
+EDGE = (52, 52, 62)          # #34343e
+PURPLE_TOP = (128, 84, 186)  # #8054ba
+PURPLE_BOT = (94, 56, 143)   # #5e388f
+PURPLE_HI = (160, 118, 214)  # bevel highlight
+LETTER = (246, 241, 255)     # #f6f1ff
+LETTER_SH = (66, 38, 95)     # letter drop shadow
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons")
+
+A = ("00100", "01110", "10001", "11111", "10001", "10001", "10001")
+E = ("11111", "10000", "10000", "11110", "10000", "10000", "11111")
 
 
 def crc_table():
@@ -53,33 +64,34 @@ def in_round_rect(x, y, rx, ry, rw, rh, r):
     return (max(dx, 0.0) ** 2 + max(dy, 0.0) ** 2) <= r * r
 
 
-def in_circle(x, y, cx, cy, r):
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+def letter_mask(ch):
+    return A if ch == "A" else E
 
 
-def seg_dist(x, y, ax, ay, bx, by):
-    vx, vy = bx - ax, by - ay
-    wx, wy = x - ax, y - ay
-    L = vx * vx + vy * vy
-    t = 0.0 if L == 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / L))
-    px, py = ax + t * vx, ay + t * vy
-    return ((x - px) ** 2 + (y - py) ** 2) ** 0.5
+def in_letter(px, py, ox, oy):
+    """ox, oy = top-left of the 5x7 letter cell grid, in 0..1 units."""
+    for ch, bx in (("A", ox), ("E", ox + 5 * CELL + GAP)):
+        col = int((px - bx) / CELL)
+        row = int((py - oy) / CELL)
+        if 0 <= col < 5 and 0 <= row < 7:
+            if letter_mask(ch)[row][col] == "1":
+                return True
+    return False
+
+
+CELL = 0.060
+GAP = 0.080
+LETTER_W = 10 * CELL + GAP
+LETTER_X = (1.0 - LETTER_W) / 2.0 - 0.005
+LETTER_Y = (1.0 - 7 * CELL) / 2.0 + 0.01
 
 
 def glyph(x, y):
-    cx, cy = 0.5, 0.555
-    ring_r = 0.255
-    ring_w = 0.072
-    if in_round_rect(x, y, cx - 0.055, 0.135, 0.11, 0.105, 0.028):
-        return True
-    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-    if ring_r - ring_w <= d <= ring_r:
-        return True
-    if seg_dist(x, y, cx, cy, cx + 0.185 * 0.5, cy - 0.185 * 0.866) <= 0.036:
-        return True
-    if in_circle(x, y, cx, cy, 0.042):
-        return True
-    return False
+    return in_letter(x, y - 0.012, LETTER_X, LETTER_Y)
+
+
+def tile(x, y):
+    return in_letter(x, y, LETTER_X, LETTER_Y)
 
 
 def render(n):
@@ -92,19 +104,31 @@ def render(n):
             px = (x + 0.5) / hs
             if not in_round_rect(px, py, 0.0, 0.0, 1.0, 1.0, 0.225):
                 continue
-            if glyph(px, py):
-                r, g, b = WHITE
+            # outer AE panel
+            if not in_round_rect(px, py, 0.0, 0.0, 1.0, 1.0, 0.225):
+                continue
+            inside_frame = in_round_rect(px, py, 0.085, 0.085, 0.83, 0.83, 0.10)
+            if not inside_frame:
+                r, g, b = PANEL
+                # 1px dark rim just inside the window edge
+                if not in_round_rect(px, py, 0.03, 0.03, 0.94, 0.94, 0.20):
+                    r, g, b = EDGE
             else:
-                t = py
-                r = int(TOP[0] + (BOTTOM[0] - TOP[0]) * t + 0.5)
-                g = int(TOP[1] + (BOTTOM[1] - TOP[1]) * t + 0.5)
-                b = int(TOP[2] + (BOTTOM[2] - TOP[2]) * t + 0.5)
+                t = (py - 0.085) / 0.83
+                r = int(PURPLE_TOP[0] + (PURPLE_BOT[0] - PURPLE_TOP[0]) * t + 0.5)
+                g = int(PURPLE_TOP[1] + (PURPLE_BOT[1] - PURPLE_TOP[1]) * t + 0.5)
+                b = int(PURPLE_TOP[2] + (PURPLE_BOT[2] - PURPLE_TOP[2]) * t + 0.5)
+                if py < 0.085 + 0.012:
+                    r, g, b = PURPLE_HI
+                if tile(px, py):
+                    r, g, b = LETTER
+                elif glyph(px, py):
+                    r, g, b = LETTER_SH
             o = base + x * 4
             hi[o] = r
             hi[o + 1] = g
             hi[o + 2] = b
             hi[o + 3] = 255
-    # box filter down (premultiplied averaging; alpha only matters at edges)
     out = bytearray(n * n * 4)
     area = S * S
     for y in range(n):

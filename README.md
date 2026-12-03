@@ -1,129 +1,299 @@
-# OJ Timer — 算法竞赛刷题计时
+<p align="center">
+  <img src="icons/icon128.png" width="76" alt="OJ Timer 图标">
+</p>
 
-跨浏览器（Chrome / Edge / Firefox）的刷题计时扩展。打开题目页自动开始计时，检测到 Accepted 自动停止并写入历史。纯原生 JavaScript + Manifest V3，零构建、零依赖。
+<h1 align="center">OJ Timer</h1>
 
-支持平台：**Codeforces**、**AtCoder**、**洛谷**。
+<p align="center">
+  <strong>算法竞赛刷题计时器</strong><br>
+  打开题目页自动计时 · 检测 Accepted 自动收尾 · 数据只留在本机
+</p>
+
+<p align="center">
+  <a href="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml/badge.svg?branch=main">
+  </a>
+  <a href="https://github.com/qingzhixing/oj-timer/releases/latest">
+    <img alt="Release" src="https://img.shields.io/github/v/release/qingzhixing/oj-timer?display_name=tag&sort=semver&style=flat-square&color=8a5cc4">
+  </a>
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-8a5cc4?style=flat-square">
+  <img alt="Chrome 102+" src="https://img.shields.io/badge/Chrome-102%2B-4285F4?style=flat-square">
+  <img alt="Firefox 115+" src="https://img.shields.io/badge/Firefox-115%2B-FF7139?style=flat-square">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-8a5cc4?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="docs/screenshot-popup.png"><img src="docs/screenshot-popup.png" width="360" alt="OJ Timer 弹窗界面"></a>
+   
+  <a href="docs/screenshot-pill.png"><img src="docs/screenshot-pill.png" width="332" alt="页面右下角的悬浮胶囊"></a>
+</p>
+<p align="center"><sub>弹窗（计时页）与题目页右下角的悬浮胶囊；点击图片可查看原图。</sub></p>
+
+OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷** 的题目页提供自动计时与 AC 记录。纯原生 JavaScript + Manifest V3，**零构建、零运行时依赖**，所有数据只写入本机 `chrome.storage.local`。
+
+## 目录
+
+- [功能](#功能)
+- [界面](#界面)
+- [支持平台](#支持平台)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [使用](#使用)
+- [工作原理](#工作原理)
+- [隐私与权限](#隐私与权限)
+- [已知限制与排查](#已知限制与排查)
+- [开发](#开发)
+- [打包与发布](#打包与发布)
+- [贡献](#贡献)
+- [致谢](#致谢)
+- [许可证](#许可证)
+- [项目活跃度](#项目活跃度)
 
 ## 功能
 
-- **自动计时**：进入题目页即开始，页面刷新、切标签页、浏览器休眠都不会丢时间（计时基于时间戳差值，不是 `setInterval` 累加）。
-- **自动 AC 检测**：后台轮询对应平台的提交记录，命中后冻结用时、写入历史并发送浏览器通知。
-- **悬浮胶囊计时器**：页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 标记 AC；整体包在 Shadow DOM 里，不受站点 CSS 影响。
-- **切页自动暂停**：离开标签页超过设定分钟数自动暂停，回来可选择继续。
-- **历史与统计**：点击工具栏图标查看进行中的计时器、历史 AC 记录（题目、平台、用时、时间），可删除单条记录，可导出 JSON / CSV。
-- **已 AC 的题不重复计时**：再次打开已 AC 的题目不会自动开始，需要时用「重做」重新计时。
-- **AE 浅色终端界面**：弹窗与页面胶囊沿用 Applied Energistics 2 的浅灰终端材质——2px 垂直倒角（弹窗另有 3px 实色外框与底部侧面）、纯色终端、凹陷物品槽、竖排终端标签与平台芯片图标；弹窗文字用 Ark Pixel 像素字，顶部三条账号通道各显示平台缩写、状态灯与完整用户名（两行布局）。
+
+| 能力                 | 说明                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **自动计时**         | 进入题目页即开始；刷新、切标签页、休眠都不丢时间。计时基于 `startedAt` / `accumulatedMs` 的时间戳差值，不依赖 `setInterval` 累加。 |
+| **自动 AC 检测**     | 后台轮询对应平台的提交记录；命中后冻结用时、写入历史并发送系统通知。                                                               |
+| **悬浮胶囊**         | 页面右下角显示 `⏱ 12:34`，可暂停 / 继续 / 重置 / 手动标记 AC；整体位于 Shadow DOM，不受站点 CSS 影响。                            |
+| **切页自动暂停**     | 离开标签页超过设定分钟数自动暂停，回来后可继续。                                                                                   |
+| **历史与导出**       | 查看进行中的计时器与最近 500 条 AC 记录；可删除单条、导出 JSON / CSV，也可清空记录。                                               |
+| **已 AC 不重复计时** | 再次打开已 AC 的题目不会自动开始；需要时点「重做」重新计时。                                                                       |
+| **跨浏览器**         | 同一套源码提供 Chromium 与 Firefox 两份清单；支持 Chrome / Edge 102+、Firefox 115+。                                               |
+| **本地优先**         | 无账号、无后端、无遥测；只向题目平台与 AtCoder 社区 API 发请求。                                                                   |
 
 ## 界面
 
-弹窗是 AE 终端的浅色风格（参考 AE-Light-Style 材质包）：
+弹窗是 AE 浅色终端风格（参考 Applied Energistics 2 的材质语言，不是官方项目）：
 
-- 左侧竖排标签切换「计时 / 历史 / 设置」，选中标签呈按压态并高亮。
-- 面板底色 `#c8c5cf`、终端 `#c5c2cc`，带紫调的灰阶；控件统一 2px 垂直倒角（上亮、下暗，左右无高光）；悬停时底色提亮，按下时底色加深、反向凹陷但不位移，按压态不画底部高光。
-- 整个弹窗像一块立体的 AE 方块：顶面与侧面等宽，侧面直接从顶面底部延伸出来，接缝不描边；3px 外框（完成态为紫色）连续包住顶面和侧面，底部 7px 矩形侧面嵌在框内，侧边垂直、不使用梯形收角，不使用模糊投影。
-- 终端空白区为纯色，不再铺物品槽网格；列表行和物品槽各自带凹陷边框。
-- 平台标识是 12×12 像素的 AE 电路芯片，红色 Codeforces、蓝色 AtCoder、绿色洛谷。
-- 界面文字用现成的 Ark Pixel 12px monospaced 像素字（OFL-1.1，原文件未裁剪，授权见 `LICENSES/ark-pixel-OFL.txt`）；标题与计时数字用内置像素字模 SVG。
-- 左侧标签用 pixelarticons 单色 24×24 图标（clock / list-box / gear），与行内按钮保持同一套像素线条；标题栏 logo 与扩展图标共用同一枚 16×16 紫色 AE 终端贴片：白色像素沙漏，扩展 PNG 由同一组 16×16 像素行数据生成。
+- 左侧竖排标签切换「计时 / 历史 / 设置」，当前标签保持按下态；悬停时微微提亮，按下时反向凹陷但不位移。
+- 控件统一 **2px 垂直倒角**：上亮、下暗，左右无高光；终端为纯色底，列表行和物品槽各自带凹陷边框。
+- 弹窗像一块立体 AE 方块：顶面与侧面等宽，3px 外框（完成态为紫色）连续包住顶面和侧面，侧面垂直、不使用梯形收角。
+- 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷；标题栏与扩展图标共用白色像素沙漏。
+- 文字使用 [Ark Pixel 12px monospaced](https://github.com/TakWolf/ark-pixel-font)（OFL-1.1，未裁剪原文件）；行内按钮与左侧标签使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标。
 - 「进行中」标题前是静态紫色状态点，不闪烁；暂停、历史、设置页也都静止。
-- 行内操作按钮（搜索 / 暂停 / 播放 / 重置 / 勾选 / 删除）来自 pixelarticons（MIT），24×24 像素网格原尺寸渲染，授权见 `LICENSES/pixelarticons.txt`。
-- 题目页右下角胶囊同材质，按钮横排，整体在 Shadow DOM 内，站点样式改不到它。
+
+## 支持平台
+
+
+| 平台                                 | 题目页示例                                                   | AC 数据源                                                           | 说明                                                                      |
+| -------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Codeforces](https://codeforces.com) | `/contest/1900/problem/A`、`/problemset/problem/1900/A`、gym | 官方 API `/api/user.status?handle=&from=1&count=40`                 | 匹配 `verdict === "OK"` 且 `contestId + index` 一致；公开 API，无需登录。 |
+| [AtCoder](https://atcoder.jp)        | `/contests/abc350/tasks/abc350_c`                            | [kenkoooo AtCoder API](https://github.com/kenkoooo/AtCoderProblems) | 匹配 `problem_id` 且 `result === "AC"`；社区 API 有几秒到十几秒延迟。     |
+| [洛谷](https://www.luogu.com.cn)     | `/problem/P1001`                                             | `/record/list?user=&pid=&_contentOnly=1`                            | 记录 `status === 12` 为 Accepted；必须填数字 UID。                        |
+
+题目标识会统一成 `cf:1900A` / `atc:abc350_c` / `lg:P1001`；从题库页、比赛页或 gym 进入同一道题，会归到同一个计时器。
 
 ## 安装
 
+> 目前尚未上架 Chrome Web Store / Firefox AMO。请从 [Releases](https://github.com/qingzhixing/oj-timer/releases/latest) 下载 zip，或直接加载源码。
+
 ### Chrome / Edge
 
-1. 打开 `chrome://extensions`（Edge 为 `edge://extensions`）。
-2. 打开右上角「开发者模式」。
-3. 点「加载已解压的扩展程序」，选择本项目根目录（含 `manifest.json` 的那一层）。
+1. 下载 `oj-timer-<version>-chrome.zip` 并解压到固定目录。
+2. 打开 `chrome://extensions`（Edge 为 `edge://extensions`）。
+3. 打开右上角「开发者模式」。
+4. 点「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的那一层目录。
+
+源码安装同理：克隆仓库后选择项目根目录即可。
+
+```bash
+git clone https://github.com/qingzhixing/oj-timer.git
+cd oj-timer
+```
 
 ### Firefox
 
-Firefox 只认 `manifest.json`，而本项目的 Firefox 版清单叫 `manifest.firefox.json`（Firefox 的后台脚本用 `background.scripts`，Chromium 用 `service_worker`，两者不能共用一份文件）。
+Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manifest.firefox.json`（Firefox 用 `background.scripts`，Chromium 用 `service_worker`，两者不能共用一份文件）。
 
-临时试用：
+1. 下载 `oj-timer-<version>-firefox.zip` 并解压；包内已经把 `manifest.firefox.json` 改名为 `manifest.json`。
+2. 打开 `about:debugging#/runtime/this-firefox`。
+3. 点「临时载入附加组件」，选择解压目录里的 `manifest.json`。
 
-1. 复制一份项目目录。
-2. 在副本里用 `manifest.firefox.json` 覆盖 `manifest.json`。
-3. 打开 `about:debugging#/runtime/this-firefox` → 「临时载入附加组件」→ 选择副本里的 `manifest.json`。
+> 临时载入的扩展在重启 Firefox 后会消失。要长期使用，需要打包并提交 addons.mozilla.org 签名（`web-ext sign` 或网页上传）。
 
-> 临时载入的扩展在重启 Firefox 后会消失。要长期使用需打包并提交 addons.mozilla.org 签名（`web-ext sign` 或网页上传）。
+## 快速开始
 
-## 首次配置
+1. 点击浏览器工具栏的 OJ Timer 图标，打开弹窗。
+2. 在「设置」页填写平台账号（见下表）。
+3. 打开任意支持平台的题目页，看到右下角胶囊即开始计时（自动开始默认开启）。
 
-点工具栏图标，在上方填写：
 
-| 字段 | 说明 |
-| --- | --- |
-| Codeforces handle | 你的 CF 用户名（用于调用官方 API） |
-| AtCoder handle | 你的 AtCoder 用户名（用于 kenkoooo API） |
-| 洛谷 UID | 数字 UID，见个人主页 URL `luogu.com.cn/user/123456` |
+| 字段              | 填什么                              | 示例          |
+| ------------------- | ------------------------------------- | --------------- |
+| Codeforces handle | CF 用户名                           | `qingzhixing` |
+| AtCoder handle    | AtCoder 用户名                      | `qzx_coder`   |
+| 洛谷 UID          | **纯数字** UID，见个人主页 URL 末尾 | `153956`      |
 
-下方设置项：自动开始计时、离开多久自动暂停、轮询间隔、AC 通知。留空用户名时对应平台会提示「未配置」，计时本身仍然可用。
+留空时对应平台会显示「未配置」，计时本身仍然可用，只是无法自动检测 AC。用户名 / UID 只用于读取对应平台的提交记录，不会上传到本项目自己的服务器。
 
-## AC 检测怎么做的
+设置页还有三个开关：
 
-| 平台 | 数据源 | 判定 |
-| --- | --- | --- |
-| Codeforces | 官方 API `/api/user.status?handle=&from=1&count=40` | `verdict === "OK"` 且 `contestId + index` 与当前题目一致 |
-| AtCoder | 社区 API `kenkoooo.com/atcoder/atcoder-api/v3/user/submissions` | `problem_id` 匹配且 `result === "AC"` |
-| 洛谷 | `/record/list?user=&pid=&_contentOnly=1` 返回的 JSON | 记录 `status === 12`（Accepted） |
+- **打开题目页自动开始计时**（默认开）
+- **切到后台自动暂停**（默认 5 分钟；可选关闭或调整）
+- **AC 时弹出系统通知**（默认开）
 
-只认「本次开始计时之后」的提交（留 5 分钟回看余量），因此重做旧题不会被历史 AC 记录误判。轮询默认 10 秒一次，且同一题 6 秒内不重复请求，避免触发平台限流。
+## 使用
 
-## 数据存储
+### 计时页
 
-全部存在 `chrome.storage.local`：
+每个计时器有四个行内按钮：
 
-- `settings` — 上面的配置项。
-- `timers` — 进行中的计时器，键为统一题目标识：`cf:1900A` / `atc:abc350_c` / `lg:P1001`。同一题从题库页、比赛页、gym 进入都会归到同一个键。
-- `history` — 最近 500 条 AC 记录（超出自动丢弃最旧的）。
 
-## 目录结构
+| 按钮        | 作用                                                                 |
+| ------------- | ---------------------------------------------------------------------- |
+| 放大镜      | 立即检测一次；会把平台的真实返回或错误原因直接弹出来，排查时先点它。 |
+| 暂停 / 继续 | 冻结或恢复当前计时。                                                 |
+| 重置        | 把用时归零，重新开始。                                               |
+| 勾选        | 手动标记 AC，写入历史。                                              |
 
+已 AC 的计时器只保留「重做」按钮；它的作用和重置相同，但语义是「重新开始这道题」，历史记录不会被覆盖。
+
+### 历史页
+
+- 显示最近 500 条 AC 记录：题目、平台、用时、AC 时间。
+- 每行右侧的垃圾桶按钮可删除单条记录；删除后立即从列表移除。
+- 底部「导出 JSON」「导出 CSV」用于备份或做统计；「清空记录」会删除全部历史。
+
+### 页面胶囊
+
+- 计时中显示暂停与重置；暂停时显示继续与重置。
+- 手动标记 AC 后会显示「AC · 用时 已记录」的 toast。
+- AC 状态只显示重做按钮，避免误触重置。
+- 胶囊和弹窗使用同一套 AE 浅色终端样式，但布局为横向，适合贴在题目页右下角。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+  A[题目页 content.js] -->|解析 URL / 标题| B[background.js]
+  B -->|写入 timers| S[(chrome.storage.local)]
+  B -->|页面每 10 秒检测| OJ[平台提交接口]
+  OJ -->|命中 AC| B
+  B -->|写入 history + 通知| S
+  S -->|读取状态| P[弹窗 / 历史页]
 ```
+
+1. 题目页的 `content.js` 用 `common.js` 的 `parseProblem()` 解析出统一题目标识，交给 `background.js` 建计时器。
+2. `background.js` 用 `startedAt` 与 `accumulatedMs` 计算真实用时；页面刷新、休眠、切标签页都不会让计时漂移。
+3. 计时进行中，页面脚本默认每 **10 秒**请求一次检测（后台 alarm 每 **30 秒**兜底）；同一题 **6 秒**内不重复请求，避免触发平台限流。
+4. 只认「本次开始计时之后」的提交（留 5 分钟回看余量），所以重做旧题不会被历史 AC 误判。
+5. 命中 AC 后写入 `history`，发送浏览器通知，并把计时器状态置为 `ac`。
+
+## 隐私与权限
+
+OJ Timer 不运营任何后端服务，也不收集遥测数据。设置、计时器和历史只存在本机 `chrome.storage.local`，不会跨设备同步。
+
+运行时只会请求这些域名：
+
+
+| 域名                                  | 用途                         |
+| --------------------------------------- | ------------------------------ |
+| `codeforces.com` / `*.codeforces.com` | 读取提交记录、注入题目页胶囊 |
+| `atcoder.jp`                          | 注入题目页胶囊               |
+| `kenkoooo.com`                        | 读取 AtCoder 提交记录        |
+| `www.luogu.com.cn`                    | 读取提交记录、注入题目页胶囊 |
+
+洛谷的 `record/list` 请求会带 `credentials: "include"`，也就是使用浏览器里当前的洛谷登录 Cookie；这些 Cookie 只发给 `luogu.com.cn`，不会发给其他域名。若未登录或触发风控，接口可能返回 `code=401`，先在浏览器登录洛谷再点放大镜重试。
+
+申请权限如下：
+
+
+| 权限               | 用途                                |
+| -------------------- | ------------------------------------- |
+| `storage`          | 保存设置、进行中的计时器与历史      |
+| `alarms`           | 后台轮询与定时兜底                  |
+| `notifications`    | AC 时发送系统通知                   |
+| `host_permissions` | 仅限上表中的题目平台与 kenkoooo API |
+
+没有申请 `tabs`、`webRequest`、`clipboardRead` 等权限。扩展运行时不会请求 Repobeats、Shields.io 或任何统计服务；这些只出现在 README 中。
+
+## 已知限制与排查
+
+
+| 现象                        | 原因 / 处理                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| AC 后十几秒才记录           | AtCoder 走 kenkoooo 社区 API，本身有延迟；Codeforces / 洛谷通常更快。                   |
+| 洛谷返回 401 或「请先登录」 | 先在浏览器登录洛谷；确认填的是**数字 UID**，不是用户名；再点放大镜重试。                |
+| Codeforces 请求失败         | 公开 API 有限流；页面默认 10 秒、后台兜底 30 秒，不要多开大量计时器同时检测。           |
+| 计时没有开始                | 只在受支持的题目页自动开始；确认题目 URL 匹配上表，且「打开题目页自动开始计时」已开启。 |
+| 关掉题目页后时间还在走      | 计时按时间戳计算，页面关闭不影响已记录的时间；需要停止请回到题目页暂停或标记 AC。       |
+| 换电脑后没有历史            | 数据只在本机 `storage.local`，不跨设备同步；请用导出 JSON / CSV 备份。                  |
+| 想支持 Safari               | 目前只提供 Chromium 与 Firefox 清单，未做 Safari App Extension。                        |
+
+## 开发
+
+环境：Node.js 22+、Python 3.12+。项目没有 `npm install`，也没有构建步骤。
+
+```bash
+git clone https://github.com/qingzhixing/oj-timer.git
+cd oj-timer
+
+# 逻辑自测：在 Node vm 中用假 chrome.* 和可路由 fetch 加载 common.js + background.js
+node tests/run-tests.js
+
+# 语法检查
+node --check common.js
+node --check background.js
+node --check content.js
+node --check popup.js
+
+# 生成商店上传包，并做清单 / 版本 / 打包自检
+python scripts/package.py
+```
+
+界面预览不用加载扩展：
+
+```bash
+# 计时页；也可以在 URL 后加 ?view=history 或 ?view=settings
+chrome --allow-file-access-from-files tests/preview.html
+
+# 页面胶囊的三种状态与 toast
+chrome --allow-file-access-from-files tests/preview-pill.html
+```
+
+### 目录结构
+
+```text
 oj-timer/
 ├── manifest.json          # Chromium / Edge 清单（MV3 + service_worker）
 ├── manifest.firefox.json  # Firefox 清单（MV3 + background.scripts + gecko id）
 ├── common.js              # 共享层：URL 解析、计时计算、存储读写、格式化
 ├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
 ├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 暂停检测
-├── popup.html / popup.css / popup.js   # 弹窗面板：配置、进行中、历史、导出
+├── popup.html / popup.css / popup.js  # 弹窗：配置、进行中、历史、导出
+├── docs/                  # README 截图（不打包）
 ├── fonts/                 # Ark Pixel 12px 像素字体（woff2，OFL）
+├── icons/                 # 16 / 32 / 48 / 128 图标（AE 紫终端 + 白色沙漏）
 ├── LICENSES/              # 第三方字体与图标授权（OFL / MIT）
-├── icons/                 # 16 / 32 / 48 / 128 图标（AE 紫终端）
 ├── scripts/make-icons.py  # 图标生成脚本（纯标准库，无 Pillow）
-└── tests/                 # run-tests.js 逻辑自测；preview*.html 界面预览（都不打包）
+├── scripts/package.py     # 打包与自检
+└── tests/                 # run-tests.js；preview*.html 界面预览（都不打包）
 ```
 
-## 自测
+### 代码约定
 
-```bash
-node tests/run-tests.js
-```
+- 保持**零依赖、零构建**：不引入框架、打包器或运行时依赖。
+- 计时和 AC 判定优先放进 `common.js` / `background.js`，并在 `tests/run-tests.js` 补对应断言。
+- UI 改动请同时检查 `tests/preview.html` 与 `tests/preview-pill.html`；弹窗与胶囊的视觉规则要保持一致。
+- 新增平台时，同步更新 URL 解析、AC 查询、平台芯片配色、README 与测试。
 
-在 Node 的 `vm` 里用假 `chrome.*` 与可路由的 `fetch` 加载 `common.js` + `background.js`，走真实消息入口验证：URL 解析与题目去重、计时/暂停/格式化、三个平台的 AC 命中与不命中、旧记录不误判、网络错误、节流、手动操作、关闭自动计时等 52 项断言。
+### 外部服务与密钥
 
-界面预览不用加载扩展：浏览器直接打开 `tests/preview.html`，它会内联弹窗的 HTML/CSS/JS 并用示例数据渲染；因为要 `fetch` 本地文件，启动时需加参数：
 
-```bash
-chrome --allow-file-access-from-files tests/preview.html
-```
+| 服务                     | 用途                  | 需要 API Key？                          |
+| -------------------------- | ----------------------- | ----------------------------------------- |
+| Codeforces 官方 API      | 读取提交记录          | 否                                      |
+| kenkoooo AtCoder API     | 读取 AtCoder 提交记录 | 否                                      |
+| 洛谷网页接口             | 读取洛谷提交记录      | 否；使用浏览器登录 Cookie               |
+| GitHub Actions           | CI / Release          | 仓库自动提供 `GITHUB_TOKEN`             |
+| Shields.io / GitHub 徽章 | README 徽章           | 否                                      |
+| Repobeats                | README 活跃度图       | 否；需要在仓库安装 Repobeats GitHub App |
 
-`tests/preview-pill.html` 同法预览页面内悬浮胶囊的三种状态（计时中 / 已暂停 / AC）。这两个页面只做界面检查，不参与打包。
+## 打包与发布
 
-## 已知限制
-
-- AtCoder 走 community API，AC 后有几秒到十几秒延迟；WebSocket 式的即时检测需要抓提交页 DOM，本项目为保持轻量未做。
-- 洛谷必须填**纯数字 UID**（`luogu.com.cn/user/123456` 末尾那段），填用户名无效；记录列表对未登录/风控请求可能返回 `code=401`，此时请在浏览器里登录洛谷后重试。
-- 弹窗里每个计时器左侧的放大镜按钮是「立即检测一次」，会把该平台的真实返回结果或错误原因直接弹出来，排查问题时先点它。
-- Codeforces 未登录也能查（公开 API），但匿名请求有限流，轮询间隔不要调得过低。
-- 只统计「在浏览器里打开题目页」的时间。用命令行工具提交不影响 AC 检测（后台轮询），但计时需要开着题目页。
-- 数据只在本机 `storage.local`，不跨设备同步。
-
-## 发布与打包
-
-仓库里只放源码；商店上传用的 zip 由脚本生成，不进版本库（已在 `.gitignore` 里忽略）。
+仓库只放源码；商店上传用的 zip 由脚本生成，不进版本库（已在 `.gitignore` 中忽略）。
 
 ```bash
 python scripts/package.py
@@ -134,43 +304,69 @@ python scripts/package.py
 - `dist/oj-timer-<version>-chrome.zip` —— Chrome / Edge 上传用
 - `dist/oj-timer-<version>-firefox.zip` —— Firefox 上传用（包里已把 `manifest.firefox.json` 改名成 `manifest.json`）
 
-脚本打包后会自动自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/` 或 `scripts/`。
+脚本会自检：manifest 位于 zip 根部、后台脚本字段与目标浏览器匹配、没有混入 `tests/`、`docs/` 或 `scripts/`。进包的只有 14 个运行期文件。
 
-进包的只有 14 个运行期文件：清单、`common.js`、`background.js`、`content.js`、`popup.html/css/js`、`fonts/ark-pixel-12px-monospaced-zh_hans.woff2`、两份第三方授权（`LICENSES/ark-pixel-OFL.txt`、`LICENSES/pixelarticons.txt`）、4 个图标。`tests/`、`scripts/`、`README.md`、`.gitignore` 都不进包。
+<details>
+<summary><strong>维护者发布流程</strong></summary>
 
-### 自动构建（GitHub Actions）
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.0.11`）。
+2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
+3. commit 并 push 到 `main`，等 CI 变绿。
+4. 打 annotated tag 并推送：
+   ```bash
+   git tag -a v1.0.11 -m "OJ Timer v1.0.11"
+   git push origin v1.0.11
+   ```
+5. Release 工作流会校验 tag 与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release。
 
-仓库自带两条流水线，定义在 `.github/workflows/`：
+两条流水线定义在 `.github/workflows/`：
 
-| 触发条件 | 做什么 |
-| --- | --- |
-| push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（52 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
-| push 形如 `v1.0.10` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
 
-发版的固定动作：
+| 触发条件                           | 做什么                                                        |
+| ------------------------------------ | --------------------------------------------------------------- |
+| push 到任意分支、任意 PR、手动运行 | 跑 52 项自测 + 打包自检，zip 作为 artifact 保留 7 天          |
+| push 形如 `v1.0.11` 的 tag         | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.10`（不一致或格式非法时 `package.py` 会直接报错）
-2. commit 并 push，等 CI 变绿
-3. `git tag -a v1.0.10 -m "OJ Timer v1.0.10" && git push origin v1.0.10`
-4. 到 Release 页面直接下载 zip 上传商店
+tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.0.11` 却挂着旧版本包。
 
-> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.10` 却挂着旧版本包。
+**Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 
-### Firefox 扩展 ID
+**商店提交前检查**：
 
-`browser_specific_settings.gecko.id` 是 Firefox 的扩展唯一标识，Chrome / Edge 完全忽略这个字段。
+- [ ]  两个清单的 `version` 已同步 +1
+- [ ]  `node tests/run-tests.js` 全绿
+- [ ]  `python scripts/package.py` 自检通过
+- [ ]  Chrome Web Store：chrome zip、至少一张截图、商店描述、权限用途说明
+- [ ]  Firefox AMO：firefox zip，确认 `gecko.id` 已定稿
+- [ ]  不要把 `*.pem`、`*.key` 或 `web-ext-artifacts/` 提交进仓库
 
-- AMO 首次签名时会把 id 写进签名包，之后**改 id 等于换了一个扩展**：老用户收不到更新，商店里也会变成一条新记录。所以必须在第一次提交 AMO 之前定稿。
-- 格式只接受两种：邮箱样式（`oj-timer@你的域名`）或 GUID。
-- 本仓库用的是 GUID：`{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`，自造、全球唯一，不会和别人的插件撞车。
-- 如果你有自己的域名，想换成可读形式，就改 `manifest.firefox.json` 里那一行；改完记得重新打包，签名前不要再动。
+</details>
 
-### 提交前检查
+## 贡献
 
-- [ ] 改过代码就把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起 +1（商店不接受重复版本号）
-- [ ] `node tests/run-tests.js` 全绿（CI 也会跑）
-- [ ] `python scripts/package.py` 自检通过（CI 也会跑）
-- [ ] Chrome Web Store：上传 chrome zip，另需至少一张截图、商店描述、权限用途说明（`storage` 存计时与历史，`alarms` 定时轮询，`notifications` 发 AC 提醒）
-- [ ] Firefox AMO：上传 firefox zip；确认 `gecko.id` 已经定稿（见上一节），签名后不可更改
-- [ ] 不要把签名私钥（`*.pem`）或 `web-ext-artifacts/` 提交进仓库
+欢迎 Issue 和 Pull Request。
 
+- **报 Bug**：请附浏览器与版本、扩展版本、题目 URL、复现步骤，以及弹窗放大镜返回的错误信息或控制台报错。
+- **改代码**：先开 Issue 说明要解决什么问题；大改动请先讨论方案。提交前跑 `node tests/run-tests.js` 和 `node --check`。
+- **改 UI**：附上 `tests/preview.html` / `tests/preview-pill.html` 的截图，并确认弹窗与胶囊的 2px 垂直倒角、按下态一致。
+- **提交信息**：沿用 `feat:` / `fix:` / `docs:` / `test:` 前缀即可。
+
+## 致谢
+
+- [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) — 12px 像素字体（OFL-1.1）
+- [pixelarticons](https://github.com/halfmage/pixelarticons) — 行内与标签图标（MIT）
+- [kenkoooo / AtCoderProblems](https://github.com/kenkoooo/AtCoderProblems) — AtCoder 社区提交 API
+- [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — AE 浅色终端的视觉灵感（非官方）
+- [Repobeats](https://repobeats.axiom.co/) 与 [Shields.io](https://shields.io/) — README 活跃度图与徽章
+
+## 许可证
+
+本仓库目前尚未包含顶层 `LICENSE` 文件，版权归作者所有；在维护者补充项目许可证前，如需复用代码或再分发打包产物，请先通过 Issue 联系维护者。第三方字体与图标的授权见 [`LICENSES/`](LICENSES/)。
+
+## 项目活跃度
+
+<p align="center">
+  <img alt="Repobeats analytics" src="https://repobeats.axiom.co/api/embed/08f967bf18ac3a3ca20cb87858e9cc8d2eb72aee.svg" title="Repobeats analytics image">
+</p>
+
+*Repobeats 图只在 README 渲染时加载，不参与扩展运行，也不需要 API Key。*

@@ -125,7 +125,7 @@ var ctx = {
   __notifications: notifications
 };
 vm.createContext(ctx);
-["common.js", "background.js"].forEach(function (f) {
+["common.js", "polling.js", "background.js"].forEach(function (f) {
   var code = fs.readFileSync(path.join(root, f), "utf8");
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -710,6 +710,32 @@ async function testLuoguRobust() {
   ok("无法解析的内容报错而不是静默 pending", r5.ok === false && /无法解析/.test(r5.error), r5);
 }
 
+async function testWriteChannels() {
+  section("写入口：设置、清空历史、胶囊位置");
+  store.settings = deepCopy({ cfHandle: "old", autoStartByPlatform: { codeforces: true, atcoder: false, luogu: true } });
+  store.timers = { "cf:1A": { key: "cf:1A", status: "running" } };
+  store.history = [{ key: "cf:1A", acAt: 1 }, { key: "cf:1B", acAt: 2 }];
+  store.ui = { current: { key: "cf:1A" }, pos: { left: 1, top: 2 } };
+
+  var sr = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { cfHandle: "alice", notify: false } });
+  ok("settings:save 返回新设置", sr.ok === true && sr.settings.cfHandle === "alice", sr);
+  ok("settings:save 保留未提交设置", sr.settings.autoStartByPlatform.atcoder === false, sr.settings.autoStartByPlatform);
+  ok("settings:save 已持久化", store.settings.cfHandle === "alice" && store.settings.notify === false, store.settings);
+  ok("settings:save 不动计时器", !!store.timers["cf:1A"], store.timers);
+
+  var hr = await send({ type: OJ.Msg.HISTORY_CLEAR });
+  ok("history:clear 返回删除数量", hr.ok === true && hr.count === 2, hr);
+  ok("history:clear 清空历史", Array.isArray(store.history) && store.history.length === 0, store.history);
+  ok("history:clear 保留计时器", !!store.timers["cf:1A"], store.timers);
+
+  var ur = await send({ type: OJ.Msg.UI_SAVE_PILL, pos: { left: 12.5, top: -3 } });
+  ok("ui:savePill 保存位置", ur.ok === true && store.ui.pos.left === 12.5 && store.ui.pos.top === -3, ur);
+  ok("ui:savePill 保留当前题目", store.ui.current && store.ui.current.key === "cf:1A", store.ui);
+
+  var bad = await send({ type: OJ.Msg.UI_SAVE_PILL, pos: null });
+  ok("ui:savePill 拒绝空位置", bad.ok === false, bad);
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -723,6 +749,7 @@ async function testLuoguRobust() {
   await testAutoStartOff();
   await testCurrentAndTabClose();
   await testActiveTabSync();
+  await testWriteChannels();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

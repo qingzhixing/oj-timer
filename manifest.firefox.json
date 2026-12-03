@@ -22,6 +22,7 @@
   "background": {
     "scripts": [
       "common.js",
+      "polling.js",
       "background.js"
     ]
   },

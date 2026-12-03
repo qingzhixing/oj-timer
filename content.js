@@ -11,8 +11,8 @@
   var CSS = `
     :host {
       all: initial;
-      --edge: #34343e;
-      --edge-soft: #5f5f72;
+      --edge: #413f54;
+      --edge-soft: #413f54;
       --face: #c8c5cf;
       --face-hi: #cbc8d2;
       --face-hover: #e4e1ea;
@@ -51,11 +51,11 @@
       box-shadow: var(--bevel-sunken);
     }
     .time {
-      display: block; color: #2b2b33;
+      display: block; color: #413f54;
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
       font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
     }
-    .pill.paused .time { color: #2b2b33; }
+    .pill.paused .time { color: #413f54; }
     .pill.ac .time { color: #55327f; }
     .pill.ac {
       border-color: var(--accent);

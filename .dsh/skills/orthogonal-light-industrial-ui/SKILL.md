@@ -58,6 +58,7 @@ body {
 * **主窗口浅色顶面 (`#cbccd4`) 上的标题/标签文字**：使用 `#3f4152`，字重 `600`，**不加任何文字阴影**。
 * **内凹子窗口 (`#9a9fb4`) 与按钮内的文字/图标**：使用 `#fcfcfc`（或按钮文字 `#f2f2f2`），必须加 **Y 轴正下方 `1u` 硬阴影**（子窗口文字阴影 `#3e3e3f`，默认按钮文字阴影 `#4d4d67`）：
   `text-shadow: 0 var(--u) 0 #3e3e3f;`
+* **例外：内凹面上的辅助小字**（题目编号、平台/状态行等 10–11px 信息）：使用 `#f4f4f6`、字重 `600`，**不加文字阴影**，避免细字被硬阴影糊住。
 
 ---
 
@@ -146,12 +147,12 @@ body {
 ### 4.1 默认按钮色值
 * **外框包边 (`1u`)**：`#413f54`
 * **内部顶面**：`#9a9fb4`
-* **顶面闭合包边 (`1u`)**：`#adb0c4`（Hover 悬停时提亮为 `#f2f2f2`）
-* **内部侧面（底部 `2u`）**：`#878fa5`（或与顶面同色 `#9a9fb4`）
+* **顶面闭合包边 (`1u`)**：`#adb0c4`（Hover 时改为 `#f2f2f2`）
+* **内部侧面（底部 `2u`）**：`#878fa5`（Hover 不改变侧面）
 * **文字与图标**：`#f2f2f2` + 正下方 `1u` 阴影 `#4d4d67`
 
 ### 4.2 零位移按压实现模板（强制使用）
-采用双伪元素绘制框体，按下（`:active` 或 `.is-active`）时顶面下移 `2u` 贴合底边框，**使底部 `2u` 侧面完全消失**；同时通过上下 `padding` 等和置换（总和恒为 `6u + 2 * --btn-py`），保证按钮外部宽高 `0px` 变化：
+采用双伪元素绘制框体：`::before` 永远固定为完整外框 + 底部侧面，`::after` 是四边闭合的顶面。按下（`:active` 或 `.is-active`）时**只把顶面的下边缘向下扩展 `2u`**，使底部 `2u` 侧面被顶面覆盖而消失；顶面上缘、文字和外框均不动，外部宽高 `0px` 变化。不要用 `padding` 位移或整块下沉，那会在顶部露出侧面并破坏外框。
 
 ```css
 .ui-btn {
@@ -180,7 +181,7 @@ body {
   cursor: pointer;
   user-select: none;
 
-  /* 默认态：上 2u + 下 4u */
+  /* 默认态：固定 padding，按下时不做上下置换 */
   padding-top: calc(2 * var(--u) + var(--btn-py));
   padding-bottom: calc(4 * var(--u) + var(--btn-py));
   padding-left: calc(2 * var(--u) + var(--btn-px));
@@ -209,26 +210,18 @@ body {
   pointer-events: none;
 }
 
-.ui-btn:hover:not(:disabled)::after {
-  filter: brightness(1.06);
+/* Hover 只提亮顶面，不改变几何也不改变侧面 */
+.ui-btn:hover:not(:disabled):not(:active)::after {
+  background: #a9aec1;
   border-color: #f2f2f2;
 }
 
-/* 按下态 / 锁定激活态：顶面下沉 2u，侧面归 0u，外部宽高完全不变 */
-.ui-btn:active:not(:disabled),
-.ui-btn.is-active {
-  padding-top: calc(4 * var(--u) + var(--btn-py));
-  padding-bottom: calc(2 * var(--u) + var(--btn-py));
-}
-
-.ui-btn:active:not(:disabled)::before,
-.ui-btn.is-active::before {
-  inset: calc(2 * var(--u)) 0 0 0;
-}
-
+/* 按下态 / 锁定激活态：外框与顶面上缘不动，只把顶面下缘向下扩 2u，覆盖底部侧面 */
 .ui-btn:active:not(:disabled)::after,
 .ui-btn.is-active::after {
-  inset: calc(3 * var(--u)) var(--u) var(--u) var(--u);
+  inset: var(--u) var(--u) var(--u) var(--u);
+  background: var(--btn-top);
+  border-color: var(--btn-bevel);
 }
 ```
 
@@ -270,11 +263,42 @@ body {
 
 ---
 
-## 6. 交付前自检清单
+## 6. 滚动条（外置、不占内容宽度）
+
+滚动条必须画在容器外缘，不能挤压内容，也不能因为轨道透明而露出页面底色形成“缝隙”。
+
+```css
+.ui-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #cbccd4 #878fa5;
+}
+
+.ui-scroll::-webkit-scrollbar { width: calc(2 * var(--u)); }
+.ui-scroll::-webkit-scrollbar-track {
+  background: #878fa5;
+  border-left: var(--u) solid #413f54;
+}
+.ui-scroll::-webkit-scrollbar-thumb {
+  background: #cbccd4;
+  border: var(--u) solid #413f54;
+  box-shadow: inset 0 var(--u) 0 #f2f2f2, inset 0 calc(-1 * var(--u)) 0 #9a9fb4;
+}
+.ui-scroll::-webkit-scrollbar-thumb:hover { background: #f2f2f2; }
+```
+
+一级子窗口的滚动条贴在一级包边内侧；二级深凹子窗口的滚动条贴在二级包边内侧；两级都不得占用文字内容宽度。
+
+---
+
+## 7. 交付前自检清单
 
 每次编写或修改 UI 代码后，必须逐项确认：
 - [ ] 全局是否没有任何圆角（`border-radius: 0`）和模糊阴影？
 - [ ] 所有边框、侧面厚度与内凹阴影是否 **100% 仅沿 Y 轴竖直分布**，没有任何左右明暗不对称？
 - [ ] 英文/数字是否命中 `OPPO Sans`（动态数字开启 `tabular-nums`），中文是否命中 `MiSans`？
-- [ ] 按钮按下（`:active`）时底部 `2u` 侧面是否完全隐藏，且未导致自身或父容器发生任何宽高抖动？
-- [ ] 激活标签页是否与主窗口无缝贯通，且切换标签时顶栏/侧栏无位移？
+- [ ] 按钮按下（`:active`）时底部 `2u` 侧面是否完全隐藏，且顶面上缘、文字、外框均未移动？
+- [ ] 按钮顶面的四边包边是否完整，没有被底部侧面或外框压住？
+- [ ] 激活标签页是否不绘制底部侧面，未激活标签页是否保留侧面？
+- [ ] 滚动条是否外置、不挤压内容，且没有露出页面底色形成透明缝隙？

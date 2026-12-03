@@ -360,8 +360,6 @@
     else toggle.textContent = "开始";
     $("nowReset").hidden = !t;
     $("nowClear").hidden = !t;
-    $("nowConfirm").hidden = true;
-    confirmKind = null;
   }
 
   function renderPlatform(p) {

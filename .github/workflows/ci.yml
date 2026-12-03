@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 自测 + 打包自检
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 逻辑自测（50 项）
+        run: node tests/run-tests.js
+
+      - name: 清单与版本号校验 + 打包
+        run: python scripts/package.py
+
+      - name: 上传产物（7 天）
+        uses: actions/upload-artifact@v4
+        with:
+          name: oj-timer-zips
+          path: dist/*.zip
+          retention-days: 7

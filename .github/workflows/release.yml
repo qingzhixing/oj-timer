@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 构建并发布
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 逻辑自测
+        run: node tests/run-tests.js
+
+      - name: tag 必须与清单版本一致
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
+          echo "tag=$tag manifest=$ver"
+          test "$tag" = "$ver" || { echo "::error::tag $tag 与清单版本 $ver 不一致，打 tag 前请先把两个清单的 version 改成一致"; exit 1; }
+
+      - name: 打包
+        run: python scripts/package.py
+
+      - name: 生成校验和
+        run: cd dist && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/*.zip dist/SHA256SUMS.txt \
+            --title "OJ Timer ${GITHUB_REF_NAME}" \
+            --generate-notes

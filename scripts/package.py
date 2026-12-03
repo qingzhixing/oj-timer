@@ -11,6 +11,7 @@
 """
 import json
 import pathlib
+import re
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -34,6 +35,20 @@ TARGETS = {
     "chrome": ("manifest.json", "manifest.json"),
     "firefox": ("manifest.firefox.json", "manifest.json"),
 }
+
+
+# Chrome 只接受 1-4 段点分整数版本号，两个清单也必须保持一致
+def check_versions():
+    versions = {}
+    for name in ("manifest.json", "manifest.firefox.json"):
+        manifest = json.loads((ROOT / name).read_text(encoding="utf-8"))
+        v = manifest["version"]
+        if not re.match(r"^\d+(\.\d+){1,3}$", v):
+            raise SystemExit("%s 的 version 不合法：%s（需 1-4 段点分数字）" % (name, v))
+        versions[name] = v
+    if len(set(versions.values())) != 1:
+        raise SystemExit("两个清单的 version 不一致：%s（改版本号时请一起改）" % versions)
+    return versions["manifest.json"]
 
 
 def build(target):
@@ -67,12 +82,13 @@ def verify(path, expect_bg, expect_gecko):
 
 
 def main():
+    check_versions()
     for target in TARGETS:
         path = build(target)
         expect_bg = "service_worker" if target == "chrome" else "scripts"
         names, manifest = verify(path, expect_bg, target == "firefox")
         size = path.stat().st_size
-        print("%-30s %6d B  %2d files  v%d.%s" % (
+        print("%-30s %6d B  %2d files  MV%d v%s" % (
             path.relative_to(ROOT), size, len(names), manifest["manifest_version"], manifest["version"]))
         for n in names:
             print("    " + n)

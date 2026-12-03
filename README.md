@@ -112,12 +112,39 @@ python scripts/package.py
 
 进包的只有 11 个运行期文件：清单、`common.js`、`background.js`、`content.js`、`popup.html/css/js`、4 个图标。`tests/`、`scripts/`、`README.md`、`.gitignore` 都不进包。
 
+### 自动构建（GitHub Actions）
+
+仓库自带两条流水线，定义在 `.github/workflows/`：
+
+| 触发条件 | 做什么 |
+| --- | --- |
+| push 到 `main`、任意 Pull Request、手动运行 | 跑 `node tests/run-tests.js`（50 项自测）+ `python scripts/package.py`（校验两个清单版本一致、打包自检），两个 zip 作为 artifact 保留 7 天 |
+| push 形如 `v1.0.2` 的 tag | 自测 → 校验 tag 与清单版本一致 → 打包 → 生成 `SHA256SUMS.txt` → 创建 GitHub Release 并挂上两个 zip |
+
+发版的固定动作：
+
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成 `1.0.2`（不一致或格式非法时 `package.py` 会直接报错）
+2. commit 并 push，等 CI 变绿
+3. `git tag v1.0.2 && git push origin v1.0.2`
+4. 到 Release 页面直接下载 zip 上传商店
+
+> tag 与清单版本不一致时 release 流水线会失败——这是故意的，避免出了 `v1.0.2` 却挂着旧版本包。
+
+### Firefox 扩展 ID
+
+`browser_specific_settings.gecko.id` 是 Firefox 的扩展唯一标识，Chrome / Edge 完全忽略这个字段。
+
+- AMO 首次签名时会把 id 写进签名包，之后**改 id 等于换了一个扩展**：老用户收不到更新，商店里也会变成一条新记录。所以必须在第一次提交 AMO 之前定稿。
+- 格式只接受两种：邮箱样式（`oj-timer@你的域名`）或 GUID。
+- 本仓库用的是 GUID：`{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`，自造、全球唯一，不会和别人的插件撞车。
+- 如果你有自己的域名，想换成可读形式，就改 `manifest.firefox.json` 里那一行；改完记得重新打包，签名前不要再动。
+
 ### 提交前检查
 
 - [ ] 改过代码就把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起 +1（商店不接受重复版本号）
-- [ ] `node tests/run-tests.js` 全绿
-- [ ] `python scripts/package.py` 自检通过
+- [ ] `node tests/run-tests.js` 全绿（CI 也会跑）
+- [ ] `python scripts/package.py` 自检通过（CI 也会跑）
 - [ ] Chrome Web Store：上传 chrome zip，另需至少一张截图、商店描述、权限用途说明（`storage` 存计时与历史，`alarms` 定时轮询，`notifications` 发 AC 提醒）
-- [ ] Firefox AMO：上传 firefox zip；`browser_specific_settings.gecko.id` 现在是占位值 `oj-timer@example.com`，正式发布前换成自己的
+- [ ] Firefox AMO：上传 firefox zip；确认 `gecko.id` 已经定稿（见上一节），签名后不可更改
 - [ ] 不要把签名私钥（`*.pem`）或 `web-ext-artifacts/` 提交进仓库
 

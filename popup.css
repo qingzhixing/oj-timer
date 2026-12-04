@@ -1360,6 +1360,9 @@ body {
   grid-template-columns: minmax(0, 1fr) 18px;
   column-gap: 4px;
   align-items: start;
+  padding: 2px;
+  background: #cbccd4;
+  border: 2px solid var(--rim);
 }
 .timeWheel {
   /* 客户端高 100px：只露出上一格、当前格、下一格；原生滚动条由右侧独立轨道承载。 */
@@ -1415,9 +1418,9 @@ body {
 .timeBand {
   /* 当前格上下两条细杠：主界面色包边 + 正交内阴影，右侧让出同级滚动条。 */
   position: absolute;
-  left: 4px;
-  right: 26px;
-  top: 36px;
+  left: 6px;
+  right: 28px;
+  top: 38px;
   height: 32px;
   border-top: 2px solid #cbccd4;
   border-bottom: 2px solid #cbccd4;

@@ -113,6 +113,8 @@
       items: {},
       rails: {},
       railInners: {},
+      railProgrammatic: {},
+      railUser: {},
       selected: { h: -1, m: -1, s: -1 },
       max: { h: 99, m: 59, s: 59 }
     };
@@ -162,6 +164,7 @@
     if (!wheel || !rail) return;
     var wMax = wheel.scrollHeight - wheel.clientHeight;
     var rMax = rail.scrollHeight - rail.clientHeight;
+    timeWheels.railProgrammatic[key] = Date.now();
     rail.scrollTop = wMax > 0 ? wheel.scrollTop / wMax * rMax : 0;
   }
 
@@ -171,6 +174,8 @@
 
   function bindTimeRail(key, rail) {
     rail.addEventListener("scroll", function () {
+      if (Date.now() - (timeWheels.railProgrammatic[key] || 0) < 120) return;
+      timeWheels.railUser[key] = Date.now();
       var wheel = timeWheels.els[key];
       var wMax = wheel.scrollHeight - wheel.clientHeight;
       var rMax = rail.scrollHeight - rail.clientHeight;
@@ -239,7 +244,7 @@
     var parts = readTimeWheels();
     paintTimeWheels(parts);
     syncTimeFields();
-    syncTimeRail(key);
+    if (Date.now() - (timeWheels.railUser[key] || 0) > 120) syncTimeRail(key);
     hideTimeError();
   }
 

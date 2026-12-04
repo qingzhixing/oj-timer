@@ -66,16 +66,31 @@ var OJ = (function () {
     luogu: { id: "luogu", name: "洛谷", short: "LG", color: "#22c55e" }
   };
 
+  /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
+   * @param {string} rawUrl
+   * @returns {"codeforces"|"atcoder"|"luogu"|null} */
+  function platformFromUrl(rawUrl) {
+    var url;
+    try { url = new URL(rawUrl); } catch (e) { return null; }
+    var host = url.hostname.replace(/^www\./i, "").toLowerCase();
+    if (host === "codeforces.com" || host === "m1.codeforces.com" || host === "m2.codeforces.com") {
+      return "codeforces";
+    }
+    if (host === "atcoder.jp") return "atcoder";
+    if (host === "luogu.com.cn") return "luogu";
+    return null;
+  }
+
   /* 从题目页 URL 解析出统一的题目标识；不是题目页则返回 null。 */
   function parseProblem(rawUrl) {
     var url;
     try { url = new URL(rawUrl); } catch (e) { return null; }
     if (!url) return null;
-    var host = url.hostname.replace(/^www\./i, "").toLowerCase();
+    var platform = platformFromUrl(rawUrl);
     var path = url.pathname;
     var m, contestId, index, pid;
 
-    if (host === "codeforces.com" || host === "m1.codeforces.com" || host === "m2.codeforces.com") {
+    if (platform === "codeforces") {
       m = path.match(/^\/problemset\/problem\/(\d+)\/([A-Za-z][0-9]{0,2})\/?$/) ||
           path.match(/^\/contest\/(\d+)\/problem\/([A-Za-z][0-9]{0,2})\/?$/) ||
           path.match(/^\/gym\/(\d+)\/problem\/([A-Za-z][0-9]{0,2})\/?$/);
@@ -94,7 +109,7 @@ var OJ = (function () {
       };
     }
 
-    if (host === "atcoder.jp") {
+    if (platform === "atcoder") {
       m = path.match(/^\/contests\/([^/]+)\/tasks\/([^/]+)\/?$/);
       if (!m) return null;
       pid = decodeURIComponent(m[2]);
@@ -109,7 +124,7 @@ var OJ = (function () {
       };
     }
 
-    if (host === "luogu.com.cn") {
+    if (platform === "luogu") {
       m = path.match(/^\/problem\/([A-Za-z0-9_]+)\/?$/);
       if (!m) return null;
       pid = m[1];
@@ -125,6 +140,19 @@ var OJ = (function () {
     }
 
     return null;
+  }
+
+  /** 选出非题目页应继续轮询的当前计时器；仅监听正在计时且原标签页未关闭的当前题。
+   * @param {{current?:Object}} ui
+   * @param {Object} timers
+   * @param {string} platform
+   * @returns {{key:string,timer:Object}|null} */
+  function watchTarget(ui, timers, platform) {
+    var cur = ui && ui.current;
+    if (!cur || !cur.key || cur.closedAt || !platform || cur.platform !== platform) return null;
+    var t = timers && timers[cur.key];
+    if (!t || t.status !== "running") return null;
+    return { key: cur.key, timer: t };
   }
 
   /* 已累计毫秒数；running 时实时累加，暂停/AC 时用累计值。 */
@@ -785,6 +813,8 @@ var OJ = (function () {
     mergeSettings: mergeSettings,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
+    platformFromUrl: platformFromUrl,
+    watchTarget: watchTarget,
     elapsedMs: elapsedMs,
     fmtDuration: fmtDuration,
     fmtRel: fmtRel,

@@ -1,12 +1,15 @@
-/* OJ Timer — 题目页注入：Shadow DOM 悬浮计时胶囊 + 自动暂停 + 轮询触发。 */
+/* OJ Timer — 页面注入：题目页胶囊 + 非题目 OJ 页的 AC 轮询。 */
 (function () {
   "use strict";
   if (window.__OJ_TIMER_ACTIVE__) return;
   window.__OJ_TIMER_ACTIVE__ = true;
 
   var problem = OJ.parseProblem(window.location.href);
-  if (!problem) return;
   if (!OJ.ext || !OJ.ext.runtime || !OJ.ext.runtime.id) return;
+  if (!problem) {
+    watchJudgePage();
+    return;
+  }
 
   var CSS = `
     :host {
@@ -468,6 +471,63 @@
         var timers = changes.timers.newValue || {};
         applyTimer(timers[problem.key] || null);
       }
+    });
+  }
+
+  /* 非题目 OJ 页：不渲染胶囊，只在页面可见时加速当前题目的 AC 检测。
+     自动暂停仍由原题目页负责，这里不暂停也不恢复，避免跨标签页互相覆盖。 */
+  function watchJudgePage() {
+    var platform = OJ.platformFromUrl(window.location.href);
+    if (!platform) return;
+
+    var state = { settings: OJ.mergeSettings(), ui: {}, timers: {} };
+    var watchKey = null;
+    var timer = null;
+    var lastPollAt = 0;
+
+    function pollMs() {
+      return Math.max(5000, (Number(state.settings.pollSeconds) || 10) * 1000);
+    }
+
+    function sync() {
+      var target = OJ.watchTarget(state.ui, state.timers, platform);
+      watchKey = target ? target.key : null;
+      timer = target ? target.timer : null;
+    }
+
+    function poll() {
+      if (document.hidden || !watchKey || !timer || timer.status !== "running") return;
+      if (Date.now() - lastPollAt < pollMs()) return;
+      lastPollAt = Date.now();
+      var key = watchKey;
+      OJ.Msg.send({ type: OJ.Msg.POLL, key: key }).then(function (r) {
+        if (r && r.state === "idle" && watchKey === key) {
+          watchKey = null;
+          timer = null;
+        }
+      });
+    }
+
+    OJ.readState().then(function (st) {
+      state = st;
+      sync();
+      poll();
+    }).catch(function () { /* 忽略 */ });
+
+    OJ.ext.storage.onChanged.addListener(function (changes, area) {
+      if (area !== "local") return;
+      if (!changes.settings && !changes.ui && !changes.timers) return;
+      if (changes.settings) state.settings = OJ.mergeSettings(changes.settings.newValue || {});
+      if (changes.ui) state.ui = changes.ui.newValue || {};
+      if (changes.timers) state.timers = changes.timers.newValue || {};
+      sync();
+      poll();
+    });
+
+    setInterval(poll, 2000);
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) poll();
     });
   }
 

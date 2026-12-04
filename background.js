@@ -86,8 +86,9 @@ async function syncTab(tab) {
   if (!tab || tab.id == null) return null;
   return withStore(function (s) {
     var info = tabProblemInfo(tab, s.timers, s.ui && s.ui.current);
-    s.ui.current = info;
-    return info;
+    /* 非题目页（提交、评测、查资料等）保留上一道题，弹窗大计时器不消失。 */
+    if (info) s.ui.current = info;
+    return info || (s.ui && s.ui.current) || null;
   });
 }
 
@@ -283,7 +284,18 @@ async function finishAC(key, result) {
   return finished;
 }
 
-async function pollKey(key, force) {
+var pollInflight = {};
+
+/* 同一计时器同时只允许一次网络检测；watcher、alarm 和手动检测共用这条路径。 */
+function pollKey(key, force) {
+  if (pollInflight[key]) return pollInflight[key];
+  var job = runPoll(key, force);
+  pollInflight[key] = job;
+  job.then(function () { delete pollInflight[key]; }, function () { delete pollInflight[key]; });
+  return job;
+}
+
+async function runPoll(key, force) {
   var s = await readState();
   var t = s.timers[key];
   if (!isPollable(t)) return { ok: true, state: "idle" };
@@ -330,7 +342,8 @@ function tick(force) {
     try {
       var s = await readState();
       var now = Date.now();
-      var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
+      /* 已关闭的题目标签只保留展示，不再自动轮询；避免对旧 card 永久发请求。 */
+      var currentKey = s.ui && s.ui.current && !s.ui.current.closedAt ? s.ui.current.key : null;
       var keys = Object.keys(s.timers).filter(function (k) {
         var t = s.timers[k];
         /* 暂停中的当前题也要自动检测；其它暂停计时器只在手动检测时查询，避免长期堆积请求。 */

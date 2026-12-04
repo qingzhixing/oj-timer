@@ -185,6 +185,21 @@ async function testParsing() {
   ok("非题目页返回 null", OJ.parseProblem("https://codeforces.com/") === null,
     OJ.parseProblem("https://codeforces.com/"));
 
+  section("platformFromUrl：识别题目页和非题目页");
+  [
+    ["https://codeforces.com/", "codeforces"],
+    ["https://codeforces.com/contest/1900/submission/123", "codeforces"],
+    ["https://m1.codeforces.com/", "codeforces"],
+    ["https://atcoder.jp/contests/abc352/submissions", "atcoder"],
+    ["https://www.luogu.com.cn/record/list", "luogu"]
+  ].forEach(function (c) {
+    ok(c[0] + " -> " + c[1], OJ.platformFromUrl(c[0]) === c[1], OJ.platformFromUrl(c[0]));
+  });
+  ok("不认识的站点返回 null", OJ.platformFromUrl("https://example.com/") === null,
+    OJ.platformFromUrl("https://example.com/"));
+  ok("非法 URL 返回 null", OJ.platformFromUrl("not a url") === null,
+    OJ.platformFromUrl("not a url"));
+
   section("计时格式化");
   ok("elapsedMs 运行中", OJ.elapsedMs({ status: "running", startedAt: 1000, accumulatedMs: 500 }, 3000) === 2500);
   ok("elapsedMs 暂停后冻结", OJ.elapsedMs({ status: "paused", startedAt: null, accumulatedMs: 4200 }, 99999) === 4200);
@@ -308,6 +323,28 @@ async function testSharedContract() {
     Array.isArray(st.history) && st.settings && typeof st.settings === "object" &&
     st.ui && typeof st.ui === "object", st);
   ok("readState 合并设置默认值", st.settings.autoPauseMinutes === 5, st.settings.autoPauseMinutes);
+
+  section("非题目页监听目标");
+  var wTimers = {
+    "cf:1A": { status: "running" },
+    "cf:1B": { status: "paused" },
+    "cf:1C": { status: "ac" },
+    "cf:1D": { status: "idle" }
+  };
+  var wUI = function (key, platform) {
+    return { current: { key: key, platform: platform } };
+  };
+  ok("running 当前题可监听",
+    OJ.watchTarget(wUI("cf:1A", "codeforces"), wTimers, "codeforces").key === "cf:1A");
+  ok("paused 当前题不再监听",
+    OJ.watchTarget(wUI("cf:1B", "codeforces"), wTimers, "codeforces") === null);
+  ok("已关闭题目标签不监听",
+    OJ.watchTarget({ current: { key: "cf:1A", platform: "codeforces", closedAt: 1 } },
+      wTimers, "codeforces") === null);
+  ok("平台不符不监听", OJ.watchTarget(wUI("cf:1A", "codeforces"), wTimers, "atcoder") === null);
+  ok("完成态不监听", OJ.watchTarget(wUI("cf:1C", "codeforces"), wTimers, "codeforces") === null);
+  ok("未开始不监听", OJ.watchTarget(wUI("cf:1D", "codeforces"), wTimers, "codeforces") === null);
+  ok("没有当前题不监听", OJ.watchTarget({}, wTimers, "codeforces") === null);
 
   ok("动作图标生成 SVG", OJ.Icons.action("play").indexOf("<svg") === 0);
   ok("贴片图标生成 SVG", OJ.Icons.tile("hourglass", 24).indexOf('viewBox="0 0 16 16"') > 0);
@@ -657,7 +694,19 @@ async function testActiveTabSync() {
 
   activeTab = { id: 42, active: true, url: "https://example.com/", title: "Example" };
   await send({ type: "syncActive" });
-  ok("切到非 OJ 页清空当前题目", !store.ui.current, store.ui.current);
+  ok("切到非 OJ 页保留当前题目", store.ui.current && store.ui.current.key === "cf:1903A",
+    store.ui.current);
+
+  activeTab = { id: 43, active: true, url: "https://codeforces.com/", title: "Codeforces" };
+  await send({ type: "syncActive" });
+  ok("切到 OJ 非题目页保留当前题目", store.ui.current && store.ui.current.key === "cf:1903A",
+    store.ui.current);
+
+  activeTab = { id: 44, active: true,
+    url: "https://atcoder.jp/contests/abc352/tasks/abc352_a", title: "A - AtCoder" };
+  await send({ type: "syncActive" });
+  ok("切到另一个题目页替换当前题目",
+    store.ui.current && store.ui.current.key === "atc:abc352_a", store.ui.current);
 
   activeTab = cfTab;
   tabActivatedListener({ tabId: 41 });
@@ -748,6 +797,58 @@ async function testWriteChannels() {
   ok("ui:savePill 拒绝空位置", bad.ok === false, bad);
 }
 
+async function testPollConcurrency() {
+  section("同一计时器并发检测只发一次请求");
+  var key = "cf:concurrent";
+  store.timers = {};
+  store.timers[key] = {
+    key: key, platform: "codeforces", pid: "1905A", contestId: 1905, index: "A",
+    title: "A. Concurrent", url: "https://codeforces.com/problemset/problem/1905/A",
+    status: "running", pausedBy: null, startedAt: Date.now() - 1000, accumulatedMs: 0,
+    createdAt: Date.now() - 60000, lastCheckAt: 0
+  };
+  store.history = [];
+  store.settings = Object.assign({}, OJ.mergeSettings(), { cfHandle: "alice" });
+  store.ui = {};
+  var calls = 0;
+  routes["https://codeforces.com"] = function () {
+    calls++;
+    return { status: "OK", result: [] };
+  };
+  var results = await Promise.all([
+    send({ type: "poll", key: key, force: true }),
+    send({ type: "poll", key: key, force: true })
+  ]);
+  ok("并发 poll 都返回 pending",
+    results.every(function (r) { return r && r.state === "pending"; }), results);
+  ok("并发 poll 只发一次网络请求", calls === 1, calls);
+  delete routes["https://codeforces.com"];
+}
+
+async function testTickSkipsClosedCurrent() {
+  section("已关闭的当前题不再自动轮询");
+  var key = "cf:closed";
+  store.timers = {};
+  store.timers[key] = {
+    key: key, platform: "codeforces", pid: "1904A", contestId: 1904, index: "A",
+    title: "A. Closed", url: "https://codeforces.com/problemset/problem/1904/A",
+    status: "paused", pausedBy: "tab", startedAt: null, accumulatedMs: 1000,
+    createdAt: Date.now() - 60000, lastCheckAt: 0
+  };
+  store.history = [];
+  store.settings = Object.assign({}, OJ.mergeSettings(), { cfHandle: "alice" });
+  store.ui = { current: { key: key, platform: "codeforces", tabId: 99, closedAt: Date.now() } };
+  var calls = 0;
+  routes["https://codeforces.com"] = function () {
+    calls++;
+    return { status: "OK", result: [] };
+  };
+  alarmListener({ name: "oj-poll" });
+  await new Promise(function (resolve) { setTimeout(resolve, 100); });
+  ok("关闭的当前题不会触发后台请求", calls === 0, calls);
+  delete routes["https://codeforces.com"];
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -762,6 +863,8 @@ async function testWriteChannels() {
   await testCurrentAndTabClose();
   await testActiveTabSync();
   await testWriteChannels();
+  await testPollConcurrency();
+  await testTickSkipsClosedCurrent();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

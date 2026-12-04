@@ -194,12 +194,15 @@ Firefox 只读取 `manifest.json`，而 Firefox 版清单在仓库里叫 `manife
 
 ```mermaid
 flowchart LR
-  A[题目页 content.js] -->|解析 URL / 标题| B[background.js]
-  B -->|写入 timers| S[(chrome.storage.local)]
-  B -->|页面每 10 秒检测| OJ[平台提交接口]
-  OJ -->|命中 AC| B
-  B -->|写入 history + 通知| S
-  S -->|读取状态| P[弹窗 / 历史页]
+  A[content.js 题目页] -->|解析 URL / 标题| C[common.js]
+  A -->|消息| B[background.js]
+  P[popup.js 弹窗] -->|读状态| S[(chrome.storage.local)]
+  P -->|写操作消息| B
+  B -->|计时状态机| C
+  B -->|平台检测| L[polling.js]
+  L -->|提交记录| OJ[平台提交接口]
+  B -->|写入 timers / history + 通知| S
+  S -->|读取状态| A
 ```
 
 1. 题目页的 `content.js` 用 `common.js` 的 `parseProblem()` 解析出统一题目标识，交给 `background.js` 建计时器。
@@ -207,6 +210,14 @@ flowchart LR
 3. 计时中或暂停中，页面脚本默认每 **10 秒**请求一次检测（后台 alarm 每 **30 秒**兜底）；同一题 **6 秒**内不重复请求，避免触发平台限流。
 4. 只认「本次开始计时之后」的提交，不再留回看余量；暂停时命中 AC，直接记录暂停瞬间的用时。
 5. 命中 AC 后写入 `history`，发送浏览器通知，并把计时器状态置为 `ac`。
+
+### 分层结构
+
+- **`common.js` — 共享契约层**：平台解析、设置合并、时间格式化、计时状态机 `OJ.Timer`、消息名与 `OJ.Msg.send()`、图标与标题清洗。不依赖 DOM，也不发网络请求。
+- **`polling.js` — 平台适配层**：只放 Codeforces / AtCoder / 洛谷的提交记录查询与 AC 判定，不碰存储与界面。
+- **`background.js` — 编排与唯一写入口**：消息路由、计时状态落地、轮询调度、`chrome.storage.local` 写入、系统通知与徽标。`timers` / `history` / `settings` / `ui` 的写操作全部串行经过同一把存储锁。
+- **`popup.js` / `content.js` — DOM 适配层**：读取状态并渲染计时、按钮和胶囊；所有修改通过消息交给后台，不再直接写 `storage`。胶囊样式仍内联在 Shadow DOM 中，避免异步加载造成闪烁。
+- **加载顺序**：`common.js` → `polling.js` → `background.js`（Chromium 用 `importScripts`，Firefox 用 `background.scripts`）；`popup.html` 与 content script 也先加载 `common.js`。运行期没有构建步骤。
 
 ## 隐私与权限
 
@@ -286,8 +297,9 @@ chrome --allow-file-access-from-files tests/preview-pill.html
 oj-timer/
 ├── manifest.json          # Chromium / Edge 清单（MV3 + service_worker）
 ├── manifest.firefox.json  # Firefox 清单（MV3 + background.scripts + gecko id）
-├── common.js              # 共享层：URL 解析、计时计算、存储读写、格式化
-├── background.js          # 事件页：消息路由、轮询 AC、alarm 兜底、通知、徽标
+├── common.js              # 共享契约：URL 解析、计时状态机、消息、图标、格式化
+├── polling.js             # 平台适配：三平台提交记录查询与 AC 判定
+├── background.js          # 唯一写入口：消息路由、轮询调度、存储锁、通知、徽标
 ├── content.js             # 题目页：Shadow DOM 悬浮胶囊 + 页面状态
 ├── popup.html / popup.css / popup.js  # 弹窗：当前题目 / 各 OJ / 最近 AC / 设置
 ├── docs/                  # README 截图（不打包）
@@ -303,7 +315,8 @@ oj-timer/
 ### 代码约定
 
 - 保持**零依赖、零构建**：不引入框架、打包器或运行时依赖。
-- 计时和 AC 判定优先放进 `common.js` / `background.js`，并在 `tests/run-tests.js` 补对应断言。
+- 计时、状态流转与文案优先放进 `common.js`，平台网络与 AC 判定放进 `polling.js`，并在 `tests/run-tests.js` 补对应断言。
+- `popup.js` / `content.js` 不直接写 `settings` / `history` / `timers` / `ui`；新增写操作先加到 `background.js` 的消息入口，并走存储锁。
 - UI 改动请同时检查 `tests/preview.html` 与 `tests/preview-pill.html`；弹窗与胶囊的视觉规则要保持一致。
 - 新增平台时，同步更新 URL 解析、AC 查询、平台芯片配色、README 与测试。
 

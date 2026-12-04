@@ -10,8 +10,6 @@ var OJ = (function () {
     atcoderHandle: "",
     luoguUid: "",
     autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true },
-    showNowPage: true,
-    ojPages: { codeforces: true, atcoder: true, luogu: true },
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true

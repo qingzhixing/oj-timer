@@ -25,6 +25,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: JavaScript 语法检查
+        run: |
+          node --check common.js
+          node --check polling.js
+          node --check background.js
+          node --check content.js
+          node --check popup.js
+
       - name: 逻辑自测
         run: node tests/run-tests.js
 

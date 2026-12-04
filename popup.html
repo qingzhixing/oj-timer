@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.2.1</span>
+        <span class="ver" id="ver">v1.3.0</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -34,15 +34,16 @@
           </div>
           <div class="empty" id="nowEmpty">打开任意题目页，这里会显示大号计时器</div>
           <div class="nowCard" id="nowCard" hidden>
-            <div class="nowTop">
-              <div class="nowNames">
-                <div class="nowPlatform" id="nowPlatform"></div>
-                <div class="nowPid" id="nowPid"></div>
+            <div class="nowHeading">
+              <div class="nowMeta">
+                <span class="nowPlatform" id="nowPlatform"></span>
+                <span class="nowMetaSep" aria-hidden="true">·</span>
+                <span class="nowPid" id="nowPid"></span>
               </div>
-            </div>
-            <div class="nowTitleRow">
-              <div class="nowTitle" id="nowTitle"></div>
-              <button class="ic nowOpen" id="nowOpen" type="button" title="打开题目" aria-label="打开题目" hidden></button>
+              <div class="nowTitleRow">
+                <div class="nowTitle" id="nowTitle"></div>
+                <button class="ic nowOpen" id="nowOpen" type="button" title="打开题目" aria-label="打开题目" hidden></button>
+              </div>
             </div>
             <div class="nowClock" id="nowClock" aria-live="off"></div>
             <div class="nowDock" id="nowDock">

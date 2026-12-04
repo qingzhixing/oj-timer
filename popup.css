@@ -473,40 +473,61 @@ textarea {
 }
 .nowCard[hidden] { display: none; }
 
-.nowTop {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.nowHeading {
+  position: relative;
   min-width: 0;
+  padding: 7px 8px 8px 12px;
+  background: var(--bg);
+  border: 2px solid var(--rim);
+  box-shadow: 0 2px 0 var(--lo);
+}
+.nowHeading::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
-.nowNames { flex: 1 1 auto; min-width: 0; }
-
-.nowPlatform {
+.nowMeta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
   font-size: 10px;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .05em;
+  letter-spacing: .06em;
   color: #4b4d60;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-
-.nowPid {
-  margin-top: 2px;
-  font-size: 10px;
-  line-height: 1.2;
-  color: #5f6274;
-  white-space: nowrap;
+.nowMeta .nowPlatform {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nowMetaSep {
+  flex: none;
+  color: var(--lo);
+}
+.nowMeta .nowPid {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #5f6274;
 }
 
 .nowTitle {
-  min-height: 18px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
+  min-height: 20px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--txt);
   word-break: break-word;
 }
@@ -514,8 +535,9 @@ textarea {
 .nowTitleRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  margin-top: 4px;
 }
 .nowTitleRow .nowTitle {
   flex: 1 1 auto;

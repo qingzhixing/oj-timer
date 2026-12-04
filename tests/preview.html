@@ -306,6 +306,16 @@
             try {
               if (input.value !== "1:02:03") return fail("wheel->" + input.value);
               var wheelValue = input.value;
+              var maxMinute = wm.scrollHeight - wm.clientHeight;
+              if (maxMinute !== 59 * 32) return fail("minute max=" + maxMinute);
+              wh.scrollTop = 0;
+              wm.scrollTop = 59 * 32;
+              ws.scrollTop = 59 * 32;
+              wh.dispatchEvent(new w.Event("scroll"));
+              wm.dispatchEvent(new w.Event("scroll"));
+              ws.dispatchEvent(new w.Event("scroll"));
+              if (input.value !== "59:59") return fail("bottom->" + input.value);
+              var bottomValue = input.value;
               input.value = "0:05";
               input.dispatchEvent(new w.Event("change", { bubbles: true }));
               setTimeout(function () {
@@ -315,7 +325,7 @@
                   if (got !== "0:0:5") return fail("typed->" + got);
                   d.getElementById("timeCancel").click();
                   if (!box.hidden) return fail("editor did not close");
-                  document.title = "WHEEL_PASS wheel=" + wheelValue + " typed=" + got;
+                  document.title = "WHEEL_PASS wheel=" + wheelValue + " bottom=" + bottomValue + " typed=" + got;
                 } catch (err) { fail(err.message); }
               }, 180);
             } catch (err) { fail(err.message); }
@@ -325,6 +335,60 @@
     } catch (err) {
       fail(err.message);
     }
+  }
+
+
+  function runNowButtonTest() {
+    function fail(message) { document.title = "NOW_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var state = d.getElementById("nowState");
+      var status = state ? state.getAttribute("data-status") : "";
+      var buttons = Array.prototype.slice.call(d.querySelectorAll(".nowActions .btn"));
+      if (buttons.length !== 5) return fail("count=" + buttons.length);
+      var visible = buttons.filter(function (b) { return !b.hidden; });
+      var disabled = buttons.filter(function (b) { return b.disabled; }).length;
+      var expected = { idle: 4, running: 0, paused: 0, ac: 4 }[status];
+      if (visible.length !== 5) return fail("visible=" + visible.length);
+      if (disabled !== expected) return fail("disabled=" + disabled + " status=" + status);
+      var widths = buttons.map(function (b) { return b.getBoundingClientRect().width; });
+      if (!widths.every(function (w) { return Math.abs(w - widths[0]) < 0.1; })) {
+        return fail("widths=" + widths.join(","));
+      }
+      document.title = "NOW_PASS " + status + " slots=5 disabled=" + disabled;
+    } catch (err) { fail(err.message); }
+  }
+
+  function runLabelTest() {
+    function fail(message) { document.title = "LABEL_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var chips = Array.prototype.slice.call(d.querySelectorAll(".pchip[data-platform]"));
+      var lefts = [];
+      var labels = [];
+      var last = null;
+      chips.forEach(function (chip) {
+        chip.click();
+        var p = chip.getAttribute("data-platform");
+        var input = d.getElementById("handle-" + p);
+        var label = input && input.parentNode.querySelector("span");
+        if (!input || !label) return;
+        lefts.push(input.getBoundingClientRect().left);
+        labels.push(label.getBoundingClientRect().width);
+        last = input;
+      });
+      if (lefts.length !== chips.length) return fail("inputs=" + lefts.length);
+      var stable = lefts.every(function (x) { return Math.abs(x - lefts[0]) < 0.05; }) &&
+        labels.every(function (x) { return Math.abs(x - labels[0]) < 0.05; });
+      if (!stable) return fail("left=" + lefts.join(",") + " labels=" + labels.join(","));
+      last.focus();
+      var style = w.getComputedStyle(last);
+      if (style.outlineStyle !== "solid" || style.outlineOffset !== "-4px") {
+        return fail("focus=" + style.outlineStyle + "/" + style.outlineOffset);
+      }
+      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]);
+    } catch (err) { fail(err.message); }
   }
 
   frame.addEventListener("load", function () {
@@ -349,6 +413,8 @@
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 180);
       if (params.get("edittest") === "1") setTimeout(runEditTest, 240);
       if (params.get("wheeltest") === "1") setTimeout(runWheelTest, 240);
+      if (params.get("nowtest") === "1") setTimeout(runNowButtonTest, 300);
+      if (params.get("labeltest") === "1") setTimeout(runLabelTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {

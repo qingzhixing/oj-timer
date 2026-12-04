@@ -277,10 +277,13 @@ async function testSharedContract() {
   ok("actionSpecs 空计时器给出开始", idleSpec.length === 1 && idleSpec[0].label === "开始" &&
     idleSpec[0].icon === "play", idleSpec);
 
-  function pillSlots(timer) {
-    return OJ.Timer.pillActionSpecs(timer).map(function (s) {
+  function fixedSlots(specs) {
+    return specs.map(function (s) {
       return s.action + (s.disabled ? "!" : "");
     }).join(",");
+  }
+  function pillSlots(timer) {
+    return fixedSlots(OJ.Timer.pillActionSpecs(timer));
   }
   ok("胶囊未开始固定五格，只有开始可用",
     pillSlots(null) === "start,check!,markac!,reset!,remove!", pillSlots(null));
@@ -292,9 +295,20 @@ async function testSharedContract() {
     pillSlots({ status: "paused" }));
   var pillDone = OJ.Timer.pillActionSpecs({ status: "ac" });
   ok("胶囊完成态固定五格，只留重做可用",
-    pillDone.map(function (s) { return s.action + (s.disabled ? "!" : ""); }).join(",") ===
-      "start!,check!,markac!,reset,remove!" &&
+    fixedSlots(pillDone) === "start!,check!,markac!,reset,remove!" &&
       pillDone[3].label === "重做" && pillDone[3].icon === "redo", pillDone);
+
+  var nowIdle = OJ.Timer.nowActionSpecs(null);
+  ok("大计时器未开始同样固定五格，只启用开始",
+    fixedSlots(nowIdle) === "start,check!,markac!,reset!,remove!" &&
+      nowIdle[0].label === "开始", nowIdle);
+  ok("大计时器运行中五格全部可用",
+    fixedSlots(OJ.Timer.nowActionSpecs({ status: "running" })) ===
+      "pause,check,markac,reset,remove");
+  var nowDone = OJ.Timer.nowActionSpecs({ status: "ac" });
+  ok("大计时器完成态固定五格，只留重做可用",
+    fixedSlots(nowDone) === "start!,check!,markac!,reset,remove!" &&
+      nowDone[3].label === "重做" && nowDone[3].icon === "redo", nowDone);
 
   var reset = OJ.Timer.actionMeta("reset", "running");
   ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);

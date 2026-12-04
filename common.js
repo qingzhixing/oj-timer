@@ -963,17 +963,25 @@ var OJ = (function () {
     }).filter(function (spec) { return !!spec; });
   }
 
-  /* 胶囊固定五格：未开始与完成态也保留全部按钮，只把当前不可用的动作标成 disabled，
-     避免单按钮拉满整行，也让状态切换时按钮位置不跳动。 */
-  function timerPillSpecs(t) {
+  /* 固定五槽：胶囊与大计时器都保留暂停/继续、检测、完成、重置、清空五个位置，
+     当前状态不可用的动作只标 disabled，不隐藏、不改变按钮位置。 */
+  function timerFixedSpecs(t, surface) {
     var status = t && t.status ? t.status : "idle";
-    var available = timerActions(t, "pill");
+    var available = timerActions(t, surface);
     var toggle = status === "running" ? "pause" : status === "paused" ? "resume" : "start";
     return [toggle, "check", "markac", "reset", "remove"].map(function (action) {
       var spec = actionMeta(action, status);
       spec.disabled = available.indexOf(action) < 0;
       return spec;
     });
+  }
+
+  function timerPillSpecs(t) {
+    return timerFixedSpecs(t, "pill");
+  }
+
+  function timerNowSpecs(t) {
+    return timerFixedSpecs(t, "now");
   }
 
   function timerStatusText(t) {
@@ -1053,6 +1061,7 @@ var OJ = (function () {
     actionsFor: timerActions,
     actionSpecs: timerActionSpecs,
     pillActionSpecs: timerPillSpecs,
+    nowActionSpecs: timerNowSpecs,
     actionMeta: actionMeta,
     statusText: timerStatusText,
     describePoll: describePoll,

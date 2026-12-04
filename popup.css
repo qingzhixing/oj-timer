@@ -380,11 +380,6 @@ body {
   appearance: none;
 }
 .field input[type="text"]::placeholder { color: #5a5868; }
-.field input[type="text"]:focus,
-.field select:focus {
-  border-color: var(--accent-dk);
-  box-shadow: inset 2px 2px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
-}
 
 .field select {
   padding-right: 24px;
@@ -438,7 +433,7 @@ body {
 }
 .switch input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 
 .fontCredit {
@@ -621,8 +616,12 @@ body {
 }
 .ojHandle > span {
   flex: none;
+  width: 84px;
+  overflow: hidden;
   font-size: 10px;
   color: #5f5f6d;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .ojHandle input {
   flex: 1 1 auto;
@@ -642,10 +641,6 @@ body {
   appearance: none;
 }
 .ojHandle input::placeholder { color: #cfd2df; }
-.ojHandle input:focus {
-  border-color: var(--accent-dk);
-  box-shadow: inset 2px 2px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
-}
 
 .sectionHead {
   display: flex;
@@ -1015,6 +1010,7 @@ body {
   border-top: 10px solid transparent;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 .platformPane {
   display: flex;
@@ -1070,9 +1066,11 @@ body {
 .ojHandle input::placeholder { color: #d5d7e2; }
 .field input[type=text]:focus,
 .field select:focus,
-.ojHandle input:focus {
-  border-color: var(--rim);
-  box-shadow: inset 0 4px 0 var(--recess-shadow), 0 0 0 2px #413f54;
+.ojHandle input:focus,
+.timeField:focus {
+  border-color: var(--accent-dk);
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
 }
 .field select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2f2f2' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
@@ -1139,7 +1137,22 @@ body {
 }
 .btn:active:not(:disabled)::before { top: 4px; }
 .btn:active:not(:disabled)::after { inset: 6px 2px 2px; }
-.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled,
+.btn.danger:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #c6c9d6;
+  padding: 12px 8px 8px;
+  text-shadow: 0 1px 0 #4d4d67;
+}
+.btn:disabled::before,
+.btn.danger:disabled::before { top: 4px; }
+.btn:disabled::after,
+.btn.danger:disabled::after {
+  inset: 6px 2px 2px;
+  background: #8d92a8;
+  border-color: #b9bccb;
+}
 .btn.danger { color: #ffd2cc; }
 
 .ic {
@@ -1324,8 +1337,9 @@ body {
 }
 .timeDrum { position: relative; }
 .timeWheel {
-  height: 164px;
-  padding: 32px 0;
+  /* 客户端高 100px：只露出上一格、当前格、下一格；上下各 34px 的滚动 padding 让 0 与 59 都能居中。 */
+  height: 104px;
+  padding: 34px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
@@ -1333,12 +1347,38 @@ body {
   border: 2px solid var(--edge);
   box-shadow: inset 0 4px 0 var(--recess-shadow);
   outline: none;
-  scrollbar-width: none;
 }
-.timeWheel::-webkit-scrollbar { width: 0; height: 0; }
+.timeWheel::-webkit-scrollbar { width: 8px; height: 0; }
+.timeWheel::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.timeWheel::-webkit-scrollbar-track {
+  background-color: #9a9fb4;
+  background-image:
+    linear-gradient(#696d88, #696d88),
+    linear-gradient(#cbccd4, #cbccd4);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 4px calc(100% - 12px), 6px calc(100% - 8px);
+}
+.timeWheel::-webkit-scrollbar-thumb {
+  min-height: 30px;
+  background-color: #878fa5;
+  background-image:
+    linear-gradient(#cbccd4, #cbccd4),
+    linear-gradient(#f2f2f2, #f2f2f2);
+  background-repeat: no-repeat;
+  background-position: left 1px top 1px, left top;
+  background-size: calc(100% - 2px) calc(100% - 4px), 100% calc(100% - 2px);
+  border: 1px solid #413f54;
+  box-shadow: none;
+}
+.timeWheel::-webkit-scrollbar-thumb:hover { background-color: #878fa5; }
+@supports not selector(::-webkit-scrollbar) {
+  .timeWheel { scrollbar-width: thin; scrollbar-color: #878fa5 #cbccd4; }
+}
 .timeWheel:focus-visible {
   border-color: var(--accent-dk);
-  box-shadow: inset 0 4px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
 }
 .timeWheelItem {
   height: 32px;
@@ -1356,13 +1396,15 @@ body {
   text-shadow: 0 1px 0 #3e3e3f;
 }
 .timeBand {
+  /* 当前格上下两条细杠：主界面色包边 + 正交内阴影，右侧让出 8px 滚动条。 */
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 34px;
+  left: 4px;
+  right: 10px;
+  top: 36px;
   height: 32px;
-  border-top: 2px solid #f2f2f2;
-  border-bottom: 2px solid #f2f2f2;
+  border-top: 2px solid #cbccd4;
+  border-bottom: 2px solid #cbccd4;
+  box-shadow: inset 0 2px 0 #696d88, inset 0 -2px 0 #696d88;
   pointer-events: none;
 }
 .timeUnit {
@@ -1404,10 +1446,7 @@ body {
   color: #d5d6df;
   text-shadow: none;
 }
-.timeField:focus {
-  border-color: var(--accent-dk);
-  box-shadow: inset 2px 2px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
-}
+
 .timeError {
   margin: 6px 0 0;
   font-size: 9px;

@@ -473,20 +473,15 @@
     }
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
-    var ids = {
-      start: "nowToggle", pause: "nowToggle", resume: "nowToggle",
-      check: "nowCheck", markac: "nowMark", reset: "nowReset", remove: "nowClear"
-    };
-    ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"].forEach(function (id) {
-      var el = $(id);
-      if (el) el.hidden = true;
-    });
-    OJ.Timer.actionSpecs(t, "now").forEach(function (spec) {
-      var el = $(ids[spec.action]);
+    /* 大计时器与胶囊一致：五键常驻，只禁用当前不可用的动作。 */
+    var ids = ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"];
+    OJ.Timer.nowActionSpecs(t).forEach(function (spec, index) {
+      var el = $(ids[index]);
       if (!el) return;
       el.hidden = false;
+      el.disabled = !!spec.disabled;
       el.textContent = spec.label;
-      el.title = spec.title;
+      el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
     });
     /* 完成态只保留“重做”；清空记录请到记录页操作。 */
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();

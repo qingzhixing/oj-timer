@@ -350,7 +350,8 @@ body {
 ::-webkit-scrollbar-corner { background: #cbccd4; }
 @supports not selector(::-webkit-scrollbar) {
   .view,
-  .platformPanes {
+  .platformPanes,
+  .timeWheel {
     scrollbar-width: auto;
     scrollbar-color: #cbccd4 #878fa5;
   }
@@ -1348,24 +1349,13 @@ body {
   margin-top: 8px;
 }
 .timeCol {
-  --timeBarW: 10px;
-  --timeBarGap: 4px;
   min-width: 0;
   display: grid;
   gap: 3px;
 }
-.timeDrum {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--timeBarW);
-  column-gap: var(--timeBarGap);
-  align-items: start;
-}
+.timeDrum { position: relative; }
 .timeWheel {
-  /* 客户端高 100px：只露出上一格、当前格、下一格；上下各 34px 的滚动 padding 让 0 与 59 都能居中。
-     原生滚动条隐藏，右侧独立的 .timeBar 与滚轮同级。 */
-  grid-column: 1;
-  grid-row: 1;
+  /* 客户端高 100px：只露出上一格、当前格、下一格；直接复用主界面原生滚动条。 */
   width: 100%;
   height: 104px;
   padding: 34px 0;
@@ -1375,10 +1365,8 @@ body {
   background: var(--recess);
   border: 2px solid var(--edge);
   box-shadow: inset 0 4px 0 var(--recess-shadow);
-  scrollbar-width: none;
   outline: none;
 }
-.timeWheel::-webkit-scrollbar { width: 0; height: 0; }
 .timeWheel:focus,
 .timeWheel:focus-visible {
   border-color: var(--rim);
@@ -1386,37 +1374,6 @@ body {
   outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
-.timeBar {
-  /* 8px 轨道内画 4px 细槽，滑块是覆盖槽面的小方块。 */
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-  width: var(--timeBarW);
-  height: 104px;
-  background-color: #cbccd4;
-  background-image:
-    linear-gradient(#9a9fb4, #9a9fb4),
-    linear-gradient(#f2f2f2, #f2f2f2);
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: 6px calc(100% - 16px), 8px calc(100% - 12px);
-  cursor: pointer;
-  user-select: none;
-  touch-action: none;
-}
-.timeBarThumb {
-  /* 小方块滑块比 6px 槽更宽，覆盖槽面；外层 10px 条接收指针。 */
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 10px;
-  height: 30px;
-  background: #878fa5;
-  border: 1px solid #413f54;
-  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 4px 0 #cbccd4;
-  box-sizing: border-box;
-}
-.timeBar.off .timeBarThumb { display: none; }
 .timeWheelItem {
   height: 32px;
   display: flex;
@@ -1436,7 +1393,7 @@ body {
   /* 当前格上下两条细杠：主界面色包边 + 正交内阴影，右侧让出同级滚动条。 */
   position: absolute;
   left: 4px;
-  right: calc(var(--timeBarW) + var(--timeBarGap) + 4px);
+  right: 20px;
   top: 36px;
   height: 32px;
   border-top: 2px solid #cbccd4;
@@ -1445,7 +1402,7 @@ body {
   pointer-events: none;
 }
 .timeUnit {
-  width: calc(100% - var(--timeBarW) - var(--timeBarGap));
+  width: 100%;
   text-align: center;
   font-size: 9px;
   letter-spacing: .08em;
@@ -1460,20 +1417,28 @@ body {
 .timeInputs {
   flex: 1 1 auto;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 3px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
-.timeColon {
-  flex: none;
+.timeInputs::before,
+.timeInputs::after {
+  content: ":";
+  position: absolute;
+  top: 50%;
   font: 600 12px/1 var(--font);
   color: #5f6274;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
+.timeInputs::before { left: calc(33.3333% - 1px); }
+.timeInputs::after { left: calc(66.6667% + 1px); }
 .timeField {
-  flex: 1 1 0;
-  width: 0;
+  width: 100%;
   min-width: 0;
   height: 26px;
+  box-sizing: border-box;
   padding: 0 4px;
   text-align: center;
   background: var(--recess);

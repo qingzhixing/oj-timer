@@ -326,14 +326,14 @@ var OJ = (function () {
     return { key: cur.key, timer: t };
   }
 
-  /* 已累计毫秒数；running 时实时累加，暂停/AC 时用累计值。 */
+  /* 已累计毫秒数；running 时实时累加，暂停/AC 时用累计值；超过 99:59:59 后保持上限。 */
   function elapsedMs(timer, now) {
     if (!timer) return 0;
     var base = Number(timer.accumulatedMs) || 0;
     if (timer.status === "running" && timer.startedAt) {
       base += Math.max(0, (now || Date.now()) - timer.startedAt);
     }
-    return Math.max(0, base);
+    return Math.min(MAX_DURATION_MS, Math.max(0, base));
   }
 
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
@@ -367,7 +367,7 @@ var OJ = (function () {
   }
 
   function fmtDuration(ms) {
-    var total = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+    var total = Math.floor(Math.min(MAX_DURATION_MS, Math.max(0, Number(ms) || 0)) / 1000);
     var h = Math.floor(total / 3600);
     var m = Math.floor((total % 3600) / 60);
     var s = total % 60;

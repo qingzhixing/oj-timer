@@ -330,24 +330,7 @@
           var wh = d.getElementById("wheelH");
           var wm = d.getElementById("wheelM");
           var ws = d.getElementById("wheelS");
-          var bh = d.querySelector('.timeBar[data-wheel="wheelH"]');
-          var bm = d.querySelector('.timeBar[data-wheel="wheelM"]');
-          var bs = d.querySelector('.timeBar[data-wheel="wheelS"]');
           if (!box || box.hidden || !ih || !im || !isec || !wh || !wm || !ws) return fail("no wheels");
-          if (!bh || !bm || !bs) return fail("no bars");
-          if (wh.nextElementSibling !== bh || wm.nextElementSibling !== bm || ws.nextElementSibling !== bs) {
-            return fail("bar not sibling");
-          }
-          function barRightOf(bar, wheel) {
-            var a = bar.getBoundingClientRect();
-            var b = wheel.getBoundingClientRect();
-            return a.left >= b.right - 0.5 && Math.abs(a.width - 10) < 0.5;
-          }
-          if (!barRightOf(bh, wh) || !barRightOf(bm, wm) || !barRightOf(bs, ws)) return fail("bar not right");
-          var thumbM = bm.querySelector(".timeBarThumb");
-          if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
-          if (Math.abs(thumbM.offsetWidth - 10) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
-          if (thumbM.offsetHeight < 30) return fail("thumb h=" + thumbM.offsetHeight);
           if (d.activeElement === ih || d.activeElement === im || d.activeElement === isec) {
             return fail("autofocus");
           }
@@ -371,7 +354,6 @@
                 return fail("wheel->" + ih.value + ":" + im.value + ":" + isec.value);
               }
               var wheelValue = "01:02:03";
-              var thumbAtOne = thumbM.offsetTop;
               var maxMinute = wm.scrollHeight - wm.clientHeight;
               if (maxMinute !== 59 * 32) return fail("minute max=" + maxMinute);
               wh.scrollTop = 0;
@@ -384,9 +366,6 @@
                 return fail("bottom->" + ih.value + ":" + im.value + ":" + isec.value);
               }
               var bottomValue = "00:59:59";
-              if (!(thumbM.offsetTop > thumbAtOne)) {
-                return fail("thumb " + thumbAtOne + "->" + thumbM.offsetTop);
-              }
               var fieldStyle = w.getComputedStyle(ih);
               var rim = /rgb\((\d+), (\d+), (\d+)\)/.exec(fieldStyle.borderTopColor);
               if (!rim || +rim[1] < 230 || +rim[2] < 230 || +rim[3] < 230) {
@@ -416,14 +395,10 @@
                   if (ih.value !== "00" || im.value !== "00" || isec.value !== "05") {
                     return fail("fields->" + ih.value + ":" + im.value + ":" + isec.value);
                   }
-                  var barH = bm.offsetHeight;
-                  var thumbH = thumbM.offsetHeight;
-                  var thumbTop = thumbM.offsetTop;
                   d.getElementById("timeCancel").click();
                   if (!box.hidden) return fail("editor did not close");
                   document.title = "WHEEL_PASS wheel=" + wheelValue + " bottom=" + bottomValue + " typed=" + got +
-                    " fields=" + ih.value + ":" + im.value + ":" + isec.value +
-                    " bar=" + barH + "/" + thumbH + "/" + thumbTop;
+                    " fields=" + ih.value + ":" + im.value + ":" + isec.value;
                 } catch (err) { fail(err.message); }
               }, 180);
             } catch (err) { fail(err.message); }

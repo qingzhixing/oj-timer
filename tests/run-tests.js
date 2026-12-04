@@ -232,6 +232,10 @@ async function testParsing() {
   ok("elapsedMs 暂停后冻结", OJ.elapsedMs({ status: "paused", startedAt: null, accumulatedMs: 4200 }, 99999) === 4200);
   ok("fmtDuration 59s", OJ.fmtDuration(59000) === "00:59", OJ.fmtDuration(59000));
   ok("fmtDuration 1h2m3s", OJ.fmtDuration(3723000) === "1:02:03", OJ.fmtDuration(3723000));
+  ok("elapsedMs 到上限不再增加",
+    OJ.elapsedMs({ status: "running", startedAt: 1000, accumulatedMs: 0 }, 1000 + OJ.MAX_DURATION_MS + 5000) === OJ.MAX_DURATION_MS);
+  ok("fmtDuration 到上限不再增加",
+    OJ.fmtDuration(OJ.MAX_DURATION_MS + 5000) === "99:59:59", OJ.fmtDuration(OJ.MAX_DURATION_MS + 5000));
 
   section("用时输入解析");
   ok("纯秒数", OJ.parseDuration("90") === 90000, OJ.parseDuration("90"));

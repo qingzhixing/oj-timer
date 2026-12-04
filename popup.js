@@ -111,8 +111,6 @@
     timeWheels = {
       els: {},
       items: {},
-      bars: {},
-      thumbs: {},
       selected: { h: -1, m: -1, s: -1 },
       max: { h: 99, m: 59, s: 59 }
     };
@@ -135,76 +133,7 @@
       el.addEventListener("keydown", function (event) { onTimeWheelKey(event, key); });
       timeWheels.els[key] = el;
       timeWheels.items[key] = items;
-      var bar = document.querySelector('.timeBar[data-wheel="' + def[1] + '"]');
-      var thumb = bar ? bar.querySelector(".timeBarThumb") : null;
-      timeWheels.bars[key] = bar;
-      timeWheels.thumbs[key] = thumb;
-      if (bar && thumb) bindTimeBar(key, bar, thumb);
     });
-  }
-
-  /* 右侧滚动条是独立元素：轨道高度固定，滑块按内容比例伸缩，位置与 scrollTop 同步。 */
-  function paintTimeScrollbar(key) {
-    if (!timeWheels) return;
-    var wheel = timeWheels.els[key];
-    var bar = timeWheels.bars[key];
-    var thumb = timeWheels.thumbs[key];
-    if (!wheel || !bar || !thumb) return;
-    var trackH = bar.clientHeight;
-    if (!trackH) return;
-    var maxScroll = wheel.scrollHeight - wheel.clientHeight;
-    var thumbH = Math.max(30, Math.round(trackH * wheel.clientHeight / Math.max(1, wheel.scrollHeight)));
-    var maxTop = Math.max(1, trackH - thumbH);
-    thumb.style.height = thumbH + "px";
-    thumb.style.top = (maxScroll > 0 ? Math.round((wheel.scrollTop / maxScroll) * maxTop) : 0) + "px";
-    bar.classList.toggle("off", maxScroll <= 0);
-  }
-
-  function paintTimeScrollbars() {
-    ["h", "m", "s"].forEach(function (key) { paintTimeScrollbar(key); });
-  }
-
-  function bindTimeBar(key, bar, thumb) {
-    var wheel = timeWheels.els[key];
-    var drag = null;
-
-    function maxScroll() { return Math.max(0, wheel.scrollHeight - wheel.clientHeight); }
-    function maxTop() { return Math.max(1, bar.clientHeight - thumb.offsetHeight); }
-
-    function scrollToPointer(clientY) {
-      var rect = bar.getBoundingClientRect();
-      var ratio = (clientY - rect.top - thumb.offsetHeight / 2) / maxTop();
-      wheel.scrollTop = Math.max(0, Math.min(1, ratio)) * maxScroll();
-    }
-
-    bar.addEventListener("pointerdown", function (event) {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      if (event.target === thumb) {
-        drag = { y: event.clientY, top: wheel.scrollTop };
-        if (thumb.setPointerCapture) thumb.setPointerCapture(event.pointerId);
-      } else {
-        scrollToPointer(event.clientY);
-      }
-    });
-    thumb.addEventListener("pointermove", function (event) {
-      if (!drag) return;
-      var delta = event.clientY - drag.y;
-      wheel.scrollTop = drag.top + delta * (maxScroll() / maxTop());
-    });
-    function endDrag(event) {
-      if (!drag) return;
-      drag = null;
-      if (thumb.releasePointerCapture) {
-        try { thumb.releasePointerCapture(event.pointerId); } catch (err) { /* 已释放 */ }
-      }
-    }
-    thumb.addEventListener("pointerup", endDrag);
-    thumb.addEventListener("pointercancel", endDrag);
-    bar.addEventListener("wheel", function (event) {
-      event.preventDefault();
-      wheel.scrollTop += event.deltaY;
-    }, { passive: false });
   }
 
   function readTimeWheels() {
@@ -255,7 +184,6 @@
       timeWheels.els[key].scrollTop = parts[key] * TIME_ITEM_H;
     });
     paintTimeWheels(parts);
-    paintTimeScrollbars();
     syncTimeFields();
     hideTimeError();
     setTimeout(function () { timeWheelMute = Math.max(0, timeWheelMute - 1); }, 140);
@@ -266,7 +194,6 @@
     if (timeWheelMute || !timeWheels) return;
     var parts = readTimeWheels();
     paintTimeWheels(parts);
-    paintTimeScrollbars();
     syncTimeFields();
     hideTimeError();
   }

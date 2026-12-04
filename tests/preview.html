@@ -132,7 +132,7 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.3.1-rc.2";
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.3.1-rc.3";
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {
@@ -610,6 +610,34 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runProjectInfoTest() {
+    function fail(message) { document.title = "PROJECT_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var card = d.querySelector(".projectInfo");
+      var version = d.getElementById("projectVersion");
+      var ver = d.getElementById("ver");
+      var button = d.getElementById("openRepo");
+      if (!card) return fail("no card");
+      if (!version || !ver || version.textContent.trim() !== ver.textContent.trim()) {
+        return fail("version=" + (version && version.textContent));
+      }
+      if (!button || button.textContent.trim() !== "打开 GitHub 仓库") return fail("button");
+      var calls = [];
+      var oldCreate = w.OJ.ext.tabs.create;
+      w.OJ.ext.tabs.create = function (options) { calls.push(options && options.url); };
+      button.click();
+      w.OJ.ext.tabs.create = oldCreate;
+      if (calls.length !== 1 || calls[0] !== "https://github.com/qingzhixing/oj-timer") {
+        return fail("url=" + calls.join(","));
+      }
+      document.title = "PROJECT_PASS version=" + version.textContent.trim();
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -638,6 +666,7 @@
       if (params.get("historytest") === "1") setTimeout(runHistoryResetTest, 300);
       if (params.get("presstest") === "1") setTimeout(runPressTest, 300);
       if (params.get("labeltest") === "1") setTimeout(runLabelTest, 300);
+      if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {

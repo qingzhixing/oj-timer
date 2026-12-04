@@ -3,6 +3,7 @@
   "use strict";
 
   var ext = OJ.ext;
+  var REPO_URL = "https://github.com/qingzhixing/oj-timer";
   var state = {
     timers: {},
     history: [],
@@ -735,6 +736,8 @@
       ver.textContent = info.text;
       ver.title = info.isTest ? "测试版本 " + info.name : "版本 " + info.version;
       ver.classList.toggle("test", info.isTest);
+      var projectVer = $("projectVersion");
+      if (projectVer) projectVer.textContent = info.text;
     } catch (e) { /* 忽略 */ }
   }
 
@@ -1236,6 +1239,9 @@
     });
     $("clearConfirm").addEventListener("click", function (event) {
       if (event.target === this) closeClearConfirm();
+    });
+    $("openRepo").addEventListener("click", function () {
+      ext.tabs.create({ url: REPO_URL });
     });
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;

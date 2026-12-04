@@ -485,8 +485,8 @@ textarea {
   content: "";
   position: absolute;
   left: 2px;
-  top: 2px;
-  bottom: 2px;
+  top: 9px;
+  bottom: 8px;
   width: 3px;
   background: var(--accent);
   pointer-events: none;
@@ -502,6 +502,7 @@ textarea {
   line-height: 1.2;
   letter-spacing: .06em;
   color: #d5d6df;
+  margin-top: 4px;
 }
 .nowMeta .nowPlatform {
   flex: 0 1 auto;
@@ -538,7 +539,6 @@ textarea {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  margin-top: 4px;
 }
 .nowTitleRow .nowTitle {
   flex: 1 1 auto;

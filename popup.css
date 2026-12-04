@@ -876,7 +876,8 @@ body {
 .platformPanes {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 5px 0 0;
+  padding: 0;
+  border-top: 10px solid transparent;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -913,8 +914,9 @@ body {
   flex-direction: column;
   gap: 5px;
   height: 100%;
-  /* 顶部留白，避免输入框 focus 外环被滚动容器裁切 */
-  padding: 6px 3px 0 0;
+  /* 透明上边框把滚动条轨道推离标签栏 */
+  padding: 0 3px 0 0;
+  border-top: 10px solid transparent;
   overflow-y: auto;
 }
 /* ---------- 深色子窗口：卡片、屏幕、输入框 ---------- */

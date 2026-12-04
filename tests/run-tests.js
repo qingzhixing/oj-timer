@@ -209,6 +209,18 @@ async function testSharedContract() {
   ok("ac 当前页只有重做", actions({ status: "ac" }, "now") === "reset");
   ok("ac OJ 行不显示动作", actions({ status: "ac" }, "row") === "");
   ok("没有计时器时按 idle 处理", actions(null, "now") === "start" && actions(null, "row") === "start,remove");
+  var specs = OJ.Timer.actionSpecs({ status: "running" }, "now");
+  ok("actionSpecs 保持矩阵顺序", specs.map(function (s) { return s.action; }).join(",") ===
+    "pause,check,markac,reset,remove", specs.map(function (s) { return s.action; }).join(","));
+  ok("actionSpecs 生成完整元数据", specs.every(function (s) {
+    return s.label && s.title && s.icon && s.type && OJ.Icons.action(s.icon).indexOf("<svg") === 0;
+  }), specs);
+  var doneSpec = OJ.Timer.actionSpecs({ status: "ac" }, "now");
+  ok("actionSpecs 完成态只有重做", doneSpec.length === 1 && doneSpec[0].label === "重做" &&
+    doneSpec[0].icon === "redo", doneSpec);
+  var idleSpec = OJ.Timer.actionSpecs(null, "now");
+  ok("actionSpecs 空计时器给出开始", idleSpec.length === 1 && idleSpec[0].label === "开始" &&
+    idleSpec[0].icon === "play", idleSpec);
 
   var reset = OJ.Timer.actionMeta("reset", "running");
   ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);

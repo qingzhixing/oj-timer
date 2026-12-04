@@ -203,15 +203,22 @@
     if (!clock) return fail("no clock");
     clock.click();
     var box = d.getElementById("timeEditor");
-    var input = d.getElementById("timeInput");
-    if (!box || box.hidden || !input) return fail("no editor");
-    input.value = "1:02";
-    input.dispatchEvent(new w.Event("input", { bubbles: true }));
+    var hour = d.getElementById("timeHour");
+    var minute = d.getElementById("timeMinute");
+    var second = d.getElementById("timeSecond");
+    if (!box || box.hidden || !hour || !minute || !second) return fail("no editor");
+    hour.value = "01";
+    minute.value = "02";
+    second.value = "03";
+    second.dispatchEvent(new w.Event("input", { bubbles: true }));
     w.__fireStorageChange();
     setTimeout(function () {
       if (box.hidden) return fail("editor closed");
-      if (d.getElementById("timeInput") !== input) return fail("input was replaced");
-      if (input.value !== "1:02") return fail("input was reset");
+      if (d.getElementById("timeHour") !== hour || d.getElementById("timeMinute") !== minute ||
+          d.getElementById("timeSecond") !== second) return fail("inputs were replaced");
+      if (hour.value !== "01" || minute.value !== "02" || second.value !== "03") {
+        return fail("inputs were reset");
+      }
       document.title = "GUARD_PASS";
     }, 180);
   }
@@ -231,9 +238,15 @@
           var editKey = editBtn && editBtn.getAttribute("data-edit-history");
           editBtn.click();
           var box = d.getElementById("timeEditor");
-          var histInput = d.getElementById("timeInput");
-          if (!box || box.hidden || !histInput) return fail("no history editor");
-          histInput.value = "12:35";
+          var histHour = d.getElementById("timeHour");
+          var histMinute = d.getElementById("timeMinute");
+          var histSecond = d.getElementById("timeSecond");
+          if (!box || box.hidden || !histHour || !histMinute || !histSecond) {
+            return fail("no history editor");
+          }
+          histHour.value = "00";
+          histMinute.value = "12";
+          histSecond.value = "35";
           d.getElementById("timeApply").click();
 
           setTimeout(function () {
@@ -254,8 +267,12 @@
                   if (!clock) return fail("no clock");
                   clock.click();
                   if (box.hidden) return fail("no clock editor");
-                  var clockInput = d.getElementById("timeInput");
-                  clockInput.value = "1:02";
+                  var clockHour = d.getElementById("timeHour");
+                  var clockMinute = d.getElementById("timeMinute");
+                  var clockSecond = d.getElementById("timeSecond");
+                  clockHour.value = "00";
+                  clockMinute.value = "01";
+                  clockSecond.value = "02";
                   d.getElementById("timeApply").click();
                   setTimeout(function () {
                     try {
@@ -288,14 +305,16 @@
       setTimeout(function () {
         try {
           var box = d.getElementById("timeEditor");
-          var input = d.getElementById("timeInput");
+          var ih = d.getElementById("timeHour");
+          var im = d.getElementById("timeMinute");
+          var isec = d.getElementById("timeSecond");
           var wh = d.getElementById("wheelH");
           var wm = d.getElementById("wheelM");
           var ws = d.getElementById("wheelS");
           var bh = d.querySelector('.timeBar[data-wheel="wheelH"]');
           var bm = d.querySelector('.timeBar[data-wheel="wheelM"]');
           var bs = d.querySelector('.timeBar[data-wheel="wheelS"]');
-          if (!box || box.hidden || !input || !wh || !wm || !ws) return fail("no wheels");
+          if (!box || box.hidden || !ih || !im || !isec || !wh || !wm || !ws) return fail("no wheels");
           if (!bh || !bm || !bs) return fail("no bars");
           if (wh.nextElementSibling !== bh || wm.nextElementSibling !== bm || ws.nextElementSibling !== bs) {
             return fail("bar not sibling");
@@ -308,8 +327,9 @@
           if (!barRightOf(bh, wh) || !barRightOf(bm, wm) || !barRightOf(bs, ws)) return fail("bar not right");
           var thumbM = bm.querySelector(".timeBarThumb");
           if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
-          if (Math.abs(thumbM.offsetWidth - 4) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
-          input.value = "bad";
+          if (Math.abs(thumbM.offsetWidth - 8) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
+          if (thumbM.offsetHeight < 14) return fail("thumb h=" + thumbM.offsetHeight);
+          ih.value = "bad";
           d.getElementById("timeApply").click();
           if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");
           wh.scrollTop = 1 * 32;
@@ -320,8 +340,10 @@
           ws.dispatchEvent(new w.Event("scroll"));
           setTimeout(function () {
             try {
-              if (input.value !== "1:02:03") return fail("wheel->" + input.value);
-              var wheelValue = input.value;
+              if (ih.value !== "01" || im.value !== "02" || isec.value !== "03") {
+                return fail("wheel->" + ih.value + ":" + im.value + ":" + isec.value);
+              }
+              var wheelValue = "01:02:03";
               var thumbAtOne = thumbM.offsetTop;
               var maxMinute = wm.scrollHeight - wm.clientHeight;
               if (maxMinute !== 59 * 32) return fail("minute max=" + maxMinute);
@@ -331,38 +353,49 @@
               wh.dispatchEvent(new w.Event("scroll"));
               wm.dispatchEvent(new w.Event("scroll"));
               ws.dispatchEvent(new w.Event("scroll"));
-              if (input.value !== "59:59") return fail("bottom->" + input.value);
-              var bottomValue = input.value;
+              if (ih.value !== "00" || im.value !== "59" || isec.value !== "59") {
+                return fail("bottom->" + ih.value + ":" + im.value + ":" + isec.value);
+              }
+              var bottomValue = "00:59:59";
               if (!(thumbM.offsetTop > thumbAtOne)) {
                 return fail("thumb " + thumbAtOne + "->" + thumbM.offsetTop);
               }
-              var fieldStyle = w.getComputedStyle(input);
+              var fieldStyle = w.getComputedStyle(ih);
               var rim = /rgb\((\d+), (\d+), (\d+)\)/.exec(fieldStyle.borderTopColor);
               if (!rim || +rim[1] < 230 || +rim[2] < 230 || +rim[3] < 230) {
                 return fail("field border=" + fieldStyle.borderTopColor);
               }
               if (fieldStyle.boxShadow.indexOf("0px 4px") < 0 ||
                   fieldStyle.boxShadow.indexOf("inset") < 0 ||
-                  fieldStyle.boxShadow.indexOf("2px 2px") >= 0) {
+                  fieldStyle.boxShadow.indexOf("2px 2px") >= 0 ||
+                  fieldStyle.boxShadow.indexOf("0px -4px") >= 0) {
                 return fail("field shadow=" + fieldStyle.boxShadow);
               }
               if (fieldStyle.outlineStyle !== "solid" ||
                   fieldStyle.outlineColor !== "rgb(65, 63, 84)") {
                 return fail("field outline=" + fieldStyle.outlineStyle + "/" + fieldStyle.outlineColor);
               }
-              input.value = "0:05";
-              input.dispatchEvent(new w.Event("change", { bubbles: true }));
+              ih.value = "00";
+              im.value = "00";
+              isec.value = "05";
+              [ih, im, isec].forEach(function (el) {
+                el.dispatchEvent(new w.Event("change", { bubbles: true }));
+              });
               setTimeout(function () {
                 try {
                   var got = Math.round(wh.scrollTop / 32) + ":" +
                     Math.round(wm.scrollTop / 32) + ":" + Math.round(ws.scrollTop / 32);
                   if (got !== "0:0:5") return fail("typed->" + got);
+                  if (ih.value !== "00" || im.value !== "00" || isec.value !== "05") {
+                    return fail("fields->" + ih.value + ":" + im.value + ":" + isec.value);
+                  }
                   var barH = bm.offsetHeight;
                   var thumbH = thumbM.offsetHeight;
                   var thumbTop = thumbM.offsetTop;
                   d.getElementById("timeCancel").click();
                   if (!box.hidden) return fail("editor did not close");
                   document.title = "WHEEL_PASS wheel=" + wheelValue + " bottom=" + bottomValue + " typed=" + got +
+                    " fields=" + ih.value + ":" + im.value + ":" + isec.value +
                     " bar=" + barH + "/" + thumbH + "/" + thumbTop;
                 } catch (err) { fail(err.message); }
               }, 180);
@@ -428,7 +461,7 @@
         return fail("outline=" + style.outlineStyle + "/" + style.outlineWidth + "/" + style.outlineColor);
       }
       if (style.boxShadow.indexOf("0px 4px") < 0 || style.boxShadow.indexOf("inset") < 0 ||
-          style.boxShadow.indexOf("2px 2px") >= 0) {
+          style.boxShadow.indexOf("2px 2px") >= 0 || style.boxShadow.indexOf("0px -4px") >= 0) {
         return fail("shadow=" + style.boxShadow);
       }
       document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " align=right ring=2";

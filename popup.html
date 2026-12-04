@@ -133,7 +133,6 @@
       <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="timeEditorTitle">
         <div class="modalBody">
           <div class="modalTitle" id="timeEditorTitle">编辑用时</div>
-          <p class="modalText">滚动选择时、分、秒，或直接输入；上限 99:59:59。</p>
           <div class="timeWheels">
             <div class="timeCol">
               <div class="timeDrum">
@@ -161,9 +160,17 @@
             </div>
           </div>
           <div class="timeFieldRow">
-            <label for="timeInput">直接输入</label>
-            <input class="timeField" id="timeInput" type="text" inputmode="numeric" maxlength="12"
-              placeholder="12:34 或 1:02:03" autocomplete="off" spellcheck="false">
+            <span class="timeFieldLabel">直接输入</span>
+            <div class="timeInputs" role="group" aria-label="时、分、秒">
+              <input class="timeField" id="timeHour" type="text" inputmode="numeric" maxlength="2"
+                aria-label="小时" autocomplete="off" spellcheck="false">
+              <span class="timeColon" aria-hidden="true">:</span>
+              <input class="timeField" id="timeMinute" type="text" inputmode="numeric" maxlength="2"
+                aria-label="分钟" autocomplete="off" spellcheck="false">
+              <span class="timeColon" aria-hidden="true">:</span>
+              <input class="timeField" id="timeSecond" type="text" inputmode="numeric" maxlength="2"
+                aria-label="秒" autocomplete="off" spellcheck="false">
+            </div>
           </div>
           <p class="timeError" id="timeError" role="alert" hidden></p>
           <div class="modalOps">

@@ -64,7 +64,7 @@
     return b;
   }
 
-  /* 用时编辑：弹窗内三列滚轮 + 直接输入；编辑期间暂停整页重绘。
+  /* 用时编辑：弹窗内三列滚轮 + 时/分/秒三个输入框；编辑期间暂停整页重绘。
      滚轮行高与 popup.css 的 .timeWheelItem 保持一致。 */
   var TIME_ITEM_H = 32;
   var timeWheels = null;
@@ -80,6 +80,29 @@
 
   function timeMs(parts) {
     return (parts.h * 3600 + parts.m * 60 + parts.s) * 1000;
+  }
+
+  function timeFieldEls() {
+    return [$("timeHour"), $("timeMinute"), $("timeSecond")];
+  }
+
+  function writeTimeFields(parts) {
+    var els = timeFieldEls();
+    var values = [parts.h, parts.m, parts.s];
+    els.forEach(function (el, i) { el.value = timeTwo(values[i]); });
+  }
+
+  function readTimeFields() {
+    var els = timeFieldEls();
+    var max = [99, 59, 59];
+    var keys = ["h", "m", "s"];
+    var parts = {};
+    for (var i = 0; i < 3; i++) {
+      var raw = els[i].value.trim();
+      if (!/^\d{1,2}$/.test(raw) || Number(raw) > max[i]) return { bad: els[i] };
+      parts[keys[i]] = Number(raw);
+    }
+    return parts;
   }
 
   /* 三列滚轮只建一次；每列是 spinbutton，鼠标滚动、触控与方向键共用同一套状态。 */
@@ -130,7 +153,7 @@
     var trackH = bar.clientHeight;
     if (!trackH) return;
     var maxScroll = wheel.scrollHeight - wheel.clientHeight;
-    var thumbH = Math.max(30, Math.round(trackH * wheel.clientHeight / Math.max(1, wheel.scrollHeight)));
+    var thumbH = Math.max(14, Math.round(trackH * wheel.clientHeight / Math.max(1, wheel.scrollHeight)));
     var maxTop = Math.max(1, trackH - thumbH);
     thumb.style.height = thumbH + "px";
     thumb.style.top = (maxScroll > 0 ? Math.round((wheel.scrollTop / maxScroll) * maxTop) : 0) + "px";
@@ -215,14 +238,13 @@
   function showTimeError() {
     var el = $("timeError");
     if (!el) return;
-    el.textContent = "格式不正确：请输入 分:秒、时:分:秒或秒数，上限 99:59:59。";
+    el.textContent = "格式不正确：时、分、秒各输入两位数，上限 99:59:59。";
     el.hidden = false;
   }
 
-  function syncTimeInput() {
-    var el = $("timeInput");
-    if (!el || !timeWheels) return;
-    el.value = OJ.fmtDuration(timeMs(timeWheels.selected));
+  function syncTimeFields() {
+    if (!timeWheels) return;
+    writeTimeFields(timeWheels.selected);
   }
 
   /* 程序化滚动会触发 scroll 事件，短时间内忽略，避免输入框被回写。 */
@@ -234,7 +256,7 @@
     });
     paintTimeWheels(parts);
     paintTimeScrollbars();
-    syncTimeInput();
+    syncTimeFields();
     hideTimeError();
     setTimeout(function () { timeWheelMute = Math.max(0, timeWheelMute - 1); }, 140);
   }
@@ -245,7 +267,7 @@
     var parts = readTimeWheels();
     paintTimeWheels(parts);
     paintTimeScrollbars();
-    syncTimeInput();
+    syncTimeFields();
     hideTimeError();
   }
 
@@ -288,14 +310,14 @@
   }
 
   function submitTimeEdit() {
-    var value = OJ.parseDuration($("timeInput").value);
-    if (value == null) {
+    var parts = readTimeFields();
+    if (parts.bad) {
       showTimeError();
-      $("timeInput").focus();
-      $("timeInput").select();
+      parts.bad.focus();
+      parts.bad.select();
       return;
     }
-    closeTimeEditor(true, value);
+    closeTimeEditor(true, timeMs(parts));
   }
 
   function beginEditTime(el, ms, save) {
@@ -305,33 +327,39 @@
     editing = { el: el || null, save: save, originalMs: value, done: false };
     timeReturnFocus = document.activeElement;
     var box = $("timeEditor");
-    $("timeInput").value = OJ.fmtDuration(value);
     hideTimeError();
     box.hidden = false;
     timeWheelMute = 0;
     moveTimeWheels(timeParts(value));
-    $("timeInput").focus();
-    $("timeInput").select();
+    var hour = $("timeHour");
+    hour.focus();
+    hour.select();
   }
 
   function bindTimeEditor() {
     buildTimeWheels();
-    var input = $("timeInput");
-    input.addEventListener("input", hideTimeError);
-    input.addEventListener("change", function () {
-      var value = OJ.parseDuration(input.value);
-      if (value != null) moveTimeWheels(timeParts(value));
-    });
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        event.stopPropagation();
-        submitTimeEdit();
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeTimeEditor(false);
-      }
+    timeFieldEls().forEach(function (input) {
+      input.addEventListener("input", function () {
+        var digits = input.value.replace(/\D/g, "").slice(0, 2);
+        if (digits !== input.value) input.value = digits;
+        hideTimeError();
+      });
+      input.addEventListener("change", function () {
+        var parts = readTimeFields();
+        if (!parts.bad) moveTimeWheels(parts);
+      });
+      input.addEventListener("focus", function () { input.select(); });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          submitTimeEdit();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          closeTimeEditor(false);
+        }
+      });
     });
     $("timeApply").addEventListener("click", submitTimeEdit);
     $("timeCancel").addEventListener("click", function () { closeTimeEditor(false); });

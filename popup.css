@@ -1348,7 +1348,7 @@ body {
   margin-top: 8px;
 }
 .timeCol {
-  --timeBarW: 8px;
+  --timeBarW: 10px;
   --timeBarGap: 4px;
   min-width: 0;
   display: grid;
@@ -1379,6 +1379,7 @@ body {
   outline: none;
 }
 .timeWheel::-webkit-scrollbar { width: 0; height: 0; }
+.timeWheel:focus,
 .timeWheel:focus-visible {
   border-color: var(--rim);
   outline: 2px solid var(--edge);
@@ -1398,26 +1399,21 @@ body {
     linear-gradient(#f2f2f2, #f2f2f2);
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: 4px calc(100% - 16px), 6px calc(100% - 12px);
+  background-size: 6px calc(100% - 16px), 8px calc(100% - 12px);
   cursor: pointer;
   user-select: none;
   touch-action: none;
 }
 .timeBarThumb {
-  /* 小方块滑块比 4px 槽更宽，覆盖槽面；外层 8px 条接收指针。 */
+  /* 小方块滑块比 6px 槽更宽，覆盖槽面；外层 10px 条接收指针。 */
   position: absolute;
   left: 0;
   top: 0;
-  width: 8px;
-  height: 20px;
-  background-color: #878fa5;
-  background-image:
-    linear-gradient(#cbccd4, #cbccd4),
-    linear-gradient(#f2f2f2, #f2f2f2);
-  background-repeat: no-repeat;
-  background-position: left 1px top 2px, left top;
-  background-size: calc(100% - 2px) calc(100% - 4px), 100% calc(100% - 2px);
+  width: 10px;
+  height: 30px;
+  background: #878fa5;
   border: 1px solid #413f54;
+  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 4px 0 #cbccd4;
   box-sizing: border-box;
 }
 .timeBar.off .timeBarThumb { display: none; }

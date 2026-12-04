@@ -341,13 +341,21 @@
           function barRightOf(bar, wheel) {
             var a = bar.getBoundingClientRect();
             var b = wheel.getBoundingClientRect();
-            return a.left >= b.right - 0.5 && Math.abs(a.width - 8) < 0.5;
+            return a.left >= b.right - 0.5 && Math.abs(a.width - 10) < 0.5;
           }
           if (!barRightOf(bh, wh) || !barRightOf(bm, wm) || !barRightOf(bs, ws)) return fail("bar not right");
           var thumbM = bm.querySelector(".timeBarThumb");
           if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
-          if (Math.abs(thumbM.offsetWidth - 8) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
-          if (thumbM.offsetHeight < 20) return fail("thumb h=" + thumbM.offsetHeight);
+          if (Math.abs(thumbM.offsetWidth - 10) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
+          if (thumbM.offsetHeight < 30) return fail("thumb h=" + thumbM.offsetHeight);
+          if (d.activeElement === ih || d.activeElement === im || d.activeElement === isec) {
+            return fail("autofocus");
+          }
+          wm.focus();
+          var wheelStyle = w.getComputedStyle(wm);
+          if (wheelStyle.outlineStyle !== "solid" || wheelStyle.outlineColor !== "rgb(65, 63, 84)") {
+            return fail("wheel focus=" + wheelStyle.outlineStyle + "/" + wheelStyle.outlineColor);
+          }
           ih.value = "bad";
           d.getElementById("timeApply").click();
           if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");

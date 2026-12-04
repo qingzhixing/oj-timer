@@ -48,6 +48,7 @@
 
   var STUB = [
     'var store = window.__SAMPLE__;',
+    'var changeListeners = [];',
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
@@ -56,6 +57,25 @@
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
     '        return Promise.resolve({ ok: true, state: "pending", settings: store.settings });',
+    '      }',
+    '      if (msg && msg.type === "editTimer") {',
+    '        var et = store.timers[msg.key];',
+    '        if (!et || (et.status !== "running" && et.status !== "paused")) {',
+    '          return Promise.resolve({ ok: false });',
+    '        }',
+    '        et.accumulatedMs = msg.elapsedMs;',
+    '        et.startedAt = Date.now();',
+    '        return Promise.resolve({ ok: true, timer: et });',
+    '      }',
+    '      if (msg && msg.type === "editHistory") {',
+    '        for (var hi = 0; hi < store.history.length; hi++) {',
+    '          if (store.history[hi].key === msg.key && Number(store.history[hi].acAt) === Number(msg.acAt)) {',
+    '            store.history[hi].durationMs = msg.durationMs;',
+    '            store.history[hi].duration = msg.durationMs;',
+    '            return Promise.resolve({ ok: true, record: store.history[hi] });',
+    '          }',
+    '        }',
+    '        return Promise.resolve({ ok: false });',
     '      }',
     '      return Promise.resolve({ ok: true, state: "pending" });',
     '    }',
@@ -70,9 +90,13 @@
     '      },',
     '      set: function () { return Promise.resolve(); }',
     '    },',
-    '    onChanged: { addListener: function () {} }',
+    '    onChanged: { addListener: function (fn) { changeListeners.push(fn); } }',
     '  },',
     '  tabs: { create: function () {} }',
+    '};',
+    'window.__fireStorageChange = function () {',
+    '  var changes = { timers: { newValue: store.timers } };',
+    '  for (var i = 0; i < changeListeners.length; i++) changeListeners[i](changes, "local");',
     '};',
     'window.addEventListener("error", function (e) {',
     '  var d = document.createElement("pre");',
@@ -171,6 +195,88 @@
     }
   }
 
+  function runRenderGuardTest() {
+    var d = frame.contentDocument;
+    var w = frame.contentWindow;
+    function fail(message) { document.title = "GUARD_FAIL " + message; }
+    var clock = d.getElementById("nowClock");
+    if (!clock) return fail("no clock");
+    clock.click();
+    var input = clock.querySelector(".timeInput");
+    if (!input) return fail("no input");
+    input.value = "1:02";
+    w.__fireStorageChange();
+    setTimeout(function () {
+      if (clock.querySelector(".timeInput") !== input) return fail("input was replaced");
+      if (input.value !== "1:02") return fail("input was reset");
+      document.title = "GUARD_PASS";
+    }, 180);
+  }
+
+  function runEditTest() {
+    function fail(message) { document.title = "EDIT_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var histTab = d.querySelector('.tab[data-view="history"]');
+      if (!histTab) return fail("no history tab");
+      histTab.click();
+
+      setTimeout(function () {
+        try {
+          var editBtn = d.querySelector("[data-edit-history]");
+          var editKey = editBtn && editBtn.getAttribute("data-edit-history");
+          editBtn.click();
+          var histInput = d.querySelector(".hist .dur .timeInput");
+          if (!histInput) return fail("no history input");
+          histInput.value = "12:35";
+          histInput.dispatchEvent(new w.KeyboardEvent("keydown", {
+            key: "Enter", bubbles: true, cancelable: true
+          }));
+
+          setTimeout(function () {
+            try {
+              var saved = null;
+              for (var i = 0; i < w.__SAMPLE__.history.length; i++) {
+                var rec = w.__SAMPLE__.history[i];
+                if (rec.key === editKey && rec.durationMs === 755000) saved = rec;
+              }
+              if (!saved) return fail("history not saved");
+
+              var nowTab = d.querySelector('.tab[data-view="now"]');
+              if (!nowTab) return fail("no now tab");
+              nowTab.click();
+              setTimeout(function () {
+                try {
+                  var clock = d.getElementById("nowClock");
+                  if (!clock) return fail("no clock");
+                  clock.click();
+                  var clockInput = clock.querySelector(".timeInput");
+                  if (!clockInput) return fail("no clock input");
+                  clockInput.value = "1:02";
+                  clockInput.dispatchEvent(new w.KeyboardEvent("keydown", {
+                    key: "Enter", bubbles: true, cancelable: true
+                  }));
+                  setTimeout(function () {
+                    try {
+                      var timer = w.__SAMPLE__.timers["cf:1900A"];
+                      if (!timer || timer.accumulatedMs !== 62000 || !timer.startedAt) {
+                        return fail("clock not saved");
+                      }
+                      document.title = "EDIT_PASS history=" + saved.durationMs + " clock=" + timer.accumulatedMs;
+                    } catch (err) { fail(err.message); }
+                  }, 140);
+                } catch (err) { fail(err.message); }
+              }, 140);
+            } catch (err) { fail(err.message); }
+          }, 160);
+        } catch (err) { fail(err.message); }
+      }, 140);
+    } catch (err) {
+      fail(err.message);
+    }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -191,6 +297,8 @@
       setTimeout(fit, 120);
       if (window.ResizeObserver) new ResizeObserver(fit).observe(d.body);
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 180);
+      if (params.get("edittest") === "1") setTimeout(runEditTest, 240);
+      if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {
           if (clickId) {

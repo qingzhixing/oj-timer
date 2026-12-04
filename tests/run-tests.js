@@ -232,6 +232,19 @@ async function testParsing() {
   ok("elapsedMs 暂停后冻结", OJ.elapsedMs({ status: "paused", startedAt: null, accumulatedMs: 4200 }, 99999) === 4200);
   ok("fmtDuration 59s", OJ.fmtDuration(59000) === "00:59", OJ.fmtDuration(59000));
   ok("fmtDuration 1h2m3s", OJ.fmtDuration(3723000) === "1:02:03", OJ.fmtDuration(3723000));
+
+  section("用时输入解析");
+  ok("纯秒数", OJ.parseDuration("90") === 90000, OJ.parseDuration("90"));
+  ok("分:秒", OJ.parseDuration("1:30") === 90000, OJ.parseDuration("1:30"));
+  ok("时:分:秒", OJ.parseDuration("1:02:03") === 3723000, OJ.parseDuration("1:02:03"));
+  ok("全角冒号", OJ.parseDuration("1：02：03") === 3723000, OJ.parseDuration("1：02：03"));
+  ok("零用时", OJ.parseDuration("0") === 0, OJ.parseDuration("0"));
+  ok("上限 99:59:59", OJ.parseDuration("99:59:59") === OJ.MAX_DURATION_MS,
+    OJ.parseDuration("99:59:59"));
+  ["", " ", "1:60", "abc", "-1", "1:2:3:4", "100:00:00"].forEach(function (bad) {
+    ok("拒绝非法用时 " + JSON.stringify(bad), OJ.parseDuration(bad) === null,
+      OJ.parseDuration(bad));
+  });
 }
 
 async function testSharedContract() {
@@ -408,7 +421,8 @@ async function testSharedContract() {
   ok("贴片图标生成 SVG", OJ.Icons.tile("hourglass", 24).indexOf('viewBox="0 0 16 16"') > 0);
   ok("消息常量覆盖旧入口与新写入口", OJ.Msg.HELLO === "hello" && OJ.Msg.START === "start" &&
     OJ.Msg.SETTINGS_SAVE === "settings:save" && OJ.Msg.HISTORY_CLEAR === "history:clear" &&
-    OJ.Msg.UI_SAVE_PILL === "ui:savePill");
+    OJ.Msg.UI_SAVE_PILL === "ui:savePill" && OJ.Msg.EDIT_TIMER === "editTimer" &&
+    OJ.Msg.EDIT_HISTORY === "editHistory");
   ok("Msg.send 暴露为函数", typeof OJ.Msg.send === "function");
   ok("STATE_DEFAULTS 暴露四块", !!OJ.STATE_DEFAULTS.timers && !!OJ.STATE_DEFAULTS.history &&
     !!OJ.STATE_DEFAULTS.settings && !!OJ.STATE_DEFAULTS.ui);
@@ -1074,6 +1088,82 @@ async function testWriteChannels() {
   ok("ui:savePill 拒绝空位置", bad.ok === false, bad);
 }
 
+async function testTimeEditing() {
+  section("编辑用时：当前计时与历史记录");
+
+  var t = OJ.Timer.create({
+    key: "cf:edit", platform: "codeforces", pid: "1900A", title: "A. Edit"
+  }, null, 1000);
+  OJ.Timer.setElapsed(t, 65000, 5000);
+  ok("编辑运行中计时重置累计值和起点",
+    t.accumulatedMs === 65000 && t.startedAt === 5000 && t.updatedAt === 5000, t);
+  ok("编辑后继续走时", OJ.elapsedMs(t, 7000) === 67000, OJ.elapsedMs(t, 7000));
+
+  OJ.Timer.pause(t, 8000, "user");
+  OJ.Timer.setElapsed(t, 120000, 9000);
+  ok("编辑暂停计时只改累计值",
+    t.accumulatedMs === 120000 && t.startedAt === null && OJ.elapsedMs(t, 99999) === 120000, t);
+  OJ.Timer.setElapsed(t, -1, 10000);
+  ok("非法负数不修改计时", t.accumulatedMs === 120000, t);
+
+  var ac = OJ.Timer.create({ key: "cf:done", platform: "codeforces", pid: "1900B" }, null, 1000);
+  OJ.Timer.finish(ac, 5000, { manual: true });
+  var acBefore = ac.accumulatedMs;
+  OJ.Timer.setElapsed(ac, 1000, 6000);
+  ok("完成态不可编辑用时", ac.accumulatedMs === acBefore, ac);
+
+  var now = Date.now();
+  store.timers = {
+    "cf:edit": {
+      key: "cf:edit", platform: "codeforces", pid: "1900A", title: "A. Edit",
+      url: "https://codeforces.com/problemset/problem/1900/A", status: "running",
+      startedAt: now - 5000, accumulatedMs: 0, createdAt: now - 60000,
+      updatedAt: now - 5000, acAt: null, durationMs: null, pausedBy: null,
+      attempts: 1, manualAc: false, tabId: null, lastSeenAt: now - 5000,
+      lastCheckAt: 0, lastError: null
+    },
+    "cf:done": {
+      key: "cf:done", platform: "codeforces", pid: "1900B", title: "B. Done",
+      url: "https://codeforces.com/problemset/problem/1900/B", status: "ac",
+      startedAt: null, accumulatedMs: 5000, createdAt: now - 70000,
+      updatedAt: now - 1000, acAt: now - 1000, durationMs: 5000, pausedBy: null,
+      attempts: 1, manualAc: true, tabId: null, lastSeenAt: now - 1000,
+      lastCheckAt: 0, lastError: null
+    }
+  };
+  store.history = [{
+    key: "cf:edit", platform: "codeforces", pid: "1900A", title: "A. Edit",
+    url: "https://codeforces.com/problemset/problem/1900/A",
+    durationMs: 1000, acAt: 12345, manual: false
+  }];
+  store.settings = OJ.mergeSettings();
+  store.ui = { current: { key: "cf:edit", platform: "codeforces", pid: "1900A" } };
+
+  var er = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:edit", elapsedMs: 65000 });
+  ok("editTimer 返回更新后的计时", er.ok === true && er.timer.accumulatedMs === 65000 &&
+    er.timer.startedAt > 0, er);
+  ok("editTimer 已持久化", store.timers["cf:edit"].accumulatedMs === 65000,
+    store.timers["cf:edit"]);
+  ok("editTimer 保留当前题目", store.ui.current && store.ui.current.key === "cf:edit", store.ui.current);
+
+  var neg = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:edit", elapsedMs: -1 });
+  ok("editTimer 拒绝负数", neg.ok === false, neg);
+  var huge = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:edit", elapsedMs: OJ.MAX_DURATION_MS + 1 });
+  ok("editTimer 拒绝超限", huge.ok === false, huge);
+  var done = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:done", elapsedMs: 1000 });
+  ok("editTimer 拒绝完成态", done.ok === false, done);
+  var missing = await send({ type: OJ.Msg.EDIT_TIMER, key: "nope:1", elapsedMs: 1000 });
+  ok("editTimer 缺少计时器时报错", missing.ok === false, missing);
+
+  var hr = await send({ type: OJ.Msg.EDIT_HISTORY, key: "cf:edit", acAt: 12345, durationMs: 754000 });
+  ok("editHistory 返回更新后的记录", hr.ok === true && hr.record.durationMs === 754000, hr);
+  ok("editHistory 已持久化", store.history[0].durationMs === 754000, store.history[0]);
+  var hbad = await send({ type: OJ.Msg.EDIT_HISTORY, key: "cf:edit", acAt: 12345, durationMs: -1 });
+  ok("editHistory 拒绝负数", hbad.ok === false, hbad);
+  var hmiss = await send({ type: OJ.Msg.EDIT_HISTORY, key: "cf:edit", acAt: 999, durationMs: 1000 });
+  ok("editHistory 找不到记录时报错", hmiss.ok === false, hmiss);
+}
+
 async function testPollConcurrency() {
   section("同一计时器并发检测只发一次请求");
   var key = "cf:concurrent";
@@ -1144,6 +1234,7 @@ async function testTickSkipsClosedCurrent() {
   await testCurrentAndTabClose();
   await testActiveTabSync();
   await testWriteChannels();
+  await testTimeEditing();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
 

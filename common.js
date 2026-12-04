@@ -338,6 +338,34 @@ var OJ = (function () {
 
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
 
+  /* 用时编辑上限 99:59:59；与 background 的校验共用同一常量。 */
+  var MAX_DURATION_MS = 99 * 60 * 60 * 1000 + 59 * 60 * 1000 + 59 * 1000;
+
+  /** 解析用户输入的用时；支持「分:秒」「时:分:秒」和纯秒数。
+   * @param {string} text
+   * @returns {?number} 毫秒；格式非法或超出上限时返回 null */
+  function parseDuration(text) {
+    var s = String(text == null ? "" : text).trim().replace(/：/g, ":");
+    if (!s) return null;
+    var m = /^(\d+):(\d{1,2}):(\d{1,2})$/.exec(s);
+    var total;
+    if (m) {
+      if (Number(m[2]) > 59 || Number(m[3]) > 59) return null;
+      total = (Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])) * 1000;
+    } else {
+      m = /^(\d+):(\d{1,2})$/.exec(s);
+      if (m) {
+        if (Number(m[2]) > 59) return null;
+        total = (Number(m[1]) * 60 + Number(m[2])) * 1000;
+      } else {
+        if (!/^\d+$/.test(s)) return null;
+        total = Number(s) * 1000;
+      }
+    }
+    if (!isFinite(total) || total < 0 || total > MAX_DURATION_MS) return null;
+    return total;
+  }
+
   function fmtDuration(ms) {
     var total = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
     var h = Math.floor(total / 3600);
@@ -603,7 +631,8 @@ var OJ = (function () {
     reset: '<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>',
     redo: '<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>',
     check: '<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>',
-    trash: '<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>'
+    trash: '<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>',
+    edit: '<path d="M18 2h4v4h-2v2h-2V6h-2V4h2V2ZM16 8h2v2h-2V8ZM14 10h2v2h-2v-2ZM12 12h2v2h-2v-2ZM10 14h2v2h-2v-2ZM8 16h2v2H8v-2ZM6 18h2v2H6v-2ZM2 20h4v2H2v-2Z"/>'
   };
 
   function actionIcon(name) {
@@ -868,6 +897,20 @@ var OJ = (function () {
     return dur;
   }
 
+  /** 改写当前计时用时；只允许运行中/暂停中的计时器。
+   * running 以 now 为新起点继续走，paused 只冻结累计值。
+   * @param {Object} t @param {number} ms @param {number=} now @returns {Object} */
+  function timerSetElapsed(t, ms, now) {
+    if (!t || (t.status !== "running" && t.status !== "paused")) return t;
+    now = now == null ? Date.now() : now;
+    var value = Number(ms);
+    if (!isFinite(value) || value < 0) return t;
+    t.accumulatedMs = Math.min(MAX_DURATION_MS, Math.floor(value));
+    t.startedAt = t.status === "running" ? now : null;
+    t.updatedAt = now;
+    return t;
+  }
+
   function timerDuration(t, now) {
     return elapsedMs(t, now);
   }
@@ -965,6 +1008,8 @@ var OJ = (function () {
     SYNC_ACTIVE: "syncActive",
     ACTION: "action",
     REMOVE_HISTORY: "removeHistory",
+    EDIT_TIMER: "editTimer",
+    EDIT_HISTORY: "editHistory",
     POLL: "poll",
     STATE: "state",
     SETTINGS_SAVE: "settings:save",
@@ -989,6 +1034,7 @@ var OJ = (function () {
     resume: timerResume,
     reset: timerReset,
     finish: timerFinish,
+    setElapsed: timerSetElapsed,
     duration: timerDuration,
     actionsFor: timerActions,
     actionSpecs: timerActionSpecs,
@@ -1015,6 +1061,8 @@ var OJ = (function () {
     platformFromUrl: platformFromUrl,
     watchTarget: watchTarget,
     elapsedMs: elapsedMs,
+    MAX_DURATION_MS: MAX_DURATION_MS,
+    parseDuration: parseDuration,
     fmtDuration: fmtDuration,
     fmtRel: fmtRel,
     isoTime: isoTime,

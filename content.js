@@ -40,13 +40,13 @@
       font: 12px/1.3 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
     }
     .pillFace {
-      display: flex; align-items: center; gap: 6px; padding: 4px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px;
       background: var(--face); border: 2px solid var(--hi);
     }
     .pill:active { cursor: grabbing; }
     .screen {
-      /* 只有时间一行，水平垂直都居中；固定高度与右侧 32px 按钮齐平。 */
-      display: grid; place-items: center; min-width: 96px; height: 32px;
+      /* 时间独占第一行，按钮排到第二行，避免胶囊横向过长。 */
+      display: grid; place-items: center; width: 100%; min-width: 96px; height: 32px;
       padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
       box-shadow: var(--bevel-sunken);
     }
@@ -59,7 +59,7 @@
     .pill.ac .time { color: #f0e6ff; }
     .pill.ac { border-color: var(--accent); }
     .pill.ac .screen { border-color: var(--accent); }
-    .actions { display: flex; flex-wrap: nowrap; gap: 3px; }
+    .actions { display: flex; flex-wrap: nowrap; justify-content: center; gap: 3px; width: 100%; }
     .ic {
       position: relative; isolation: isolate;
       width: 32px; height: 32px; padding: 6px 0 10px;
@@ -245,8 +245,10 @@
     if (!dragging) return;
     var x = e.clientX - dragging.dx;
     var y = e.clientY - dragging.dy;
-    x = Math.max(4, Math.min(window.innerWidth - 140, x));
-    y = Math.max(4, Math.min(window.innerHeight - 44, y));
+    var w = host.offsetWidth || 180;
+    var h = host.offsetHeight || 80;
+    x = Math.max(4, Math.min(window.innerWidth - w - 4, x));
+    y = Math.max(4, Math.min(window.innerHeight - h - 4, y));
     dragging.left = x;
     dragging.top = y;
     setHostPos(x, y);

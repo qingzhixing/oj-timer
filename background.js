@@ -124,6 +124,8 @@ async function handleMessage(msg, sender) {
     case "syncActive": return syncActiveTab();
     case "action": return applyAction(msg.key, msg.action);
     case "removeHistory": return removeHistory(msg.key, msg.acAt);
+    case OJ.Msg.EDIT_TIMER: return editTimer(msg.key, msg.elapsedMs);
+    case OJ.Msg.EDIT_HISTORY: return editHistory(msg.key, msg.acAt, msg.durationMs);
     case "poll": return pollKey(msg.key, !!msg.force);
     case "state": return getTimerState(msg.key);
     case OJ.Msg.SETTINGS_SAVE: return saveSettings(msg.settings);
@@ -211,6 +213,46 @@ async function applyAction(key, action) {
   });
   await updateBadge();
   return out;
+}
+
+/* 用户输入的用时必须先通过共享边界，避免负数、NaN 或超长值写入存储。 */
+function durationValue(value) {
+  var n = Number(value);
+  if (!isFinite(n) || n < 0 || n > OJ.MAX_DURATION_MS) return null;
+  return Math.floor(n);
+}
+
+async function editTimer(key, elapsedMs) {
+  if (!key) return { ok: false, error: "bad key" };
+  var ms = durationValue(elapsedMs);
+  if (ms == null) return { ok: false, error: "bad duration" };
+  var out = await withStore(function (s) {
+    var t = s.timers[key];
+    if (!t) return { ok: false, error: "timer not found" };
+    if (t.status !== "running" && t.status !== "paused") {
+      return { ok: false, error: "timer not editable" };
+    }
+    OJ.Timer.setElapsed(t, ms, Date.now());
+    return { ok: true, timer: clone(t) };
+  });
+  await updateBadge();
+  return out;
+}
+
+async function editHistory(key, acAt, durationMs) {
+  if (!key) return { ok: false, error: "bad key" };
+  var ms = durationValue(durationMs);
+  if (ms == null) return { ok: false, error: "bad duration" };
+  return withStore(function (s) {
+    for (var i = 0; i < s.history.length; i++) {
+      var h = s.history[i];
+      if (h.key === key && Number(h.acAt) === Number(acAt)) {
+        h.durationMs = ms;
+        return { ok: true, record: clone(h) };
+      }
+    }
+    return { ok: false, error: "history not found" };
+  });
 }
 
 async function removeHistory(key, acAt) {

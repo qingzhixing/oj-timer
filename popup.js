@@ -10,6 +10,8 @@
     ui: {}
   };
   var live = [];
+  var editing = null;
+  var pendingRender = false;
   var pendingPatch = null;
   var saveTimer = null;
   var toastTimer = null;
@@ -60,6 +62,114 @@
       handler(event);
     });
     return b;
+  }
+
+  /* 用时编辑：点击时间 -> 内联输入 -> 回车提交 / Esc 取消。
+     编辑中的元素不再参与 tick 刷新，避免输入框被覆盖。 */
+  function beginEditTime(el, ms, save) {
+    if (!el || editing || typeof save !== "function") return;
+    var text = OJ.fmtDuration(ms);
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "timeInput";
+    input.value = text;
+    input.maxLength = 12;
+    input.setAttribute("inputmode", "numeric");
+    input.setAttribute("aria-label", "编辑用时，格式 分:秒 或 时:分:秒");
+    input.addEventListener("click", function (event) { event.stopPropagation(); });
+    input.addEventListener("mousedown", function (event) { event.stopPropagation(); });
+
+    el.textContent = "";
+    el.appendChild(input);
+    el.classList.add("editing");
+    var current = { el: el, input: input, text: text, done: false };
+    editing = current;
+
+    function cancel() {
+      if (current.done) return;
+      current.done = true;
+      editing = null;
+      el.classList.remove("editing");
+      el.textContent = text;
+      if (pendingRender) {
+        pendingRender = false;
+        render();
+      }
+    }
+
+    function finish(commit) {
+      if (current.done) return;
+      if (!commit) { cancel(); return; }
+      var value = OJ.parseDuration(input.value);
+      if (value == null) {
+        flash("用时格式：分:秒 或 时:分:秒");
+        input.focus();
+        input.select();
+        return;
+      }
+      current.done = true;
+      editing = null;
+      el.classList.remove("editing");
+      el.textContent = OJ.fmtDuration(value);
+      Promise.resolve(save(value)).catch(function () { load(); });
+    }
+
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", function () {
+      if (current.done) return;
+      if (OJ.parseDuration(input.value) == null) {
+        cancel();
+        flash("未保存：用时格式不正确");
+        return;
+      }
+      finish(true);
+    });
+
+    input.focus();
+    input.select();
+  }
+
+  function bindEditableTime(el, getMs, save) {
+    el.classList.add("editable");
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.title = "点击编辑用时";
+    el.addEventListener("click", function (event) {
+      event.stopPropagation();
+      beginEditTime(el, getMs(), save);
+    });
+    el.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      beginEditTime(el, getMs(), save);
+    });
+  }
+
+  function saveTimerElapsed(key, ms) {
+    return send({ type: OJ.Msg.EDIT_TIMER, key: key, elapsedMs: ms }).then(function (r) {
+      flash(r && r.ok ? "已更新用时" : "保存用时失败");
+      load();
+    });
+  }
+
+  function saveHistoryElapsed(h, ms) {
+    return send({
+      type: OJ.Msg.EDIT_HISTORY, key: h.key, acAt: h.acAt, durationMs: ms
+    }).then(function (r) {
+      flash(r && r.ok ? "已更新记录用时" : "保存用时失败");
+      load();
+    });
   }
 
   function emptyBox(text) {
@@ -117,7 +227,12 @@
     var dur = document.createElement("div");
     dur.className = "dur";
     setTime(dur, idle ? "--:--" : OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
-    if (!idle) live.push({ key: t.key, el: dur });
+    if (!idle) {
+      live.push({ key: t.key, el: dur });
+      bindEditableTime(dur, function () { return OJ.elapsedMs(t); }, function (ms) {
+        return saveTimerElapsed(t.key, ms);
+      });
+    }
 
     var ops = document.createElement("div");
     ops.className = "ops";
@@ -170,12 +285,20 @@
     var dur = document.createElement("div");
     dur.className = "dur";
     setTime(dur, OJ.fmtDuration(h.durationMs), durationColor("ac"));
+    bindEditableTime(dur, function () { return h.durationMs; }, function (ms) {
+      return saveHistoryElapsed(h, ms);
+    });
 
     row.appendChild(grow);
     row.appendChild(dur);
 
     var ops = document.createElement("div");
     ops.className = "ops";
+    var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
+      beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
+    });
+    editBtn.setAttribute("data-edit-history", h.key);
+    ops.appendChild(editBtn);
     ops.appendChild(iconBtn("trash", "删除这条记录", function () {
       send({ type: "removeHistory", key: h.key, acAt: h.acAt }).then(function (r) {
         flash(r && r.ok ? "已删除记录" : "删除失败");
@@ -210,6 +333,16 @@
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
     setTime(nowEl, t && status !== "idle" ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
+    var editable = !!t && (status === "running" || status === "paused");
+    nowEl.classList.toggle("editable", editable);
+    nowEl.tabIndex = editable ? 0 : -1;
+    if (editable) {
+      nowEl.setAttribute("role", "button");
+      nowEl.title = "点击编辑当前用时";
+    } else {
+      nowEl.removeAttribute("role");
+      nowEl.removeAttribute("title");
+    }
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
     var ids = {
@@ -347,6 +480,12 @@
   }
 
   function render() {
+    /* 轮询和设置变化都可能触发重绘；编辑中先记账，提交/取消后再统一重绘。 */
+    if (editing) {
+      pendingRender = true;
+      return;
+    }
+    pendingRender = false;
     live = [];
     renderNow();
     renderPlatforms();
@@ -367,6 +506,7 @@
     if (!live.length) return;
     var now = Date.now();
     live.forEach(function (row) {
+      if (editing && row.el === editing.el) return;
       var t = state.timers[row.key];
       if (t && t.status === "running") {
         setTime(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), durationColor(t.status));
@@ -767,6 +907,20 @@
   }
 
   function bindNow() {
+    var clock = $("nowClock");
+    function editNow() {
+      var cur = state.ui && state.ui.current;
+      var t = cur && state.timers[cur.key];
+      if (!t || (t.status !== "running" && t.status !== "paused")) return;
+      beginEditTime(clock, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
+    }
+    clock.addEventListener("click", editNow);
+    clock.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      editNow();
+    });
+
     $("nowToggle").addEventListener("click", function () {
       var cur = state.ui && state.ui.current;
       if (!cur) return;

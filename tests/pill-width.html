@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PILL_WIDTH_PENDING</title>
+<style>
+  html, body { margin: 0; background: #2c2f3a; }
+  body { padding: 20px; display: grid; gap: 10px; justify-content: start;
+    font: 12px/1.4 ui-monospace, Consolas, monospace; color: #a7a7b6; }
+  .host { display: block; position: relative; width: max-content; }
+  pre { color: #d5d6df; }
+</style>
+</head>
+<body>
+<div class="host" id="h0"></div>
+<div class="host" id="h1"></div>
+<div class="host" id="h2"></div>
+<div class="host" id="h3"></div>
+<pre id="out">pending</pre>
+<script src="../common.js"></script>
+<script>
+  function markup(state, time) {
+    var specs = OJ.Timer.actionSpecs({ status: state }, "pill");
+    var actions = specs.map(function (spec) {
+      return '<button class="ic" type="button" title="' + spec.title + '">' +
+        OJ.Icons.action(spec.icon) + '</button>';
+    }).join("");
+    return '<div class="pill ' + state + '">' +
+      '<div class="pillFace">' +
+      '<span class="screen"><span class="time">' + time + '</span></span>' +
+      '<span class="actions">' + actions + '</span>' +
+      '</div></div>';
+  }
+
+  fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
+    var css = src.split("var CSS = \`")[1].split("\`;")[0];
+    var states = [["idle", "00:00"], ["running", "23:05"], ["paused", "08:12"], ["ac", "41:37"]];
+    states.forEach(function (item, i) {
+      var host = document.getElementById("h" + i);
+      var root = host.attachShadow({ mode: "open" });
+      root.innerHTML = "<style>" + css + "</style>" + markup(item[0], item[1]);
+    });
+    requestAnimationFrame(function () {
+      var data = states.map(function (item, i) {
+        var root = document.getElementById("h" + i).shadowRoot;
+        var pill = root.querySelector(".pill").getBoundingClientRect();
+        var btns = Array.prototype.map.call(root.querySelectorAll(".ic"), function (b) {
+          return b.getBoundingClientRect().width;
+        });
+        return { state: item[0], pill: pill.width, buttons: btns };
+      });
+      var expectedPill = 188;
+      var expectedOne = 172;
+      var expectedFive = 32;
+      var ok = data.every(function (row) {
+        if (Math.abs(row.pill - expectedPill) > 0.01) return false;
+        if (row.buttons.length === 1) return Math.abs(row.buttons[0] - expectedOne) < 0.01;
+        if (row.buttons.length === 5) return row.buttons.every(function (w) { return Math.abs(w - expectedFive) < 0.01; });
+        return false;
+      });
+      document.title = ok ? "PILL_PASS" : "PILL_FAIL";
+      document.getElementById("out").textContent = JSON.stringify(data, null, 2);
+    });
+  }).catch(function (e) {
+    document.title = "PILL_ERROR";
+    document.getElementById("out").textContent = String(e);
+  });
+</script>
+</body>
+</html>

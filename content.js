@@ -33,7 +33,8 @@
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
       position: relative;
-      max-width: 300px; width: max-content; padding: 0 0 4px;
+      /* 固定成 5 个按钮时的宽度（32*5 + 3*4 + 16px 内衬与边框）：未开始/已完成只有 1 个按钮，按钮会拉满整行，开始计时时胶囊不会跳宽。 */
+      width: 188px; max-width: 300px; padding: 0 0 4px;
       background: var(--side); border: var(--frame-strong);
       color: var(--edge); user-select: none; -webkit-user-select: none;
       cursor: grab;
@@ -59,10 +60,10 @@
     .pill.ac .time { color: #f0e6ff; }
     .pill.ac { border-color: var(--accent); }
     .pill.ac .screen { border-color: var(--accent); }
-    .actions { display: flex; flex-wrap: nowrap; justify-content: center; gap: 3px; width: 100%; }
+    .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; width: 100%; }
     .ic {
       position: relative; isolation: isolate;
-      width: 32px; height: 32px; padding: 6px 0 10px;
+      width: 100%; height: 32px; padding: 6px 0 10px;
       border: 0; border-radius: 0; background: transparent; box-shadow: none;
       color: #fcfcfc; cursor: pointer; display: grid; place-items: center; outline: none;
     }

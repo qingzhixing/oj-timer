@@ -250,7 +250,59 @@
     Object.keys(OJ.PLATFORMS).forEach(renderPlatform);
   }
 
+  /* 设置里的 OJ 开关只影响入口与自动计时，已有记录/计时数据保留。 */
+  function syncPlatformVisibility() {
+    var ids = OJ.enabledPlatformIds(state.settings);
+    var any = ids.length > 0;
+    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      var on = ids.indexOf(p) >= 0;
+      var chip = $("pchip-" + p);
+      if (chip) chip.hidden = !on;
+      var pane = $("platformPane-" + p);
+      if (pane && !on) pane.hidden = true;
+    });
+    var nav = $("platformNav");
+    if (nav) nav.hidden = !any;
+    var empty = $("platformEmpty");
+    if (empty) empty.hidden = any;
+    if (!any) {
+      currentPlatform = null;
+      var box = $("platformPanes");
+      if (box) box.scrollTop = 0;
+      return;
+    }
+    if (ids.indexOf(currentPlatform) < 0) {
+      currentPlatform = ids[0];
+      showPlatform(currentPlatform);
+    } else if (!document.querySelector(".pchip.active")) {
+      showPlatform(currentPlatform);
+    }
+  }
+
   function renderHistory() {
+    var stats = OJ.platformSummary(state.timers, state.history);
+    var box = $("ojStats");
+    if (box) {
+      box.textContent = "";
+      Object.keys(OJ.PLATFORMS).forEach(function (p) {
+        var meta = OJ.PLATFORMS[p];
+        var n = stats[p] || { active: 0, ac: 0 };
+        var cell = document.createElement("div");
+        cell.className = "ojStat";
+        cell.title = meta.name + "：正在解题 " + n.active + "，已 AC " + n.ac;
+        cell.setAttribute("aria-label", cell.title);
+        var name = document.createElement("span");
+        name.className = "ojStatName";
+        name.innerHTML = OJ.gemSvg(p);
+        name.appendChild(document.createTextNode(meta.short));
+        var nums = document.createElement("span");
+        nums.className = "ojStatNums";
+        nums.innerHTML = "<b>" + n.active + "</b><i>/</i><b>" + n.ac + "</b>";
+        cell.appendChild(name);
+        cell.appendChild(nums);
+        box.appendChild(cell);
+      });
+    }
     var list = $("histList");
     list.textContent = "";
     var hist = state.history.slice(0, 40);
@@ -267,6 +319,8 @@
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      var on = $("enabled-" + p);
+      if (on) on.checked = OJ.platformEnabled(p, s);
       var auto = $("auto-" + p);
       if (auto) auto.checked = s.autoStartByPlatform[p] !== false;
       var input = $("handle-" + p);
@@ -279,6 +333,7 @@
   function render() {
     renderNow();
     renderPlatforms();
+    syncPlatformVisibility();
     renderHistory();
     renderSettings();
     try {
@@ -306,7 +361,7 @@
 
   /* 平台页内部只切换平台面板，顶部“平台”标签始终保持激活。 */
   function showPlatform(p) {
-    if (!OJ.PLATFORMS[p]) return;
+    if (!OJ.PLATFORMS[p] || !OJ.platformEnabled(p, state.settings)) return;
     currentPlatform = p;
     var chips = document.querySelectorAll(".pchip[data-platform]");
     for (var i = 0; i < chips.length; i++) {
@@ -386,6 +441,28 @@
     return meta ? meta.placeholder : "";
   }
 
+  function buildOjToggles() {
+    var box = $("ojToggles");
+    if (!box) return;
+    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      var meta = OJ.PLATFORMS[p];
+      var label = document.createElement("label");
+      label.className = "switch ojToggle";
+      label.title = "在平台页显示 " + meta.name;
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = "enabled-" + p;
+      input.setAttribute("data-enabled", p);
+      var name = document.createElement("span");
+      name.className = "ojToggleName";
+      name.innerHTML = OJ.gemSvg(p);
+      name.appendChild(document.createTextNode(meta.name));
+      label.appendChild(input);
+      label.appendChild(name);
+      box.appendChild(label);
+    });
+  }
+
   function buildPlatformViews() {
     var nav = $("platformNav");
     var panes = $("platformPanes");
@@ -404,7 +481,9 @@
       chip.addEventListener("keydown", function (event) {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
-        var list = nav.querySelectorAll(".pchip[data-platform]");
+        var list = Array.prototype.filter.call(nav.querySelectorAll(".pchip[data-platform]"), function (el) {
+          return !el.hidden;
+        });
         var at = Array.prototype.indexOf.call(list, chip);
         if (at < 0) return;
         var next;
@@ -633,6 +712,20 @@
       })(autos[ai]);
     }
 
+    var enabled = document.querySelectorAll("[data-enabled]");
+    for (var ei = 0; ei < enabled.length; ei++) {
+      (function (el) {
+        var p = el.getAttribute("data-enabled");
+        el.addEventListener("change", function () {
+          var map = Object.assign({}, state.settings.enabledPlatforms);
+          map[p] = el.checked;
+          state.settings.enabledPlatforms = map;
+          syncPlatformVisibility();
+          saveSettings({ enabledPlatforms: map });
+        });
+      })(enabled[ei]);
+    }
+
     $("exportJson").addEventListener("click", exportJson);
     $("exportCsv").addEventListener("click", exportCsv);
     $("clearHist").addEventListener("click", function () {
@@ -661,6 +754,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    buildOjToggles();
     buildPlatformViews();
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = OJ.Icons.tile("hourglass", 24);

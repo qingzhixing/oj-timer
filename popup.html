@@ -64,14 +64,18 @@
 
         <section class="view" id="viewPlatform" data-view="platform" role="tabpanel" hidden>
           <div class="platformNav" id="platformNav" role="tablist" aria-label="平台切换"></div>
-          <div class="platformPanes" id="platformPanes"></div>
+          <div class="platformPanes" id="platformPanes">
+            <div class="platformEmpty empty" id="platformEmpty" hidden>暂时还没有开启的 OJ<br><span>到「设置」中开启需要的平台</span></div>
+          </div>
         </section>
 
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
-            <h2><span class="statusMark" aria-hidden="true"></span>最近 AC</h2>
-            <span class="hint" id="histHint"></span>
+            <h2><span class="statusMark" aria-hidden="true"></span>记录</h2>
+            <span class="hint">解题 / AC</span>
           </div>
+          <div id="ojStats" class="ojStats" aria-label="各 OJ 正在解题与已 AC 统计"></div>
+          <div class="sectionHead"><h3>最近 AC</h3><span class="hint" id="histHint"></span></div>
           <div id="histList" class="list history"></div>
         </section>
 
@@ -81,6 +85,9 @@
             <span class="hint">计时 / 记录</span>
           </div>
           <div class="form" id="settingsCard">
+            <div class="formTitle">OJ 入口</div>
+            <div class="ojToggles" id="ojToggles"></div>
+            <p class="formNote">关闭后该 OJ 会从「平台」页隐藏，并停止自动计时；已有记录保留。</p>
             <div class="formTitle">计时与通知</div>
             <label class="field inline">
               <span>切到后台自动暂停</span>

@@ -16,6 +16,10 @@ var OJ = (function () {
       codeforces: true, atcoder: true, luogu: true,
       leetcode: true, nowcoder: true, acwing: true
     },
+    enabledPlatforms: {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: true, nowcoder: true, acwing: true
+    },
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true
@@ -59,11 +63,17 @@ var OJ = (function () {
     return base;
   }
 
-  /* 每个 OJ 独立决定是否在打开题目页时自动开始，没有全局总开关。 */
+  /* 每个 OJ 独立决定是否启用；关闭后从平台页隐藏，并停止自动计时。 */
+  function platformEnabled(platform, settings) {
+    var s = settings || mergeSettings();
+    var by = s.enabledPlatforms || {};
+    return by[platform] !== false;
+  }
+
   function autoStartFor(platform, settings) {
     var s = settings || mergeSettings();
     var by = s.autoStartByPlatform || {};
-    return by[platform] !== false;
+    return platformEnabled(platform, s) && by[platform] !== false;
   }
 
   var PLATFORMS = {
@@ -95,6 +105,28 @@ var OJ = (function () {
       hint: "检测需先在浏览器登录 AcWing。"
     }
   };
+
+  function enabledPlatformIds(settings) {
+    var s = settings || mergeSettings();
+    return Object.keys(PLATFORMS).filter(function (p) { return platformEnabled(p, s); });
+  }
+
+  /* 记录页统计：running/paused 计为正在解题，历史每条计为一次 AC。 */
+  function platformSummary(timers, history) {
+    var out = {};
+    Object.keys(PLATFORMS).forEach(function (p) {
+      out[p] = { active: 0, ac: 0 };
+    });
+    Object.keys(timers || {}).forEach(function (k) {
+      var t = timers[k];
+      if (!t || !out[t.platform]) return;
+      if (t.status === "running" || t.status === "paused") out[t.platform].active += 1;
+    });
+    (history || []).forEach(function (h) {
+      if (h && out[h.platform]) out[h.platform].ac += 1;
+    });
+    return out;
+  }
 
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
    * @param {string} rawUrl
@@ -933,6 +965,9 @@ var OJ = (function () {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     PLATFORMS: PLATFORMS,
     mergeSettings: mergeSettings,
+    platformEnabled: platformEnabled,
+    enabledPlatformIds: enabledPlatformIds,
+    platformSummary: platformSummary,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
     platformFromUrl: platformFromUrl,

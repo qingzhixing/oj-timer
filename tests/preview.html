@@ -85,6 +85,18 @@
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
+  if (params.get("off") === "1") {
+    SAMPLE.settings.enabledPlatforms = {
+      codeforces: false, atcoder: false, luogu: false,
+      leetcode: false, nowcoder: false, acwing: false
+    };
+  }
+  if (params.get("only")) {
+    var keep = params.get("only").split(",");
+    var allPlatforms = ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"];
+    SAMPLE.settings.enabledPlatforms = {};
+    allPlatforms.forEach(function (p) { SAMPLE.settings.enabledPlatforms[p] = keep.indexOf(p) >= 0; });
+  }
   if (params.get("ac") === "1") {
     var acTimer = SAMPLE.timers["cf:1900A"];
     acTimer.status = "ac";

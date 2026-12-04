@@ -623,6 +623,87 @@ body {
 .dataActions { display: flex; gap: 4px; }
 .dataActions .btn { flex: 1 1 0; padding: 6px 3px 10px; font-size: 10px; }
 
+/* ---------- OJ 入口开关与记录页统计 ---------- */
+.ojToggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+  padding: 1px;
+}
+.ojToggle {
+  min-width: 0;
+  gap: 5px;
+  font-size: 10px;
+}
+.ojToggleName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ojToggleName svg { width: 14px; height: 14px; flex: none; }
+.formNote {
+  margin: -2px 0 0;
+  font-size: 9px;
+  line-height: 1.45;
+  color: #5b5e72;
+}
+.ojStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 1px 0;
+}
+.ojStat {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 4px 5px;
+  background: #a4a9bd;
+  border: 2px solid var(--rim);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+.ojStatName {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  font-size: 9px;
+  color: #3f4152;
+  white-space: nowrap;
+}
+.ojStatName svg { width: 13px; height: 13px; flex: none; }
+.ojStatNums {
+  flex: none;
+  font-family: "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #3f4152;
+  white-space: nowrap;
+}
+.ojStatNums i {
+  margin: 0 1px;
+  font-style: normal;
+  font-weight: 400;
+  color: #5b5e72;
+}
+.platformEmpty { margin-top: 0; line-height: 1.6; }
+.platformEmpty span {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  color: #d5d6df;
+  text-shadow: none;
+}
+.platformNav[hidden] { display: none; }
+.pchip[hidden] { display: none; }
+
 /* ---------- AE 提示框 ---------- */
 .tooltip {
   position: fixed;
@@ -799,8 +880,8 @@ body {
   position: relative;
   z-index: 2;
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
   align-items: flex-end;
   gap: 2px;
   height: 48px;
@@ -810,7 +891,9 @@ body {
 .pchip {
   position: relative;
   z-index: 1;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 62px;
   height: 40px;
   margin-top: 6px;
   padding: 3px 1px 2px;

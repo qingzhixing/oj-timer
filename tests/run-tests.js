@@ -412,6 +412,31 @@ async function testSharedContract() {
   ok("Msg.send 暴露为函数", typeof OJ.Msg.send === "function");
   ok("STATE_DEFAULTS 暴露四块", !!OJ.STATE_DEFAULTS.timers && !!OJ.STATE_DEFAULTS.history &&
     !!OJ.STATE_DEFAULTS.settings && !!OJ.STATE_DEFAULTS.ui);
+  ok("默认启用六个 OJ", OJ.enabledPlatformIds(OJ.DEFAULT_SETTINGS).length === 6,
+    OJ.enabledPlatformIds(OJ.DEFAULT_SETTINGS));
+  var onlyLg = OJ.mergeSettings({ enabledPlatforms: {
+    codeforces: false, atcoder: false, luogu: true,
+    leetcode: false, nowcoder: false, acwing: false
+  } });
+  ok("关闭 OJ 后只保留启用项",
+    JSON.stringify(OJ.enabledPlatformIds(onlyLg)) === JSON.stringify(["luogu"]),
+    OJ.enabledPlatformIds(onlyLg));
+  ok("关闭 OJ 后不自动开始", OJ.autoStartFor("codeforces", onlyLg) === false);
+  ok("关闭 OJ 不影响启用平台", OJ.autoStartFor("luogu", onlyLg) === true);
+  var summary = OJ.platformSummary({
+    "cf:a": { platform: "codeforces", status: "running" },
+    "cf:b": { platform: "codeforces", status: "paused" },
+    "cf:c": { platform: "codeforces", status: "idle" },
+    "atc:a": { platform: "atcoder", status: "ac" },
+    "lc:a": { platform: "leetcode", status: "running" }
+  }, [
+    { platform: "codeforces" }, { platform: "codeforces" },
+    { platform: "atcoder" }, { platform: "unknown" }
+  ]);
+  ok("记录统计只计 running/paused", summary.codeforces.active === 2 &&
+    summary.atcoder.active === 0 && summary.leetcode.active === 1, summary);
+  ok("记录统计按平台累计 AC", summary.codeforces.ac === 2 && summary.atcoder.ac === 1, summary);
+  ok("记录统计覆盖全部六个 OJ", Object.keys(summary).length === 6, Object.keys(summary));
 }
 
 async function testCodeforcesAc() {
@@ -791,6 +816,19 @@ async function testAutoStartOff() {
   var hello = await send({ type: "hello", problem: problem });
   ok("Codeforces 关闭自动计时后不创建计时器", hello.timer === null, hello);
   ok("storage 中没有该计时器", !(store.timers || {})[problem.key], Object.keys(store.timers || {}));
+
+  setSettings({ enabledPlatforms: {
+    codeforces: false, atcoder: true, luogu: true,
+    leetcode: true, nowcoder: true, acwing: true
+  } });
+  var hidden = { key: "cf:9999Y", platform: "codeforces", pid: "9999Y",
+    contestId: 9999, index: "Y", title: "Y", url: "https://codeforces.com/problemset/problem/9999/Y" };
+  var hiddenHello = await send({ type: "hello", problem: hidden });
+  ok("关闭 OJ 入口后不自动计时", hiddenHello.timer === null, hiddenHello);
+  setSettings({ enabledPlatforms: {
+    codeforces: true, atcoder: true, luogu: true,
+    leetcode: true, nowcoder: true, acwing: true
+  } });
 }
 
 async function testCurrentAndTabClose() {
@@ -950,6 +988,24 @@ async function testWriteChannels() {
   ok("settings:save 保留未提交设置", sr.settings.autoStartByPlatform.atcoder === false, sr.settings.autoStartByPlatform);
   ok("settings:save 已持久化", store.settings.cfHandle === "alice" && store.settings.notify === false, store.settings);
   ok("settings:save 不动计时器", !!store.timers["cf:1A"], store.timers);
+
+  var er = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { enabledPlatforms: { codeforces: false } } });
+  ok("settings:save 持久化 OJ 开关", er.ok && er.settings.enabledPlatforms.codeforces === false,
+    er.settings && er.settings.enabledPlatforms);
+  ok("settings:save 补齐未提交 OJ 开关", er.settings.enabledPlatforms.atcoder === true,
+    er.settings && er.settings.enabledPlatforms);
+  var erAll = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { enabledPlatforms: {
+    codeforces: false, atcoder: false, luogu: false,
+    leetcode: false, nowcoder: false, acwing: false
+  } } });
+  ok("settings:save 可关闭全部 OJ", OJ.enabledPlatformIds(erAll.settings).length === 0,
+    erAll.settings && erAll.settings.enabledPlatforms);
+  var erOn = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { enabledPlatforms: {
+    codeforces: true, atcoder: true, luogu: true,
+    leetcode: true, nowcoder: true, acwing: true
+  } } });
+  ok("settings:save 可重新开启全部 OJ", OJ.enabledPlatformIds(erOn.settings).length === 6,
+    erOn.settings && erOn.settings.enabledPlatforms);
 
   var hr = await send({ type: OJ.Msg.HISTORY_CLEAR });
   ok("history:clear 返回删除数量", hr.ok === true && hr.count === 2, hr);

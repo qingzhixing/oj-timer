@@ -141,4 +141,6 @@ OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时�
 
 ## 许可证
 
-本仓库目前尚未包含顶层 LICENSE 文件，版权归作者所有；如需复用代码或再分发打包产物，请先通过 Issue 联系维护者。第三方字体与图标的授权见 [LICENSES/](LICENSES/)。
+本项目采用 [MIT License](LICENSE) 开源。
+
+第三方字体与图标的授权见 [LICENSES/](LICENSES/)。

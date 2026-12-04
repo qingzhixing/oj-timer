@@ -7,7 +7,7 @@
     dist/oj-timer-<version>-chrome.zip   manifest.json（service_worker 版）
     dist/oj-timer-<version>-firefox.zip  manifest.json（由 manifest.firefox.json 改名）
 
-只打包运行期文件；tests/、scripts/、README.md 不进包，商店上传不需要它们。
+只打包运行期文件和许可证；tests/、scripts/、README.md 不进包，商店上传不需要它们。
 """
 import json
 import pathlib
@@ -26,6 +26,7 @@ COMMON_FILES = [
     "popup.html",
     "popup.css",
     "popup.js",
+    "LICENSE",
     "fonts/misans/misans.css",
     "fonts/oppo/oppo.css",
     "fonts/oppo/oppo-sans-latin.woff2",
@@ -91,6 +92,7 @@ def verify(path, expect_bg, expect_gecko):
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
     assert "manifest.json" in names, "zip 根部必须有 manifest.json"
     assert names[0] == "manifest.json", "manifest.json 必须是第一个条目"
+    assert "LICENSE" in names, "zip 必须包含 LICENSE"
     assert expect_bg in manifest.get("background", {}), "background 缺少 %s" % expect_bg
     assert bool(manifest.get("browser_specific_settings")) == expect_gecko, "gecko 配置不符合预期"
     assert all(not n.startswith(("tests/", "scripts/", "dist/")) for n in names), "zip 里混入了开发文件"

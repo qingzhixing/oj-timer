@@ -426,6 +426,9 @@ async function testSharedContract() {
   OJ.Timer.reset(lcTimer, 2000);
   ok("reset 清除 AcWing 基线", lcTimer.acwingPassed === false && lcTimer.acwingBaselineAt === null,
     lcTimer);
+  lcTimer.status = "idle";
+  lcTimer.startedAt = null;
+  lcTimer.pausedBy = null;
   lcTimer.acwingPassed = true;
   lcTimer.acwingBaselineAt = 2000;
   OJ.Timer.begin(lcTimer, 3000);
@@ -859,6 +862,16 @@ async function testActions() {
 
   var resumed = await send({ type: "action", key: problem.key, action: "resume" });
   ok("继续后状态 running", resumed.timer.status === "running" && resumed.timer.startedAt > 0, resumed.timer);
+
+  var resetRunning = await send({ type: "action", key: problem.key, action: "reset" });
+  ok("运行中重置清零并暂停",
+    resetRunning.ok === true && resetRunning.timer.status === "paused" &&
+    resetRunning.timer.accumulatedMs === 0 && resetRunning.timer.startedAt === null &&
+    resetRunning.timer.pausedBy === "user", resetRunning.timer);
+
+  var resumedAfterReset = await send({ type: "action", key: problem.key, action: "resume" });
+  ok("重置后可以继续计时",
+    resumedAfterReset.timer && resumedAfterReset.timer.status === "running", resumedAfterReset.timer);
 
   var before = store.history.length;
   var marked = await send({ type: "action", key: problem.key, action: "markac" });

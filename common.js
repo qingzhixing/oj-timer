@@ -860,13 +860,14 @@ var OJ = (function () {
     if (!t) return null;
     now = now == null ? Date.now() : now;
     var wasAc = t.status === "ac";
-    t.status = "idle";
+    /* 进行中/暂停中的重置是清零并暂停；完成态的“重做”仍回到未开始。 */
+    t.status = wasAc ? "idle" : "paused";
     t.accumulatedMs = 0;
     t.startedAt = null;
     t.acAt = null;
     t.durationMs = null;
     t.acSource = null;
-    t.pausedBy = null;
+    t.pausedBy = wasAc ? null : "user";
     t.lastCheckAt = 0;
     t.lastError = null;
     t.manualAc = false;

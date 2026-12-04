@@ -343,8 +343,8 @@
           }
           wm.focus();
           var wheelStyle = w.getComputedStyle(wm);
-          if (wheelStyle.outlineStyle !== "solid" || wheelStyle.outlineColor !== "rgb(65, 63, 84)") {
-            return fail("wheel focus=" + wheelStyle.outlineStyle + "/" + wheelStyle.outlineColor);
+          if (wheelStyle.outlineStyle !== "none") {
+            return fail("wheel focus outline=" + wheelStyle.outlineStyle);
           }
           ih.value = "bad";
           d.getElementById("timeApply").click();

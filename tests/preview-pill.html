@@ -14,6 +14,8 @@
 </style>
 </head>
 <body>
+<div class="label">idle</div>
+<div class="host" id="h0"></div>
 <div class="label">running</div>
 <div class="host" id="h1"></div>
 <div class="label">paused</div>
@@ -30,9 +32,10 @@
 
   /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
   function markup(state, time, toast, confirm) {
-    var specs = OJ.Timer.actionSpecs({ status: state }, "pill");
+    var specs = OJ.Timer.pillActionSpecs({ status: state });
     var actions = specs.map(function (spec) {
-      return '<button class="ic" type="button" title="' + spec.title + '">' +
+      return '<button class="ic" type="button" title="' + spec.title + '"' +
+        (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
     return '<div class="pill ' + state + '">' +
@@ -53,6 +56,7 @@
       var root = document.getElementById(id).attachShadow({ mode: "open" });
       root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm);
     }
+    mount("h0", "idle", "--:--", false);
     mount("h1", "running", "23:05", false);
     mount("h2", "paused", "08:12", false);
     mount("h3", "ac", "41:37", false);

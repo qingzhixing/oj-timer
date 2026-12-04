@@ -277,6 +277,25 @@ async function testSharedContract() {
   ok("actionSpecs 空计时器给出开始", idleSpec.length === 1 && idleSpec[0].label === "开始" &&
     idleSpec[0].icon === "play", idleSpec);
 
+  function pillSlots(timer) {
+    return OJ.Timer.pillActionSpecs(timer).map(function (s) {
+      return s.action + (s.disabled ? "!" : "");
+    }).join(",");
+  }
+  ok("胶囊未开始固定五格，只有开始可用",
+    pillSlots(null) === "start,check!,markac!,reset!,remove!", pillSlots(null));
+  ok("胶囊运行中五格全部可用",
+    pillSlots({ status: "running" }) === "pause,check,markac,reset,remove",
+    pillSlots({ status: "running" }));
+  ok("胶囊暂停时首格变继续",
+    pillSlots({ status: "paused" }) === "resume,check,markac,reset,remove",
+    pillSlots({ status: "paused" }));
+  var pillDone = OJ.Timer.pillActionSpecs({ status: "ac" });
+  ok("胶囊完成态固定五格，只留重做可用",
+    pillDone.map(function (s) { return s.action + (s.disabled ? "!" : ""); }).join(",") ===
+      "start!,check!,markac!,reset,remove!" &&
+      pillDone[3].label === "重做" && pillDone[3].icon === "redo", pillDone);
+
   var reset = OJ.Timer.actionMeta("reset", "running");
   ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);
   var redo = OJ.Timer.actionMeta("reset", "ac");

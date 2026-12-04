@@ -33,7 +33,7 @@
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
       position: relative;
-      /* 固定成 5 个按钮时的宽度（32*5 + 3*4 + 16px 内衬与边框）：未开始/已完成只有 1 个按钮，按钮会拉满整行，开始计时时胶囊不会跳宽。 */
+      /* 固定五格宽（32*5 + 3*4 + 16px 内衬与边框）：任何状态都保留五个按钮，状态切换时胶囊不跳宽。 */
       width: 188px; max-width: 300px; padding: 0 0 4px;
       background: var(--side); border: var(--frame-strong);
       color: var(--edge); user-select: none; -webkit-user-select: none;
@@ -81,6 +81,14 @@
     .ic:active { padding: 10px 0 6px; background: transparent; box-shadow: none; }
     .ic:active::before { top: 4px; }
     .ic:active::after { inset: 6px 2px 2px; }
+    /* 当前状态不可用的按钮保持按下态：侧面收起、icon 变暗，仍占满五格之一。 */
+    .ic:disabled {
+      padding: 10px 0 6px; cursor: default; color: #c6c9d6;
+      background: transparent; box-shadow: none;
+    }
+    .ic:disabled::before { top: 4px; }
+    .ic:disabled::after { inset: 6px 2px 2px; background: #8d92a8; border-color: #b9bccb; }
+    .ic:disabled svg { opacity: .9; filter: drop-shadow(0 1px 0 #5a5c72); }
     /* 键盘焦点保持深色外框，不改变立体结构。 */
     .ic:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
     .ic svg {
@@ -340,20 +348,16 @@
     pill.classList.toggle("ac", status === "ac");
     pill.classList.toggle("idle", status === "idle");
 
-    /* 按钮集合与图标统一由共享动作矩阵决定，完成态只保留重置/重做。 */
-    var ids = {
-      start: "btnToggle", pause: "btnToggle", resume: "btnToggle",
-      check: "btnCheck", markac: "btnMark", reset: "btnReset", remove: "btnClear"
-    };
-    ["btnToggle", "btnCheck", "btnMark", "btnReset", "btnClear"].forEach(function (id) {
-      els[id].hidden = true;
-    });
-    OJ.Timer.actionSpecs(timer, "pill").forEach(function (spec) {
-      var el = els[ids[spec.action]];
+    /* 胶囊固定五格：共享动作矩阵决定图标与可用性，不可用按钮保留为按下态。 */
+    var ids = ["btnToggle", "btnCheck", "btnMark", "btnReset", "btnClear"];
+    OJ.Timer.pillActionSpecs(timer).forEach(function (spec, index) {
+      var el = els[ids[index]];
       if (!el) return;
       el.hidden = false;
+      el.disabled = !!spec.disabled;
       el.innerHTML = OJ.Icons.action(spec.icon);
-      el.title = spec.title;
+      el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
+      el.setAttribute("aria-label", el.title);
     });
     if (pendingAction && (!timer || status === "ac" || status === "idle")) closeConfirm();
 

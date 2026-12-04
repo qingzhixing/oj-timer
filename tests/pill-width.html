@@ -20,9 +20,10 @@
 <script src="../common.js"></script>
 <script>
   function markup(state, time) {
-    var specs = OJ.Timer.actionSpecs({ status: state }, "pill");
+    var specs = OJ.Timer.pillActionSpecs({ status: state });
     var actions = specs.map(function (spec) {
-      return '<button class="ic" type="button" title="' + spec.title + '">' +
+      return '<button class="ic" type="button" title="' + spec.title + '"' +
+        (spec.disabled ? ' disabled' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
     return '<div class="pill ' + state + '">' +
@@ -44,19 +45,21 @@
       var data = states.map(function (item, i) {
         var root = document.getElementById("h" + i).shadowRoot;
         var pill = root.querySelector(".pill").getBoundingClientRect();
-        var btns = Array.prototype.map.call(root.querySelectorAll(".ic"), function (b) {
+        var ic = root.querySelectorAll(".ic");
+        var btns = Array.prototype.map.call(ic, function (b) {
           return b.getBoundingClientRect().width;
         });
-        return { state: item[0], pill: pill.width, buttons: btns };
+        var disabled = Array.prototype.filter.call(ic, function (b) { return b.disabled; }).length;
+        return { state: item[0], pill: pill.width, buttons: btns, disabled: disabled };
       });
       var expectedPill = 188;
-      var expectedOne = 172;
       var expectedFive = 32;
+      var expectedDisabled = { idle: 4, running: 0, paused: 0, ac: 4 };
       var ok = data.every(function (row) {
         if (Math.abs(row.pill - expectedPill) > 0.01) return false;
-        if (row.buttons.length === 1) return Math.abs(row.buttons[0] - expectedOne) < 0.01;
-        if (row.buttons.length === 5) return row.buttons.every(function (w) { return Math.abs(w - expectedFive) < 0.01; });
-        return false;
+        if (row.buttons.length !== 5) return false;
+        if (!row.buttons.every(function (w) { return Math.abs(w - expectedFive) < 0.01; })) return false;
+        return row.disabled === expectedDisabled[row.state];
       });
       document.title = ok ? "PILL_PASS" : "PILL_FAIL";
       document.getElementById("out").textContent = JSON.stringify(data, null, 2);

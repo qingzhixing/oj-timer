@@ -963,6 +963,19 @@ var OJ = (function () {
     }).filter(function (spec) { return !!spec; });
   }
 
+  /* 胶囊固定五格：未开始与完成态也保留全部按钮，只把当前不可用的动作标成 disabled，
+     避免单按钮拉满整行，也让状态切换时按钮位置不跳动。 */
+  function timerPillSpecs(t) {
+    var status = t && t.status ? t.status : "idle";
+    var available = timerActions(t, "pill");
+    var toggle = status === "running" ? "pause" : status === "paused" ? "resume" : "start";
+    return [toggle, "check", "markac", "reset", "remove"].map(function (action) {
+      var spec = actionMeta(action, status);
+      spec.disabled = available.indexOf(action) < 0;
+      return spec;
+    });
+  }
+
   function timerStatusText(t) {
     if (!t || t.status === "idle") return "未开始";
     if (t.status === "running") return "计时中";
@@ -1039,6 +1052,7 @@ var OJ = (function () {
     duration: timerDuration,
     actionsFor: timerActions,
     actionSpecs: timerActionSpecs,
+    pillActionSpecs: timerPillSpecs,
     actionMeta: actionMeta,
     statusText: timerStatusText,
     describePoll: describePoll,

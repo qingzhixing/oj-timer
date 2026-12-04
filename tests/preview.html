@@ -331,6 +331,13 @@
           var wm = d.getElementById("wheelM");
           var ws = d.getElementById("wheelS");
           if (!box || box.hidden || !ih || !im || !isec || !wh || !wm || !ws) return fail("no wheels");
+          var railM = d.querySelector('.timeRail[data-wheel="wheelM"]');
+          if (!railM) return fail("no rail");
+          var wmRect = wm.getBoundingClientRect();
+          var railRect = railM.getBoundingClientRect();
+          if (railRect.left - wmRect.right < 3.5) return fail("rail gap=" + (railRect.left - wmRect.right));
+          if (Math.abs(railRect.width - 18) > 0.5) return fail("rail width=" + railRect.width);
+          if (!(railM.scrollHeight > railM.clientHeight)) return fail("rail not scrollable");
           if (d.activeElement === ih || d.activeElement === im || d.activeElement === isec) {
             return fail("autofocus");
           }
@@ -354,6 +361,7 @@
                 return fail("wheel->" + ih.value + ":" + im.value + ":" + isec.value);
               }
               var wheelValue = "01:02:03";
+              if (!(railM.scrollTop > 0)) return fail("rail not synced");
               var maxMinute = wm.scrollHeight - wm.clientHeight;
               if (maxMinute !== 59 * 32) return fail("minute max=" + maxMinute);
               wh.scrollTop = 0;
@@ -457,7 +465,9 @@
       if (!stable) return fail("left=" + lefts.join(",") + " labels=" + labels.join(","));
       last.focus();
       var style = w.getComputedStyle(last);
-      if (style.textAlign !== "right") return fail("align=" + style.textAlign);
+      if (style.textAlign !== "left") return fail("align=" + style.textAlign);
+      var label = last.parentNode.querySelector("span");
+      if (!label || w.getComputedStyle(label).textAlign !== "right") return fail("label align");
       if (style.outlineStyle !== "solid" || style.outlineWidth !== "2px" ||
           style.outlineColor !== "rgb(65, 63, 84)") {
         return fail("outline=" + style.outlineStyle + "/" + style.outlineWidth + "/" + style.outlineColor);
@@ -466,7 +476,7 @@
           style.boxShadow.indexOf("2px 2px") >= 0 || style.boxShadow.indexOf("0px -4px") >= 0) {
         return fail("shadow=" + style.boxShadow);
       }
-      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " align=right ring=2";
+      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " input=left label=right ring=2";
     } catch (err) { fail(err.message); }
   }
 

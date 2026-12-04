@@ -111,6 +111,8 @@
     timeWheels = {
       els: {},
       items: {},
+      rails: {},
+      railInners: {},
       selected: { h: -1, m: -1, s: -1 },
       max: { h: 99, m: 59, s: 59 }
     };
@@ -129,11 +131,52 @@
         items.push(item);
       }
       el.appendChild(frag);
-      el.addEventListener("scroll", onTimeWheelScroll, { passive: true });
+      el.addEventListener("scroll", function () { onTimeWheelScroll(key); }, { passive: true });
       el.addEventListener("keydown", function (event) { onTimeWheelKey(event, key); });
       timeWheels.els[key] = el;
       timeWheels.items[key] = items;
+      var rail = el.parentNode.querySelector(".timeRail");
+      var inner = rail ? rail.querySelector(".timeRailInner") : null;
+      timeWheels.rails[key] = rail;
+      timeWheels.railInners[key] = inner;
+      if (rail && inner) bindTimeRail(key, rail);
     });
+  }
+
+  function syncTimeRailSize(key) {
+    var wheel = timeWheels.els[key];
+    var rail = timeWheels.rails[key];
+    var inner = timeWheels.railInners[key];
+    if (!wheel || !rail || !inner || !rail.clientHeight) return;
+    var height = wheel.scrollHeight + Math.max(0, rail.clientHeight - wheel.clientHeight);
+    inner.style.height = Math.max(1, height) + "px";
+  }
+
+  function syncTimeRailSizes() {
+    ["h", "m", "s"].forEach(syncTimeRailSize);
+  }
+
+  function syncTimeRail(key) {
+    var wheel = timeWheels.els[key];
+    var rail = timeWheels.rails[key];
+    if (!wheel || !rail) return;
+    var wMax = wheel.scrollHeight - wheel.clientHeight;
+    var rMax = rail.scrollHeight - rail.clientHeight;
+    rail.scrollTop = wMax > 0 ? wheel.scrollTop / wMax * rMax : 0;
+  }
+
+  function syncTimeRails() {
+    ["h", "m", "s"].forEach(syncTimeRail);
+  }
+
+  function bindTimeRail(key, rail) {
+    rail.addEventListener("scroll", function () {
+      var wheel = timeWheels.els[key];
+      var wMax = wheel.scrollHeight - wheel.clientHeight;
+      var rMax = rail.scrollHeight - rail.clientHeight;
+      var target = rMax > 0 ? rail.scrollTop / rMax * wMax : 0;
+      if (Math.abs(wheel.scrollTop - target) > 0.5) wheel.scrollTop = target;
+    }, { passive: true });
   }
 
   function readTimeWheels() {
@@ -185,16 +228,18 @@
     });
     paintTimeWheels(parts);
     syncTimeFields();
+    syncTimeRails();
     hideTimeError();
     setTimeout(function () { timeWheelMute = Math.max(0, timeWheelMute - 1); }, 140);
   }
 
   /* 滚动事件本身已按帧合并，直接读取位置即可；再套 rAF 会让隐藏页与无头测试延迟更新。 */
-  function onTimeWheelScroll() {
+  function onTimeWheelScroll(key) {
     if (timeWheelMute || !timeWheels) return;
     var parts = readTimeWheels();
     paintTimeWheels(parts);
     syncTimeFields();
+    syncTimeRail(key);
     hideTimeError();
   }
 
@@ -257,6 +302,7 @@
     hideTimeError();
     box.hidden = false;
     timeWheelMute = 0;
+    syncTimeRailSizes();
     moveTimeWheels(timeParts(value));
   }
 

@@ -29,7 +29,11 @@
 </p>
 <p align="center"><sub>当前题目页与题目页右下角的悬浮胶囊；胶囊提供暂停/继续、检测、完成、重置与清空五个图标按钮，危险操作先在胶囊上方展开确认条。点击图片可查看原图。</sub></p>
 
-OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷** 的题目页提供自动计时与 AC 记录；切到提交、评测或查资料页面时仍保留当前题，并继续检测 AC。纯原生 JavaScript + Manifest V3，**零构建、零运行时依赖**，所有数据只写入本机 `chrome.storage.local`。
+> **项目说明**：本项目由 **DeepSeek Harness** 完成，包括架构设计、代码实现、测试、文档与发布流程。
+>
+> **UI 风格来源**：界面刻意模仿 Minecraft 模组 **Applied Energistics 2（AE2）** 的 ME 终端——浅灰蓝面板、深灰紫硬边、2px 白包边、像素图标与沿 Y 轴的立体倒角。AE2 是独立开源项目，本项目不是 AE2 或 Minecraft 的官方作品，仅为风格致敬。
+
+OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**（练习与竞赛）、**AcWing** 的题目页提供自动计时与 AC 记录；切到提交、评测或查资料页面时仍保留当前题，并继续检测 AC。纯原生 JavaScript + Manifest V3，**零构建、零运行时依赖**，所有数据只写入本机 `chrome.storage.local`。
 
 ## 目录
 
@@ -68,7 +72,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 界面
 
-弹窗是正交浅色工业界面：浅灰蓝面板、深灰紫硬边、2px 白包边与 Y 轴立体倒角，不使用圆角或模糊阴影；像素图标仍沿用 Applied Energistics 2 的材质语言（不是官方项目）。
+弹窗刻意模仿 Minecraft 模组 Applied Energistics 2（AE2）的 ME 终端：正交浅色工业界面，浅灰蓝面板、深灰紫硬边、2px 白包边与 Y 轴立体倒角，不使用圆角或模糊阴影；像素图标沿用 AE2 的材质语言。AE2 是独立开源项目，本项目不是其官方作品，仅为 UI 风格致敬。
 
 - 顶部是四枚等宽标签：**当前 / 平台 / 记录 / 设置**。未激活标签是深一层的凹陷面，激活标签抬高并向下伸出 2px 插片，与内容区白边连成一体，不叠出第二条黑线。
 - **当前题目**是一块大号计时卡：平台、题号、题目名、56px 用时与状态；计时中显示「暂停」，暂停后显示「继续」；底部五个文字按钮为暂停/继续、检测、完成、重置、清空；完成 / 重置 / 清空先展开确认条，完成态重做不确认。
@@ -415,7 +419,8 @@ RC tag 必须是 `vX.Y.Z-rc.N`；tag 的版本基与清单版本不一致时 rel
 - [OPPO Sans](https://www.coloros.com/article/A00000074/) — 英文界面字体（OPPO，OPPO Sans 字体许可；拉丁切片经 npm `@1adybug/oppo-sans` 取得）
 - [pixelarticons](https://github.com/halfmage/pixelarticons) — 行内与标签图标（MIT）
 - [kenkoooo / AtCoderProblems](https://github.com/kenkoooo/AtCoderProblems) — AtCoder 社区提交 API
-- [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — AE 浅色终端的视觉灵感（非官方）
+- **DeepSeek Harness** — 本项目的架构设计、代码实现、测试、文档与发布流程均由它完成
+- [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — Minecraft 模组，本项目 UI 风格（ME 终端）的来源；非官方，仅风格致敬
 - [Repobeats](https://repobeats.axiom.co/) 与 [Shields.io](https://shields.io/) — README 活跃度图与徽章
 
 ## 许可证

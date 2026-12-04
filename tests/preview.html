@@ -6,6 +6,7 @@
 <style>
   html, body { margin: 0; padding: 0; background: #23232d; }
   body { display: grid; place-items: start center; padding: 18px; }
+  body.doc { place-items: start start; }
   iframe { display: block; width: 356px; height: 660px; border: 0; }
 </style>
 </head>
@@ -49,7 +50,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.1.0" }; },',
+    '    getManifest: function () { return { version: "1.2.0" }; },',
     '    sendMessage: function () { return Promise.resolve({ ok: true, state: "pending" }); }',
     '  },',
     '  storage: {',
@@ -82,6 +83,7 @@
 
   var frame = document.getElementById("frame");
   var params = new URLSearchParams(location.search);
+  if (params.get("doc") === "1") document.body.classList.add("doc");
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};

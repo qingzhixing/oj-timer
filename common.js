@@ -632,7 +632,8 @@ var OJ = (function () {
     redo: '<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>',
     check: '<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>',
     trash: '<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>',
-    edit: '<path d="M18 2h4v4h-2v2h-2V6h-2V4h2V2ZM16 8h2v2h-2V8ZM14 10h2v2h-2v-2ZM12 12h2v2h-2v-2ZM10 14h2v2h-2v-2ZM8 16h2v2H8v-2ZM6 18h2v2H6v-2ZM2 20h4v2H2v-2Z"/>'
+    /* 与其余行内图标统一为 pixelarticons 的描边铅笔，避免实心笔形在小尺寸下像箭头。 */
+    edit: '<path d="M18 2h-2v2h-2v2h-2v2h-2v2H8v2H6v2H4v2H2v6h6v-2h2v-2h2v-2h2v-2h2v-2h2v-2h2V8h2V6h-2V4h-2zm0 8h-2v2h-2v2h-2v2h-2v2H8v-2H6v-2h2v-2h2v-2h2V8h2V6h2v2h2zM6 16H4v4h4v-2H6z"/>'
   };
 
   function actionIcon(name) {

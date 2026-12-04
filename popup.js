@@ -17,127 +17,7 @@
   var confirmKind = null;
   var clearReturnFocus = null;
 
-  /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
-  function pixelIcon(body) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + body + '</svg>';
-  }
-
-  var ICON = {
-    search: pixelIcon('<path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm14 0h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>'),
-    pause: pixelIcon('<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>'),
-    play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
-    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
-    check: pixelIcon('<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>'),
-    trash: pixelIcon('<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>'),
-    clock: pixelIcon('<path d="M6 2h12v2H6zM2 6h2v12H2zm18 0h2v12h-2zm-2-2h2v2h-2zM4 4h2v2H4zm2 18h12v-2H6zm12-2h2v-2h-2zM4 20h2v-2H4zm7-14h2v7h-2zm2 7h2v2h-2zm2 2h2v2h-2z"/>'),
-    list: pixelIcon('<path d="M4 2h16v2H4zm2 5h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-4 4h2v2H6zm4 0h8v2h-8zm-6 5h16v2H4zM2 4h2v16H2zm18 0h2v16h-2z"/>'),
-    gear: pixelIcon('<path d="M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z"/>')
-  };
-
-  /* 应用图标与菜单图标共用一套 16×16 像素贴片，全部由行数据生成 SVG。
-     扩展图标由 scripts/make-icons.py 用同一组行数据生成 PNG。 */
-  var TILE = [
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPP"
-  ];
-  var TILE_COLORS = { P: "#6b3fa0", W: "#f6f1ff" };
-
-  var GLYPH = {
-    hourglass: [
-      "................",
-      "...##########...",
-      "...##########...",
-      "....#......#....",
-      "....#.####.#....",
-      ".....#.##.#.....",
-      "......####......",
-      ".......##.......",
-      ".......##.......",
-      "......####......",
-      ".....#.##.#.....",
-      "....#.####.#....",
-      "....#......#....",
-      "...##########...",
-      "...##########...",
-      "................"
-    ],
-    list: [
-      "................",
-      "................",
-      "...##..######...",
-      "...##..######...",
-      "................",
-      "...##..######...",
-      "...##..######...",
-      "................",
-      "...##..######...",
-      "...##..######...",
-      "................",
-      "................",
-      "................",
-      "................",
-      "................",
-      "................"
-    ],
-    gear: [
-      "................",
-      "......####......",
-      ".....#....#.....",
-      "....#.#..#.#....",
-      "....#......#....",
-      "..#..#....#..#..",
-      "..#...####...#..",
-      "..#...#..#...#..",
-      "..#...#..#...#..",
-      "..#...####...#..",
-      "..#..#....#..#..",
-      "....#......#....",
-      "....#.#..#.#....",
-      ".....#....#.....",
-      "......####......",
-      "................"
-    ]
-  };
-
-  function pixelRows(rows, colors) {
-    var body = "";
-    for (var r = 0; r < rows.length; r++) {
-      var c = 0;
-      while (c < rows[r].length) {
-        var ch = rows[r][c];
-        if (ch === ".") { c++; continue; }
-        var n = 1;
-        while (c + n < rows[r].length && rows[r][c + n] === ch) n++;
-        var fill = colors[ch];
-        if (fill) {
-          body += '<rect x="' + c + '" y="' + r + '" width="' + n + '" height="1" fill="' + fill + '"/>';
-        }
-        c += n;
-      }
-    }
-    return body;
-  }
-
-  function tileIcon(name, size) {
-    return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size +
-      '" shape-rendering="crispEdges" aria-hidden="true">' +
-      pixelRows(TILE, TILE_COLORS) +
-      pixelRows(GLYPH[name], { "#": TILE_COLORS.W }) + "</svg>";
-  }
+  /* 动作图标统一来自 OJ.Icons，popup 不再维护第二份 SVG。 */
 
   /* 计时文字统一用界面无衬线字体，不再使用点阵字形。 */
   function setTime(el, text, color) {
@@ -148,25 +28,17 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function send(msg) {
-    try {
-      var p = ext.runtime.sendMessage(msg);
-      if (p && typeof p.then === "function") return p.catch(function () { return null; });
-      return Promise.resolve(p || null);
-    } catch (e) {
-      return Promise.resolve(null);
-    }
-  }
+  var send = OJ.Msg.send;
 
   function load(syncActive) {
-    var start = syncActive === true ? send({ type: "syncActive" }) : Promise.resolve(null);
+    var start = syncActive === true ? send({ type: OJ.Msg.SYNC_ACTIVE }) : Promise.resolve(null);
     return start.then(function () {
-      return ext.storage.local.get({ timers: {}, history: [], settings: {}, ui: {} });
+      return OJ.readState();
     }).then(function (d) {
-      state.timers = d.timers || {};
-      state.history = d.history || [];
-      state.settings = OJ.mergeSettings(d.settings || {});
-      state.ui = d.ui || {};
+      state.timers = d.timers;
+      state.history = d.history;
+      state.settings = d.settings;
+      state.ui = d.ui;
       render();
     }).catch(function () { /* 忽略 */ });
   }
@@ -177,7 +49,7 @@
     b.className = "ic";
     b.title = label;
     b.setAttribute("aria-label", label);
-    b.innerHTML = ICON[kind];
+    b.innerHTML = OJ.Icons.action(kind);
     b.addEventListener("click", function (event) {
       event.stopPropagation();
       handler(event);
@@ -194,18 +66,6 @@
 
   function durationColor(status) {
     return status === "ac" ? "#f0e6ff" : "#fcfcfc";
-  }
-
-  function statusLabel(t) {
-    if (!t) return "未开始";
-    if (t.status === "running") return "计时中";
-    if (t.status === "paused") {
-      if (t.pausedBy === "auto") return "自动暂停";
-      if (t.pausedBy === "tab") return "页面已关闭，已暂停";
-      return "已暂停";
-    }
-    if (t.status === "ac") return "已完成";
-    return "未开始";
   }
 
   function textBtn(label, title, handler, danger) {
@@ -239,7 +99,7 @@
     var sub = document.createElement("div");
     sub.className = "sub";
     var note = t.lastError ? " · 检测异常" : "";
-    sub.textContent = t.pid + " · " + statusLabel(t).replace("，已暂停", "") + note;
+    sub.textContent = t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
     if (t.lastError) {
       sub.textContent += "：" + t.lastError;
       sub.title = t.lastError;
@@ -255,58 +115,29 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    if (idle) {
-      /* 重置/重做后保留未开始状态：显示 --:--，由用户手动开始。 */
-      ops.appendChild(textBtn("开始", "开始计时", function () {
-        send({
-          type: "start",
-          problem: {
-            key: t.key, platform: t.platform, pid: t.pid,
-            contestId: t.contestId, index: t.index, title: t.title, url: t.url
-          }
-        }).then(load);
-      }));
-      ops.appendChild(textBtn("清空", "取消本次计时", function () {
-        send({ type: "action", key: t.key, action: "remove" }).then(function (r) {
-          flash(r && r.ok ? "已删除计时" : "删除失败");
-          load();
-        });
-      }, true));
-      row.appendChild(grow);
-      row.appendChild(dur);
-      row.appendChild(ops);
-      return row;
-    }
-    ops.appendChild(textBtn(t.status === "running" ? "暂停" : "继续",
-      t.status === "running" ? "暂停计时" : "继续计时", function () {
-        send({ type: "action", key: t.key, action: t.status === "running" ? "pause" : "resume" });
-      }));
-    ops.appendChild(textBtn("检测", "立即检测一次", function () {
-      send({ type: "poll", key: t.key, force: true }).then(function (r) {
-        var msg;
-        if (!r) msg = "后台无响应";
-        else if (r.state === "ac") msg = "检测到 AC，已结束计时";
-        else if (r.ok === false) msg = "检测出错：" + (r.error || "未知");
-        else if (r.state === "unconfigured") msg = r.message || "该平台未配置账号";
-        else if (r.state === "idle") msg = "计时器已停止";
-        else if (r.state === "pending") msg = "尚未发现 AC";
-        else msg = "结果：" + r.state;
-        flash(msg);
-        load();
-      });
-    }));
-    ops.appendChild(textBtn("完成", "手动标记为 AC", function () {
-      send({ type: "action", key: t.key, action: "markac" });
-    }));
-    ops.appendChild(textBtn("重置", "重置计时", function () {
-      send({ type: "action", key: t.key, action: "reset" }).then(load);
-    }));
-    ops.appendChild(textBtn("清空", "取消本次计时", function () {
-      send({ type: "action", key: t.key, action: "remove" }).then(function (r) {
-        flash(r && r.ok ? "已删除计时" : "删除失败");
-        load();
-      });
-    }, true));
+    OJ.Timer.actionSpecs(t, "row").forEach(function (spec) {
+      ops.appendChild(textBtn(spec.label, spec.title, function () {
+        if (spec.type === "start") {
+          send({
+            type: "start",
+            problem: {
+              key: t.key, platform: t.platform, pid: t.pid,
+              contestId: t.contestId, index: t.index, title: t.title, url: t.url
+            }
+          }).then(load);
+        } else if (spec.type === "poll") {
+          send({ type: "poll", key: t.key, force: true }).then(function (r) {
+            flash(OJ.Timer.describePoll(r));
+            load();
+          });
+        } else {
+          send({ type: "action", key: t.key, action: spec.action }).then(function (r) {
+            if (spec.action === "remove") flash(r && r.ok ? "已删除计时" : "删除失败");
+            load();
+          });
+        }
+      }, spec.danger));
+    });
     row.appendChild(grow);
     row.appendChild(dur);
     row.appendChild(ops);
@@ -367,7 +198,7 @@
     $("nowPlatform").textContent = platform.name;
     $("nowPid").textContent = cur.pid || "";
     $("nowTitle").textContent = cur.title || cur.pid || "";
-    $("nowState").textContent = statusLabel(t);
+    $("nowState").textContent = OJ.Timer.statusText(t);
     $("nowState").dataset.status = t ? t.status : "idle";
 
     var status = t ? t.status : "idle";
@@ -375,19 +206,22 @@
     setTime(nowEl, t && status !== "idle" ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
-    var toggle = $("nowToggle");
-    toggle.hidden = status === "ac";
-    if (status === "running") toggle.textContent = "暂停";
-    else if (status === "paused") toggle.textContent = "继续";
-    else toggle.textContent = "开始";
-
-    var active = status === "running" || status === "paused";
-    $("nowCheck").hidden = !active;
-    $("nowReset").hidden = !t || status === "idle";
-    $("nowReset").textContent = status === "ac" ? "重做" : "重置";
-    $("nowMark").hidden = !active;
+    var ids = {
+      start: "nowToggle", pause: "nowToggle", resume: "nowToggle",
+      check: "nowCheck", markac: "nowMark", reset: "nowReset", remove: "nowClear"
+    };
+    ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = true;
+    });
+    OJ.Timer.actionSpecs(t, "now").forEach(function (spec) {
+      var el = $(ids[spec.action]);
+      if (!el) return;
+      el.hidden = false;
+      el.textContent = spec.label;
+      el.title = spec.title;
+    });
     /* 完成态只保留“重做”；清空记录请到记录页操作。 */
-    $("nowClear").hidden = !active;
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
@@ -613,12 +447,11 @@
   }
 
   function saveSettings(patch) {
-    return ext.storage.local.get({ settings: {} }).then(function (d) {
-      var next = OJ.mergeSettings(Object.assign({}, d.settings || {}, patch));
-      return ext.storage.local.set({ settings: next });
-    }).then(function () {
-      flash("已保存");
-    }).catch(function () { /* 忽略 */ });
+    state.settings = OJ.mergeSettings(Object.assign({}, state.settings, patch));
+    return OJ.Msg.send({ type: OJ.Msg.SETTINGS_SAVE, settings: patch }).then(function (r) {
+      if (r && r.ok && r.settings) state.settings = r.settings;
+      if (r && r.ok) flash("已保存");
+    });
   }
 
   function queueSave(key, value) {
@@ -702,15 +535,7 @@
       var t = cur && state.timers[cur.key];
       if (!t) return;
       send({ type: "poll", key: t.key, force: true }).then(function (r) {
-        var msg;
-        if (!r) msg = "后台无响应";
-        else if (r.state === "ac") msg = "检测到 AC，已结束计时";
-        else if (r.ok === false) msg = "检测出错：" + (r.error || "未知");
-        else if (r.state === "unconfigured") msg = r.message || "该平台未配置账号";
-        else if (r.state === "idle") msg = "计时器已停止";
-        else if (r.state === "pending") msg = "尚未发现 AC";
-        else msg = "结果：" + r.state;
-        flash(msg);
+        flash(OJ.Timer.describePoll(r));
         load();
       });
     });
@@ -719,12 +544,10 @@
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
       if (!t) return;
+      var confirm = OJ.Timer.confirmFor(kind);
+      if (!confirm) return;
       confirmKind = kind;
-      $("nowConfirmText").textContent = kind === "remove"
-        ? "取消本次计时？这条计时会被删除"
-        : kind === "markac"
-          ? "手动标记为 AC？将结束计时并写入记录"
-          : "重置计时？当前进度将清零";
+      $("nowConfirmText").textContent = confirm.text;
       $("nowConfirm").hidden = false;
       $("nowConfirmYes").focus();
     }
@@ -798,9 +621,15 @@
     });
     $("clearConfirmNo").addEventListener("click", closeClearConfirm);
     $("clearConfirmYes").addEventListener("click", function () {
-      ext.storage.local.set({ history: [] }).then(function () {
+      OJ.Msg.send({ type: OJ.Msg.HISTORY_CLEAR }).then(function (r) {
         closeClearConfirm();
-        flash("已清空");
+        if (r && r.ok) {
+          state.history = [];
+          flash("已清空");
+          load();
+        } else {
+          flash("清空失败");
+        }
       });
     });
     $("clearConfirm").addEventListener("click", function (event) {
@@ -814,7 +643,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     buildPlatformViews();
     var logo = $("brandLogo");
-    if (logo) logo.innerHTML = tileIcon("hourglass", 24);
+    if (logo) logo.innerHTML = OJ.Icons.tile("hourglass", 24);
     var gems = document.querySelectorAll("[data-gem]");
     for (var gi = 0; gi < gems.length; gi++) {
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));

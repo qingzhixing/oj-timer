@@ -363,15 +363,18 @@ python scripts/package.py
 <details>
 <summary><strong>维护者发布流程</strong></summary>
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.1.0`）。
+1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.2.0`）。Chrome 清单版本只能写数字，RC 也写 `1.2.0`，用 tag 后缀区分。
 2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
 3. commit 并 push 到 `main`，等 CI 变绿。
-4. 打 annotated tag 并推送：
+4. 小版本先打 RC tag，确认无误后再打正式 tag：
    ```bash
-   git tag -a v1.1.0 -m "OJ Timer v1.1.0"
-   git push origin v1.1.0
+   git tag -a v1.2.0-rc.1 -m "OJ Timer v1.2.0-rc.1"
+   git push github v1.2.0-rc.1
+
+   git tag -a v1.2.0 -m "OJ Timer v1.2.0"
+   git push github v1.2.0
    ```
-5. Release 工作流会校验 tag 与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release。
+5. Release 工作流会校验 tag 的版本基与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release；`-rc.N` 会自动勾选 Pre-Release，正式 tag 才是 Latest。
 
 两条流水线定义在 `.github/workflows/`：
 
@@ -379,15 +382,15 @@ python scripts/package.py
 | 触发条件                           | 做什么                                                        |
 | ------------------------------------ | --------------------------------------------------------------- |
 | push 到任意分支、任意 PR、手动运行 | 跑逻辑自测 + 打包自检，zip 作为 artifact 保留 7 天          |
-| push 形如 `v1.1.0` 的 tag          | 自测 → 校验 tag 与清单版本 → 打包 → SHA256 → 创建 Release |
+| push 形如 `v1.2.0` 或 `v1.2.0-rc.1` 的 tag | 自测 → 校验 tag 版本基与清单版本 → 打包 → SHA256 → 创建 Release（RC 为 Pre-Release） |
 
-tag 与清单版本不一致时 release 流水线会失败；这是故意的，避免出现 `v1.1.0` 却挂着旧版本包。
+RC tag 必须是 `vX.Y.Z-rc.N`；tag 的版本基与清单版本不一致时 release 流水线会失败。这是故意的，避免出现 `v1.2.0` 却挂着旧版本包。
 
 **Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 
 **商店提交前检查**：
 
-- [ ]  两个清单的 `version` 已同步 +1
+- [ ]  两个清单的 `version` 已同步，且与 tag 的版本基一致
 - [ ]  `node tests/run-tests.js` 全绿
 - [ ]  `python scripts/package.py` 自检通过
 - [ ]  Chrome Web Store：chrome zip、至少一张截图、商店描述、权限用途说明

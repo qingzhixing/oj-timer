@@ -25,12 +25,14 @@ jobs:
       - name: 逻辑自测
         run: node tests/run-tests.js
 
-      - name: tag 必须与清单版本一致
+      - name: tag 必须与清单版本一致（允许 -rc.N）
         run: |
           tag="${GITHUB_REF_NAME#v}"
+          base="$tag"
+          if [[ "$tag" =~ ^(.+)-rc\.[0-9]+$ ]]; then base="${BASH_REMATCH[1]}"; fi
           ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
-          echo "tag=$tag manifest=$ver"
-          test "$tag" = "$ver" || { echo "::error::tag $tag 与清单版本 $ver 不一致，打 tag 前请先把两个清单的 version 改成一致"; exit 1; }
+          echo "tag=$tag base=$base manifest=$ver"
+          test "$base" = "$ver" || { echo "::error::tag $tag（版本基 $base）与清单版本 $ver 不一致；RC tag 只允许 vX.Y.Z-rc.N 形式，打 tag 前请先同步两个清单的 version"; exit 1; }
 
       - name: 打包
         run: python scripts/package.py
@@ -42,7 +44,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            dist/*.zip dist/SHA256SUMS.txt \
-            --title "OJ Timer ${GITHUB_REF_NAME}" \
-            --generate-notes
+          args=(dist/*.zip dist/SHA256SUMS.txt --title "OJ Timer ${GITHUB_REF_NAME}" --generate-notes)
+          if [[ "${GITHUB_REF_NAME}" == *-rc.* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${args[@]}"

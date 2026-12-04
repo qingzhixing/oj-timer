@@ -196,7 +196,7 @@ async function applyAction(key, action) {
     } else if (action === "resume") {
       OJ.Timer.resume(t, now);
     } else if (action === "reset") {
-      /* 重置清零并暂停；完成态的“重做”仍回到未开始，保留题目信息。 */
+      /* 重置与完成态的“重做”都清零并暂停，保留题目信息。 */
       OJ.Timer.reset(t, now);
     } else if (action === "markac") {
       var dur = OJ.Timer.finish(t, now, { manual: true });

@@ -118,6 +118,20 @@
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
+  if (params.get("reset") === "1" && SAMPLE.timers["cf:1900A"]) {
+    var resetTimer = SAMPLE.timers["cf:1900A"];
+    resetTimer.status = "paused";
+    resetTimer.startedAt = null;
+    resetTimer.accumulatedMs = 0;
+    resetTimer.pausedBy = "user";
+  }
+  if (params.get("idle") === "1" && SAMPLE.timers["lg:P1001"]) {
+    var idleTimer = SAMPLE.timers["lg:P1001"];
+    idleTimer.status = "idle";
+    idleTimer.startedAt = null;
+    idleTimer.accumulatedMs = 0;
+    idleTimer.pausedBy = null;
+  }
   if (params.get("rc") === "1") SAMPLE.versionName = "1.2.1-rc.1";
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
@@ -432,11 +446,60 @@
       var expected = { idle: 4, running: 0, paused: 0, ac: 4 }[status];
       if (visible.length !== 5) return fail("visible=" + visible.length);
       if (disabled !== expected) return fail("disabled=" + disabled + " status=" + status);
+      var open = d.getElementById("nowOpen");
+      if (!open || open.hidden) return fail("open button hidden");
+      if (!open.querySelector("svg")) return fail("open icon missing");
       var widths = buttons.map(function (b) { return b.getBoundingClientRect().width; });
       if (!widths.every(function (w) { return Math.abs(w - widths[0]) < 0.1; })) {
         return fail("widths=" + widths.join(","));
       }
       document.title = "NOW_PASS " + status + " slots=5 disabled=" + disabled;
+    } catch (err) { fail(err.message); }
+  }
+
+  function runOpenButtonTest() {
+    function fail(message) { document.title = "OPEN_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var button = d.getElementById("nowOpen");
+      if (!button || button.hidden) return fail("button hidden");
+      var calls = [];
+      var oldCreate = w.OJ.ext.tabs.create;
+      w.OJ.ext.tabs.create = function (options) { calls.push(options && options.url); };
+      button.click();
+      w.OJ.ext.tabs.create = oldCreate;
+      if (calls.length !== 1) return fail("calls=" + calls.length);
+      if (calls[0] !== "https://codeforces.com/contest/1900/problem/A") {
+        return fail("url=" + calls[0]);
+      }
+      document.title = "OPEN_PASS";
+    } catch (err) { fail(err.message); }
+  }
+
+  function runRowButtonTest() {
+    function fail(message) { document.title = "ROW_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var cards = Array.prototype.slice.call(d.querySelectorAll(".item:not(.hist)"));
+      var idle = cards.filter(function (card) { return card.dataset.status === "idle"; })[0];
+      if (!idle) return fail("no idle card");
+      var idleBtns = idle.querySelectorAll(".ops .btn");
+      var idleDisabled = Array.prototype.filter.call(idleBtns, function (b) { return b.disabled; }).length;
+      if (idleBtns.length !== 5) return fail("idle count=" + idleBtns.length);
+      if (idleDisabled !== 3) return fail("idle disabled=" + idleDisabled);
+      var idleTime = idle.querySelector(".dur");
+      if (!idleTime || idleTime.textContent.trim() !== "00:00") {
+        return fail("idle time=" + (idleTime && idleTime.textContent));
+      }
+      var running = cards.filter(function (card) { return card.dataset.status === "running"; })[0];
+      if (!running) return fail("no running card");
+      var runningBtns = running.querySelectorAll(".ops .btn");
+      var runningDisabled = Array.prototype.filter.call(runningBtns, function (b) { return b.disabled; }).length;
+      if (runningBtns.length !== 5 || runningDisabled !== 0) {
+        return fail("running=" + runningBtns.length + "/" + runningDisabled);
+      }
+      document.title = "ROW_PASS idle=5/3 running=5/0 time=00:00";
     } catch (err) { fail(err.message); }
   }
 
@@ -503,6 +566,8 @@
       if (params.get("edittest") === "1") setTimeout(runEditTest, 240);
       if (params.get("wheeltest") === "1") setTimeout(runWheelTest, 240);
       if (params.get("nowtest") === "1") setTimeout(runNowButtonTest, 300);
+      if (params.get("opentest") === "1") setTimeout(runOpenButtonTest, 300);
+      if (params.get("rowtest") === "1") setTimeout(runRowButtonTest, 300);
       if (params.get("labeltest") === "1") setTimeout(runLabelTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {

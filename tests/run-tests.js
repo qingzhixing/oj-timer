@@ -252,67 +252,35 @@ async function testParsing() {
 }
 
 async function testSharedContract() {
-  section("共享计时契约：动作矩阵、状态与确认文案");
-  function actions(timer, surface) {
-    return OJ.Timer.actionsFor(timer, surface).join(",");
-  }
-
-  ok("idle 当前页只有开始", actions({ status: "idle" }, "now") === "start",
-    actions({ status: "idle" }, "now"));
-  ok("idle 胶囊只有开始", actions({ status: "idle" }, "pill") === "start");
-  ok("idle OJ 行有开始和清空", actions({ status: "idle" }, "row") === "start,remove");
-  ok("running 五个动作", actions({ status: "running" }, "now") ===
-    "pause,check,markac,reset,remove", actions({ status: "running" }, "now"));
-  ok("paused 五个动作", actions({ status: "paused" }, "row") ===
-    "resume,check,markac,reset,remove", actions({ status: "paused" }, "row"));
-  ok("ac 当前页只有重做", actions({ status: "ac" }, "now") === "reset");
-  ok("ac OJ 行不显示动作", actions({ status: "ac" }, "row") === "");
-  ok("没有计时器时按 idle 处理", actions(null, "now") === "start" && actions(null, "row") === "start,remove");
-  var specs = OJ.Timer.actionSpecs({ status: "running" }, "now");
-  ok("actionSpecs 保持矩阵顺序", specs.map(function (s) { return s.action; }).join(",") ===
-    "pause,check,markac,reset,remove", specs.map(function (s) { return s.action; }).join(","));
-  ok("actionSpecs 生成完整元数据", specs.every(function (s) {
-    return s.label && s.title && s.icon && s.type && OJ.Icons.action(s.icon).indexOf("<svg") === 0;
-  }), specs);
-  var doneSpec = OJ.Timer.actionSpecs({ status: "ac" }, "now");
-  ok("actionSpecs 完成态只有重做", doneSpec.length === 1 && doneSpec[0].label === "重做" &&
-    doneSpec[0].icon === "redo", doneSpec);
-  var idleSpec = OJ.Timer.actionSpecs(null, "now");
-  ok("actionSpecs 空计时器给出开始", idleSpec.length === 1 && idleSpec[0].label === "开始" &&
-    idleSpec[0].icon === "play", idleSpec);
-
-  function fixedSlots(specs) {
-    return specs.map(function (s) {
+  section("共享计时契约：五槽动作矩阵、状态与确认文案");
+  function slots(timer) {
+    return OJ.Timer.actionSpecs(timer).map(function (s) {
       return s.action + (s.disabled ? "!" : "");
     }).join(",");
   }
-  function pillSlots(timer) {
-    return fixedSlots(OJ.Timer.pillActionSpecs(timer));
-  }
-  ok("胶囊未开始固定五格，只有开始可用",
-    pillSlots(null) === "start,check!,markac!,reset!,remove!", pillSlots(null));
-  ok("胶囊运行中五格全部可用",
-    pillSlots({ status: "running" }) === "pause,check,markac,reset,remove",
-    pillSlots({ status: "running" }));
-  ok("胶囊暂停时首格变继续",
-    pillSlots({ status: "paused" }) === "resume,check,markac,reset,remove",
-    pillSlots({ status: "paused" }));
-  var pillDone = OJ.Timer.pillActionSpecs({ status: "ac" });
-  ok("胶囊完成态固定五格，只留重做可用",
-    fixedSlots(pillDone) === "start!,check!,markac!,reset,remove!" &&
-      pillDone[3].label === "重做" && pillDone[3].icon === "redo", pillDone);
 
-  var nowIdle = OJ.Timer.nowActionSpecs(null);
-  ok("大计时器未开始同样固定五格，只启用开始",
-    fixedSlots(nowIdle) === "start,check!,markac!,reset!,remove!" &&
-      nowIdle[0].label === "开始", nowIdle);
-  ok("大计时器运行中五格全部可用",
-    fixedSlots(OJ.Timer.nowActionSpecs({ status: "running" })) ===
-      "pause,check,markac,reset,remove");
-  var nowDone = OJ.Timer.nowActionSpecs({ status: "ac" });
-  ok("大计时器完成态固定五格，只留重做可用",
-    fixedSlots(nowDone) === "start!,check!,markac!,reset,remove!" &&
-      nowDone[3].label === "重做" && nowDone[3].icon === "redo", nowDone);
+  ok("没有计时器时固定五格，只有开始可用",
+    slots(null) === "start,check!,markac!,reset!,remove!", slots(null));
+  ok("未开始固定五格，开始与清空可用",
+    slots({ status: "idle" }) === "start,check!,markac!,reset!,remove", slots({ status: "idle" }));
+  ok("运行中五格全部可用",
+    slots({ status: "running" }) === "pause,check,markac,reset,remove",
+    slots({ status: "running" }));
+  ok("暂停时首格变继续",
+    slots({ status: "paused" }) === "resume,check,markac,reset,remove",
+    slots({ status: "paused" }));
+  var done = OJ.Timer.actionSpecs({ status: "ac" });
+  ok("完成态固定五格，只留重做可用",
+    slots({ status: "ac" }) === "start!,check!,markac!,reset,remove!" &&
+      done[3].label === "重做" && done[3].icon === "redo", done);
+
+  var specs = OJ.Timer.actionSpecs({ status: "running" });
+  ok("动作矩阵保持五槽顺序", specs.map(function (s) { return s.action; }).join(",") ===
+    "pause,check,markac,reset,remove", specs.map(function (s) { return s.action; }).join(","));
+  ok("动作元数据完整", specs.every(function (s) {
+    return s.label && s.title && s.icon && s.type && OJ.Icons.action(s.icon).indexOf("<svg") === 0;
+  }), specs);
+  ok("打开题目图标可用", OJ.Icons.action("open").indexOf("<svg") === 0);
 
   var reset = OJ.Timer.actionMeta("reset", "running");
   ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);
@@ -399,8 +367,9 @@ async function testSharedContract() {
   ok("轮询完成记录提交编号", t2.status === "ac" && t2.manualAc === false &&
     t2.acSource === "42" && t2.lastCheckAt === 2000, t2);
   OJ.Timer.reset(t2, 3000);
-  ok("reset 回到未开始并增加尝试次数", t2.status === "idle" && t2.attempts === 2 &&
-    t2.accumulatedMs === 0 && t2.acAt === null && t2.acSource === null, t2);
+  ok("reset 清零并暂停且增加尝试次数", t2.status === "paused" && t2.attempts === 2 &&
+    t2.pausedBy === "user" && t2.accumulatedMs === 0 && t2.acAt === null &&
+    t2.acSource === null, t2);
 
   var st = await OJ.readState();
   ok("readState 补齐四块默认值", st.timers && typeof st.timers === "object" &&
@@ -424,8 +393,9 @@ async function testSharedContract() {
   lcTimer.acwingPassed = true;
   lcTimer.acwingBaselineAt = 900;
   OJ.Timer.reset(lcTimer, 2000);
-  ok("reset 清除 AcWing 基线", lcTimer.acwingPassed === false && lcTimer.acwingBaselineAt === null,
-    lcTimer);
+  ok("reset 清零并暂停且清除 AcWing 基线",
+    lcTimer.status === "paused" && lcTimer.acwingPassed === false &&
+    lcTimer.acwingBaselineAt === null, lcTimer);
   lcTimer.status = "idle";
   lcTimer.startedAt = null;
   lcTimer.pausedBy = null;
@@ -887,13 +857,13 @@ async function testActions() {
   ok("重复删除返回错误", deletedAgain.ok === false, deletedAgain);
 
   var reset = await send({ type: "action", key: problem.key, action: "reset" });
-  ok("重置回到未开始",
-    reset.ok === true && reset.timer.status === "idle" && reset.timer.accumulatedMs === 0 &&
-    reset.timer.startedAt === null, reset.timer);
+  ok("完成态重做清零并暂停",
+    reset.ok === true && reset.timer.status === "paused" && reset.timer.accumulatedMs === 0 &&
+    reset.timer.startedAt === null && reset.timer.pausedBy === "user", reset.timer);
 
   var reopenAfterReset = await send({ type: "hello", problem: problem });
   ok("重置后重新进入页面不自动开始",
-    reopenAfterReset.timer && reopenAfterReset.timer.status === "idle", reopenAfterReset.timer);
+    reopenAfterReset.timer && reopenAfterReset.timer.status === "paused", reopenAfterReset.timer);
 
   var restarted = await send({ type: "start", problem: problem });
   ok("重置后需要手动开始", restarted.timer && restarted.timer.status === "running" &&

@@ -20,7 +20,7 @@
 <script src="../common.js"></script>
 <script>
   function markup(state, time) {
-    var specs = OJ.Timer.pillActionSpecs({ status: state });
+    var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
       return '<button class="ic" type="button" title="' + spec.title + '"' +
         (spec.disabled ? ' disabled' : '') + '>' +
@@ -54,7 +54,7 @@
       });
       var expectedPill = 188;
       var expectedFive = 32;
-      var expectedDisabled = { idle: 4, running: 0, paused: 0, ac: 4 };
+      var expectedDisabled = { idle: 3, running: 0, paused: 0, ac: 4 };
       var ok = data.every(function (row) {
         if (Math.abs(row.pill - expectedPill) > 0.01) return false;
         if (row.buttons.length !== 5) return false;

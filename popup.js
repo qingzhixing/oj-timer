@@ -410,15 +410,14 @@
     grow.appendChild(title);
     grow.appendChild(sub);
 
-    var idle = t.status === "idle";
     var dur = document.createElement("div");
     dur.className = "dur";
-    setTime(dur, idle ? "--:--" : OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
+    setTime(dur, OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
     dur.addEventListener("click", function (event) { event.stopPropagation(); });
     var durLine = document.createElement("div");
     durLine.className = "durLine";
     durLine.appendChild(dur);
-    if (!idle) {
+    if (t.status !== "idle") {
       live.push({ key: t.key, el: dur });
       var editTime = iconBtn("edit", "编辑这条计时的用时", function () {
         beginEditTime(dur, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
@@ -429,8 +428,8 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    OJ.Timer.actionSpecs(t, "row").forEach(function (spec) {
-      ops.appendChild(textBtn(spec.label, spec.title, function () {
+    OJ.Timer.actionSpecs(t).forEach(function (spec) {
+      var btn = textBtn(spec.label, spec.title, function () {
         if (spec.type === "start") {
           send({
             type: "start",
@@ -450,7 +449,10 @@
             load();
           });
         }
-      }, spec.danger));
+      }, spec.danger);
+      btn.disabled = !!spec.disabled;
+      if (spec.disabled) btn.title = spec.title + "（当前不可用）";
+      ops.appendChild(btn);
     });
     row.appendChild(grow);
     row.appendChild(durLine);
@@ -523,7 +525,9 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
-    setTime(nowEl, t && status !== "idle" ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
+    setTime(nowEl, OJ.fmtDuration(t ? OJ.elapsedMs(t) : 0), durationColor(status));
+    var openEl = $("nowOpen");
+    if (openEl) openEl.hidden = !cur.url;
     var editable = !!t && (status === "running" || status === "paused");
     nowEl.classList.toggle("editable", editable);
     nowEl.tabIndex = editable ? 0 : -1;
@@ -538,7 +542,7 @@
 
     /* 大计时器与胶囊一致：五键常驻，只禁用当前不可用的动作。 */
     var ids = ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"];
-    OJ.Timer.nowActionSpecs(t).forEach(function (spec, index) {
+    OJ.Timer.actionSpecs(t).forEach(function (spec, index) {
       var el = $(ids[index]);
       if (!el) return;
       el.hidden = false;
@@ -546,7 +550,7 @@
       el.textContent = spec.label;
       el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
     });
-    /* 完成态只保留“重做”；清空记录请到记录页操作。 */
+    /* 完成态五键固定，仅“重做”可用；清空记录请到记录页操作。 */
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
@@ -1094,6 +1098,14 @@
 
   function bindNow() {
     var clock = $("nowClock");
+    var open = $("nowOpen");
+    if (open) {
+      open.innerHTML = OJ.Icons.action("open");
+      open.addEventListener("click", function () {
+        var cur = state.ui && state.ui.current;
+        if (cur && cur.url) ext.tabs.create({ url: cur.url });
+      });
+    }
     function editNow() {
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
@@ -1145,7 +1157,7 @@
     $("nowReset").addEventListener("click", function () {
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
-      /* 完成后的“重做”直接回到未开始，由用户手动开始，不再多一次确认。 */
+      /* 完成后的“重做”直接清零并暂停，不再多一次确认。 */
       if (t && t.status === "ac") {
         send({ type: "action", key: cur.key, action: "reset" }).then(load);
         return;

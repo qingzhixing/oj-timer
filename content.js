@@ -157,7 +157,7 @@
     '<div class="pill running" id="pill">',
     '  <div class="pillFace">',
     '  <span class="screen">',
-    '    <span class="time" id="time">--:--</span>',
+    '    <span class="time" id="time">00:00</span>',
     '  </span>',
     '  <span class="actions">',
     '    <button class="ic" id="btnToggle" type="button" title="暂停"></button>',
@@ -329,7 +329,7 @@
   }
 
   function onReset() {
-    /* 完成后的“重做”直接回到未开始，由用户手动开始，不再多一次确认。 */
+    /* 完成后的“重做”直接清零并暂停，不再多一次确认。 */
     if (timer && timer.status === "ac") redo();
     else openConfirm("reset");
   }
@@ -350,7 +350,7 @@
 
     /* 胶囊固定五格：共享动作矩阵决定图标与可用性，不可用按钮保留为按下态。 */
     var ids = ["btnToggle", "btnCheck", "btnMark", "btnReset", "btnClear"];
-    OJ.Timer.pillActionSpecs(timer).forEach(function (spec, index) {
+    OJ.Timer.actionSpecs(timer).forEach(function (spec, index) {
       var el = els[ids[index]];
       if (!el) return;
       el.hidden = false;
@@ -361,9 +361,7 @@
     });
     if (pendingAction && (!timer || status === "ac" || status === "idle")) closeConfirm();
 
-    els.time.textContent = timer && status !== "idle"
-      ? OJ.fmtDuration(OJ.elapsedMs(timer))
-      : "--:--";
+    els.time.textContent = OJ.fmtDuration(timer ? OJ.elapsedMs(timer) : 0);
 
     /* 题目与状态不再占胶囊空间，收进悬停提示。 */
     var tip = [];

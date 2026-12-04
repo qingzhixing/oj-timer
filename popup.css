@@ -505,6 +505,25 @@ body {
   word-break: break-word;
 }
 
+.nowTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.nowTitleRow .nowTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nowTitleRow .nowOpen {
+  flex: none;
+  width: 28px;
+  height: 30px;
+  padding: 5px 0 9px;
+}
+.nowTitleRow .nowOpen:active { padding: 9px 0 5px; }
+.nowTitleRow .nowOpen[hidden] { display: none; }
+
 .nowClock.editable { cursor: pointer; }
 .nowClock.editable:hover,
 .nowClock.editable:focus-visible {

@@ -632,6 +632,7 @@ var OJ = (function () {
     redo: '<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>',
     check: '<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>',
     trash: '<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>',
+    open: '<path d="M13 2h9v9h-2V7h-2V5h-5V2ZM4 4h8v2H6v14h14v-6h2v8H4V4Zm9 5h2v2h-2zm-2 2h2v2h-2zm-2 2h2v2h-2z"/>',
     /* 与其余行内图标统一为 pixelarticons 的描边铅笔，避免实心笔形在小尺寸下像箭头。 */
     edit: '<path d="M18 2h-2v2h-2v2h-2v2h-2v2H8v2H6v2H4v2H2v6h6v-2h2v-2h2v-2h2v-2h2v-2h2v-2h2V8h2V6h-2V4h-2zm0 8h-2v2h-2v2h-2v2h-2v2H8v-2H6v-2h2v-2h2v-2h2V8h2V6h2v2h2zM6 16H4v4h4v-2H6z"/>'
   };
@@ -860,14 +861,14 @@ var OJ = (function () {
     if (!t) return null;
     now = now == null ? Date.now() : now;
     var wasAc = t.status === "ac";
-    /* 进行中/暂停中的重置是清零并暂停；完成态的“重做”仍回到未开始。 */
-    t.status = wasAc ? "idle" : "paused";
+    /* 重置与完成态的“重做”都只清零并暂停，计时器本身保留。 */
+    t.status = "paused";
     t.accumulatedMs = 0;
     t.startedAt = null;
     t.acAt = null;
     t.durationMs = null;
     t.acSource = null;
-    t.pausedBy = wasAc ? null : "user";
+    t.pausedBy = "user";
     t.lastCheckAt = 0;
     t.lastError = null;
     t.manualAc = false;
@@ -947,42 +948,23 @@ var OJ = (function () {
     return out;
   }
 
-  /** @param {TimerRecord=} t @param {"now"|"pill"|"row"=} surface @returns {string[]} */
-  function timerActions(t, surface) {
+  /** 五槽固定动作矩阵；当前状态不可用的动作只标 disabled，不隐藏也不换位。
+   * @param {TimerRecord=} t @returns {ActionSpec[]} */
+  function timerSpecs(t) {
     var status = t && t.status ? t.status : "idle";
-    if (status === "ac") return surface === "row" ? [] : ["reset"];
-    if (status === "running") return ["pause", "check", "markac", "reset", "remove"];
-    if (status === "paused") return ["resume", "check", "markac", "reset", "remove"];
-    if (surface === "row") return ["start", "remove"];
-    return ["start"];
-  }
-
-  function timerActionSpecs(t, surface) {
-    var status = t && t.status ? t.status : "idle";
-    return timerActions(t, surface).map(function (action) {
-      return actionMeta(action, status);
-    }).filter(function (spec) { return !!spec; });
-  }
-
-  /* 固定五槽：胶囊与大计时器都保留暂停/继续、检测、完成、重置、清空五个位置，
-     当前状态不可用的动作只标 disabled，不隐藏、不改变按钮位置。 */
-  function timerFixedSpecs(t, surface) {
-    var status = t && t.status ? t.status : "idle";
-    var available = timerActions(t, surface);
     var toggle = status === "running" ? "pause" : status === "paused" ? "resume" : "start";
+    var disabled = {
+      start: status === "ac",
+      check: !t || status === "idle" || status === "ac",
+      markac: !t || status === "idle" || status === "ac",
+      reset: !t || status === "idle",
+      remove: !t || status === "ac"
+    };
     return [toggle, "check", "markac", "reset", "remove"].map(function (action) {
       var spec = actionMeta(action, status);
-      spec.disabled = available.indexOf(action) < 0;
+      spec.disabled = !!disabled[action];
       return spec;
     });
-  }
-
-  function timerPillSpecs(t) {
-    return timerFixedSpecs(t, "pill");
-  }
-
-  function timerNowSpecs(t) {
-    return timerFixedSpecs(t, "now");
   }
 
   function timerStatusText(t) {
@@ -1059,10 +1041,7 @@ var OJ = (function () {
     finish: timerFinish,
     setElapsed: timerSetElapsed,
     duration: timerDuration,
-    actionsFor: timerActions,
-    actionSpecs: timerActionSpecs,
-    pillActionSpecs: timerPillSpecs,
-    nowActionSpecs: timerNowSpecs,
+    actionSpecs: timerSpecs,
     actionMeta: actionMeta,
     statusText: timerStatusText,
     describePoll: describePoll,

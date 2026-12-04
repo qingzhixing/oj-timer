@@ -32,7 +32,7 @@
 
   /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
   function markup(state, time, toast, confirm) {
-    var specs = OJ.Timer.pillActionSpecs({ status: state });
+    var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
       return '<button class="ic" type="button" title="' + spec.title + '"' +
         (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
@@ -56,7 +56,7 @@
       var root = document.getElementById(id).attachShadow({ mode: "open" });
       root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm);
     }
-    mount("h0", "idle", "--:--", false);
+    mount("h0", "idle", "00:00", false);
     mount("h1", "running", "23:05", false);
     mount("h2", "paused", "08:12", false);
     mount("h3", "ac", "41:37", false);

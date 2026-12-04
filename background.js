@@ -129,6 +129,8 @@ async function handleMessage(msg, sender) {
     case "poll": return pollKey(msg.key, !!msg.force);
     case "state": return getTimerState(msg.key);
     case OJ.Msg.SETTINGS_SAVE: return saveSettings(msg.settings);
+    case OJ.Msg.SETTINGS_IMPORT: return importSettings(msg.settings);
+    case OJ.Msg.TIMER_IMPORT: return importTimerData(msg.payload);
     case OJ.Msg.HISTORY_CLEAR: return clearHistory();
     case OJ.Msg.UI_SAVE_PILL: return savePillUI(msg.pos);
     default: return { ok: false, error: "unknown message" };
@@ -277,6 +279,31 @@ async function removeHistory(key, acAt) {
 async function saveSettings(patch) {
   return withStore(function (s) {
     s.settings = OJ.mergeSettings(Object.assign({}, s.settings, patch || {}));
+    return { ok: true, settings: clone(s.settings) };
+  });
+}
+
+async function importTimerData(payload) {
+  return withStore(function (s) {
+    var res = OJ.mergeTimerBackup(s.timers, s.history, payload, Date.now());
+    if (!res.ok) return res;
+    s.timers = res.timers;
+    s.history = res.history;
+    return {
+      ok: true,
+      timersAdded: res.timersAdded,
+      timersSkipped: res.timersSkipped,
+      timersInvalid: res.timersInvalid,
+      historyAdded: res.historyAdded,
+      historySkipped: res.historySkipped,
+      historyInvalid: res.historyInvalid
+    };
+  });
+}
+
+async function importSettings(raw) {
+  return withStore(function (s) {
+    s.settings = OJ.sanitizeSettings(raw);
     return { ok: true, settings: clone(s.settings) };
   });
 }

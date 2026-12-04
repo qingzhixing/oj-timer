@@ -996,6 +996,304 @@ var OJ = (function () {
     };
   }
 
+  /* ---------------- 备份与恢复 ---------------- */
+
+  var BACKUP_VERSION = 1;
+  var BACKUP_HISTORY_LIMIT = 500;
+
+  function backupClone(value) {
+    try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; }
+  }
+
+  function backupText(value, max) {
+    if (value == null) return "";
+    return String(value).slice(0, max || 200);
+  }
+
+  function backupNumber(value, fallback) {
+    var n = Number(value);
+    return isFinite(n) ? n : fallback;
+  }
+
+  function backupSafeKey(key) {
+    return key !== "__proto__" && key !== "constructor" && key !== "prototype";
+  }
+
+  function backupClamp(value, min, max, fallback) {
+    var n = backupNumber(value, fallback);
+    return Math.max(min, Math.min(max, Math.round(n)));
+  }
+
+  /** 设置备份只接受已知字段，并重新套用默认值与平台归一化。 */
+  function sanitizeSettings(raw) {
+    var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    var picked = {};
+    Object.keys(DEFAULT_SETTINGS).forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(src, key)) picked[key] = src[key];
+    });
+    var s = mergeSettings(picked);
+    Object.keys(PLATFORMS).forEach(function (platform) {
+      var meta = PLATFORMS[platform];
+      if (meta && meta.accountKey) {
+        s[meta.accountKey] = backupText(s[meta.accountKey], 80).trim();
+      }
+    });
+    var auto = {};
+    var enabled = {};
+    Object.keys(PLATFORMS).forEach(function (platform) {
+      auto[platform] = !(s.autoStartByPlatform && s.autoStartByPlatform[platform] === false);
+      enabled[platform] = !(s.enabledPlatforms && s.enabledPlatforms[platform] === false);
+    });
+    s.autoStartByPlatform = auto;
+    s.enabledPlatforms = enabled;
+    s.platformOrder = normalizePlatformOrder(s.platformOrder);
+    s.autoPauseMinutes = backupClamp(s.autoPauseMinutes, 0, 1440, 5);
+    s.pollSeconds = backupClamp(s.pollSeconds, 5, 3600, 10);
+    s.notify = !(s.notify === false || s.notify === 0 ||
+      s.notify === "0" || s.notify === "false");
+    return s;
+  }
+
+  /** 导入页只做结构检查；真正的字段清洗和合并仍由 background 完成。 */
+  function inspectBackup(raw, kind) {
+    var backupKind = kind === "settings" ? "settings" : "timer-data";
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, error: "备份文件不是有效 JSON" };
+    }
+    if (raw.app !== "OJ Timer") {
+      return { ok: false, error: "这不是 OJ Timer 备份文件" };
+    }
+    if (raw.kind !== backupKind) {
+      return { ok: false, error: backupKind === "timer-data" ? "请选择计时数据备份" : "请选择设置备份" };
+    }
+    if (raw.version != null && Number(raw.version) > BACKUP_VERSION) {
+      return { ok: false, error: "备份版本过新，请先更新扩展" };
+    }
+    var exportedAt = typeof raw.exportedAt === "string" ? raw.exportedAt : "";
+    if (backupKind === "settings") {
+      if (!raw.settings || typeof raw.settings !== "object" || Array.isArray(raw.settings)) {
+        return { ok: false, error: "设置备份格式不正确" };
+      }
+      return { ok: true, kind: backupKind, payload: raw, settings: raw.settings, exportedAt: exportedAt };
+    }
+    if (!raw.timers || typeof raw.timers !== "object" || Array.isArray(raw.timers) || !Array.isArray(raw.history)) {
+      return { ok: false, error: "计时数据备份格式不正确" };
+    }
+    return {
+      ok: true, kind: backupKind, payload: raw, timers: raw.timers, history: raw.history, exportedAt: exportedAt,
+      timerCount: Object.keys(raw.timers).length, historyCount: raw.history.length
+    };
+  }
+
+  /** 导出活动计时器：运行中的先冻结为暂停，历史记录原样带走。 */
+  function timerBackupSnapshot(timers, history, now) {
+    now = now == null ? Date.now() : now;
+    var out = {};
+    Object.keys(timers || {}).forEach(function (storageKey) {
+      var t = timers[storageKey];
+      if (!t || typeof t !== "object") return;
+      if (t.status !== "running" && t.status !== "paused" && t.status !== "idle") return;
+      if (!backupSafeKey(storageKey)) return;
+      var key = backupText(t.key || storageKey, 200);
+      if (!key || !backupSafeKey(key) || !PLATFORMS[t.platform] || !t.pid) return;
+      var copy = backupClone(t);
+      if (!copy) return;
+      copy.key = key;
+      copy.platform = t.platform;
+      copy.pid = backupText(t.pid, 80);
+      copy.nativeId = t.nativeId == null ? null : backupText(t.nativeId, 80);
+      copy.contestId = t.contestId == null ? null : backupNumber(t.contestId, null);
+      copy.index = t.index == null ? null : backupText(t.index, 20);
+      copy.title = backupText(t.title, 300);
+      copy.url = backupText(t.url, 1000);
+      copy.status = t.status === "running" ? "paused" : t.status;
+      copy.accumulatedMs = t.status === "running"
+        ? elapsedMs(t, now)
+        : Math.min(MAX_DURATION_MS, Math.max(0, backupNumber(t.accumulatedMs, 0)));
+      if (t.status === "idle") copy.accumulatedMs = 0;
+      copy.startedAt = null;
+      copy.createdAt = Math.max(0, backupNumber(t.createdAt, now));
+      copy.updatedAt = now;
+      copy.acAt = null;
+      copy.durationMs = null;
+      copy.pausedBy = t.status === "running" ? "backup"
+        : t.status === "paused" ? (t.pausedBy || "user") : null;
+      copy.attempts = Math.max(1, Math.round(backupNumber(t.attempts, 1)));
+      copy.manualAc = false;
+      copy.tabId = null;
+      copy.lastSeenAt = 0;
+      copy.lastCheckAt = 0;
+      copy.lastError = null;
+      copy.acwingPassed = false;
+      copy.acwingBaselineAt = null;
+      copy.acSource = null;
+      copy.lastState = null;
+      copy.lastNote = null;
+      out[key] = copy;
+    });
+    return {
+      timers: out,
+      history: Array.isArray(history) ? (backupClone(history) || []) : []
+    };
+  }
+
+  function normalizeBackupTimer(raw, storageKey, exportedAt, now) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var key = backupText(raw.key || storageKey, 200);
+    if (!key || !backupSafeKey(key)) return null;
+    if (!PLATFORMS[raw.platform]) return null;
+    var pid = backupText(raw.pid, 80).trim();
+    if (!pid) return null;
+    var status = raw.status;
+    if (status !== "idle" && status !== "running" && status !== "paused") return null;
+    var t = timerCreate({
+      key: key,
+      platform: raw.platform,
+      pid: pid,
+      nativeId: raw.nativeId == null ? null : backupText(raw.nativeId, 80),
+      contestId: raw.contestId == null ? null : backupText(raw.contestId, 80),
+      index: raw.index == null ? null : backupText(raw.index, 20),
+      title: backupText(raw.title, 300),
+      url: backupText(raw.url, 1000)
+    }, null, now);
+    t.createdAt = Math.max(0, backupNumber(raw.createdAt, now));
+    t.attempts = Math.max(1, Math.round(backupNumber(raw.attempts, 1)));
+    t.accumulatedMs = Math.min(MAX_DURATION_MS,
+      Math.max(0, backupNumber(raw.accumulatedMs, 0)));
+    t.startedAt = null;
+    t.updatedAt = now;
+    t.status = status;
+    if (status === "idle") {
+      t.accumulatedMs = 0;
+      t.pausedBy = null;
+    } else if (status === "paused") {
+      t.pausedBy = raw.pausedBy === "auto" || raw.pausedBy === "tab"
+        ? raw.pausedBy : "user";
+    } else {
+      var started = backupNumber(raw.startedAt, 0);
+      if (started > 0 && exportedAt > started) {
+        t.accumulatedMs = Math.min(MAX_DURATION_MS,
+          t.accumulatedMs + exportedAt - started);
+      }
+      t.status = "paused";
+      t.pausedBy = "backup";
+    }
+    t.tabId = null;
+    t.lastSeenAt = 0;
+    t.lastCheckAt = 0;
+    t.lastError = null;
+    t.acwingPassed = false;
+    t.acwingBaselineAt = null;
+    t.acSource = null;
+    t.lastState = null;
+    t.lastNote = null;
+    return t;
+  }
+
+  function normalizeBackupHistory(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    if (!PLATFORMS[raw.platform]) return null;
+    var key = backupText(raw.key, 200);
+    if (!key || !backupSafeKey(key)) return null;
+    var acAt = backupNumber(raw.acAt == null ? raw.finishedAt : raw.acAt, 0);
+    var duration = backupNumber(raw.durationMs == null ? raw.duration : raw.durationMs, -1);
+    if (acAt <= 0 || duration < 0) return null;
+    return {
+      key: key,
+      platform: raw.platform,
+      pid: backupText(raw.pid, 80),
+      title: backupText(raw.title, 300),
+      url: backupText(raw.url, 1000),
+      durationMs: Math.min(MAX_DURATION_MS, Math.floor(duration)),
+      acAt: acAt,
+      manual: !!raw.manual
+    };
+  }
+
+  /** 合并计时数据备份：本地同 key 优先；运行中记录转为暂停，历史按 key+acAt 去重。 */
+  function mergeTimerBackup(timers, history, payload, now) {
+    now = now == null ? Date.now() : now;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return { ok: false, error: "备份文件格式不正确" };
+    }
+    if (payload.kind && payload.kind !== "timer-data") {
+      return { ok: false, error: "不是计时数据备份" };
+    }
+    var srcTimers = payload.timers;
+    var srcHistory = payload.history;
+    if (!srcTimers || typeof srcTimers !== "object" || Array.isArray(srcTimers)) {
+      return { ok: false, error: "备份缺少计时数据" };
+    }
+    if (!Array.isArray(srcHistory)) {
+      return { ok: false, error: "备份缺少 AC 历史" };
+    }
+    var exportedAt = now;
+    if (typeof payload.exportedAt === "string") {
+      var parsed = Date.parse(payload.exportedAt);
+      if (isFinite(parsed)) exportedAt = parsed;
+    }
+
+    var outTimers = {};
+    Object.keys(timers || {}).forEach(function (k) {
+      if (backupSafeKey(k)) outTimers[k] = timers[k];
+    });
+    var timersAdded = 0;
+    var timersSkipped = 0;
+    var timersInvalid = 0;
+    Object.keys(srcTimers).forEach(function (storageKey) {
+      if (!backupSafeKey(storageKey)) { timersInvalid++; return; }
+      if (Object.prototype.hasOwnProperty.call(outTimers, storageKey)) {
+        timersSkipped++;
+        return;
+      }
+      var t = normalizeBackupTimer(srcTimers[storageKey], storageKey, exportedAt, now);
+      if (!t) { timersInvalid++; return; }
+      if (Object.prototype.hasOwnProperty.call(outTimers, t.key)) {
+        timersSkipped++;
+        return;
+      }
+      outTimers[t.key] = t;
+      timersAdded++;
+    });
+
+    var outHistory = Array.isArray(history) ? history.slice() : [];
+    var seen = Object.create(null);
+    outHistory.forEach(function (h) {
+      if (h && h.key != null && h.acAt != null) {
+        seen[String(h.key) + "\u0000" + String(h.acAt)] = true;
+      }
+    });
+    var historyAdded = 0;
+    var historySkipped = 0;
+    var historyInvalid = 0;
+    srcHistory.forEach(function (raw) {
+      var h = normalizeBackupHistory(raw);
+      if (!h) { historyInvalid++; return; }
+      var sig = String(h.key) + "\u0000" + String(h.acAt);
+      if (seen[sig]) { historySkipped++; return; }
+      seen[sig] = true;
+      outHistory.push(h);
+      historyAdded++;
+    });
+    outHistory.sort(function (a, b) {
+      return (Number(b && b.acAt) || 0) - (Number(a && a.acAt) || 0);
+    });
+    if (outHistory.length > BACKUP_HISTORY_LIMIT) {
+      outHistory.length = BACKUP_HISTORY_LIMIT;
+    }
+    return {
+      ok: true,
+      timers: outTimers,
+      history: outHistory,
+      timersAdded: timersAdded,
+      timersSkipped: timersSkipped,
+      timersInvalid: timersInvalid,
+      historyAdded: historyAdded,
+      historySkipped: historySkipped,
+      historyInvalid: historyInvalid
+    };
+  }
+
   /* ---------------- 共享消息 ---------------- */
 
   var Msg = {
@@ -1009,7 +1307,9 @@ var OJ = (function () {
     POLL: "poll",
     STATE: "state",
     SETTINGS_SAVE: "settings:save",
+    SETTINGS_IMPORT: "settings:import",
     HISTORY_CLEAR: "history:clear",
+    TIMER_IMPORT: "timer-data:import",
     UI_SAVE_PILL: "ui:savePill",
     send: function (msg) {
       try {
@@ -1066,6 +1366,10 @@ var OJ = (function () {
     cleanProblemTitle: cleanProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
     readState: readState,
+    timerBackupSnapshot: timerBackupSnapshot,
+    mergeTimerBackup: mergeTimerBackup,
+    sanitizeSettings: sanitizeSettings,
+    inspectBackup: inspectBackup,
     Msg: Msg,
     Icons: Icons,
     Timer: Timer,

@@ -1207,6 +1207,239 @@ async function testTimeEditing() {
   ok("editHistory 找不到记录时报错", hmiss.ok === false, hmiss);
 }
 
+async function testBackupImportExport() {
+  section("计时数据与设置备份");
+  var hasHelpers = typeof OJ.timerBackupSnapshot === "function" &&
+    typeof OJ.mergeTimerBackup === "function" &&
+    typeof OJ.sanitizeSettings === "function" &&
+    typeof OJ.inspectBackup === "function";
+  ok("备份辅助函数已导出", hasHelpers, {
+    snapshot: typeof OJ.timerBackupSnapshot,
+    merge: typeof OJ.mergeTimerBackup,
+    settings: typeof OJ.sanitizeSettings,
+    inspect: typeof OJ.inspectBackup
+  });
+  if (!hasHelpers) return;
+
+  ok("导入页结构检查接受计时备份",
+    OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", version: 1, timers: { a: {} }, history: [] }, "timer-data").timerCount === 1);
+  ok("导入页结构检查拒绝类型错配",
+    OJ.inspectBackup({ app: "OJ Timer", kind: "settings", settings: {} }, "timer-data").ok === false);
+  ok("导入页结构检查接受设置备份",
+    OJ.inspectBackup({ app: "OJ Timer", kind: "settings", version: 1, settings: { cfHandle: "alice" } }, "settings").settings.cfHandle === "alice");
+  ok("导入页结构检查拒绝过新版本",
+    OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", version: 99, timers: {}, history: [] }, "timer-data").ok === false);
+  ok("导入页结构检查拒绝坏计时结构",
+    OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", timers: [], history: [] }, "timer-data").ok === false);
+
+  var now = 1700000000000;
+  var run = OJ.Timer.create({
+    key: "cf:run", platform: "codeforces", pid: "1A", title: "A. Run",
+    url: "https://codeforces.com/problemset/problem/1/A"
+  }, 7, now - 60000);
+  run.accumulatedMs = 2000;
+  run.startedAt = now - 3000;
+  run.lastSeenAt = now - 100;
+  run.lastCheckAt = now - 100;
+  run.lastError = "boom";
+  run.acwingPassed = true;
+  run.acwingBaselineAt = now - 200;
+  run.acSource = "auto";
+  run.lastState = "pending";
+  run.lastNote = "note";
+  var idle = OJ.Timer.create({ key: "cf:idle", platform: "codeforces", pid: "1B", title: "B" }, null, now - 60000);
+  idle.status = "idle";
+  idle.startedAt = null;
+  idle.accumulatedMs = 0;
+  var paused = OJ.Timer.create({ key: "cf:pause", platform: "codeforces", pid: "1C", title: "C" }, null, now - 60000);
+  paused.status = "paused";
+  paused.startedAt = null;
+  paused.accumulatedMs = 6000;
+  paused.pausedBy = "user";
+  var done = OJ.Timer.create({ key: "cf:done", platform: "codeforces", pid: "1D", title: "D" }, null, now - 60000);
+  done.status = "ac";
+  done.startedAt = null;
+  done.acAt = now - 1000;
+  done.durationMs = 5000;
+  var history = [{
+    key: "cf:old", platform: "codeforces", pid: "1A", title: "A",
+    url: "https://codeforces.com/problemset/problem/1/A",
+    durationMs: 1000, acAt: now - 1000, manual: false
+  }];
+  var snap = OJ.timerBackupSnapshot({
+    "cf:run": run, "cf:idle": idle, "cf:pause": paused, "cf:done": done
+  }, history, now);
+  ok("备份只导出活动计时", Object.keys(snap.timers).sort().join(",") ===
+    "cf:idle,cf:pause,cf:run", Object.keys(snap.timers));
+  ok("运行中计时冻结为暂停并保留用时",
+    snap.timers["cf:run"].status === "paused" &&
+    snap.timers["cf:run"].startedAt === null &&
+    snap.timers["cf:run"].accumulatedMs === 5000 &&
+    snap.timers["cf:run"].pausedBy === "backup", snap.timers["cf:run"]);
+  ok("备份清理页面与检测临时字段",
+    snap.timers["cf:run"].tabId === null &&
+    snap.timers["cf:run"].lastError === null &&
+    snap.timers["cf:run"].lastSeenAt === 0 &&
+    snap.timers["cf:run"].lastCheckAt === 0 &&
+    snap.timers["cf:run"].acwingPassed === false &&
+    snap.timers["cf:run"].lastState === null, snap.timers["cf:run"]);
+  ok("备份保留历史且不包含设置",
+    snap.history.length === 1 && snap.history[0].key === "cf:old" &&
+    !Object.prototype.hasOwnProperty.call(snap, "settings"), snap);
+
+  var existingTimers = {
+    "cf:run": {
+      key: "cf:run", platform: "codeforces", pid: "1A", title: "本地优先",
+      status: "paused", startedAt: null, accumulatedMs: 1000,
+      createdAt: now - 90000, updatedAt: now - 90000, attempts: 3
+    }
+  };
+  var existingHistory = [{
+    key: "cf:old", platform: "codeforces", pid: "1A", title: "A",
+    durationMs: 1000, acAt: now - 1000
+  }];
+  var payload = {
+    app: "OJ Timer",
+    kind: "timer-data",
+    version: 1,
+    exportedAt: new Date(now - 5000).toISOString(),
+    timers: {
+      "cf:run": {
+        key: "cf:run", platform: "codeforces", pid: "1A", title: "导入覆盖",
+        status: "running", startedAt: now - 6000, accumulatedMs: 1000,
+        createdAt: now - 50000, attempts: 1
+      },
+      "cf:newrun": {
+        key: "cf:newrun", platform: "atcoder", pid: "abc352_a", title: "A. New",
+        status: "running", startedAt: now - 6000, accumulatedMs: 1000,
+        createdAt: now - 50000, attempts: 2
+      },
+      "cf:newidle": {
+        key: "cf:newidle", platform: "luogu", pid: "P1001", title: "P1001",
+        status: "idle", startedAt: null, accumulatedMs: 0,
+        createdAt: now - 50000, attempts: 1
+      },
+      "bad:1": { key: "bad:1", platform: "nope", pid: "1", status: "running" }
+    },
+    history: [
+      {
+        key: "cf:old", platform: "codeforces", pid: "1A", title: "A",
+        durationMs: 1000, acAt: now - 1000
+      },
+      {
+        key: "cf:new", platform: "atcoder", pid: "abc352_a", title: "A. New",
+        durationMs: 3000, acAt: now - 3000
+      },
+      {
+        key: "cf:new", platform: "atcoder", pid: "abc352_a", title: "A. New",
+        durationMs: 3000, acAt: now - 3000
+      },
+      { key: "bad:history", platform: "nope", pid: "1", acAt: 0, durationMs: 1 }
+    ]
+  };
+  var merged = OJ.mergeTimerBackup(existingTimers, existingHistory, payload, now);
+  ok("导入备份成功", merged.ok === true, merged);
+  ok("导入时本地同 key 优先", merged.timers["cf:run"].title === "本地优先" &&
+    merged.timers["cf:run"].status === "paused", merged.timers["cf:run"]);
+  ok("导入运行中计时转为暂停并补上差值",
+    merged.timers["cf:newrun"].status === "paused" &&
+    merged.timers["cf:newrun"].startedAt === null &&
+    merged.timers["cf:newrun"].accumulatedMs === 2000 &&
+    merged.timers["cf:newrun"].attempts === 2, merged.timers["cf:newrun"]);
+  ok("导入未开始计时保持未开始",
+    merged.timers["cf:newidle"].status === "idle" &&
+    merged.timers["cf:newidle"].accumulatedMs === 0, merged.timers["cf:newidle"]);
+  ok("导入统计计时新增/跳过/非法",
+    merged.timersAdded === 2 && merged.timersSkipped === 1 &&
+    merged.timersInvalid === 1, merged);
+  ok("导入历史去重并按 AC 时间倒序",
+    merged.history.length === 2 && merged.history[0].key === "cf:old" &&
+    merged.history[1].key === "cf:new" &&
+    merged.historyAdded === 1 && merged.historySkipped === 2 &&
+    merged.historyInvalid === 1, merged);
+  ok("导入只保留已知计时字段", !Object.prototype.hasOwnProperty.call(merged.timers["cf:newrun"], "hacked"));
+
+  var many = [];
+  for (var mi = 0; mi < 500; mi++) {
+    many.push({
+      key: "cf:h" + mi, platform: "codeforces", pid: "H" + mi,
+      title: "H" + mi, durationMs: 1000, acAt: now - mi * 1000
+    });
+  }
+  var capped = OJ.mergeTimerBackup({}, many, {
+    timers: {},
+    history: [{
+      key: "cf:hnew", platform: "codeforces", pid: "HN",
+      title: "HN", durationMs: 1000, acAt: now + 1000
+    }]
+  }, now);
+  ok("导入历史记录上限 500", capped.ok === true && capped.history.length === 500 &&
+    capped.history[0].key === "cf:hnew", capped.history.length);
+  ok("拒绝缺少 timers/history 的备份",
+    OJ.mergeTimerBackup({}, [], {}, now).ok === false);
+  ok("拒绝非对象备份",
+    OJ.mergeTimerBackup({}, [], null, now).ok === false);
+
+  var dirty = JSON.parse('{"cfHandle":"  alice  ","pollSeconds":1,' +
+    '"autoPauseMinutes":99999,"notify":0,' +
+    '"platformOrder":["luogu","nope","luogu","codeforces"],' +
+    '"enabledPlatforms":{"codeforces":false},' +
+    '"autoStartByPlatform":{"atcoder":false},' +
+    '"__proto__":{"polluted":true},"junk":1}');
+  var clean = OJ.sanitizeSettings(dirty);
+  ok("设置导入修剪账号并夹取数值",
+    clean.cfHandle === "alice" && clean.pollSeconds === 5 &&
+    clean.autoPauseMinutes === 1440 && clean.notify === false, clean);
+  ok("设置导入保留布尔开关并补齐默认值",
+    clean.enabledPlatforms.codeforces === false &&
+    clean.enabledPlatforms.atcoder === true &&
+    clean.autoStartByPlatform.atcoder === false &&
+    clean.autoStartByPlatform.codeforces === true, clean);
+  ok("设置导入只保留已知字段",
+    !Object.prototype.hasOwnProperty.call(clean, "junk") &&
+    clean.polluted === undefined && ({}).polluted === undefined &&
+    Object.keys(clean).length === Object.keys(OJ.DEFAULT_SETTINGS).length, Object.keys(clean));
+  ok("设置导入规范化平台顺序",
+    clean.platformOrder.join(",") === "luogu,codeforces,atcoder,leetcode,nowcoder,acwing",
+    clean.platformOrder);
+
+  store.timers = {
+    "cf:local": {
+      key: "cf:local", platform: "codeforces", pid: "2A", title: "本地",
+      status: "paused", startedAt: null, accumulatedMs: 1000,
+      createdAt: now - 90000, updatedAt: now - 90000, attempts: 1
+    }
+  };
+  store.history = [{
+    key: "cf:local", platform: "codeforces", pid: "2A", title: "本地",
+    durationMs: 1000, acAt: now - 1000
+  }];
+  store.settings = OJ.mergeSettings({ cfHandle: "old" });
+  store.ui = {};
+  var ir = await send({ type: OJ.Msg.TIMER_IMPORT, payload: payload });
+  ok("timer-data:import 写入导入计时", ir.ok === true &&
+    store.timers["cf:newrun"] && store.timers["cf:newrun"].status === "paused", ir);
+  ok("timer-data:import 保留本地同 key", store.timers["cf:newrun"] && store.timers["cf:local"] &&
+    store.timers["cf:local"].title === "本地", store.timers);
+  ok("timer-data:import 写入导入历史", store.history.some(function (h) {
+    return h.key === "cf:new";
+  }), store.history);
+  var badir = await send({ type: OJ.Msg.TIMER_IMPORT, payload: null });
+  ok("timer-data:import 拒绝坏文件", badir.ok === false, badir);
+
+  var sir = await send({ type: OJ.Msg.SETTINGS_IMPORT, settings: {
+    cfHandle: " new ", pollSeconds: 1,
+    enabledPlatforms: { codeforces: false }
+  } });
+  ok("settings:import 返回清洗后的设置", sir.ok === true &&
+    sir.settings.cfHandle === "new" && sir.settings.pollSeconds === 5, sir);
+  ok("settings:import 持久化设置", store.settings.cfHandle === "new" &&
+    store.settings.enabledPlatforms.codeforces === false, store.settings);
+  ok("settings:import 不动计时器与历史",
+    store.timers["cf:local"] && store.timers["cf:newrun"] &&
+    store.history.some(function (h) { return h.key === "cf:new"; }), store);
+}
+
 async function testPollConcurrency() {
   section("同一计时器并发检测只发一次请求");
   var key = "cf:concurrent";
@@ -1278,6 +1511,7 @@ async function testTickSkipsClosedCurrent() {
   await testActiveTabSync();
   await testWriteChannels();
   await testTimeEditing();
+  await testBackupImportExport();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
 

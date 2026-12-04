@@ -1116,16 +1116,20 @@
     return String(d.getFullYear()) + p(d.getMonth() + 1) + p(d.getDate());
   }
 
+  function appVersion() {
+    try { return ext.runtime.getManifest().version; } catch (e) { return "1.0.0"; }
+  }
+
   function exportJson() {
     var payload = {
       exportedAt: OJ.isoTime(Date.now()),
       app: "OJ Timer",
-      version: (function () { try { return ext.runtime.getManifest().version; } catch (e) { return "1.0.0"; } })(),
+      version: appVersion(),
       count: state.history.length,
       history: state.history
     };
     download("oj-timer-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-    flash("已导出 JSON");
+    flash("已导出 AC JSON");
   }
 
   function exportCsv() {
@@ -1142,7 +1146,53 @@
     });
     var text = "\ufeff" + rows.map(function (r) { return r.map(OJ.csvEscape).join(","); }).join("\r\n");
     download("oj-timer-" + stamp() + ".csv", text, "text/csv;charset=utf-8");
-    flash("已导出 CSV");
+    flash("已导出 AC CSV");
+  }
+
+  function exportTimerData() {
+    OJ.readState().then(function (d) {
+      var snap = OJ.timerBackupSnapshot(d.timers, d.history, Date.now());
+      if (!Object.keys(snap.timers).length && !snap.history.length) {
+        flash("暂无可导出的计时数据");
+        return;
+      }
+      var payload = {
+        app: "OJ Timer",
+        kind: "timer-data",
+        version: 1,
+        appVersion: appVersion(),
+        exportedAt: OJ.isoTime(Date.now()),
+        timers: snap.timers,
+        history: snap.history
+      };
+      download("oj-timer-data-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
+      flash("已导出计时数据");
+    }).catch(function () { flash("导出失败"); });
+  }
+
+  function exportSettings() {
+    OJ.readState().then(function (d) {
+      var payload = {
+        app: "OJ Timer",
+        kind: "settings",
+        version: 1,
+        appVersion: appVersion(),
+        exportedAt: OJ.isoTime(Date.now()),
+        settings: OJ.sanitizeSettings(d.settings)
+      };
+      download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
+      flash("已导出设置");
+    }).catch(function () { flash("导出失败"); });
+  }
+
+  function openImportPage(kind) {
+    var url = ext.runtime.getURL("import.html?kind=" + encodeURIComponent(kind));
+    try {
+      var task = ext.tabs.create({ url: url });
+      if (task && task.catch) task.catch(function () { flash("无法打开导入页面"); });
+    } catch (e) {
+      flash("无法打开导入页面");
+    }
   }
 
   function bindNow() {
@@ -1240,6 +1290,12 @@
     $("clearConfirm").addEventListener("click", function (event) {
       if (event.target === this) closeClearConfirm();
     });
+
+    $("exportTimers").addEventListener("click", exportTimerData);
+    $("importTimers").addEventListener("click", function () { openImportPage("timer-data"); });
+    $("exportSettings").addEventListener("click", exportSettings);
+    $("importSettings").addEventListener("click", function () { openImportPage("settings"); });
+
     $("openRepo").addEventListener("click", function () {
       ext.tabs.create({ url: REPO_URL });
     });

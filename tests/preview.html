@@ -14,7 +14,7 @@
 <iframe id="frame"></iframe>
 <script>
   var SAMPLE = {
-    versionName: "1.2.0",
+    versionName: "1.2.1",
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -51,7 +51,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.2.0", version_name: store.versionName || "1.2.0" }; },',
+    '    getManifest: function () { return { version: "1.2.1", version_name: store.versionName || "1.2.1" }; },',
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
@@ -94,7 +94,7 @@
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.2.0-rc.3";
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.2.1-rc.1";
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {

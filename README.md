@@ -373,16 +373,16 @@ python scripts/package.py
 <details>
 <summary><strong>维护者发布流程</strong></summary>
 
-1. 把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.2.0`）。Chrome 清单版本只能写数字，RC 也写 `1.2.0`，用 tag 后缀区分；同时把两个清单的 `version_name` 改成版本名（正式版 `1.2.0`，RC 写 `1.2.0-rc.1`）。弹窗徽章据此显示「测试版」，`version_name` 不参与 tag 校验。
+1. 按语义化版本调整版本号：新功能升第二级（`1.2.0` → `1.3.0`），小功能或修复升第三级（`1.2.0` → `1.2.1`）。把 `manifest.json` 与 `manifest.firefox.json` 的 `version` 一起改成新版本（示例：`1.2.1`）。Chrome 清单版本只能写数字，RC 也写 `1.2.1`，用 tag 后缀区分；同时把两个清单的 `version_name` 改成版本名（正式版 `1.2.1`，RC 写 `1.2.1-rc.1`）。弹窗徽章据此显示「测试版」，`version_name` 不参与 tag 校验。
 2. 跑 `node tests/run-tests.js` 和 `python scripts/package.py`。
 3. commit 并 push 到 `main`，等 CI 变绿。
 4. 小版本先打 RC tag，确认无误后再打正式 tag：
    ```bash
-   git tag -a v1.2.0-rc.1 -m "OJ Timer v1.2.0-rc.1"
-   git push github v1.2.0-rc.1
+   git tag -a v1.2.1-rc.1 -m "OJ Timer v1.2.1-rc.1"
+   git push github v1.2.1-rc.1
 
-   git tag -a v1.2.0 -m "OJ Timer v1.2.0"
-   git push github v1.2.0
+   git tag -a v1.2.1 -m "OJ Timer v1.2.1"
+   git push github v1.2.1
    ```
 5. Release 工作流会校验 tag 的版本基与清单版本一致，重新打包、生成 `SHA256SUMS.txt`，并创建 GitHub Release；`-rc.N` 会自动勾选 Pre-Release，正式 tag 才是 Latest。
 
@@ -392,9 +392,9 @@ python scripts/package.py
 | 触发条件                           | 做什么                                                        |
 | ------------------------------------ | --------------------------------------------------------------- |
 | push 到任意分支、任意 PR、手动运行 | 跑逻辑自测 + 打包自检，zip 作为 artifact 保留 7 天          |
-| push 形如 `v1.2.0` 或 `v1.2.0-rc.1` 的 tag | 自测 → 校验 tag 版本基与清单版本 → 打包 → SHA256 → 创建 Release（RC 为 Pre-Release） |
+| push 形如 `v1.2.1` 或 `v1.2.1-rc.1` 的 tag | 自测 → 校验 tag 版本基与清单版本 → 打包 → SHA256 → 创建 Release（RC 为 Pre-Release） |
 
-RC tag 必须是 `vX.Y.Z-rc.N`；tag 的版本基与清单版本不一致时 release 流水线会失败。这是故意的，避免出现 `v1.2.0` 却挂着旧版本包。
+RC tag 必须是 `vX.Y.Z-rc.N`；tag 的版本基与清单版本不一致时 release 流水线会失败。这是故意的，避免出现 `v1.2.1` 却挂着旧版本包。
 
 **Firefox 扩展 ID**：`manifest.firefox.json` 里的 `gecko.id` 是 `{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}`。AMO 首次签名后不可更改；改 id 等于换了一个扩展，老用户收不到更新。
 

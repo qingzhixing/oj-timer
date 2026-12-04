@@ -139,6 +139,8 @@
           if (params.get("scroll") === "bottom") {
             var view = d.querySelector(".view:not([hidden])");
             if (view) view.scrollTop = view.scrollHeight;
+            var panes = d.querySelector(".platformPanes");
+            if (panes) panes.scrollTop = panes.scrollHeight;
           }
           fit();
         }, 80);

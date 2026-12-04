@@ -319,6 +319,8 @@
     for (var j = 0; j < panes.length; j++) {
       panes[j].hidden = panes[j].getAttribute("data-platform") !== p;
     }
+    var box = $("platformPanes");
+    if (box) box.scrollTop = 0;
   }
 
   function showView(name) {
@@ -396,15 +398,31 @@
       chip.id = "pchip-" + p;
       chip.setAttribute("role", "tab");
       chip.setAttribute("aria-controls", "platformPane-" + p);
-      chip.setAttribute("aria-label", meta.name + " 账号");
-      chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.short + '</span>';
+      chip.setAttribute("aria-label", meta.name);
+      chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
       chip.addEventListener("click", function () { showPlatform(p); });
+      chip.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        var list = nav.querySelectorAll(".pchip[data-platform]");
+        var at = Array.prototype.indexOf.call(list, chip);
+        if (at < 0) return;
+        var next;
+        if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = list.length - 1;
+        else if (event.key === "ArrowRight") next = (at + 1) % list.length;
+        else next = (at - 1 + list.length) % list.length;
+        showPlatform(list[next].getAttribute("data-platform"));
+        list[next].focus();
+      });
       nav.appendChild(chip);
 
       var pane = document.createElement("div");
       pane.className = "platformPane";
       pane.dataset.platform = p;
       pane.id = "platformPane-" + p;
+      pane.setAttribute("role", "tabpanel");
+      pane.setAttribute("aria-labelledby", "pchip-" + p);
       pane.hidden = true;
       pane.innerHTML =
         '<div class="ojAccount">' +

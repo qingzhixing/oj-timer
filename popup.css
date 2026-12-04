@@ -306,7 +306,8 @@ body {
 ::-webkit-scrollbar-thumb:hover { background-color: #878fa5; }
 ::-webkit-scrollbar-corner { background: #cbccd4; }
 @supports not selector(::-webkit-scrollbar) {
-  .view {
+  .view,
+  .platformPanes {
     scrollbar-width: auto;
     scrollbar-color: #cbccd4 #878fa5;
   }
@@ -793,48 +794,92 @@ body {
   outline-offset: -2px;
 }
 
-/* ---------- 平台页：六枚平台芯片 + 单一面板 ---------- */
+/* ---------- 平台页：六枚二级标签 + 单一面板 ---------- */
 .platformNav {
+  position: relative;
+  z-index: 2;
   flex: none;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 3px;
-  padding: 1px 0 2px;
+  align-items: flex-end;
+  gap: 2px;
+  height: 48px;
+  padding: 0 2px;
+  border-bottom: 2px solid #413f54;
 }
 .pchip {
+  position: relative;
+  z-index: 1;
   min-width: 0;
-  height: 46px;
-  padding: 2px 1px 3px;
+  height: 40px;
+  margin-top: 6px;
+  padding: 3px 1px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   font: inherit;
-  color: #3f4152;
-  background: #b8bccd;
+  color: #f2f2f2;
+  background: #878fa5;
   border: 2px solid #413f54;
+  border-bottom: 0;
   border-radius: 0;
-  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -3px 0 #878fa5;
+  box-shadow:
+    inset 0 2px 0 #acafc3,
+    inset 2px 0 0 #acafc3,
+    inset -2px 0 0 #acafc3;
+  text-shadow: 0 1px 0 #4d4d67;
   cursor: pointer;
 }
-.pchip svg { display: block; width: 22px; height: 22px; }
+.pchip svg { display: block; width: 18px; height: 18px; }
+.pchip:not(.active) svg { filter: drop-shadow(0 2px 0 #4d4d67); }
 .pchipLabel {
-  font-size: 9px;
-  line-height: 1;
-  letter-spacing: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.pchip:hover { background: #cbccd4; }
+.pchip:hover:not(.active) { background: #9a9fb4; }
 .pchip.active {
+  height: 46px;
+  margin-top: 0;
+  padding: 4px 1px 2px;
+  color: #3f4152;
   background: #cbccd4;
-  box-shadow: inset 0 3px 0 #696d88, inset 0 -2px 0 #f2f2f2;
+  box-shadow:
+    inset 0 2px 0 #f2f2f2,
+    inset 2px 0 0 #f2f2f2,
+    inset -2px 0 0 #f2f2f2;
+  text-shadow: none;
 }
-.pchip:active {
-  box-shadow: inset 0 2px 0 #696d88;
+.pchip.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: #cbccd4;
+  box-shadow: inset 2px 0 0 #f2f2f2, inset -2px 0 0 #f2f2f2;
+  pointer-events: none;
+}
+.pchip:active:not(.active) {
+  background: #7c8197;
+  box-shadow: inset 0 0 0 2px #acafc3;
 }
 .pchip:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
-.platformPanes { flex: 1 1 auto; min-height: 0; }
+#viewPlatform { gap: 0; overflow: hidden; }
+.platformPanes {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 5px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 .platformPane {
   display: flex;
   flex-direction: column;

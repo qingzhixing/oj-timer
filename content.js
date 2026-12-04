@@ -170,21 +170,6 @@
     '</div>'
   ].join("");
 
-  /* 按钮图标：pixelarticons（MIT，Gerrit Halfmann），24×24 像素网格原尺寸渲染。 */
-  function pixelIcon(body) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + body + '</svg>';
-  }
-
-  var ICON = {
-    pause: pixelIcon('<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"/>'),
-    play: pixelIcon('<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>'),
-    reset: pixelIcon('<path d="M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z"/><path d="M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z"/><path d="M20 18H4v-2h16z"/>'),
-    redo: pixelIcon('<path d="M20 8H6v2h14zM4 10h2v8H4zm2 8h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>'),
-    search: pixelIcon('<path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm14 0h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>'),
-    check: pixelIcon('<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>'),
-    trash: pixelIcon('<path d="M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z"/>')
-  };
-
   var settings = Object.assign({}, OJ.DEFAULT_SETTINGS);
   var timer = null;
   var host = null;
@@ -198,15 +183,7 @@
   var lastShownError = null;
   var pendingAction = null;
 
-  function send(msg) {
-    try {
-      var p = OJ.ext.runtime.sendMessage(msg);
-      if (p && typeof p.then === "function") return p.catch(function () { return null; });
-      return Promise.resolve(p || null);
-    } catch (e) {
-      return Promise.resolve(null);
-    }
-  }
+  var send = OJ.Msg.send;
 
   function setHostPos(left, top) {
     host.style.setProperty("left", left + "px", "important");
@@ -216,11 +193,8 @@
   }
 
   function persistUI(pos) {
-    return OJ.ext.storage.local.get({ ui: {} }).then(function (d) {
-      var ui = d.ui || {};
-      if (pos) ui.pos = pos;
-      return OJ.ext.storage.local.set({ ui: ui });
-    }).catch(function () {});
+    /* 所有写入统一走 background，避免与其它界面并发覆盖 ui。 */
+    return send({ type: OJ.Msg.UI_SAVE_PILL, pos: pos });
   }
 
   function buildUI(ui) {
@@ -247,12 +221,6 @@
     if (ui && ui.pos && typeof ui.pos.left === "number" && typeof ui.pos.top === "number") {
       setHostPos(ui.pos.left, ui.pos.top);
     }
-    els.btnCheck.innerHTML = ICON.search;
-    els.btnToggle.innerHTML = ICON.play;
-    els.btnReset.innerHTML = ICON.reset;
-    els.btnMark.innerHTML = ICON.check;
-    els.btnClear.innerHTML = ICON.trash;
-
     els.pill.addEventListener("pointerdown", onPointerDown);
     els.btnCheck.addEventListener("click", onCheck);
     els.btnToggle.addEventListener("click", onToggle);
@@ -294,14 +262,14 @@
 
   function onToggle() {
     if (!timer || timer.status === "idle") {
-      send({ type: "start", problem: problem }).then(function (r) {
+      send({ type: OJ.Msg.START, problem: problem }).then(function (r) {
         if (r && r.timer) { timer = r.timer; render(); }
       });
       return;
     }
     if (timer.status === "running" || timer.status === "paused") {
       var action = timer.status === "running" ? "pause" : "resume";
-      send({ type: "action", key: problem.key, action: action }).then(function (r) {
+      send({ type: OJ.Msg.ACTION, key: problem.key, action: action }).then(function (r) {
         if (r && r.timer) applyTimer(r.timer);
       });
     } else if (timer.status === "ac") redo();
@@ -314,12 +282,10 @@
 
   function openConfirm(kind) {
     if (!timer || !els.confirm) return;
+    var confirm = OJ.Timer.confirmFor(kind);
+    if (!confirm) return;
     pendingAction = kind;
-    els.confirmText.textContent = kind === "remove"
-      ? "取消本次计时？这条计时会被删除"
-      : kind === "markac"
-        ? "手动标记为 AC？将结束计时并写入记录"
-        : "重置计时？当前进度将清零";
+    els.confirmText.textContent = confirm.text;
     els.confirm.hidden = false;
     els.toast.classList.remove("show");
   }
@@ -328,7 +294,7 @@
     var action = pendingAction;
     closeConfirm();
     if (!action) return;
-    send({ type: "action", key: problem.key, action: action }).then(function (r) {
+    send({ type: OJ.Msg.ACTION, key: problem.key, action: action }).then(function (r) {
       if (action === "remove" && r && r.ok) {
         applyTimer(null);
         showNotice("已取消本次计时");
@@ -340,22 +306,14 @@
 
   function onCheck() {
     if (!timer) return;
-    send({ type: "poll", key: problem.key, force: true }).then(function (r) {
-      var msg;
-      if (!r) msg = "后台无响应";
-      else if (r.state === "ac") msg = "检测到 AC，已结束计时";
-      else if (r.ok === false) msg = "检测出错：" + (r.error || "未知");
-      else if (r.state === "unconfigured") msg = r.message || "该平台未配置账号";
-      else if (r.state === "idle") msg = "计时器已停止";
-      else if (r.state === "pending") msg = "尚未发现 AC";
-      else msg = "结果：" + r.state;
-      showNotice(msg);
+    send({ type: OJ.Msg.POLL, key: problem.key, force: true }).then(function (r) {
+      showNotice(OJ.Timer.describePoll(r));
       if (r && r.timer) applyTimer(r.timer);
     });
   }
 
   function redo() {
-    send({ type: "action", key: problem.key, action: "reset" }).then(function (r) {
+    send({ type: OJ.Msg.ACTION, key: problem.key, action: "reset" }).then(function (r) {
       if (r && r.ok) applyTimer(r.timer || null);
     });
   }
@@ -379,15 +337,22 @@
     pill.classList.toggle("paused", status === "paused");
     pill.classList.toggle("ac", status === "ac");
     pill.classList.toggle("idle", status === "idle");
-    var active = status === "running" || status === "paused";
-    els.btnCheck.hidden = !active;
-    els.btnToggle.hidden = status === "ac";
-    els.btnReset.hidden = status === "idle";
-    els.btnReset.innerHTML = status === "ac" ? ICON.redo : ICON.reset;
-    els.btnReset.title = status === "ac" ? "重做（重新计时）" : "重置计时";
-    els.btnMark.hidden = !active;
-    /* 完成态只保留“重做”；记录统一到 popup 的记录页删除。 */
-    els.btnClear.hidden = !active;
+
+    /* 按钮集合与图标统一由共享动作矩阵决定，完成态只保留重置/重做。 */
+    var ids = {
+      start: "btnToggle", pause: "btnToggle", resume: "btnToggle",
+      check: "btnCheck", markac: "btnMark", reset: "btnReset", remove: "btnClear"
+    };
+    ["btnToggle", "btnCheck", "btnMark", "btnReset", "btnClear"].forEach(function (id) {
+      els[id].hidden = true;
+    });
+    OJ.Timer.actionSpecs(timer, "pill").forEach(function (spec) {
+      var el = els[ids[spec.action]];
+      if (!el) return;
+      el.hidden = false;
+      el.innerHTML = OJ.Icons.action(spec.icon);
+      el.title = spec.title;
+    });
     if (pendingAction && (!timer || status === "ac" || status === "idle")) closeConfirm();
 
     els.time.textContent = timer && status !== "idle"
@@ -404,23 +369,6 @@
     if (name) tip.push(name);
     if (timer && timer.lastError) tip.push(timer.lastError);
     els.pill.title = tip.join("\n");
-
-    if (!timer) {
-      els.btnToggle.innerHTML = ICON.play;
-      els.btnToggle.title = "开始计时";
-    } else if (status === "running") {
-      els.btnToggle.innerHTML = ICON.pause;
-      els.btnToggle.title = "暂停";
-    } else if (status === "paused") {
-      els.btnToggle.innerHTML = ICON.play;
-      els.btnToggle.title = "继续";
-    } else if (status === "ac") {
-      els.btnToggle.innerHTML = ICON.redo;
-      els.btnToggle.title = "重做（重新计时）";
-    } else {
-      els.btnToggle.innerHTML = ICON.play;
-      els.btnToggle.title = "开始计时";
-    }
   }
 
   function showNotice(text, ms) {
@@ -459,13 +407,7 @@
       var meta = document.querySelector('meta[property="og:title"]');
       if (meta && meta.content) raw.push(meta.content);
       for (var i = 0; i < raw.length; i++) {
-        var t = OJ.cleanText(raw[i]);
-        t = t.replace(/^Problem\s*-\s*/i, "")
-             .replace(/\s*-\s*Codeforces\s*$/i, "")
-             .replace(/\s*-\s*AtCoder\s*$/i, "")
-             .replace(/\s*-\s*Luogu\s*$/i, "")
-             .replace(/\s*-\s*洛谷.*$/, "");
-        if (t.length > 80) t = t.slice(0, 80);
+        var t = OJ.cleanProblemTitle(raw[i]);
         if (t.length > best.length) best = t;
       }
     } catch (e) { /* 忽略 */ }
@@ -473,14 +415,14 @@
   }
 
   function start() {
-    OJ.ext.storage.local.get({ timers: {}, settings: {}, ui: {} }).then(function (d) {
-      settings = OJ.mergeSettings(d.settings || {});
+    OJ.readState().then(function (d) {
+      settings = d.settings;
       pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
       problem.title = detectTitle();
       buildUI(d.ui || {});
       applyTimer((d.timers || {})[problem.key] || null);
 
-      send({ type: "hello", problem: problem }).then(function (r) {
+      send({ type: OJ.Msg.HELLO, problem: problem }).then(function (r) {
         if (r && r.timer) applyTimer(r.timer);
       });
 
@@ -489,7 +431,7 @@
           var t = detectTitle();
           if (t && t !== problem.title) {
             problem.title = t;
-            send({ type: "hello", problem: problem });
+            send({ type: OJ.Msg.HELLO, problem: problem });
           }
         }, delay);
       });
@@ -499,7 +441,7 @@
       if (!timer || (timer.status !== "running" && timer.status !== "paused")) return;
       if (Date.now() - lastPollAt < pollMs) return;
       lastPollAt = Date.now();
-      send({ type: "poll", key: problem.key }).then(function (r) {
+      send({ type: OJ.Msg.POLL, key: problem.key }).then(function (r) {
         if (!r) return;
         var msg = null;
         if (r.ok === false) msg = "AC 检测失败：" + (r.error || "未知错误");
@@ -535,13 +477,13 @@
       if (mins > 0 && timer && timer.status === "running") {
         clearTimeout(hiddenTimeout);
         hiddenTimeout = setTimeout(function () {
-          if (document.hidden) send({ type: "action", key: problem.key, action: "autopause" });
+          if (document.hidden) send({ type: OJ.Msg.ACTION, key: problem.key, action: "autopause" });
         }, mins * 60000);
       }
     } else {
       clearTimeout(hiddenTimeout);
       if (timer && timer.status === "paused" && timer.pausedBy === "auto") {
-        send({ type: "action", key: problem.key, action: "resume" });
+        send({ type: OJ.Msg.ACTION, key: problem.key, action: "resume" });
       }
     }
   });

@@ -28,42 +28,19 @@
 <script src="../common.js"></script>
 <script>
 
-  /* 图标直接从 content.js 的 pixelIcon/ICON 块求值，避免预览与真实胶囊各维护一份。 */
-  var ICONS = null;
-
-  var CLOCK = '<svg viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges">' +
-    '<rect x="10" y="2" width="4" height="2" fill="#6f6f80"/>' +
-    '<rect x="6" y="5" width="12" height="2" fill="#6f6f80"/>' +
-    '<rect x="5" y="7" width="2" height="2" fill="#6f6f80"/>' +
-    '<rect x="17" y="7" width="2" height="2" fill="#6f6f80"/>' +
-    '<rect x="4" y="9" width="2" height="8" fill="#6f6f80"/>' +
-    '<rect x="18" y="9" width="2" height="8" fill="#6f6f80"/>' +
-    '<rect x="5" y="17" width="2" height="2" fill="#6f6f80"/>' +
-    '<rect x="17" y="17" width="2" height="2" fill="#6f6f80"/>' +
-    '<rect x="6" y="19" width="12" height="2" fill="#6f6f80"/>' +
-    '<rect x="11" y="8" width="2" height="5" fill="#8a5cc4"/>' +
-    '<rect x="10" y="7" width="4" height="2" fill="#8a5cc4"/>' +
-    '<rect x="11" y="12" width="4" height="2" fill="#8a5cc4"/>' +
-    '</svg>';
-
+  /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
   function markup(state, time, toast, confirm) {
-    var ac = state === "ac";
-    var idle = state === "idle";
-    var active = state === "running" || state === "paused";
-    var icon = ac ? ICONS.redo : (state === "paused" ? ICONS.play : ICONS.pause);
-    var label = ac ? "重做" : (state === "paused" ? "继续" : "暂停");
+    var specs = OJ.Timer.actionSpecs({ status: state }, "pill");
+    var actions = specs.map(function (spec) {
+      return '<button class="ic" type="button" title="' + spec.title + '">' +
+        OJ.Icons.action(spec.icon) + '</button>';
+    }).join("");
     return '<div class="pill ' + state + '">' +
       '<div class="pillFace">' +
       '<span class="screen">' +
         '<span class="time">' + time + '</span>' +
       '</span>' +
-      '<span class="actions">' +
-        (!ac ? '<button class="ic" type="button" title="' + label + '">' + icon + '</button>' : '') +
-        (active ? '<button class="ic" type="button" title="检测">' + ICONS.search + '</button>' : '') +
-        (active ? '<button class="ic" type="button" title="手动标记 AC">' + ICONS.check + '</button>' : '') +
-        (!idle ? '<button class="ic" type="button" title="重置">' + (ac ? ICONS.redo : ICONS.reset) + '</button>' : '') +
-        (active ? '<button class="ic" type="button" title="取消本次计时">' + ICONS.trash + '</button>' : '') +
-      '</span>' +
+      '<span class="actions">' + actions + '</span>' +
       '</div>' +
       (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
       (confirm ? '<div class="confirm"><div>重置计时？当前进度将清零</div><div class="confirmOps"><button class="cbtn" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
@@ -72,10 +49,6 @@
 
   fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
     var css = src.split("var CSS = \`")[1].split("\`;")[0];
-    var iconStart = src.indexOf("function pixelIcon");
-    var iconObj = src.indexOf("var ICON = {");
-    var iconEnd = src.indexOf("};", iconObj) + 2;
-    ICONS = new Function(src.slice(iconStart, iconEnd) + " return ICON;")();
     function mount(id, state, time, toast, confirm) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });
       root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm);

@@ -74,6 +74,12 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 更新日志
 
+### 1.3.1-rc.2 — 2026-12-04
+
+对应发布：[v1.3.1-rc.2](https://github.com/qingzhixing/oj-timer/releases/tag/v1.3.1-rc.2)。
+
+- 测试版版本徽标改用界面主题紫色，去掉与整体配色不协调的琥珀色；其余内容与 1.3.1-rc.1 相同。
+
 ### 1.3.1-rc.1 — 2026-12-04
 
 对应发布：[v1.3.1-rc.1](https://github.com/qingzhixing/oj-timer/releases/tag/v1.3.1-rc.1)。
@@ -116,9 +122,9 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 - 弹窗正文、按钮、状态与提示文字都不可选中；只有账号、时间等输入框保留文本选择与编辑，避免拖动界面时误选文字。
 - 按钮和图标按钮统一为**宿主透明、双伪元素绘制**：常态露出 2px 顶面包边与 4px 底部侧面；按下时侧面收起、顶面下沉 2px，外包围盒不变。
 - 平台标识是 12×12 像素 AE 电路芯片：红色 Codeforces、蓝色 AtCoder、绿色洛谷、橙色 LeetCode、青色牛客、紫色 AcWing；标题栏与扩展图标共用白色像素沙漏，项目图标在标题栏直接平铺，扩展图标是平铺紫底白沙漏。
-- 标题栏右侧版本徽章读取清单的 `version_name`；RC / alpha / beta / pre / test / dev 等测试构建显示「vX.Y.Z 测试版」并使用琥珀色，正式版只显示版本号。
+- 标题栏右侧版本徽章读取清单的 `version_name`；RC / alpha / beta / pre / test / dev 等测试构建显示「vX.Y.Z 测试版」并使用界面主题紫色，正式版只显示版本号。
 - 文字中文使用 **MiSans**（小米，免费商用；官方 unicode-range 切片，未改动字形），英文使用 **OPPO Sans**；行内按钮使用 [pixelarticons](https://github.com/halfmage/pixelarticons)（MIT）的 24×24 像素图标；计时数字为普通等宽数字，不再使用点阵 SVG。
-- 紫色只保留在状态点、复选框、AC 记录等小面积强调上；按钮悬停只做中性提亮，不再使用蓝色；标题前的紫色状态点是静态的，不闪烁。
+- 紫色只保留在状态点、复选框、AC 记录与测试版徽标等小面积强调上；按钮悬停只做中性提亮，不再使用蓝色；标题前的紫色状态点是静态的，不闪烁。
 
 ## 支持平台
 

@@ -453,6 +453,16 @@
       if (!widths.every(function (w) { return Math.abs(w - widths[0]) < 0.1; })) {
         return fail("widths=" + widths.join(","));
       }
+      var clock = d.getElementById("nowClock");
+      var clockText = clock ? clock.textContent.trim() : "";
+      if (status === "idle" && clockText !== "--:--") return fail("idle clock=" + clockText);
+      if (status === "paused" && clockText !== "00:00") return fail("paused clock=" + clockText);
+      if (status === "ac") {
+        if (buttons[0].textContent.trim() !== "重做") return fail("ac first=" + buttons[0].textContent.trim());
+        if (buttons[3].textContent.trim() !== "重置" || !buttons[3].disabled) {
+          return fail("ac reset=" + buttons[3].textContent.trim() + "/" + buttons[3].disabled);
+        }
+      }
       document.title = "NOW_PASS " + status + " slots=5 disabled=" + disabled;
     } catch (err) { fail(err.message); }
   }
@@ -575,11 +585,18 @@
       var stable = lefts.every(function (x) { return Math.abs(x - lefts[0]) < 0.05; }) &&
         labels.every(function (x) { return Math.abs(x - labels[0]) < 0.05; });
       if (!stable) return fail("left=" + lefts.join(",") + " labels=" + labels.join(","));
+      if (!labels.every(function (x) { return Math.abs(x - 64) < 0.6; })) {
+        return fail("label widths=" + labels.join(","));
+      }
       last.focus();
       var style = w.getComputedStyle(last);
       if (style.textAlign !== "left") return fail("align=" + style.textAlign);
       var label = last.parentNode.querySelector("span");
-      if (!label || w.getComputedStyle(label).textAlign !== "right") return fail("label align");
+      if (!label || w.getComputedStyle(label).textAlign !== "left") return fail("label align");
+      var bodySelect = w.getComputedStyle(d.body).userSelect;
+      var inputSelect = w.getComputedStyle(last).userSelect;
+      if (bodySelect !== "none") return fail("body select=" + bodySelect);
+      if (inputSelect !== "text") return fail("input select=" + inputSelect);
       if (style.outlineStyle !== "solid" || style.outlineWidth !== "2px" ||
           style.outlineColor !== "rgb(65, 63, 84)") {
         return fail("outline=" + style.outlineStyle + "/" + style.outlineWidth + "/" + style.outlineColor);
@@ -588,7 +605,7 @@
           style.boxShadow.indexOf("2px 2px") >= 0 || style.boxShadow.indexOf("0px -4px") >= 0) {
         return fail("shadow=" + style.boxShadow);
       }
-      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " input=left label=right ring=2";
+      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " input=left label=left width=64 select=none ring=2";
     } catch (err) { fail(err.message); }
   }
 

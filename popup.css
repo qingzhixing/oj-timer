@@ -47,6 +47,14 @@ body {
   color: var(--txt);
   font: 12px/1.4 var(--font);
   -webkit-font-smoothing: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* ---------- AE 终端窗口 ---------- */
@@ -648,8 +656,8 @@ body {
 }
 .ojHandle > span {
   flex: none;
-  width: 84px;
-  text-align: right;
+  width: 64px;
+  text-align: left;
   overflow: hidden;
   font-size: 10px;
   color: #5f5f6d;

@@ -270,9 +270,10 @@ async function testSharedContract() {
     slots({ status: "paused" }) === "resume,check,markac,reset,remove",
     slots({ status: "paused" }));
   var done = OJ.Timer.actionSpecs({ status: "ac" });
-  ok("完成态固定五格，只留重做可用",
-    slots({ status: "ac" }) === "start!,check!,markac!,reset,remove!" &&
-      done[3].label === "重做" && done[3].icon === "redo", done);
+  ok("完成态首格变重做，其余四格禁用",
+    slots({ status: "ac" }) === "redo,check!,markac!,reset!,remove!" &&
+      done[0].action === "redo" && done[0].label === "重做" && done[0].icon === "redo" &&
+      done[3].label === "重置" && done[3].disabled === true, done);
 
   var specs = OJ.Timer.actionSpecs({ status: "running" });
   ok("动作矩阵保持五槽顺序", specs.map(function (s) { return s.action; }).join(",") ===
@@ -284,8 +285,10 @@ async function testSharedContract() {
 
   var reset = OJ.Timer.actionMeta("reset", "running");
   ok("重置动作文案", reset && reset.label === "重置" && reset.icon === "reset" && reset.type === "action", reset);
-  var redo = OJ.Timer.actionMeta("reset", "ac");
-  ok("完成后重置变成重做", redo && redo.label === "重做" && redo.icon === "redo", redo);
+  var resetAc = OJ.Timer.actionMeta("reset", "ac");
+  ok("重置文案不随状态变化", resetAc && resetAc.label === "重置" && resetAc.icon === "reset", resetAc);
+  var redo = OJ.Timer.actionMeta("redo", "ac");
+  ok("重做动作清空回到未创建", redo && redo.label === "重做" && redo.icon === "redo" && redo.type === "action", redo);
   var remove = OJ.Timer.actionMeta("remove", "running");
   ok("清空是危险动作", remove && remove.label === "清空" && remove.danger === true, remove);
   ok("检测走 poll 消息", OJ.Timer.actionMeta("check", "running").type === "poll");
@@ -863,6 +866,12 @@ async function testActions() {
   ok("手动标记 AC", marked.timer.status === "ac" && marked.timer.manualAc === true, marked.timer);
   ok("手动标记写入历史", store.history.length === before + 1, store.history.length);
 
+  var historyBeforeRedo = store.history.length;
+  var redone = await send({ type: "action", key: problem.key, action: "redo" });
+  ok("完成态重做删除计时器并回到未创建",
+    redone.ok === true && redone.timer === null && !(store.timers || {})[problem.key], redone);
+  ok("重做保留最近 AC 记录", store.history.length === historyBeforeRedo, store.history.length);
+
   var histEntry = store.history[store.history.length - 1];
   var deleted = await send({ type: "removeHistory", key: histEntry.key, acAt: histEntry.acAt });
   ok("删除单条历史", deleted.ok === true && store.history.length === before,
@@ -871,18 +880,17 @@ async function testActions() {
   var deletedAgain = await send({ type: "removeHistory", key: histEntry.key, acAt: histEntry.acAt });
   ok("重复删除返回错误", deletedAgain.ok === false, deletedAgain);
 
-  var reset = await send({ type: "action", key: problem.key, action: "reset" });
-  ok("完成态重做清零并暂停",
-    reset.ok === true && reset.timer.status === "paused" && reset.timer.accumulatedMs === 0 &&
-    reset.timer.startedAt === null && reset.timer.pausedBy === "user", reset.timer);
+  var startedAfterRedo = await send({ type: "start", problem: problem });
+  ok("重做后点开始创建新计时",
+    startedAfterRedo.timer && startedAfterRedo.timer.status === "running" &&
+    startedAfterRedo.timer.accumulatedMs === 0, startedAfterRedo.timer);
 
-  var reopenAfterReset = await send({ type: "hello", problem: problem });
-  ok("重置后重新进入页面不自动开始",
-    reopenAfterReset.timer && reopenAfterReset.timer.status === "paused", reopenAfterReset.timer);
+  var pausedAfterRedo = await send({ type: "action", key: problem.key, action: "pause" });
+  ok("重做后的新计时可以暂停",
+    pausedAfterRedo.timer && pausedAfterRedo.timer.status === "paused", pausedAfterRedo.timer);
 
-  var restarted = await send({ type: "start", problem: problem });
-  ok("重置后需要手动开始", restarted.timer && restarted.timer.status === "running" &&
-    restarted.timer.accumulatedMs === 0, restarted.timer);
+  var invalidRedo = await send({ type: "action", key: problem.key, action: "redo" });
+  ok("非完成态不能重做", invalidRedo.ok === false, invalidRedo);
 
   store.ui = store.ui || {};
   store.ui.current = {

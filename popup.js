@@ -489,7 +489,7 @@
       runTimerSpec(t, spec, { problem: problemSnapshot(cur) });
       return;
     }
-    if (spec.action === "reset" && t && t.status === "ac") {
+    if (spec.action === "redo") {
       runTimerSpec(t, spec);
       return;
     }
@@ -580,7 +580,7 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
-    setTime(nowEl, OJ.fmtDuration(t ? OJ.elapsedMs(t) : 0), durationColor(status));
+    setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     var openEl = $("nowOpen");
     if (openEl) openEl.hidden = !cur.url;
     var editable = !!t && (status === "running" || status === "paused");
@@ -598,7 +598,7 @@
     /* 大计时器、列表与胶囊共用同一份五键规格；按钮顺序固定，只在状态变化时重建。 */
     renderActionBar($("nowActions"), t, ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"],
       requestNowAction);
-    /* 完成态五键固定，仅“重做”可用；清空记录请到记录页操作。 */
+    /* 完成态五键固定，首格为“重做”，其余禁用；清空记录请到记录页操作。 */
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 

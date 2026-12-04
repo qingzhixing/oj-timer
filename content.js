@@ -157,7 +157,7 @@
     '<div class="pill running" id="pill">',
     '  <div class="pillFace">',
     '  <span class="screen">',
-    '    <span class="time" id="time">00:00</span>',
+    '    <span class="time" id="time">--:--</span>',
     '  </span>',
     '  <span class="actions">',
     '    <button class="ic" id="btnToggle" type="button" title="暂停"></button>',
@@ -323,15 +323,14 @@
   }
 
   function redo() {
-    send({ type: OJ.Msg.ACTION, key: problem.key, action: "reset" }).then(function (r) {
+    /* 完成态重做：清空当前计时器，回到未创建计时的状态。 */
+    send({ type: OJ.Msg.ACTION, key: problem.key, action: "redo" }).then(function (r) {
       if (r && r.ok) applyTimer(r.timer || null);
     });
   }
 
   function onReset() {
-    /* 完成后的“重做”直接清零并暂停，不再多一次确认。 */
-    if (timer && timer.status === "ac") redo();
-    else openConfirm("reset");
+    openConfirm("reset");
   }
 
   function platformShort() {
@@ -361,7 +360,7 @@
     });
     if (pendingAction && (!timer || status === "ac" || status === "idle")) closeConfirm();
 
-    els.time.textContent = OJ.fmtDuration(timer ? OJ.elapsedMs(timer) : 0);
+    els.time.textContent = timer ? OJ.fmtDuration(OJ.elapsedMs(timer)) : "--:--";
 
     /* 题目与状态不再占胶囊空间，收进悬停提示。 */
     var tip = [];

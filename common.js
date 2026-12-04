@@ -93,7 +93,7 @@ var OJ = (function () {
     },
     leetcode: {
       id: "leetcode", name: "LeetCode", short: "LC", color: "#d98a1f",
-      accountKey: "leetcodeHandle", accountLabel: "LeetCode 用户名", placeholder: "例如 leetcode",
+      accountKey: "leetcodeHandle", accountLabel: "用户名", placeholder: "例如 leetcode",
       hint: "填写用户名可查公开 AC；留空则使用浏览器登录的账号。"
     },
     nowcoder: {
@@ -918,11 +918,12 @@ var OJ = (function () {
     check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search" },
     markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check" },
     reset: { type: "action", label: "重置", title: "重置计时", icon: "reset" },
+    redo: { type: "action", label: "重做", title: "清空本次计时，回到未创建状态", icon: "redo" },
     remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true }
   };
 
-  /** @param {string} action @param {string=} status @returns {?ActionSpec} */
-  function actionMeta(action, status) {
+  /** @param {string} action @returns {?ActionSpec} */
+  function actionMeta(action) {
     var base = ACTION_META[action];
     if (!base) return null;
     var out = {
@@ -933,11 +934,6 @@ var OJ = (function () {
       icon: base.icon,
       danger: !!base.danger
     };
-    if (action === "reset" && status === "ac") {
-      out.label = "重做";
-      out.title = "重新计时";
-      out.icon = "redo";
-    }
     return out;
   }
 
@@ -945,16 +941,18 @@ var OJ = (function () {
    * @param {TimerRecord=} t @returns {ActionSpec[]} */
   function timerSpecs(t) {
     var status = t && t.status ? t.status : "idle";
-    var toggle = status === "running" ? "pause" : status === "paused" ? "resume" : "start";
+    /* 完成态首格是重做：清空计时器回到未创建，而不是执行重置。 */
+    var toggle = status === "running" ? "pause" :
+      status === "paused" ? "resume" : status === "ac" ? "redo" : "start";
     var disabled = {
       start: status === "ac",
       check: !t || status === "idle" || status === "ac",
       markac: !t || status === "idle" || status === "ac",
-      reset: !t || status === "idle",
+      reset: !t || status === "idle" || status === "ac",
       remove: !t || status === "ac"
     };
     return [toggle, "check", "markac", "reset", "remove"].map(function (action) {
-      var spec = actionMeta(action, status);
+      var spec = actionMeta(action);
       spec.disabled = !!disabled[action];
       return spec;
     });

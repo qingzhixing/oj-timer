@@ -694,7 +694,7 @@ body {
   border: 2px solid #f2f2f2;
 }
 
-/* ---------- 六项标签条：主标签与 OJ 账号同组 ---------- */
+/* ---------- 四项标签条：当前 / 平台 / 记录 / 设置 ---------- */
 .tabbar {
   position: relative;
   z-index: 2;
@@ -705,8 +705,7 @@ body {
   margin-bottom: 0;
   padding: 0 2px;
 }
-.tabbar .tab,
-.tabbar .chan {
+.tabbar .tab {
   flex: 1 1 0;
   min-width: 0;
   position: relative;
@@ -734,38 +733,21 @@ body {
   cursor: pointer;
   overflow: visible;
 }
-/* 六项标签共用基础规则 flex: 1 1 0，保持等宽。 */
 .tabbar .tabLabel {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.1;
   letter-spacing: .02em;
   white-space: nowrap;
 }
-.tabbar .tab svg,
-.tabbar .chanSlot svg {
+.tabbar .tab svg {
   display: block;
   width: 22px;
   height: 22px;
 }
-.tabbar .chanSlot {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.tabbar .chanLabel {
-  font-size: 9px;
-  line-height: 1.1;
-  letter-spacing: .01em;
-  white-space: nowrap;
-}
-.tabbar .tab:not(.active) svg,
-.tabbar .chan:not(.active) svg {
+.tabbar .tab:not(.active) svg {
   filter: drop-shadow(0 2px 0 #4d4d67);
 }
-.tabbar .tab.active,
-.tabbar .chan.active {
+.tabbar .tab.active {
   height: 54px;
   margin-top: 0;
   padding: 6px 3px 3px;
@@ -779,9 +761,7 @@ body {
     inset -2px 0 0 #f2f2f2;
   text-shadow: none;
 }
-
-.tabbar .tab.active::after,
-.tabbar .chan.active::after {
+.tabbar .tab.active::after {
   content: "";
   position: absolute;
   left: 0;
@@ -792,10 +772,8 @@ body {
   box-shadow: inset 2px 0 0 #f2f2f2, inset -2px 0 0 #f2f2f2;
   pointer-events: none;
 }
-.tabbar .tab:hover:not(.active),
-.tabbar .chan:hover:not(.active):not(.disabled) { background: #9a9fb4; }
-.tabbar .tab.active:hover:not(:active),
-.tabbar .chan.active:hover:not(:active):not(.disabled) {
+.tabbar .tab:hover:not(.active) { background: #9a9fb4; }
+.tabbar .tab.active:hover:not(:active) {
   color: #3f4152;
   background: #cbccd4;
   border-color: #413f54;
@@ -805,20 +783,70 @@ body {
     inset -2px 0 0 #f2f2f2;
   text-shadow: none;
 }
-.tabbar .tab:active:not(.active),
-.tabbar .chan:active:not(.active):not(.disabled) {
+.tabbar .tab:active:not(.active) {
   background: #7c8197;
   box-shadow: inset 0 0 0 2px #acafc3;
 }
-.tabbar .chan.disabled {
-  cursor: not-allowed;
-  opacity: .45;
-}
 .tabbar .tab[hidden] { display: none; }
-.tabbar .tab:focus-visible,
-.tabbar .chan:focus-visible {
+.tabbar .tab:focus-visible {
   outline: 2px solid #413f54;
   outline-offset: -2px;
+}
+
+/* ---------- 平台页：六枚平台芯片 + 单一面板 ---------- */
+.platformNav {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 1px 0 2px;
+}
+.pchip {
+  min-width: 0;
+  height: 46px;
+  padding: 2px 1px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  color: #3f4152;
+  background: #b8bccd;
+  border: 2px solid #413f54;
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -3px 0 #878fa5;
+  cursor: pointer;
+}
+.pchip svg { display: block; width: 22px; height: 22px; }
+.pchipLabel {
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.pchip:hover { background: #cbccd4; }
+.pchip.active {
+  background: #cbccd4;
+  box-shadow: inset 0 3px 0 #696d88, inset 0 -2px 0 #f2f2f2;
+}
+.pchip:active {
+  box-shadow: inset 0 2px 0 #696d88;
+}
+.pchip:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+.platformPanes { flex: 1 1 auto; min-height: 0; }
+.platformPane {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.platformPane[hidden] { display: none; }
+.platformHint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 9px;
+  line-height: 1.45;
+  color: #5b5e72;
 }
 
 /* ---------- 顶面内容区 ---------- */

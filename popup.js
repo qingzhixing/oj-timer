@@ -14,6 +14,7 @@
   var saveTimer = null;
   var toastTimer = null;
   var currentView = "now";
+  var currentPlatform = "codeforces";
   var confirmKind = null;
   var clearReturnFocus = null;
 
@@ -303,16 +304,20 @@
     return out;
   }
 
-  /* 顶部六项标签条：主标签与 OJ 账号同组，OJ 账号只在这里切换。 */
-  function markChannels() {
-    var channels = document.querySelectorAll(".chan[data-platform]");
-    for (var i = 0; i < channels.length; i++) {
-      var p = channels[i].getAttribute("data-platform");
-      var on = currentView === p;
-      channels[i].classList.toggle("active", on);
-      channels[i].setAttribute("aria-selected", on ? "true" : "false");
-      if (on) channels[i].setAttribute("aria-current", "page");
-      else channels[i].removeAttribute("aria-current");
+  /* 平台页内部只切换平台面板，顶部“平台”标签始终保持激活。 */
+  function showPlatform(p) {
+    if (!OJ.PLATFORMS[p]) return;
+    currentPlatform = p;
+    var chips = document.querySelectorAll(".pchip[data-platform]");
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].getAttribute("data-platform") === p;
+      chips[i].classList.toggle("active", on);
+      chips[i].setAttribute("aria-selected", on ? "true" : "false");
+      chips[i].tabIndex = on ? 0 : -1;
+    }
+    var panes = document.querySelectorAll(".platformPane[data-platform]");
+    for (var j = 0; j < panes.length; j++) {
+      panes[j].hidden = panes[j].getAttribute("data-platform") !== p;
     }
   }
 
@@ -333,12 +338,12 @@
       if (active) views[j].removeAttribute("hidden");
       else views[j].setAttribute("hidden", "");
     }
-    if (found || OJ.PLATFORMS[name]) {
+    if (found) {
       currentView = name;
       var activeView = document.querySelector('.view[data-view="' + name + '"]');
       if (activeView) activeView.scrollTop = 0;
     }
-    markChannels();
+    if (name === "platform") showPlatform(currentPlatform);
   }
 
   function setupTabs() {
@@ -346,8 +351,7 @@
     for (var i = 0; i < tabs.length; i++) {
       (function (tab) {
         var view = tab.getAttribute("data-view");
-        if (OJ.PLATFORMS[view]) tab.innerHTML = OJ.gemSvg(view);
-        else tab.innerHTML = OJ.navChipSvg(view);
+        tab.innerHTML = OJ.navChipSvg(view);
         var tabLabel = document.createElement("span");
         tabLabel.className = "tabLabel";
         tabLabel.textContent = tab.getAttribute("data-label") || "";
@@ -371,35 +375,44 @@
   }
 
   function handleKey(p) {
-    if (p === "codeforces") return "cfHandle";
-    if (p === "atcoder") return "atcoderHandle";
-    return "luoguUid";
+    var meta = OJ.PLATFORMS[p];
+    return meta ? meta.accountKey : "luoguUid";
   }
 
   function handlePlaceholder(p) {
-    if (p === "codeforces") return "例如 tourist";
-    if (p === "atcoder") return "例如 chokudai";
-    return "数字 UID，如 123456";
+    var meta = OJ.PLATFORMS[p];
+    return meta ? meta.placeholder : "";
   }
 
   function buildPlatformViews() {
-    var terminal = $("terminal");
-    var anchor = $("viewHistory");
+    var nav = $("platformNav");
+    var panes = $("platformPanes");
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var meta = OJ.PLATFORMS[p];
-      var sec = document.createElement("section");
-      sec.className = "view";
-      sec.id = "view-" + p;
-      sec.dataset.view = p;
-      sec.setAttribute("role", "tabpanel");
-      sec.hidden = true;
-      sec.setAttribute("aria-label", meta.name);
-      sec.innerHTML =
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "pchip";
+      chip.dataset.platform = p;
+      chip.id = "pchip-" + p;
+      chip.setAttribute("role", "tab");
+      chip.setAttribute("aria-controls", "platformPane-" + p);
+      chip.setAttribute("aria-label", meta.name + " 账号");
+      chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.short + '</span>';
+      chip.addEventListener("click", function () { showPlatform(p); });
+      nav.appendChild(chip);
+
+      var pane = document.createElement("div");
+      pane.className = "platformPane";
+      pane.dataset.platform = p;
+      pane.id = "platformPane-" + p;
+      pane.hidden = true;
+      pane.innerHTML =
         '<div class="ojAccount">' +
-          '<label class="ojHandle"><span>用户名</span>' +
+          '<label class="ojHandle"><span>' + meta.accountLabel + '</span>' +
             '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
           '</label>' +
         '</div>' +
+        (meta.hint ? '<p class="platformHint">' + meta.hint + '</p>' : '') +
         '<div class="ojPrefs">' +
           '<label class="switch"><input type="checkbox" id="auto-' + p + '" data-auto="' + p + '">' +
             '<span>进入题目页时自动开始计时</span>' +
@@ -409,10 +422,9 @@
         '<div class="list" id="ojActive-' + p + '"></div>' +
         '<div class="sectionHead"><h3>最近 AC</h3><span class="hint" id="ojHistHint-' + p + '"></span></div>' +
         '<div class="list history" id="ojHist-' + p + '"></div>';
-      terminal.insertBefore(sec, anchor);
-      var gem = sec.querySelector("[data-gem]");
-      if (gem) gem.innerHTML = OJ.gemSvg(p);
+      panes.appendChild(pane);
     });
+    showPlatform(currentPlatform);
   }
 
   function flash(text) {
@@ -601,16 +613,6 @@
           saveSettings({ autoStartByPlatform: auto });
         });
       })(autos[ai]);
-    }
-
-    var channels = document.querySelectorAll(".chan[data-platform]");
-    for (var ci = 0; ci < channels.length; ci++) {
-      (function (chan) {
-        var p = chan.getAttribute("data-platform");
-        var meta = OJ.PLATFORMS[p] || {};
-        chan.setAttribute("aria-label", "打开 " + (meta.name || p) + " 页");
-        chan.addEventListener("click", function () { showView(p); });
-      })(channels[ci]);
     }
 
     $("exportJson").addEventListener("click", exportJson);

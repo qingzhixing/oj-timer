@@ -41,6 +41,7 @@ function currentInfo(p, tabId, t) {
     key: p.key,
     platform: p.platform,
     pid: p.pid,
+    nativeId: (t && t.nativeId) || p.nativeId || null,
     title: (t && t.title) || p.title || "",
     url: (t && t.url) || p.url || "",
     tabId: tabId == null ? (t ? t.tabId : null) : tabId,
@@ -48,15 +49,8 @@ function currentInfo(p, tabId, t) {
   };
 }
 
-function cleanTabTitle(raw, platform) {
-  var t = OJ.cleanText(raw || "");
-  t = t.replace(/^Problem\s*-\s*/i, "")
-       .replace(/\s*-\s*Codeforces\s*$/i, "")
-       .replace(/\s*-\s*AtCoder\s*$/i, "")
-       .replace(/\s*-\s*Luogu\s*$/i, "")
-       .replace(/\s*-\s*洛谷.*$/, "");
-  if (t.length > 80) t = t.slice(0, 80);
-  return t;
+function cleanTabTitle(raw) {
+  return OJ.cleanProblemTitle(raw);
 }
 
 function tabTitleIsWeak(title, p) {
@@ -330,6 +324,11 @@ async function runPoll(key, force) {
       x.lastState = result.state;
       x.lastNote = result.message || null;
       x.lastError = result.state === "error" ? result.message : null;
+      if (result.acwingPassed != null &&
+          (!x.acwingBaselineAt || x.acwingBaselineAt < (x.createdAt || 0))) {
+        x.acwingPassed = !!result.acwingPassed;
+        x.acwingBaselineAt = Date.now();
+      }
     }
   });
   return { ok: true, state: result.state, message: result.message || null };

@@ -22,18 +22,7 @@
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
         <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目"></button>
-        <button class="chan" type="button" role="tab" data-platform="codeforces" aria-selected="false" aria-label="Codeforces 账号" title="Codeforces 账号">
-          <span class="chanSlot" data-gem="codeforces" aria-hidden="true"></span>
-          <span class="chanLabel">Codeforces</span>
-        </button>
-        <button class="chan" type="button" role="tab" data-platform="atcoder" aria-selected="false" aria-label="AtCoder 账号" title="AtCoder 账号">
-          <span class="chanSlot" data-gem="atcoder" aria-hidden="true"></span>
-          <span class="chanLabel">AtCoder</span>
-        </button>
-        <button class="chan" type="button" role="tab" data-platform="luogu" aria-selected="false" aria-label="洛谷账号" title="洛谷账号">
-          <span class="chanSlot" data-gem="luogu" aria-hidden="true"></span>
-          <span class="chanLabel">洛谷</span>
-        </button>
+        <button class="tab" type="button" role="tab" data-view="platform" data-label="平台" aria-selected="false" aria-controls="viewPlatform" aria-label="平台账号" title="平台账号"></button>
         <button class="tab" type="button" role="tab" data-view="history" data-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC"></button>
         <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置"></button>
       </nav>
@@ -71,6 +60,11 @@
               <button class="btn danger" id="nowClear" type="button" title="取消本次计时">清空</button>
             </div>
           </div>
+        </section>
+
+        <section class="view" id="viewPlatform" data-view="platform" role="tabpanel" hidden>
+          <div class="platformNav" id="platformNav" role="tablist" aria-label="平台切换"></div>
+          <div class="platformPanes" id="platformPanes"></div>
         </section>
 
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>

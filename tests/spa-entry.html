@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SPA entry test</title></head>
+<body>
+<script>
+  window.__PROBLEM_KEY__ = null;
+  window.OJ = {
+    PLATFORMS: { leetcode: { short: "LC" } },
+    Msg: { HELLO: "hello", POLL: "poll", ACTION: "action", START: "start", UI_SAVE_PILL: "ui:savePill", send: function () { return Promise.resolve({ ok: true }); } },
+    ext: { runtime: { id: "test" }, storage: { onChanged: { addListener: function () {} } } },
+    parseProblem: function (href) {
+      var m = String(href).match(/\/problems\/([A-Za-z0-9-]+)\/?/);
+      if (!m) return null;
+      return { platform: "leetcode", key: "lc:" + m[1], pid: m[1], nativeId: m[1], title: "", url: href };
+    },
+    platformFromUrl: function () { return null; },
+    watchTarget: function () { return null; },
+    readState: function () { return Promise.resolve({ settings: {}, ui: {}, timers: {} }); },
+    mergeSettings: function (s) { return s || {}; },
+    fmtDuration: function () { return "00:00"; },
+    elapsedMs: function () { return 0; },
+    cleanProblemTitle: function (s) { return s || ""; },
+    Icons: { action: function () { return "<svg></svg>"; } },
+    Timer: {
+      actionSpecs: function () { return [{ action: "start", icon: "play", title: "开始" }]; },
+      confirmFor: function () { return null; },
+      describePoll: function () { return ""; }
+    }
+  };
+</script>
+<script src="../content.js"></script>
+<script>
+  setTimeout(function () {
+    history.pushState({}, "", "/problems/two-sum/");
+  }, 150);
+  setTimeout(function () {
+    var host = document.getElementById("oj-timer-root");
+    var pass = !!(host && host.shadowRoot && host.shadowRoot.getElementById("pill"));
+    document.title = pass ? "SPA_PASS" : "SPA_FAIL";
+    document.body.setAttribute("data-result", pass ? "pass" : "fail");
+  }, 2600);
+</script>
+</body></html>

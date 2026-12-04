@@ -167,12 +167,35 @@ async function testParsing() {
     ["https://atcoder.jp/contests/abc350/tasks/abc350_c?lang=ja", "atcoder"],
     ["https://atcoder.jp/contests/abc350/tasks/abc350_c", "atcoder"],
     ["https://www.luogu.com.cn/problem/P1001", "luogu"],
-    ["https://www.luogu.com.cn/problem/CF1900A", "luogu"]
+    ["https://www.luogu.com.cn/problem/CF1900A", "luogu"],
+    ["https://leetcode.com/problems/two-sum/", "leetcode"],
+    ["https://leetcode.cn/problems/two-sum/description/", "leetcode"],
+    ["https://ac.nowcoder.com/acm/problem/21303", "nowcoder"],
+    ["https://ac.nowcoder.com/acm/contest/142560/A", "nowcoder"],
+    ["https://www.acwing.com/problem/content/1/", "acwing"]
   ];
   cases.forEach(function (c) {
     var p = OJ.parseProblem(c[0]);
     ok(c[0] + " -> " + c[1], p && p.platform === c[1] && !!p.key && !!p.pid, p);
   });
+
+  var lc = OJ.parseProblem("https://leetcode.com/problems/two-sum/");
+  ok("LeetCode 使用 slug 作为 key 和 nativeId",
+    lc && lc.key === "lc:two-sum" && lc.pid === "two-sum" && lc.nativeId === "two-sum", lc);
+  var lcCn = OJ.parseProblem("https://leetcode.cn/problems/two-sum/description/");
+  ok("LeetCode 中英文站得到同一 key", lcCn && lc && lcCn.key === lc.key, [lc && lc.key, lcCn && lcCn.key]);
+
+  var ncPractice = OJ.parseProblem("https://ac.nowcoder.com/acm/problem/21303");
+  ok("牛客练习使用数字题目 ID",
+    ncPractice && ncPractice.key === "nc:21303" && ncPractice.nativeId === "21303", ncPractice);
+  var ncContest = OJ.parseProblem("https://ac.nowcoder.com/acm/contest/142560/A");
+  ok("牛客竞赛 key 包含比赛和题号",
+    ncContest && ncContest.key === "nc:142560:A" && ncContest.contestId === "142560" &&
+    ncContest.index === "A" && ncContest.nativeId === "142560:A", ncContest);
+
+  var aw = OJ.parseProblem("https://www.acwing.com/problem/content/1/");
+  ok("AcWing 使用题目 ID",
+    aw && aw.key === "aw:1" && aw.pid === "AW1" && aw.nativeId === "1", aw);
 
   var a = OJ.parseProblem("https://codeforces.com/problemset/problem/1900/A");
   var b = OJ.parseProblem("https://codeforces.com/contest/1900/problem/A");
@@ -191,7 +214,11 @@ async function testParsing() {
     ["https://codeforces.com/contest/1900/submission/123", "codeforces"],
     ["https://m1.codeforces.com/", "codeforces"],
     ["https://atcoder.jp/contests/abc352/submissions", "atcoder"],
-    ["https://www.luogu.com.cn/record/list", "luogu"]
+    ["https://www.luogu.com.cn/record/list", "luogu"],
+    ["https://leetcode.com/problemset/", "leetcode"],
+    ["https://leetcode.cn/contest/", "leetcode"],
+    ["https://ac.nowcoder.com/acm/contest/142560", "nowcoder"],
+    ["https://www.acwing.com/problem/", "acwing"]
   ].forEach(function (c) {
     ok(c[0] + " -> " + c[1], OJ.platformFromUrl(c[0]) === c[1], OJ.platformFromUrl(c[0]));
   });
@@ -280,6 +307,13 @@ async function testSharedContract() {
   ok("去掉 Problem 前缀和 AtCoder 后缀",
     OJ.cleanProblemTitle("Problem - B. X - AtCoder") === "B. X");
   ok("去掉洛谷后缀", OJ.cleanProblemTitle("P1001 A+B - 洛谷") === "P1001 A+B");
+  ok("去掉 LeetCode 后缀",
+    OJ.cleanProblemTitle("1. 两数之和 - 力扣（LeetCode）") === "1. 两数之和",
+    OJ.cleanProblemTitle("1. 两数之和 - 力扣（LeetCode）"));
+  ok("去掉牛客后缀", OJ.cleanProblemTitle("A. 题目_牛客网") === "A. 题目",
+    OJ.cleanProblemTitle("A. 题目_牛客网"));
+  ok("去掉 AcWing 后缀", OJ.cleanProblemTitle("1. A+B - AcWing") === "1. A+B",
+    OJ.cleanProblemTitle("1. A+B - AcWing"));
   ok("标题最长 80 字", OJ.cleanProblemTitle(new Array(100).join("x")).length === 80);
 
   var t = OJ.Timer.create({
@@ -323,6 +357,30 @@ async function testSharedContract() {
     Array.isArray(st.history) && st.settings && typeof st.settings === "object" &&
     st.ui && typeof st.ui === "object", st);
   ok("readState 合并设置默认值", st.settings.autoPauseMinutes === 5, st.settings.autoPauseMinutes);
+  ok("默认设置包含新平台账号", typeof st.settings.leetcodeHandle === "string" &&
+    typeof st.settings.nowcoderUid === "string" && typeof st.settings.acwingUid === "string", st.settings);
+  ok("六平台元数据带账号字段", ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"]
+    .every(function (p) {
+      var m = OJ.PLATFORMS[p];
+      return m && m.short && m.accountKey && m.accountLabel && m.placeholder;
+    }), OJ.PLATFORMS);
+
+  var lcTimer = OJ.Timer.create({
+    key: "lc:two-sum", platform: "leetcode", pid: "two-sum", nativeId: "two-sum"
+  }, null, 1000);
+  ok("create 写入 nativeId 和 AcWing 基线",
+    lcTimer.nativeId === "two-sum" && lcTimer.acwingPassed === false && lcTimer.acwingBaselineAt === null,
+    lcTimer);
+  lcTimer.acwingPassed = true;
+  lcTimer.acwingBaselineAt = 900;
+  OJ.Timer.reset(lcTimer, 2000);
+  ok("reset 清除 AcWing 基线", lcTimer.acwingPassed === false && lcTimer.acwingBaselineAt === null,
+    lcTimer);
+  lcTimer.acwingPassed = true;
+  lcTimer.acwingBaselineAt = 2000;
+  OJ.Timer.begin(lcTimer, 3000);
+  ok("begin 清除 AcWing 基线", lcTimer.acwingPassed === false && lcTimer.acwingBaselineAt === null,
+    lcTimer);
 
   section("非题目页监听目标");
   var wTimers = {
@@ -558,6 +616,115 @@ async function testAtCoder() {
   ];
   var pending = await send({ type: "poll", key: problem2.key, force: true });
   ok("WA 不触发 AC", pending.state === "pending", pending);
+}
+
+async function testLeetcode() {
+  section("LeetCode：GraphQL 公开 AC 与登录提交");
+  setSettings({ leetcodeHandle: "alice" });
+  var p = OJ.parseProblem("https://leetcode.com/problems/two-sum/");
+  await send({ type: "hello", problem: p });
+  routes["https://leetcode.com"] = function () {
+    return { data: { recentAcSubmissionList: [
+      { id: "9", titleSlug: "other", timestamp: nowSec() },
+      { id: "10", titleSlug: "two-sum", statusDisplay: "Accepted", timestamp: nowSec() }
+    ] } };
+  };
+  var poll = await send({ type: "poll", key: p.key, force: true });
+  ok("用户名路径命中 recentAcSubmissionList", poll.state === "ac", poll);
+
+  var p2 = OJ.parseProblem("https://leetcode.cn/problems/add-two-numbers/");
+  await send({ type: "hello", problem: p2 });
+  routes["https://leetcode.cn"] = function () {
+    return { data: { submissionList: { submissions: [
+      { id: "11", status: 10, titleSlug: "add-two-numbers", timestamp: nowSec() }
+    ] } } };
+  };
+  var cn = await send({ type: "poll", key: p2.key, force: true });
+  ok("中文站走登录 submissionList", cn.state === "ac", cn);
+  delete routes["https://leetcode.com"];
+  delete routes["https://leetcode.cn"];
+}
+
+function nowcoderPracticeHtml(id, verdict, when) {
+  return '<table class="table-hover"><tbody><tr>' +
+    '<td><a href="/acm/contest/view-submission?submissionId=1">x</a></td>' +
+    '<td><a href="/acm/problem/' + id + '">x</a></td>' +
+    '<td>' + verdict + '</td><td>100</td><td>15</td><td>1024</td><td>100</td><td>C++</td>' +
+    '<td>' + when + '</td></tr></tbody></table>';
+}
+
+async function testNowCoder() {
+  section("牛客：练习提交列表与竞赛状态");
+  setSettings({ nowcoderUid: "123456" });
+  var p = OJ.parseProblem("https://ac.nowcoder.com/acm/problem/21303");
+  await send({ type: "hello", problem: p });
+  var future = new Date(Date.now() + 1000).toISOString();
+  routes["https://ac.nowcoder.com/acm/contest/profile"] =
+    nowcoderPracticeHtml("21303", "答案正确", future);
+  var poll = await send({ type: "poll", key: p.key, force: true });
+  ok("练习答案正确触发 AC", poll.state === "ac", poll);
+
+  var p2 = OJ.parseProblem("https://ac.nowcoder.com/acm/problem/21304");
+  await send({ type: "hello", problem: p2 });
+  routes["https://ac.nowcoder.com/acm/contest/profile"] =
+    nowcoderPracticeHtml("21304", "答案错误", future);
+  var pending = await send({ type: "poll", key: p2.key, force: true });
+  ok("练习非 AC 保持 pending", pending.state === "pending", pending);
+
+  setSettings({ nowcoderUid: "" });
+  var c = OJ.parseProblem("https://ac.nowcoder.com/acm/contest/142560/A");
+  await send({ type: "hello", problem: c });
+  routes["https://ac.nowcoder.com/acm-heavy"] = {
+    code: 0,
+    data: { list: [
+      { problemId: 323979, index: "B", statusName: "答案正确", submitTime: Date.now() + 1000 },
+      { problemId: 323978, index: "A", statusName: "答案正确", submitTime: Date.now() + 1000 }
+    ] }
+  };
+  var contest = await send({ type: "poll", key: c.key, force: true });
+  ok("竞赛按题号匹配 AC 且不强制 UID", contest.state === "ac", contest);
+
+  var c2 = OJ.parseProblem("https://ac.nowcoder.com/acm/contest/142561/B");
+  await send({ type: "hello", problem: c2 });
+  routes["https://ac.nowcoder.com/acm-heavy"] = { code: 1, msg: "failed" };
+  var failed = await send({ type: "poll", key: c2.key, force: true });
+  ok("竞赛接口未登录时给出可读错误",
+    failed.ok === false && /登录/.test(failed.error || ""), failed);
+  delete routes["https://ac.nowcoder.com/acm/contest/profile"];
+  delete routes["https://ac.nowcoder.com/acm-heavy"];
+}
+
+function acwingSearchHtml(id, verdict) {
+  return '<table><tbody><tr><td>' +
+    '<a href="/problem/content/' + id + '/">题目</a></td><td>' + verdict +
+    '</td></tr></tbody></table>';
+}
+
+async function testAcWing() {
+  section("AcWing：已通过状态必须建立基线");
+  setSettings({ acwingUid: "93106" });
+  var p = OJ.parseProblem("https://www.acwing.com/problem/content/1/");
+  p.title = "A + B";
+  await send({ type: "hello", problem: p });
+  routes["https://www.acwing.com/problem/search"] = acwingSearchHtml("1", "尝试过");
+  var first = await send({ type: "poll", key: p.key, force: true });
+  var baseline = store.timers[p.key];
+  ok("首次检测只建立基线", first.state === "pending" && baseline.acwingBaselineAt > 0 &&
+    baseline.acwingPassed === false, baseline);
+
+  routes["https://www.acwing.com/problem/search"] = acwingSearchHtml("1", "已通过这道题目");
+  var second = await send({ type: "poll", key: p.key, force: true });
+  ok("基线之后 false -> true 触发 AC", second.state === "ac", second);
+
+  var p2 = OJ.parseProblem("https://www.acwing.com/problem/content/2/");
+  p2.title = "C + D";
+  await send({ type: "hello", problem: p2 });
+  routes["https://www.acwing.com/problem/search"] = acwingSearchHtml("2", "已通过这道题目");
+  var passedAtStart = await send({ type: "poll", key: p2.key, force: true });
+  var again = await send({ type: "poll", key: p2.key, force: true });
+  ok("开始时已通过的题目不会误判",
+    passedAtStart.state === "pending" && again.state === "pending", [passedAtStart, again]);
+  delete routes["https://www.acwing.com/problem/search"];
 }
 
 async function testActions() {
@@ -858,6 +1025,9 @@ async function testTickSkipsClosedCurrent() {
   await testLuogu();
   await testLuoguRobust();
   await testAtCoder();
+  await testLeetcode();
+  await testNowCoder();
+  await testAcWing();
   await testActions();
   await testAutoStartOff();
   await testCurrentAndTabClose();

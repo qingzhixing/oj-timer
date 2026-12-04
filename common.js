@@ -9,7 +9,13 @@ var OJ = (function () {
     cfHandle: "",
     atcoderHandle: "",
     luoguUid: "",
-    autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true },
+    leetcodeHandle: "",
+    nowcoderUid: "",
+    acwingUid: "",
+    autoStartByPlatform: {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: true, nowcoder: true, acwing: true
+    },
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true
@@ -61,14 +67,38 @@ var OJ = (function () {
   }
 
   var PLATFORMS = {
-    codeforces: { id: "codeforces", name: "Codeforces", short: "CF", color: "#ef4444" },
-    atcoder: { id: "atcoder", name: "AtCoder", short: "AT", color: "#0ea5e9" },
-    luogu: { id: "luogu", name: "洛谷", short: "LG", color: "#22c55e" }
+    codeforces: {
+      id: "codeforces", name: "Codeforces", short: "CF", color: "#ef4444",
+      accountKey: "cfHandle", accountLabel: "用户名", placeholder: "例如 tourist"
+    },
+    atcoder: {
+      id: "atcoder", name: "AtCoder", short: "AT", color: "#0ea5e9",
+      accountKey: "atcoderHandle", accountLabel: "用户名", placeholder: "例如 tourist"
+    },
+    luogu: {
+      id: "luogu", name: "洛谷", short: "LG", color: "#22c55e",
+      accountKey: "luoguUid", accountLabel: "洛谷 UID", placeholder: "数字 UID，如 123456"
+    },
+    leetcode: {
+      id: "leetcode", name: "LeetCode", short: "LC", color: "#d98a1f",
+      accountKey: "leetcodeHandle", accountLabel: "LeetCode 用户名", placeholder: "例如 leetcode",
+      hint: "填写用户名可查公开 AC；留空则使用浏览器登录的账号。"
+    },
+    nowcoder: {
+      id: "nowcoder", name: "牛客", short: "牛客", color: "#2f8f8a",
+      accountKey: "nowcoderUid", accountLabel: "牛客 UID", placeholder: "数字 UID，如 123456",
+      hint: "练习与竞赛共用；填写个人主页里的数字 UID。"
+    },
+    acwing: {
+      id: "acwing", name: "AcWing", short: "AW", color: "#7d5bb0",
+      accountKey: "acwingUid", accountLabel: "AcWing UID", placeholder: "数字 UID，如 93106",
+      hint: "检测需先在浏览器登录 AcWing。"
+    }
   };
 
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
    * @param {string} rawUrl
-   * @returns {"codeforces"|"atcoder"|"luogu"|null} */
+   * @returns {"codeforces"|"atcoder"|"luogu"|"leetcode"|"nowcoder"|"acwing"|null} */
   function platformFromUrl(rawUrl) {
     var url;
     try { url = new URL(rawUrl); } catch (e) { return null; }
@@ -78,6 +108,9 @@ var OJ = (function () {
     }
     if (host === "atcoder.jp") return "atcoder";
     if (host === "luogu.com.cn") return "luogu";
+    if (host === "leetcode.com" || host === "leetcode.cn") return "leetcode";
+    if (host === "ac.nowcoder.com") return "nowcoder";
+    if (host === "acwing.com") return "acwing";
     return null;
   }
 
@@ -104,6 +137,7 @@ var OJ = (function () {
         pid: pid,
         contestId: contestId,
         index: index,
+        nativeId: pid,
         title: "",
         url: "https://codeforces.com" + path.replace(/\/$/, "")
       };
@@ -119,6 +153,7 @@ var OJ = (function () {
         pid: pid,
         contestId: m[1],
         index: null,
+        nativeId: pid,
         title: "",
         url: "https://atcoder.jp" + path
       };
@@ -134,8 +169,74 @@ var OJ = (function () {
         pid: pid,
         contestId: null,
         index: null,
+        nativeId: pid,
         title: "",
         url: "https://www.luogu.com.cn/problem/" + pid
+      };
+    }
+
+    if (platform === "leetcode") {
+      m = path.match(/^\/problems\/([A-Za-z0-9-]+)(?:\/[^/]+)?\/?$/);
+      if (!m) return null;
+      pid = m[1];
+      return {
+        platform: "leetcode",
+        key: "lc:" + pid,
+        pid: pid,
+        contestId: null,
+        index: null,
+        nativeId: pid,
+        title: "",
+        url: "https://" + url.hostname + "/problems/" + pid + "/"
+      };
+    }
+
+    if (platform === "nowcoder") {
+      m = path.match(/^\/acm\/problem\/(\d+)\/?$/);
+      if (m) {
+        pid = "NC" + m[1];
+        return {
+          platform: "nowcoder",
+          key: "nc:" + m[1],
+          pid: pid,
+          contestId: null,
+          index: null,
+          nativeId: m[1],
+          title: "",
+          url: "https://ac.nowcoder.com/acm/problem/" + m[1]
+        };
+      }
+      m = path.match(/^\/acm\/contest\/(\d+)\/problem\/([A-Za-z][0-9]{0,2})\/?$/) ||
+          path.match(/^\/acm\/contest\/(\d+)\/([A-Za-z][0-9]{0,2})\/?$/);
+      if (!m) return null;
+      contestId = m[1];
+      index = m[2].toUpperCase();
+      return {
+        platform: "nowcoder",
+        key: "nc:" + contestId + ":" + index,
+        pid: "NC" + contestId + index,
+        contestId: contestId,
+        index: index,
+        nativeId: contestId + ":" + index,
+        title: "",
+        url: "https://ac.nowcoder.com/acm/contest/" + contestId + "/" + index
+      };
+    }
+
+    if (platform === "acwing") {
+      m = path.match(/^\/problem\/content\/(?:description\/)?(\d+)\/?$/) ||
+          path.match(/^\/activity\/content\/problem\/content\/(\d+)\/?$/);
+      if (!m) return null;
+      pid = "AW" + m[1];
+      return {
+        platform: "acwing",
+        key: "aw:" + m[1],
+        pid: pid,
+        contestId: null,
+        index: null,
+        nativeId: m[1],
+        title: "",
+        url: "https://www.acwing.com/problem/content/" + m[1] + "/"
       };
     }
 
@@ -206,7 +307,12 @@ var OJ = (function () {
          .replace(/\s*-\s*Codeforces\s*$/i, "")
          .replace(/\s*-\s*AtCoder\s*$/i, "")
          .replace(/\s*-\s*Luogu\s*$/i, "")
-         .replace(/\s*-\s*洛谷.*$/, "");
+         .replace(/\s*-\s*洛谷.*$/, "")
+         .replace(/\s*-\s*LeetCode.*$/i, "")
+         .replace(/\s*-\s*力扣.*$/, "")
+         .replace(/\s*[-_]\s*牛客网.*$/, "")
+         .replace(/\s*-\s*AcWing.*$/i, "")
+         .replace(/\s*[-_]\s*AcWing.*$/i, "");
     if (t.length > 80) t = t.slice(0, 80);
     return t;
   }
@@ -216,10 +322,16 @@ var OJ = (function () {
     codeforces: { screen: "#c94b44", ink: "#fdfbff" },
     atcoder: { screen: "#3f86c5", ink: "#fdfbff" },
     luogu: { screen: "#3f9a4b", ink: "#fdfbff" },
+    leetcode: { screen: "#d98a1f", ink: "#fdfbff" },
+    nowcoder: { screen: "#2f8f8a", ink: "#fdfbff" },
+    acwing: { screen: "#7d5bb0", ink: "#fdfbff" },
     other: { screen: "#77778a", ink: "#fdfbff" }
   };
   var CHIP_FRAME = "#3b3b47";
-  var CHIP_MARK = { codeforces: "CF", atcoder: "AT", luogu: "LG", other: "OJ" };
+  var CHIP_MARK = {
+    codeforces: "CF", atcoder: "AT", luogu: "LG",
+    leetcode: "LC", nowcoder: "NC", acwing: "AW", other: "OJ"
+  };
 
   /* 3×5 点阵大写字母：芯片屏幕只有 8px 宽，两个字刚好放得下。 */
   var CHIP_GLYPH = {
@@ -230,7 +342,9 @@ var OJ = (function () {
     L: ["100", "100", "100", "100", "111"],
     G: ["111", "100", "101", "101", "111"],
     O: ["111", "101", "101", "101", "111"],
-    J: ["001", "001", "001", "101", "011"]
+    J: ["001", "001", "001", "101", "011"],
+    N: ["101", "111", "111", "101", "101"],
+    W: ["101", "101", "111", "111", "101"]
   };
 
   var CHIP_ART = [
@@ -282,6 +396,7 @@ var OJ = (function () {
      与三个 OJ 芯片并排时风格一致；不再加内层细黑框。 */
   var NAV_CHIP = {
     now: { color: "#8a5cc4", path: "M6 2h12v2H6zM4 4h2v2H4zM2 6h2v12H2zM4 18h2v2H4zM6 20h12v2H6zM18 18h2v2h-2zM20 6h2v12h-2zM18 4h2v2h-2zM11 6h2v6h-2zM12 11h5v2h-5z" },
+    platform: { color: "#3f86c5", path: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z" },
     history: { color: "#3f9a4b", rows: [
       ".........",
       "........#",
@@ -566,6 +681,7 @@ var OJ = (function () {
       key: p.key,
       platform: p.platform,
       pid: p.pid,
+      nativeId: p.nativeId == null ? null : String(p.nativeId),
       contestId: p.contestId || null,
       index: p.index || null,
       title: p.title || "",
@@ -583,7 +699,9 @@ var OJ = (function () {
       tabId: tabId == null ? null : tabId,
       lastSeenAt: now,
       lastCheckAt: 0,
-      lastError: null
+      lastError: null,
+      acwingPassed: false,
+      acwingBaselineAt: null
     };
   }
 
@@ -607,6 +725,8 @@ var OJ = (function () {
       t.lastCheckAt = 0;
       t.lastError = null;
       t.manualAc = false;
+      t.acwingPassed = false;
+      t.acwingBaselineAt = null;
       if (wasAc) t.attempts = (t.attempts || 1) + 1;
     } else if (t.status === "running" && !t.startedAt) {
       t.startedAt = now;
@@ -650,6 +770,8 @@ var OJ = (function () {
     t.lastCheckAt = 0;
     t.lastError = null;
     t.manualAc = false;
+    t.acwingPassed = false;
+    t.acwingBaselineAt = null;
     if (wasAc) t.attempts = (t.attempts || 1) + 1;
     t.updatedAt = now;
     return t;

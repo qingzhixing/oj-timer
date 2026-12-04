@@ -1,4 +1,4 @@
-/* OJ Timer — 页面注入：题目页胶囊 + 非题目 OJ 页的 AC 轮询。 */
+/* OJ Timer — 页面注入：题目页胶囊、SPA 换题延迟挂载、非题目 OJ 页的 AC 轮询。 */
 (function () {
   "use strict";
   if (window.__OJ_TIMER_ACTIVE__) return;
@@ -6,10 +6,6 @@
 
   var problem = OJ.parseProblem(window.location.href);
   if (!OJ.ext || !OJ.ext.runtime || !OJ.ext.runtime.id) return;
-  if (!problem) {
-    watchJudgePage();
-    return;
-  }
 
   var CSS = `
     :host {
@@ -393,6 +389,17 @@
     render();
   }
 
+  /* 牛客竞赛 URL 只有字母题号，页面内联数据里才有数字 problemId。 */
+  function detectNativeId(p) {
+    if (p && p.platform === "nowcoder" && p.contestId) {
+      try {
+        var m = document.documentElement.innerHTML.match(/problemId["']?\s*[:=]\s*["']?(\d+)/);
+        if (m) return m[1];
+      } catch (e) { /* 忽略 */ }
+    }
+    return p ? p.nativeId : null;
+  }
+
   function detectTitle() {
     var best = "";
     try {
@@ -403,6 +410,12 @@
         el = document.querySelector("#task-statement .h2") || document.querySelector(".h2");
       } else if (problem.platform === "luogu") {
         el = document.querySelector("h1");
+      } else if (problem.platform === "leetcode") {
+        el = document.querySelector('[data-cy="question-title"]') || document.querySelector(".text-title-large") || document.querySelector("h1");
+      } else if (problem.platform === "nowcoder") {
+        el = document.querySelector(".subject-title") || document.querySelector(".problem-title") || document.querySelector("h1");
+      } else if (problem.platform === "acwing") {
+        el = document.querySelector(".problem-title") || document.querySelector("h1");
       }
       var raw = [];
       if (el && el.textContent) raw.push(el.textContent);
@@ -417,10 +430,61 @@
     return best;
   }
 
+  /* LeetCode 等 SPA 切题不会重新注入脚本，URL 变化时主动换题。 */
+  function watchForSpaProblem() {
+    var href = location.href;
+    setInterval(function () {
+      if (location.href === href) return;
+      href = location.href;
+      var next = OJ.parseProblem(href);
+      if (!next) return;
+      if (next.key === problem.key) {
+        problem.url = next.url;
+        return;
+      }
+      closeConfirm();
+      problem = next;
+      problem.nativeId = detectNativeId(problem) || problem.nativeId;
+      problem.title = detectTitle();
+      lastPollAt = 0;
+      lastShownError = null;
+      applyTimer(null);
+      send({ type: OJ.Msg.HELLO, problem: problem }).then(function (r) {
+        if (r && r.timer) applyTimer(r.timer);
+      });
+      [900, 2600].forEach(function (delay) {
+        setTimeout(function () {
+          var t = detectTitle();
+          if (t && t !== problem.title) {
+            problem.title = t;
+            send({ type: OJ.Msg.HELLO, problem: problem });
+          }
+        }, delay);
+      });
+    }, 1000);
+  }
+
+  /* 从 LeetCode 题库等 SPA 页面点进题目时，脚本不会重新注入。
+     先以非题目页启动，URL 出现可识别题目后再挂载胶囊。 */
+  function watchForSpaEntry(stopJudge) {
+    var href = location.href;
+    var iv = setInterval(function () {
+      if (location.href === href) return;
+      href = location.href;
+      var next = OJ.parseProblem(href);
+      if (!next) return;
+      clearInterval(iv);
+      if (stopJudge) stopJudge();
+      problem = next;
+      start();
+    }, 1000);
+  }
+
   function start() {
     OJ.readState().then(function (d) {
       settings = d.settings;
       pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
+      problem.nativeId = detectNativeId(problem) || problem.nativeId;
       problem.title = detectTitle();
       buildUI(d.ui || {});
       applyTimer((d.timers || {})[problem.key] || null);
@@ -461,6 +525,8 @@
       }
     }, 250);
 
+    watchForSpaProblem();
+
     OJ.ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
       if (changes.settings) {
@@ -479,6 +545,7 @@
   function watchJudgePage() {
     var platform = OJ.platformFromUrl(window.location.href);
     if (!platform) return;
+    var stopped = false;
 
     var state = { settings: OJ.mergeSettings(), ui: {}, timers: {} };
     var watchKey = null;
@@ -496,7 +563,7 @@
     }
 
     function poll() {
-      if (document.hidden || !watchKey || !timer || timer.status !== "running") return;
+      if (stopped || document.hidden || !watchKey || !timer || timer.status !== "running") return;
       if (Date.now() - lastPollAt < pollMs()) return;
       lastPollAt = Date.now();
       var key = watchKey;
@@ -509,13 +576,14 @@
     }
 
     OJ.readState().then(function (st) {
+      if (stopped) return;
       state = st;
       sync();
       poll();
     }).catch(function () { /* 忽略 */ });
 
     OJ.ext.storage.onChanged.addListener(function (changes, area) {
-      if (area !== "local") return;
+      if (stopped || area !== "local") return;
       if (!changes.settings && !changes.ui && !changes.timers) return;
       if (changes.settings) state.settings = OJ.mergeSettings(changes.settings.newValue || {});
       if (changes.ui) state.ui = changes.ui.newValue || {};
@@ -524,11 +592,16 @@
       poll();
     });
 
-    setInterval(poll, 2000);
+    var iv = setInterval(poll, 2000);
 
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) poll();
     });
+
+    return function stop() {
+      stopped = true;
+      clearInterval(iv);
+    };
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -548,9 +621,17 @@
     }
   });
 
+  function boot() {
+    if (problem) {
+      start();
+      return;
+    }
+    watchForSpaEntry(watchJudgePage());
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, { once: true });
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
   } else {
-    start();
+    boot();
   }
 })();

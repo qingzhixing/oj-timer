@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "OJ Timer — 算法竞赛刷题计时",
   "version": "1.1.0",
-  "description": "在 Codeforces / AtCoder / 洛谷 题目页自动计时，检测到 AC 自动停止并记录用时。无需构建，直接加载。",
+  "description": "在 Codeforces / AtCoder / 洛谷 / LeetCode / 牛客 / AcWing 题目页自动计时，检测到 AC 自动停止并记录用时。无需构建，直接加载。",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -32,7 +32,12 @@
         "https://codeforces.com/*",
         "https://*.codeforces.com/*",
         "https://atcoder.jp/*",
-        "https://www.luogu.com.cn/*"
+        "https://www.luogu.com.cn/*",
+        "https://leetcode.com/*",
+        "https://leetcode.cn/*",
+        "https://ac.nowcoder.com/*",
+        "https://www.acwing.com/*",
+        "https://acwing.com/*"
       ],
       "js": [
         "common.js",
@@ -51,7 +56,12 @@
     "https://*.codeforces.com/*",
     "https://atcoder.jp/*",
     "https://www.luogu.com.cn/*",
-    "https://kenkoooo.com/*"
+    "https://kenkoooo.com/*",
+    "https://leetcode.com/*",
+    "https://leetcode.cn/*",
+    "https://ac.nowcoder.com/*",
+    "https://www.acwing.com/*",
+    "https://acwing.com/*"
   ],
   "browser_specific_settings": {
     "gecko": {

@@ -918,7 +918,7 @@ var OJ = (function () {
     check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search" },
     markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check" },
     reset: { type: "action", label: "重置", title: "重置计时", icon: "reset" },
-    redo: { type: "action", label: "重做", title: "清空本次计时，回到未创建状态", icon: "redo" },
+    redo: { type: "action", label: "重做", title: "重做", icon: "redo" },
     remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true }
   };
 
@@ -941,7 +941,7 @@ var OJ = (function () {
    * @param {TimerRecord=} t @returns {ActionSpec[]} */
   function timerSpecs(t) {
     var status = t && t.status ? t.status : "idle";
-    /* 完成态首格是重做：清空计时器回到未创建，而不是执行重置。 */
+    /* 完成态首格是重做：回到未创建并保留最近 AC 记录，而不是执行重置。 */
     var toggle = status === "running" ? "pause" :
       status === "paused" ? "resume" : status === "ac" ? "redo" : "start";
     var disabled = {

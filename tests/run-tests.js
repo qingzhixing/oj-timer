@@ -288,7 +288,7 @@ async function testSharedContract() {
   var resetAc = OJ.Timer.actionMeta("reset", "ac");
   ok("重置文案不随状态变化", resetAc && resetAc.label === "重置" && resetAc.icon === "reset", resetAc);
   var redo = OJ.Timer.actionMeta("redo", "ac");
-  ok("重做动作清空回到未创建", redo && redo.label === "重做" && redo.icon === "redo" && redo.type === "action", redo);
+  ok("重做动作只写重做", redo && redo.label === "重做" && redo.title === "重做" && redo.icon === "redo" && redo.type === "action", redo);
   var remove = OJ.Timer.actionMeta("remove", "running");
   ok("清空是危险动作", remove && remove.label === "清空" && remove.danger === true, remove);
   ok("检测走 poll 消息", OJ.Timer.actionMeta("check", "running").type === "poll");

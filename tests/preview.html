@@ -459,6 +459,7 @@
       if (status === "paused" && clockText !== "00:00") return fail("paused clock=" + clockText);
       if (status === "ac") {
         if (buttons[0].textContent.trim() !== "重做") return fail("ac first=" + buttons[0].textContent.trim());
+        if (buttons[0].title !== "重做") return fail("ac redo title=" + buttons[0].title);
         if (buttons[3].textContent.trim() !== "重置" || !buttons[3].disabled) {
           return fail("ac reset=" + buttons[3].textContent.trim() + "/" + buttons[3].disabled);
         }

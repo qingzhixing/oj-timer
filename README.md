@@ -43,7 +43,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 界面
 
-界面参考 Minecraft 模组 **Applied Energistics 2** 的 ME 终端：浅灰蓝面板、深灰紫硬边和立体倒角，不使用圆角或模糊阴影。AE2 是独立开源项目，本项目不是其官方作品，仅为风格致敬。
+界面参考 Minecraft 模组 **Applied Energistics 2** 的 ME 终端：浅灰蓝面板、深灰紫硬边和立体倒角，不使用圆角或模糊阴影。
 
 弹窗分为四个标签：
 
@@ -56,14 +56,15 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 支持平台
 
-| 平台 | 题目页 | 账号 |
-| --- | --- | --- |
-| [Codeforces](https://codeforces.com) | /contest/1900/problem/A、/problemset/problem/1900/A、gym | 填 Codeforces 用户名 |
-| [AtCoder](https://atcoder.jp) | /contests/abc350/tasks/abc350_c | 填 AtCoder 用户名 |
-| [洛谷](https://www.luogu.com.cn) | /problem/P1001 | 填数字 UID；检测需浏览器已登录 |
-| [LeetCode](https://leetcode.com) | /problems/two-sum/（.com 与 .cn） | .com 可填用户名；.cn 或留空需登录 |
-| [牛客](https://ac.nowcoder.com) | 练习 /acm/problem/21303；竞赛 /acm/contest/142560/A | 练习填数字 UID；竞赛需登录并已参赛 |
-| [AcWing](https://www.acwing.com) | /problem/content/1/ | 需浏览器已登录 |
+
+| 平台                                 | 题目页                                                   | 账号                               |
+| -------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| [Codeforces](https://codeforces.com) | /contest/1900/problem/A、/problemset/problem/1900/A、gym | 填 Codeforces 用户名               |
+| [AtCoder](https://atcoder.jp)        | /contests/abc350/tasks/abc350_c                          | 填 AtCoder 用户名                  |
+| [洛谷](https://www.luogu.com.cn)     | /problem/P1001                                           | 填数字 UID；检测需浏览器已登录     |
+| [LeetCode](https://leetcode.com)     | /problems/two-sum/（.com 与 .cn）                        | .com 可填用户名；.cn 或留空需登录  |
+| [牛客](https://ac.nowcoder.com)      | 练习 /acm/problem/21303；竞赛 /acm/contest/142560/A      | 练习填数字 UID；竞赛需登录并已参赛 |
+| [AcWing](https://www.acwing.com)     | /problem/content/1/                                      | 需浏览器已登录                     |
 
 账号只用于读取对应平台的提交记录。未填写账号时仍可手动计时、暂停、完成和编辑用时，只是不能自动检测 AC。
 

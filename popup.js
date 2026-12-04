@@ -153,7 +153,7 @@
     var trackH = bar.clientHeight;
     if (!trackH) return;
     var maxScroll = wheel.scrollHeight - wheel.clientHeight;
-    var thumbH = Math.max(14, Math.round(trackH * wheel.clientHeight / Math.max(1, wheel.scrollHeight)));
+    var thumbH = Math.max(20, Math.round(trackH * wheel.clientHeight / Math.max(1, wheel.scrollHeight)));
     var maxTop = Math.max(1, trackH - thumbH);
     thumb.style.height = thumbH + "px";
     thumb.style.top = (maxScroll > 0 ? Math.round((wheel.scrollTop / maxScroll) * maxTop) : 0) + "px";

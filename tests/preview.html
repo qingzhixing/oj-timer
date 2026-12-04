@@ -328,7 +328,7 @@
           var thumbM = bm.querySelector(".timeBarThumb");
           if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
           if (Math.abs(thumbM.offsetWidth - 8) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
-          if (thumbM.offsetHeight < 14) return fail("thumb h=" + thumbM.offsetHeight);
+          if (thumbM.offsetHeight < 20) return fail("thumb h=" + thumbM.offsetHeight);
           ih.value = "bad";
           d.getElementById("timeApply").click();
           if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");

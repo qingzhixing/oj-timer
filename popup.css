@@ -1401,7 +1401,7 @@ body {
   left: 0;
   top: 0;
   width: 8px;
-  height: 14px;
+  height: 20px;
   background-color: #878fa5;
   background-image:
     linear-gradient(#cbccd4, #cbccd4),
@@ -1452,11 +1452,6 @@ body {
   align-items: center;
   gap: 6px;
   margin-top: 7px;
-}
-.timeFieldLabel {
-  flex: none;
-  font-size: 10px;
-  color: #5f6274;
 }
 .timeInputs {
   flex: 1 1 auto;

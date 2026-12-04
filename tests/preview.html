@@ -303,11 +303,12 @@
           function barRightOf(bar, wheel) {
             var a = bar.getBoundingClientRect();
             var b = wheel.getBoundingClientRect();
-            return a.left >= b.right - 0.5 && a.width >= 8;
+            return a.left >= b.right - 0.5 && Math.abs(a.width - 8) < 0.5;
           }
           if (!barRightOf(bh, wh) || !barRightOf(bm, wm) || !barRightOf(bs, ws)) return fail("bar not right");
           var thumbM = bm.querySelector(".timeBarThumb");
           if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
+          if (Math.abs(thumbM.offsetWidth - 4) > 0.5) return fail("thumb w=" + thumbM.offsetWidth);
           input.value = "bad";
           d.getElementById("timeApply").click();
           if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");
@@ -344,6 +345,10 @@
                   fieldStyle.boxShadow.indexOf("inset") < 0 ||
                   fieldStyle.boxShadow.indexOf("2px 2px") >= 0) {
                 return fail("field shadow=" + fieldStyle.boxShadow);
+              }
+              if (fieldStyle.outlineStyle !== "solid" ||
+                  fieldStyle.outlineColor !== "rgb(65, 63, 84)") {
+                return fail("field outline=" + fieldStyle.outlineStyle + "/" + fieldStyle.outlineColor);
               }
               input.value = "0:05";
               input.dispatchEvent(new w.Event("change", { bubbles: true }));
@@ -418,12 +423,15 @@
       last.focus();
       var style = w.getComputedStyle(last);
       if (style.textAlign !== "right") return fail("align=" + style.textAlign);
-      if (style.outlineStyle !== "none") return fail("outline=" + style.outlineStyle);
+      if (style.outlineStyle !== "solid" || style.outlineWidth !== "2px" ||
+          style.outlineColor !== "rgb(65, 63, 84)") {
+        return fail("outline=" + style.outlineStyle + "/" + style.outlineWidth + "/" + style.outlineColor);
+      }
       if (style.boxShadow.indexOf("0px 4px") < 0 || style.boxShadow.indexOf("inset") < 0 ||
           style.boxShadow.indexOf("2px 2px") >= 0) {
         return fail("shadow=" + style.boxShadow);
       }
-      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " align=right";
+      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " align=right ring=2";
     } catch (err) { fail(err.message); }
   }
 

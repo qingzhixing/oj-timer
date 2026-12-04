@@ -1007,8 +1007,9 @@ body {
 .platformPanes {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0;
-  border-top: 10px solid transparent;
+  /* 内衬 2px 给焦点外框留出绘制空间，顶部总留白仍为 10px。 */
+  padding: 2px 2px 0;
+  border-top: 8px solid transparent;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -1070,7 +1071,8 @@ body {
 .ojHandle input:focus,
 .timeField:focus {
   border-color: #fcfcfc;
-  outline: none;
+  outline: 2px solid var(--edge);
+  outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow), inset 0 -4px 0 var(--recess-shadow);
 }
 .field select {
@@ -1332,7 +1334,7 @@ body {
   margin-top: 8px;
 }
 .timeCol {
-  --timeBarW: 10px;
+  --timeBarW: 8px;
   --timeBarGap: 4px;
   min-width: 0;
   display: grid;
@@ -1365,11 +1367,12 @@ body {
 .timeWheel::-webkit-scrollbar { width: 0; height: 0; }
 .timeWheel:focus-visible {
   border-color: var(--rim);
-  outline: none;
+  outline: 2px solid var(--edge);
+  outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow), inset 0 -4px 0 var(--recess-shadow);
 }
 .timeBar {
-  /* 轨道正面色 + 中央短槽；滑块画成独立按钮，位于滚轮右侧而不是滚轮内部。 */
+  /* 8px 轨道内只画 4px 细槽与滑块，位于滚轮右侧，不额外占宽。 */
   grid-column: 2;
   grid-row: 1;
   position: relative;
@@ -1381,16 +1384,17 @@ body {
     linear-gradient(#f2f2f2, #f2f2f2);
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: 4px calc(100% - 16px), 8px calc(100% - 12px);
+  background-size: 4px calc(100% - 16px), 6px calc(100% - 12px);
   cursor: pointer;
   user-select: none;
   touch-action: none;
 }
 .timeBarThumb {
+  /* 4px 滑块放在 8px 轨道中央，指针仍由外层 8px 条接收。 */
   position: absolute;
-  left: 0;
+  left: 2px;
   top: 0;
-  width: 100%;
+  width: 4px;
   height: 30px;
   background-color: #878fa5;
   background-image:

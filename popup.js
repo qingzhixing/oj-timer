@@ -82,7 +82,7 @@
     return b;
   }
 
-  function activeRow(t) {
+  function activeRow(t, showPlatform) {
     var row = document.createElement("div");
     row.className = "item";
     row.dataset.status = t.status;
@@ -100,7 +100,8 @@
     var sub = document.createElement("div");
     sub.className = "sub";
     var note = t.lastError ? " · 检测异常" : "";
-    sub.textContent = t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
+    var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
+    sub.textContent = platform + t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
     if (t.lastError) {
       sub.textContent += "：" + t.lastError;
       sub.title = t.lastError;
@@ -280,16 +281,16 @@
   }
 
   function renderHistory() {
-    var stats = OJ.platformSummary(state.timers, state.history);
+    var stats = OJ.platformSummary(state.history);
     var box = $("ojStats");
     if (box) {
       box.textContent = "";
       Object.keys(OJ.PLATFORMS).forEach(function (p) {
         var meta = OJ.PLATFORMS[p];
-        var n = stats[p] || { active: 0, ac: 0 };
+        var n = stats[p] || { ac: 0 };
         var cell = document.createElement("div");
         cell.className = "ojStat";
-        cell.title = meta.name + "：正在解题 " + n.active + "，已 AC " + n.ac;
+        cell.title = meta.name + "：已 AC " + n.ac;
         cell.setAttribute("aria-label", cell.title);
         var name = document.createElement("span");
         name.className = "ojStatName";
@@ -297,12 +298,23 @@
         name.appendChild(document.createTextNode(meta.short));
         var nums = document.createElement("span");
         nums.className = "ojStatNums";
-        nums.innerHTML = "<b>" + n.active + "</b><i>/</i><b>" + n.ac + "</b>";
+        nums.innerHTML = "<b>" + n.ac + "</b>";
         cell.appendChild(name);
         cell.appendChild(nums);
         box.appendChild(cell);
       });
     }
+
+    var active = OJ.activeTimers(state.timers);
+    var activeList = $("activeList");
+    activeList.textContent = "";
+    $("activeHint").textContent = active.length ? active.length + " 个" : "";
+    if (!active.length) {
+      activeList.appendChild(emptyBox("没有正在计时的题目"));
+    } else {
+      active.forEach(function (t) { activeList.appendChild(activeRow(t, true)); });
+    }
+
     var list = $("histList");
     list.textContent = "";
     var hist = state.history.slice(0, 40);
@@ -331,6 +343,7 @@
   }
 
   function render() {
+    live = [];
     renderNow();
     renderPlatforms();
     syncPlatformVisibility();

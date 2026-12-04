@@ -111,16 +111,22 @@ var OJ = (function () {
     return Object.keys(PLATFORMS).filter(function (p) { return platformEnabled(p, s); });
   }
 
-  /* 记录页统计：running/paused 计为正在解题，历史每条计为一次 AC。 */
-  function platformSummary(timers, history) {
+  /* 记录页的正在解题列表：只取 running/paused，最近开始的排在前面。 */
+  function activeTimers(timers) {
+    return Object.keys(timers || {}).map(function (k) { return timers[k]; })
+      .filter(function (t) {
+        return t && (t.status === "running" || t.status === "paused");
+      })
+      .sort(function (a, b) {
+        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+      });
+  }
+
+  /* 记录页按 OJ 汇总已 AC 数量；正在解题在列表中单独展示。 */
+  function platformSummary(history) {
     var out = {};
     Object.keys(PLATFORMS).forEach(function (p) {
-      out[p] = { active: 0, ac: 0 };
-    });
-    Object.keys(timers || {}).forEach(function (k) {
-      var t = timers[k];
-      if (!t || !out[t.platform]) return;
-      if (t.status === "running" || t.status === "paused") out[t.platform].active += 1;
+      out[p] = { ac: 0 };
     });
     (history || []).forEach(function (h) {
       if (h && out[h.platform]) out[h.platform].ac += 1;
@@ -967,6 +973,7 @@ var OJ = (function () {
     mergeSettings: mergeSettings,
     platformEnabled: platformEnabled,
     enabledPlatformIds: enabledPlatformIds,
+    activeTimers: activeTimers,
     platformSummary: platformSummary,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,

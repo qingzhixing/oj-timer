@@ -687,12 +687,6 @@ body {
   color: #3f4152;
   white-space: nowrap;
 }
-.ojStatNums i {
-  margin: 0 1px;
-  font-style: normal;
-  font-weight: 400;
-  color: #5b5e72;
-}
 .platformEmpty { margin-top: 0; line-height: 1.6; }
 .platformEmpty span {
   display: block;

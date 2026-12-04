@@ -423,20 +423,23 @@ async function testSharedContract() {
     OJ.enabledPlatformIds(onlyLg));
   ok("关闭 OJ 后不自动开始", OJ.autoStartFor("codeforces", onlyLg) === false);
   ok("关闭 OJ 不影响启用平台", OJ.autoStartFor("luogu", onlyLg) === true);
-  var summary = OJ.platformSummary({
-    "cf:a": { platform: "codeforces", status: "running" },
-    "cf:b": { platform: "codeforces", status: "paused" },
-    "cf:c": { platform: "codeforces", status: "idle" },
-    "atc:a": { platform: "atcoder", status: "ac" },
-    "lc:a": { platform: "leetcode", status: "running" }
-  }, [
+  var summary = OJ.platformSummary([
     { platform: "codeforces" }, { platform: "codeforces" },
     { platform: "atcoder" }, { platform: "unknown" }
   ]);
-  ok("记录统计只计 running/paused", summary.codeforces.active === 2 &&
-    summary.atcoder.active === 0 && summary.leetcode.active === 1, summary);
   ok("记录统计按平台累计 AC", summary.codeforces.ac === 2 && summary.atcoder.ac === 1, summary);
+  ok("记录统计只返回 AC 数量", summary.codeforces.active === undefined &&
+    summary.atcoder.active === undefined, summary);
   ok("记录统计覆盖全部六个 OJ", Object.keys(summary).length === 6, Object.keys(summary));
+  var active = OJ.activeTimers({
+    "cf:idle": { key: "cf:idle", platform: "codeforces", status: "idle", createdAt: 3 },
+    "cf:old": { key: "cf:old", platform: "codeforces", status: "paused", createdAt: 1 },
+    "lc:new": { key: "lc:new", platform: "leetcode", status: "running", createdAt: 2 },
+    "atc:ac": { key: "atc:ac", platform: "atcoder", status: "ac", createdAt: 4 }
+  });
+  ok("正在解题只取 running/paused 并按开始时间倒序",
+    active.map(function (t) { return t.key; }).join(",") === "lc:new,cf:old",
+    active.map(function (t) { return t.key; }));
 }
 
 async function testCodeforcesAc() {

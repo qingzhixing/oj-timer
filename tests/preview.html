@@ -14,6 +14,7 @@
 <iframe id="frame"></iframe>
 <script>
   var SAMPLE = {
+    versionName: "1.2.0",
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -50,8 +51,14 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.2.0" }; },',
-    '    sendMessage: function () { return Promise.resolve({ ok: true, state: "pending" }); }',
+    '    getManifest: function () { return { version: "1.2.0", version_name: store.versionName || "1.2.0" }; },',
+    '    sendMessage: function (msg) {',
+    '      if (msg && msg.type === "settings:save") {',
+    '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
+    '        return Promise.resolve({ ok: true, state: "pending", settings: store.settings });',
+    '      }',
+    '      return Promise.resolve({ ok: true, state: "pending" });',
+    '    }',
     '  },',
     '  storage: {',
     '    local: {',
@@ -87,6 +94,8 @@
   var wanted = params.get("view");
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.2.0-rc.3";
+  if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {
       codeforces: false, atcoder: false, luogu: false,
@@ -125,6 +134,43 @@
       SAMPLE.history.push(copy);
     }
   }
+  function runDragTest() {
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var nav = d.getElementById("platformNav");
+      var chips = Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"));
+      if (chips.length !== 6) { document.title = "DRAG_FAIL count=" + chips.length; return; }
+      var before = chips.map(function (c) { return c.getAttribute("data-platform"); }).join(",");
+      var first = chips[0];
+      var last = chips[5];
+      var dt = new w.DataTransfer();
+      var r1 = first.getBoundingClientRect();
+      first.dispatchEvent(new w.DragEvent("dragstart", {
+        bubbles: true, cancelable: true, dataTransfer: dt,
+        clientX: r1.left + 2, clientY: r1.top + 2
+      }));
+      var r2 = last.getBoundingClientRect();
+      last.dispatchEvent(new w.DragEvent("dragover", {
+        bubbles: true, cancelable: true, dataTransfer: dt,
+        clientX: r2.right - 2, clientY: r2.top + 2
+      }));
+      last.dispatchEvent(new w.DragEvent("drop", {
+        bubbles: true, cancelable: true, dataTransfer: dt,
+        clientX: r2.right - 2, clientY: r2.top + 2
+      }));
+      nav.dispatchEvent(new w.DragEvent("dragend", { bubbles: true, dataTransfer: dt }));
+      var after = Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"))
+        .map(function (c) { return c.getAttribute("data-platform"); }).join(",");
+      var stored = (w.__SAMPLE__.settings.platformOrder || []).join(",");
+      var ok = after !== before && after === stored && after.split(",")[0] === "atcoder" &&
+        after.split(",")[5] !== "codeforces";
+      document.title = ok ? "DRAG_PASS " + after : "DRAG_FAIL after=" + after + " stored=" + stored;
+    } catch (err) {
+      document.title = "DRAG_FAIL " + err.message;
+    }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -144,6 +190,7 @@
       fit();
       setTimeout(fit, 120);
       if (window.ResizeObserver) new ResizeObserver(fit).observe(d.body);
+      if (params.get("dragtest") === "1") setTimeout(runDragTest, 180);
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {
           if (clickId) {

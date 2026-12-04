@@ -119,6 +119,15 @@ body {
   text-shadow: 0 2px 0 #3e3e3f;
 }
 
+.ver.test {
+  font-size: 9px;
+  padding: 2px 4px;
+  color: #ffe6a3;
+  background: #5f5b45;
+  box-shadow: inset 0 4px 0 #7c7659;
+  text-shadow: 0 2px 0 #3a3727;
+}
+
 /* 顶部平台标签与视图标签的样式统一在下方“六项标签条”一节。 */
 
 .view[hidden] { display: none; }
@@ -949,6 +958,11 @@ body {
   box-shadow: inset 0 0 0 2px #acafc3;
 }
 .pchip:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+.pchip[draggable="true"] { cursor: grab; }
+.pchip.dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+}
 #viewPlatform { gap: 0; overflow: hidden; }
 .platformPanes {
   flex: 1 1 auto;

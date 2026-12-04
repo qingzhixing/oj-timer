@@ -17,6 +17,10 @@
   var currentPlatform = "codeforces";
   var confirmKind = null;
   var clearReturnFocus = null;
+  var dragPlatform = null;
+  var dragStartOrder = null;
+  var dragDropped = false;
+  var chipDragAt = 0;
 
   /* 动作图标统一来自 OJ.Icons，popup 不再维护第二份 SVG。 */
 
@@ -346,11 +350,16 @@
     live = [];
     renderNow();
     renderPlatforms();
+    applyPlatformOrder();
     syncPlatformVisibility();
     renderHistory();
     renderSettings();
     try {
-      $("ver").textContent = "v" + ext.runtime.getManifest().version;
+      var info = OJ.versionInfo(ext.runtime.getManifest());
+      var ver = $("ver");
+      ver.textContent = info.text;
+      ver.title = info.isTest ? "测试版本 " + info.name : "版本 " + info.version;
+      ver.classList.toggle("test", info.isTest);
     } catch (e) { /* 忽略 */ }
   }
 
@@ -389,6 +398,119 @@
     }
     var box = $("platformPanes");
     if (box) box.scrollTop = 0;
+  }
+
+  /* 平台芯片的拖动排序：拖动时即时插入，松手后持久化；取消则恢复原位。 */
+  function chipFromEvent(event, nav) {
+    var el = event.target;
+    while (el && el !== nav) {
+      if (el.classList && el.classList.contains("pchip")) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  function currentChipOrder() {
+    var nav = $("platformNav");
+    if (!nav) return [];
+    return Array.prototype.map.call(nav.querySelectorAll(".pchip[data-platform]"), function (el) {
+      return el.getAttribute("data-platform");
+    });
+  }
+
+  function applyPaneOrder(order) {
+    var panes = $("platformPanes");
+    if (!panes) return;
+    var current = Array.prototype.map.call(panes.querySelectorAll(".platformPane[data-platform]"), function (el) {
+      return el.getAttribute("data-platform");
+    });
+    if (current.join(",") === order.join(",")) return;
+    order.forEach(function (p) {
+      var pane = $("platformPane-" + p);
+      if (pane && pane.parentNode === panes) panes.appendChild(pane);
+    });
+  }
+
+  function applyPlatformOrder() {
+    if (dragPlatform) return;
+    var nav = $("platformNav");
+    var panes = $("platformPanes");
+    if (!nav || !panes) return;
+    var order = OJ.platformOrder(state.settings);
+    if (currentChipOrder().join(",") !== order.join(",")) {
+      order.forEach(function (p) {
+        var chip = $("pchip-" + p);
+        if (chip && chip.parentNode === nav) nav.appendChild(chip);
+      });
+    }
+    applyPaneOrder(order);
+  }
+
+  function restoreChipOrder(order) {
+    var nav = $("platformNav");
+    if (!nav || !order) return;
+    order.forEach(function (p) {
+      var chip = $("pchip-" + p);
+      if (chip && chip.parentNode === nav) nav.appendChild(chip);
+    });
+    applyPaneOrder(order);
+  }
+
+  function endPlatformDrag() {
+    var chip = dragPlatform ? $("pchip-" + dragPlatform) : null;
+    if (chip) chip.classList.remove("dragging");
+    dragPlatform = null;
+    dragStartOrder = null;
+    dragDropped = false;
+  }
+
+  function saveChipOrder() {
+    var order = currentChipOrder();
+    if (!order.length) return;
+    state.settings.platformOrder = order;
+    applyPaneOrder(order);
+    saveSettings({ platformOrder: order });
+  }
+
+  function bindPlatformDrag(nav) {
+    if (!nav || nav.getAttribute("data-drag-bound") === "1") return;
+    nav.setAttribute("data-drag-bound", "1");
+    nav.addEventListener("dragstart", function (event) {
+      var chip = chipFromEvent(event, nav);
+      if (!chip) { event.preventDefault(); return; }
+      dragPlatform = chip.getAttribute("data-platform");
+      dragStartOrder = currentChipOrder();
+      dragDropped = false;
+      chipDragAt = Date.now();
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        try { event.dataTransfer.setData("text/plain", dragPlatform); } catch (e) { /* 忽略 */ }
+      }
+      setTimeout(function () { chip.classList.add("dragging"); }, 0);
+    });
+    nav.addEventListener("dragover", function (event) {
+      if (!dragPlatform) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      var chip = chipFromEvent(event, nav);
+      var dragged = $("pchip-" + dragPlatform);
+      if (!chip || !dragged || chip === dragged) return;
+      var rect = chip.getBoundingClientRect();
+      var after = event.clientX > rect.left + rect.width / 2;
+      nav.insertBefore(dragged, after ? chip.nextSibling : chip);
+    });
+    nav.addEventListener("drop", function (event) {
+      if (!dragPlatform) return;
+      event.preventDefault();
+      dragDropped = true;
+      saveChipOrder();
+      endPlatformDrag();
+    });
+    nav.addEventListener("dragend", function () {
+      if (!dragPlatform) return;
+      if (!dragDropped) restoreChipOrder(dragStartOrder);
+      endPlatformDrag();
+    });
   }
 
   function showView(name) {
@@ -479,7 +601,7 @@
   function buildPlatformViews() {
     var nav = $("platformNav");
     var panes = $("platformPanes");
-    Object.keys(OJ.PLATFORMS).forEach(function (p) {
+    OJ.platformOrder(state.settings).forEach(function (p) {
       var meta = OJ.PLATFORMS[p];
       var chip = document.createElement("button");
       chip.type = "button";
@@ -489,8 +611,13 @@
       chip.setAttribute("role", "tab");
       chip.setAttribute("aria-controls", "platformPane-" + p);
       chip.setAttribute("aria-label", meta.name);
+      chip.title = meta.name + " · 拖动排序";
+      chip.draggable = true;
       chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
-      chip.addEventListener("click", function () { showPlatform(p); });
+      chip.addEventListener("click", function () {
+        if (Date.now() - chipDragAt < 250) return;
+        showPlatform(p);
+      });
       chip.addEventListener("keydown", function (event) {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
@@ -534,6 +661,7 @@
         '<div class="list history" id="ojHist-' + p + '"></div>';
       panes.appendChild(pane);
     });
+    bindPlatformDrag(nav);
     showPlatform(currentPlatform);
   }
 

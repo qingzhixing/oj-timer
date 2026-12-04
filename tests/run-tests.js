@@ -755,6 +755,47 @@ async function testAcWing() {
   delete routes["https://www.acwing.com/problem/search"];
 }
 
+async function testOrderAndVersion() {
+  section("平台排序与测试版标识");
+  var canonical = ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"];
+  var fresh = OJ.mergeSettings();
+  ok("默认平台顺序", OJ.platformOrder(fresh).join(",") === canonical.join(","),
+    OJ.platformOrder(fresh));
+  ok("旧设置补齐平台顺序", OJ.platformOrder({}).join(",") === canonical.join(","),
+    OJ.platformOrder({}));
+
+  var cleaned = OJ.normalizePlatformOrder(["acwing", "nope", "acwing", "codeforces", 7]);
+  ok("排序去未知和重复并补齐",
+    cleaned.join(",") === "acwing,codeforces,atcoder,luogu,leetcode,nowcoder", cleaned);
+  var partial = OJ.mergeSettings({ platformOrder: ["acwing", "codeforces"] });
+  ok("mergeSettings 补全部分顺序", partial.platformOrder.length === 6 &&
+    partial.platformOrder[0] === "acwing" && partial.platformOrder[1] === "codeforces",
+    partial.platformOrder);
+
+  var offOrder = {
+    platformOrder: ["acwing", "codeforces"],
+    enabledPlatforms: {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: true, nowcoder: true, acwing: false
+    }
+  };
+  ok("排序函数不按开关过滤", OJ.platformOrder(offOrder)[0] === "acwing", OJ.platformOrder(offOrder));
+  ok("启用列表按排序输出", OJ.enabledPlatformIds(offOrder).join(",") ===
+    "codeforces,atcoder,luogu,leetcode,nowcoder", OJ.enabledPlatformIds(offOrder));
+
+  var stable = OJ.versionInfo({ version: "1.2.0", version_name: "1.2.0" });
+  ok("正式版不带测试标签", stable.isTest === false && stable.text === "v1.2.0", stable);
+  var rc = OJ.versionInfo({ version: "1.2.0", version_name: "1.2.0-rc.3" });
+  ok("RC 显示测试版", rc.isTest === true && rc.text === "v1.2.0 测试版", rc);
+  var beta = OJ.versionInfo({ version: "1.3.0", version_name: "1.3.0-beta" });
+  ok("beta 显示测试版", beta.isTest === true && beta.text === "v1.3.0 测试版", beta);
+  var fallback = OJ.versionInfo({ version: "1.2.0" });
+  ok("没有 version_name 时回退版本号", fallback.isTest === false && fallback.text === "v1.2.0",
+    fallback);
+  var stableName = OJ.versionInfo({ version: "1.2.0", version_name: "release-1.2.0" });
+  ok("release 前缀不误判测试版", stableName.isTest === false, stableName);
+}
+
 async function testActions() {
   section("手动操作：暂停 / 继续 / 重置 / 标记 AC");
   var problem = { key: "lg:B2005", platform: "luogu", pid: "B2005",
@@ -1010,6 +1051,16 @@ async function testWriteChannels() {
   ok("settings:save 可重新开启全部 OJ", OJ.enabledPlatformIds(erOn.settings).length === 6,
     erOn.settings && erOn.settings.enabledPlatforms);
 
+  var or = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: {
+    platformOrder: ["acwing", "codeforces", "acwing", "nope"]
+  } });
+  ok("settings:save 规范化平台顺序", or.ok === true && or.settings.platformOrder.join(",") ===
+    "acwing,codeforces,atcoder,luogu,leetcode,nowcoder", or.settings && or.settings.platformOrder);
+  ok("settings:save 持久化平台顺序", store.settings.platformOrder[0] === "acwing" &&
+    store.settings.platformOrder[1] === "codeforces", store.settings.platformOrder);
+  ok("settings:save 不丢失其余平台", store.settings.platformOrder.length === 6,
+    store.settings.platformOrder);
+
   var hr = await send({ type: OJ.Msg.HISTORY_CLEAR });
   ok("history:clear 返回删除数量", hr.ok === true && hr.count === 2, hr);
   ok("history:clear 清空历史", Array.isArray(store.history) && store.history.length === 0, store.history);
@@ -1078,6 +1129,7 @@ async function testTickSkipsClosedCurrent() {
 (async function main() {
   await testParsing();
   await testSharedContract();
+  await testOrderAndVersion();
   await testCodeforcesAc();
   await testAcBoundary();
   await testCodeforcesPending();

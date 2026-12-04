@@ -20,6 +20,7 @@ var OJ = (function () {
       codeforces: true, atcoder: true, luogu: true,
       leetcode: true, nowcoder: true, acwing: true
     },
+    platformOrder: ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"],
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true
@@ -60,6 +61,7 @@ var OJ = (function () {
         base[k] = v;
       }
     });
+    base.platformOrder = normalizePlatformOrder(base.platformOrder);
     return base;
   }
 
@@ -106,9 +108,25 @@ var OJ = (function () {
     }
   };
 
+  /* 平台页排序：丢弃未知/重复项，缺失的平台按内置顺序补到末尾。 */
+  function normalizePlatformOrder(order) {
+    var canonical = Object.keys(PLATFORMS);
+    var out = [];
+    (Array.isArray(order) ? order : []).forEach(function (p) {
+      if (typeof p === "string" && PLATFORMS[p] && out.indexOf(p) < 0) out.push(p);
+    });
+    canonical.forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); });
+    return out;
+  }
+
+  function platformOrder(settings) {
+    var s = settings || mergeSettings();
+    return normalizePlatformOrder(s.platformOrder);
+  }
+
   function enabledPlatformIds(settings) {
     var s = settings || mergeSettings();
-    return Object.keys(PLATFORMS).filter(function (p) { return platformEnabled(p, s); });
+    return platformOrder(s).filter(function (p) { return platformEnabled(p, s); });
   }
 
   /* 记录页的正在解题列表：只取 running/paused，最近开始的排在前面。 */
@@ -132,6 +150,20 @@ var OJ = (function () {
       if (h && out[h.platform]) out[h.platform].ac += 1;
     });
     return out;
+  }
+
+  /* 清单 version 只能写数字；version_name 用于标记 RC / beta 等测试构建。 */
+  function versionInfo(manifest) {
+    var m = manifest || {};
+    var version = String(m.version || "");
+    var name = String(m.version_name || version);
+    var isTest = /(?:^|[\s._-])(?:rc|alpha|beta|pre|test|dev)(?:[\s._-]?\d+)?(?:$|[\s._-])/i.test(name);
+    return {
+      version: version,
+      name: name,
+      isTest: isTest,
+      text: "v" + version + (isTest ? " 测试版" : "")
+    };
   }
 
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
@@ -972,7 +1004,10 @@ var OJ = (function () {
     PLATFORMS: PLATFORMS,
     mergeSettings: mergeSettings,
     platformEnabled: platformEnabled,
+    normalizePlatformOrder: normalizePlatformOrder,
+    platformOrder: platformOrder,
     enabledPlatformIds: enabledPlatformIds,
+    versionInfo: versionInfo,
     activeTimers: activeTimers,
     platformSummary: platformSummary,
     autoStartFor: autoStartFor,

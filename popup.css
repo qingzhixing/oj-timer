@@ -209,9 +209,9 @@ body {
   flex: none;
   width: 28px;
   height: 30px;
-  padding: 5px 0 9px;
+  --ic-top: 5px;
+  --ic-bottom: 9px;
 }
-.item:not(.hist) .durLine .ic:active { padding: 9px 0 5px; }
 .item:not(.hist) .ops {
   justify-self: stretch;
   display: grid;
@@ -221,11 +221,10 @@ body {
 }
 .item:not(.hist) .ops .btn {
   height: 30px;
-  padding: 5px 2px 9px;
+  --btn-top: 5px;
+  --btn-side: 2px;
+  --btn-bottom: 9px;
   font-size: 10px;
-}
-.item:not(.hist) .ops .btn:active:not(:disabled) {
-  padding: 9px 2px 5px;
 }
 
 .item:hover {
@@ -243,8 +242,7 @@ body {
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
 .item.hist .ops { grid-area: del; margin-left: 2px; display: flex; gap: 2px; }
-.item.hist .ops .ic { width: 28px; height: 30px; padding: 5px 0 9px; }
-.item.hist .ops .ic:active { padding: 9px 0 5px; }
+.item.hist .ops .ic { width: 28px; height: 30px; --ic-top: 5px; --ic-bottom: 9px; }
 .item.hist:hover { border-color: var(--rim); }
 .item.hist .dur { align-self: center; }
 
@@ -519,9 +517,9 @@ body {
   flex: none;
   width: 28px;
   height: 30px;
-  padding: 5px 0 9px;
+  --ic-top: 5px;
+  --ic-bottom: 9px;
 }
-.nowTitleRow .nowOpen:active { padding: 9px 0 5px; }
 .nowTitleRow .nowOpen[hidden] { display: none; }
 
 .nowClock.editable { cursor: pointer; }
@@ -611,10 +609,11 @@ body {
 .btn.mini {
   flex: none;
   height: 24px;
-  padding: 4px 8px 8px;
+  --btn-top: 4px;
+  --btn-side: 8px;
+  --btn-bottom: 8px;
   font-size: 10px;
 }
-.btn.mini:active:not(:disabled) { padding: 8px 8px 4px; }
 
 /* ---------- 单个 OJ 页 ---------- */
 .ojAccount {
@@ -704,7 +703,7 @@ body {
 }
 
 .dataActions { display: flex; gap: 4px; }
-.dataActions .btn { flex: 1 1 0; padding: 6px 3px 10px; font-size: 10px; }
+.dataActions .btn { flex: 1 1 0; font-size: 10px; }
 
 /* ---------- OJ 入口开关与记录页统计 ---------- */
 .ojToggles {
@@ -1117,6 +1116,7 @@ body {
 /* ---------- 硬边按钮：侧面在后、顶面在前，顶面包边完整 ---------- */
 .btn,
 .ic {
+  --press: 4px;
   position: relative;
   isolation: isolate;
   border: 0;
@@ -1149,7 +1149,10 @@ body {
 .btn {
   flex: 1 1 0;
   height: 36px;
-  padding: 8px 8px 12px;
+  --btn-top: 8px;
+  --btn-side: 8px;
+  --btn-bottom: 12px;
+  padding: var(--btn-top) var(--btn-side) var(--btn-bottom);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1168,7 +1171,8 @@ body {
   border-color: #f2f2f2;
 }
 .btn:active:not(:disabled) {
-  padding: 12px 8px 8px;
+  padding-top: calc(var(--btn-top) + var(--press));
+  padding-bottom: calc(var(--btn-bottom) - var(--press));
   background: transparent;
   box-shadow: none;
 }
@@ -1179,7 +1183,8 @@ body {
   opacity: 1;
   cursor: default;
   color: #c6c9d6;
-  padding: 12px 8px 8px;
+  padding-top: calc(var(--btn-top) + var(--press));
+  padding-bottom: calc(var(--btn-bottom) - var(--press));
   text-shadow: 0 1px 0 #4d4d67;
 }
 .btn:disabled::before,
@@ -1195,7 +1200,9 @@ body {
 .ic {
   width: 32px;
   height: 32px;
-  padding: 6px 0 10px;
+  --ic-top: 6px;
+  --ic-bottom: 10px;
+  padding: var(--ic-top) 0 var(--ic-bottom);
   display: grid;
   place-items: center;
   margin-bottom: 0;
@@ -1210,7 +1217,8 @@ body {
   border-color: #f2f2f2;
 }
 .ic:active {
-  padding: 10px 0 6px;
+  padding-top: calc(var(--ic-top) + var(--press));
+  padding-bottom: calc(var(--ic-bottom) - var(--press));
   background: transparent;
   box-shadow: none;
 }
@@ -1264,9 +1272,8 @@ body {
   border-color: #f2f2f2;
 }
 
-/* 旧的选择器特异性更高，这里统一到 36px 基线与 4u 位移。 */
-.dataActions .btn { padding: 8px 3px 12px; }
-.dataActions .btn:active:not(:disabled) { padding: 12px 3px 8px; }
+/* 数据操作按钮共用 36px 基线与 4u 位移；只覆盖变量，避免压过禁用/按下的状态内边距。 */
+.dataActions .btn { --btn-top: 8px; --btn-side: 3px; --btn-bottom: 12px; }
 
 /* 大计时器底部固定告警坞：确认条覆盖状态文字，不改变数字屏高度。 */
 .nowDock {

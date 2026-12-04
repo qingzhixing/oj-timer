@@ -503,6 +503,55 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runHistoryResetTest() {
+    function fail(message) { document.title = "HISTORY_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var list = d.getElementById("activeList");
+      if (!list) return fail("no active list");
+      var row = list.querySelector('.item[data-key="cf:1900A"]');
+      if (!row) return fail("reset row missing");
+      if (row.dataset.status !== "paused") return fail("status=" + row.dataset.status);
+      var buttons = row.querySelectorAll(".ops .btn");
+      var disabled = Array.prototype.filter.call(buttons, function (b) { return b.disabled; }).length;
+      var time = row.querySelector(".dur");
+      if (buttons.length !== 5) return fail("count=" + buttons.length);
+      if (disabled !== 0) return fail("disabled=" + disabled);
+      if (!time || time.textContent.trim() !== "00:00") return fail("time=" + (time && time.textContent));
+      document.title = "HISTORY_PASS rows=" + list.querySelectorAll(".item").length +
+        " buttons=5 disabled=0 time=00:00";
+    } catch (err) { fail(err.message); }
+  }
+
+  function runPressTest() {
+    function fail(message) { document.title = "PRESS_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var row = d.querySelector('.item[data-key="lg:P1001"]');
+      if (!row) return fail("no idle row");
+      var buttons = row.querySelectorAll(".ops .btn");
+      var enabled = null;
+      var disabled = null;
+      Array.prototype.forEach.call(buttons, function (b) {
+        if (!enabled && !b.disabled) enabled = b;
+        if (!disabled && b.disabled) disabled = b;
+      });
+      if (!enabled || !disabled) return fail("buttons=" + buttons.length);
+      var et = w.getComputedStyle(enabled).paddingTop;
+      var dt = w.getComputedStyle(disabled).paddingTop;
+      if (parseFloat(dt) - parseFloat(et) !== 4) return fail("padding=" + et + "/" + dt);
+      var range = d.createRange();
+      range.selectNodeContents(enabled);
+      var er = range.getBoundingClientRect();
+      range.selectNodeContents(disabled);
+      var dr = range.getBoundingClientRect();
+      var delta = dr.top - er.top;
+      if (Math.abs(delta - 4) > 1) return fail("text=" + delta.toFixed(2));
+      document.title = "PRESS_PASS enabled=" + et + " disabled=" + dt + " text=" + delta.toFixed(1);
+    } catch (err) { fail(err.message); }
+  }
+
   function runLabelTest() {
     function fail(message) { document.title = "LABEL_FAIL " + message; }
     try {
@@ -568,6 +617,8 @@
       if (params.get("nowtest") === "1") setTimeout(runNowButtonTest, 300);
       if (params.get("opentest") === "1") setTimeout(runOpenButtonTest, 300);
       if (params.get("rowtest") === "1") setTimeout(runRowButtonTest, 300);
+      if (params.get("historytest") === "1") setTimeout(runHistoryResetTest, 300);
+      if (params.get("presstest") === "1") setTimeout(runPressTest, 300);
       if (params.get("labeltest") === "1") setTimeout(runLabelTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {

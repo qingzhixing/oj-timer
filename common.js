@@ -129,11 +129,11 @@ var OJ = (function () {
     return platformOrder(s).filter(function (p) { return platformEnabled(p, s); });
   }
 
-  /* 记录页的正在解题列表：只取 running/paused，最近开始的排在前面。 */
+  /* 平台页与记录页共用的“正在解题”列表：所有未完成状态，最近开始的排在前面。 */
   function activeTimers(timers) {
     return Object.keys(timers || {}).map(function (k) { return timers[k]; })
       .filter(function (t) {
-        return t && (t.status === "running" || t.status === "paused");
+        return t && (t.status === "running" || t.status === "paused" || t.status === "idle");
       })
       .sort(function (a, b) {
         return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
@@ -860,22 +860,15 @@ var OJ = (function () {
   function timerReset(t, now) {
     if (!t) return null;
     now = now == null ? Date.now() : now;
-    var wasAc = t.status === "ac";
-    /* 重置与完成态的“重做”都只清零并暂停，计时器本身保留。 */
-    t.status = "paused";
-    t.accumulatedMs = 0;
-    t.startedAt = null;
-    t.acAt = null;
-    t.durationMs = null;
+    /* 重置严格等价于“创建计时器后立即暂停”：保留题目与标签页，开始新一轮尝试。 */
+    var fresh = timerCreate(t, t.tabId, now);
+    fresh.attempts = (t.attempts || 1) + 1;
+    fresh.acSource = null;
+    fresh.lastState = null;
+    timerPause(fresh, now, "user");
+    Object.keys(fresh).forEach(function (key) { t[key] = fresh[key]; });
     t.acSource = null;
-    t.pausedBy = "user";
-    t.lastCheckAt = 0;
-    t.lastError = null;
-    t.manualAc = false;
-    t.acwingPassed = false;
-    t.acwingBaselineAt = null;
-    if (wasAc) t.attempts = (t.attempts || 1) + 1;
-    t.updatedAt = now;
+    t.lastState = null;
     return t;
   }
 

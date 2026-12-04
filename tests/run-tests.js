@@ -364,12 +364,27 @@ async function testSharedContract() {
 
   var t2 = OJ.Timer.create({ key: "atc:x", platform: "atcoder", pid: "x" }, null, 1000);
   OJ.Timer.finish(t2, 2000, { source: 42, checked: true });
+  t2.lastState = "ac";
   ok("轮询完成记录提交编号", t2.status === "ac" && t2.manualAc === false &&
     t2.acSource === "42" && t2.lastCheckAt === 2000, t2);
   OJ.Timer.reset(t2, 3000);
   ok("reset 清零并暂停且增加尝试次数", t2.status === "paused" && t2.attempts === 2 &&
     t2.pausedBy === "user" && t2.accumulatedMs === 0 && t2.acAt === null &&
-    t2.acSource === null, t2);
+    t2.acSource === null && t2.lastState === null, t2);
+
+  var canonical = OJ.Timer.create({
+    key: "cf:canonical", platform: "codeforces", pid: "4A",
+    title: "A. Watermelon", url: "https://codeforces.com/problemset/problem/4/A"
+  }, 12, 1000);
+  canonical.attempts = 3;
+  OJ.Timer.reset(canonical, 5000);
+  var canonicalSpecs = OJ.Timer.actionSpecs(canonical);
+  ok("reset 严格等价于创建后暂停",
+    canonical.status === "paused" && canonical.createdAt === 5000 && canonical.startedAt === null &&
+    canonical.accumulatedMs === 0 && canonical.pausedBy === "user" && canonical.tabId === 12 &&
+    canonical.attempts === 4 && canonical.acSource === null && canonical.lastState === null, canonical);
+  ok("reset 后五键全部可用", canonicalSpecs.length === 5 &&
+    canonicalSpecs.every(function (spec) { return spec.disabled === false; }), canonicalSpecs);
 
   var st = await OJ.readState();
   ok("readState 补齐四块默认值", st.timers && typeof st.timers === "object" &&
@@ -461,8 +476,8 @@ async function testSharedContract() {
     "lc:new": { key: "lc:new", platform: "leetcode", status: "running", createdAt: 2 },
     "atc:ac": { key: "atc:ac", platform: "atcoder", status: "ac", createdAt: 4 }
   });
-  ok("正在解题只取 running/paused 并按开始时间倒序",
-    active.map(function (t) { return t.key; }).join(",") === "lc:new,cf:old",
+  ok("正在解题覆盖所有未完成状态并按开始时间倒序",
+    active.map(function (t) { return t.key; }).join(",") === "cf:idle,lc:new,cf:old",
     active.map(function (t) { return t.key; }));
 }
 

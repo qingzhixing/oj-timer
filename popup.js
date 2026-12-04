@@ -383,37 +383,135 @@
     return b;
   }
 
-  function activeRow(t, showPlatform) {
-    var row = document.createElement("div");
-    row.className = "item";
-    row.dataset.status = t.status;
-    if (t.url) {
-      row.title = "打开题目";
-      row.addEventListener("click", function () { ext.tabs.create({ url: t.url }); });
-    }
+  function problemSnapshot(p) {
+    return {
+      key: p.key, platform: p.platform, pid: p.pid, nativeId: p.nativeId,
+      contestId: p.contestId, index: p.index, title: p.title, url: p.url
+    };
+  }
 
+  function runTimerSpec(t, spec, options) {
+    options = options || {};
+    if (!spec || spec.disabled) return Promise.resolve(null);
+    if (!t && spec.type !== "start") return Promise.resolve(null);
+    var p;
+    if (spec.type === "start") {
+      var problem = t ? problemSnapshot(t) : options.problem;
+      if (!problem) return Promise.resolve(null);
+      p = send({ type: "start", problem: problem });
+    } else if (spec.type === "poll") {
+      p = send({ type: "poll", key: t.key, force: true }).then(function (r) {
+        flash(OJ.Timer.describePoll(r));
+        return r;
+      });
+    } else {
+      p = send({ type: "action", key: t.key, action: spec.action }).then(function (r) {
+        if (spec.action === "remove" && options.flashRemove) {
+          flash(r && r.ok ? "已删除计时" : "删除失败");
+        }
+        if (spec.action === "markac" && options.flashMarkac && r && r.ok !== false) {
+          flash("已完成 · 已写入记录");
+        }
+        return r;
+      });
+    }
+    return p.then(function () { return load(); });
+  }
+
+  function actionButton(spec, handler) {
+    var title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
+    var btn = textBtn(spec.label, title, function () { handler(spec); }, spec.danger);
+    btn.disabled = !!spec.disabled;
+    btn.setAttribute("data-action", spec.action || spec.type);
+    return btn;
+  }
+
+  function renderActionBar(container, t, ids, handler) {
+    if (!container) return;
+    container.textContent = "";
+    OJ.Timer.actionSpecs(t).forEach(function (spec, index) {
+      var btn = actionButton(spec, handler);
+      if (ids && ids[index]) btn.id = ids[index];
+      container.appendChild(btn);
+    });
+  }
+
+  function problemRow(className, status, key, url) {
+    var row = document.createElement("div");
+    row.className = className;
+    row.dataset.status = status;
+    if (key) row.dataset.key = key;
+    if (url) {
+      row.title = "打开题目";
+      row.addEventListener("click", function () { ext.tabs.create({ url: url }); });
+    }
+    return row;
+  }
+
+  function problemGrow(titleText, titleAttr, subText, subTitle) {
     var grow = document.createElement("div");
     grow.className = "grow";
     var title = document.createElement("div");
     title.className = "title";
-    title.textContent = t.title || t.pid;
-    title.title = t.pid + (t.title ? " · " + t.title : "");
+    title.textContent = titleText || "";
+    if (titleAttr) title.title = titleAttr;
     var sub = document.createElement("div");
     sub.className = "sub";
-    var note = t.lastError ? " · 检测异常" : "";
-    var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
-    sub.textContent = platform + t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
-    if (t.lastError) {
-      sub.textContent += "：" + t.lastError;
-      sub.title = t.lastError;
-    }
+    sub.textContent = subText || "";
+    if (subTitle) sub.title = subTitle;
     grow.appendChild(title);
     grow.appendChild(sub);
+    return grow;
+  }
 
+  function durationEl(ms, status) {
     var dur = document.createElement("div");
     dur.className = "dur";
-    setTime(dur, OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
+    setTime(dur, OJ.fmtDuration(ms), durationColor(status));
     dur.addEventListener("click", function (event) { event.stopPropagation(); });
+    return dur;
+  }
+
+  function openNowConfirm(action) {
+    var confirm = OJ.Timer.confirmFor(action);
+    if (!confirm) return;
+    confirmKind = action;
+    $("nowConfirmText").textContent = confirm.text;
+    $("nowConfirm").hidden = false;
+    $("nowConfirmYes").focus();
+  }
+
+  function requestNowAction(spec) {
+    var cur = state.ui && state.ui.current;
+    var t = cur && state.timers[cur.key];
+    if (!cur || !spec || spec.disabled) return;
+    if (spec.type === "start") {
+      runTimerSpec(t, spec, { problem: problemSnapshot(cur) });
+      return;
+    }
+    if (spec.action === "reset" && t && t.status === "ac") {
+      runTimerSpec(t, spec);
+      return;
+    }
+    if (OJ.Timer.confirmFor(spec.action)) {
+      if (t) openNowConfirm(spec.action);
+      return;
+    }
+    runTimerSpec(t, spec, { flashMarkac: true });
+  }
+
+
+
+  function activeRow(t, showPlatform) {
+    var row = problemRow("item", t.status, t.key, t.url);
+    var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
+    var note = t.lastError ? " · 检测异常" : "";
+    var sub = platform + t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
+    if (t.lastError) sub += "：" + t.lastError;
+    row.appendChild(problemGrow(t.title || t.pid,
+      t.pid + (t.title ? " · " + t.title : ""), sub, t.lastError || ""));
+
+    var dur = durationEl(OJ.elapsedMs(t), t.status);
     var durLine = document.createElement("div");
     durLine.className = "durLine";
     durLine.appendChild(dur);
@@ -428,61 +526,22 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    OJ.Timer.actionSpecs(t).forEach(function (spec) {
-      var btn = textBtn(spec.label, spec.title, function () {
-        if (spec.type === "start") {
-          send({
-            type: "start",
-            problem: {
-              key: t.key, platform: t.platform, pid: t.pid,
-              contestId: t.contestId, index: t.index, title: t.title, url: t.url
-            }
-          }).then(load);
-        } else if (spec.type === "poll") {
-          send({ type: "poll", key: t.key, force: true }).then(function (r) {
-            flash(OJ.Timer.describePoll(r));
-            load();
-          });
-        } else {
-          send({ type: "action", key: t.key, action: spec.action }).then(function (r) {
-            if (spec.action === "remove") flash(r && r.ok ? "已删除计时" : "删除失败");
-            load();
-          });
-        }
-      }, spec.danger);
-      btn.disabled = !!spec.disabled;
-      if (spec.disabled) btn.title = spec.title + "（当前不可用）";
-      ops.appendChild(btn);
+    renderActionBar(ops, t, null, function (spec) {
+      runTimerSpec(t, spec, { flashRemove: true });
     });
-    row.appendChild(grow);
     row.appendChild(durLine);
     row.appendChild(ops);
     return row;
   }
 
   function histRow(h) {
-    var row = document.createElement("div");
-    row.className = "item hist";
-    row.dataset.status = "ac";
-
-    var grow = document.createElement("div");
-    grow.className = "grow";
-    var title = document.createElement("div");
-    title.className = "title";
-    title.textContent = h.title || h.pid;
-    var sub = document.createElement("div");
-    sub.className = "sub";
+    var row = problemRow("item hist", "ac", h.key, h.url);
     var platform = (OJ.PLATFORMS[h.platform] || {}).name || h.platform;
-    sub.textContent = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? " · 手动标记" : "");
-    grow.appendChild(title);
-    grow.appendChild(sub);
+    var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? " · 手动标记" : "");
+    row.appendChild(problemGrow(h.title || h.pid,
+      h.pid + (h.title ? " · " + h.title : ""), sub));
 
-    var dur = document.createElement("div");
-    dur.className = "dur";
-    setTime(dur, OJ.fmtDuration(h.durationMs), durationColor("ac"));
-    dur.addEventListener("click", function (event) { event.stopPropagation(); });
-
-    row.appendChild(grow);
+    var dur = durationEl(h.durationMs, "ac");
     row.appendChild(dur);
 
     var ops = document.createElement("div");
@@ -499,10 +558,6 @@
       });
     }));
     row.appendChild(ops);
-
-    if (h.url) {
-      row.addEventListener("click", function () { ext.tabs.create({ url: h.url }); });
-    }
     return row;
   }
 
@@ -540,30 +595,21 @@
     }
     if (t && t.status === "running") live.push({ key: t.key, el: nowEl });
 
-    /* 大计时器与胶囊一致：五键常驻，只禁用当前不可用的动作。 */
-    var ids = ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"];
-    OJ.Timer.actionSpecs(t).forEach(function (spec, index) {
-      var el = $(ids[index]);
-      if (!el) return;
-      el.hidden = false;
-      el.disabled = !!spec.disabled;
-      el.textContent = spec.label;
-      el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
-    });
+    /* 大计时器、列表与胶囊共用同一份五键规格；按钮顺序固定，只在状态变化时重建。 */
+    renderActionBar($("nowActions"), t, ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"],
+      requestNowAction);
     /* 完成态五键固定，仅“重做”可用；清空记录请到记录页操作。 */
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
   function renderPlatform(p) {
-    var active = Object.keys(state.timers).map(function (k) { return state.timers[k]; })
-      .filter(function (t) { return t && t.platform === p && (t.status === "running" || t.status === "paused" || t.status === "idle"); })
-      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    var active = OJ.activeTimers(state.timers).filter(function (t) { return t.platform === p; });
     var hist = state.history.filter(function (h) { return h.platform === p; }).slice(0, 20);
 
     var list = $("ojActive-" + p);
     list.textContent = "";
     $("ojActiveHint-" + p).textContent = active.length ? active.length + " 个" : "";
-    if (!active.length) list.appendChild(emptyBox("这个平台还没有进行中的题目"));
+    if (!active.length) list.appendChild(emptyBox("这个平台还没有计时器"));
     else active.forEach(function (t) { list.appendChild(activeRow(t)); });
 
     var hlist = $("ojHist-" + p);
@@ -637,7 +683,7 @@
     activeList.textContent = "";
     $("activeHint").textContent = active.length ? active.length + " 个" : "";
     if (!active.length) {
-      activeList.appendChild(emptyBox("没有正在计时的题目"));
+      activeList.appendChild(emptyBox("还没有解题计时"));
     } else {
       active.forEach(function (t) { activeList.appendChild(activeRow(t, true)); });
     }
@@ -1119,63 +1165,13 @@
       editNow();
     });
 
-    $("nowToggle").addEventListener("click", function () {
-      var cur = state.ui && state.ui.current;
-      if (!cur) return;
-      var t = state.timers[cur.key];
-      if (!t || t.status === "idle") {
-        send({ type: "start", problem: cur }).then(load);
-      } else if (t.status === "running") {
-        send({ type: "action", key: cur.key, action: "pause" }).then(load);
-      } else if (t.status === "paused") {
-        send({ type: "action", key: cur.key, action: "resume" }).then(load);
-      }
-    });
-
-    $("nowCheck").addEventListener("click", function () {
-      var cur = state.ui && state.ui.current;
-      var t = cur && state.timers[cur.key];
-      if (!t) return;
-      send({ type: "poll", key: t.key, force: true }).then(function (r) {
-        flash(OJ.Timer.describePoll(r));
-        load();
-      });
-    });
-
-    function askConfirm(kind) {
-      var cur = state.ui && state.ui.current;
-      var t = cur && state.timers[cur.key];
-      if (!t) return;
-      var confirm = OJ.Timer.confirmFor(kind);
-      if (!confirm) return;
-      confirmKind = kind;
-      $("nowConfirmText").textContent = confirm.text;
-      $("nowConfirm").hidden = false;
-      $("nowConfirmYes").focus();
-    }
-
-    $("nowReset").addEventListener("click", function () {
-      var cur = state.ui && state.ui.current;
-      var t = cur && state.timers[cur.key];
-      /* 完成后的“重做”直接清零并暂停，不再多一次确认。 */
-      if (t && t.status === "ac") {
-        send({ type: "action", key: cur.key, action: "reset" }).then(load);
-        return;
-      }
-      askConfirm("reset");
-    });
-    $("nowClear").addEventListener("click", function () { askConfirm("remove"); });
-    $("nowMark").addEventListener("click", function () { askConfirm("markac"); });
     $("nowConfirmNo").addEventListener("click", closeConfirm);
     $("nowConfirmYes").addEventListener("click", function () {
       var cur = state.ui && state.ui.current;
       var action = confirmKind;
       closeConfirm();
       if (!cur || !action) return;
-      send({ type: "action", key: cur.key, action: action }).then(function () {
-        if (action === "markac") flash("已完成 · 已写入记录");
-        load();
-      });
+      runTimerSpec(state.timers[cur.key], { type: "action", action: action }, { flashMarkac: true });
     });
   }
 

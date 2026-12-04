@@ -64,79 +64,207 @@
     return b;
   }
 
-  /* 用时编辑：点击时间 -> 内联输入 -> 回车提交 / Esc 取消。
-     编辑中的元素不再参与 tick 刷新，避免输入框被覆盖。 */
+  /* 用时编辑：弹窗内三列滚轮 + 直接输入；编辑期间暂停整页重绘。
+     滚轮行高与 popup.css 的 .timeWheelItem 保持一致。 */
+  var TIME_ITEM_H = 32;
+  var timeWheels = null;
+  var timeWheelMute = 0;
+  var timeReturnFocus = null;
+
+  function timeTwo(n) { return n < 10 ? "0" + n : String(n); }
+
+  function timeParts(ms) {
+    var total = Math.floor(Math.max(0, Math.min(OJ.MAX_DURATION_MS, Number(ms) || 0)) / 1000);
+    return { h: Math.floor(total / 3600), m: Math.floor((total % 3600) / 60), s: total % 60 };
+  }
+
+  function timeMs(parts) {
+    return (parts.h * 3600 + parts.m * 60 + parts.s) * 1000;
+  }
+
+  /* 三列滚轮只建一次；每列是 spinbutton，鼠标滚动、触控与方向键共用同一套状态。 */
+  function buildTimeWheels() {
+    if (timeWheels) return;
+    timeWheels = {
+      els: {},
+      items: {},
+      selected: { h: -1, m: -1, s: -1 },
+      max: { h: 99, m: 59, s: 59 }
+    };
+    [["h", "wheelH"], ["m", "wheelM"], ["s", "wheelS"]].forEach(function (def) {
+      var key = def[0];
+      var el = $(def[1]);
+      var max = timeWheels.max[key];
+      var frag = document.createDocumentFragment();
+      var items = [];
+      for (var i = 0; i <= max; i++) {
+        var item = document.createElement("div");
+        item.className = "timeWheelItem";
+        item.textContent = timeTwo(i);
+        item.setAttribute("aria-hidden", "true");
+        frag.appendChild(item);
+        items.push(item);
+      }
+      el.appendChild(frag);
+      el.addEventListener("scroll", onTimeWheelScroll, { passive: true });
+      el.addEventListener("keydown", function (event) { onTimeWheelKey(event, key); });
+      timeWheels.els[key] = el;
+      timeWheels.items[key] = items;
+    });
+  }
+
+  function readTimeWheels() {
+    var out = {};
+    ["h", "m", "s"].forEach(function (key) {
+      var idx = Math.round(timeWheels.els[key].scrollTop / TIME_ITEM_H);
+      out[key] = Math.max(0, Math.min(timeWheels.max[key], idx));
+    });
+    return out;
+  }
+
+  function paintTimeWheels(parts) {
+    ["h", "m", "s"].forEach(function (key) {
+      var items = timeWheels.items[key];
+      var prev = timeWheels.selected[key];
+      if (prev >= 0 && prev < items.length) items[prev].classList.remove("on");
+      var idx = parts[key];
+      if (idx >= 0 && idx < items.length) {
+        items[idx].classList.add("on");
+        timeWheels.els[key].setAttribute("aria-valuenow", String(idx));
+      }
+      timeWheels.selected[key] = idx;
+    });
+  }
+
+  function hideTimeError() {
+    var el = $("timeError");
+    if (el) el.hidden = true;
+  }
+
+  function showTimeError() {
+    var el = $("timeError");
+    if (!el) return;
+    el.textContent = "格式不正确：请输入 分:秒、时:分:秒或秒数，上限 99:59:59。";
+    el.hidden = false;
+  }
+
+  function syncTimeInput() {
+    var el = $("timeInput");
+    if (!el || !timeWheels) return;
+    el.value = OJ.fmtDuration(timeMs(timeWheels.selected));
+  }
+
+  /* 程序化滚动会触发 scroll 事件，短时间内忽略，避免输入框被回写。 */
+  function moveTimeWheels(parts) {
+    if (!timeWheels) return;
+    timeWheelMute++;
+    ["h", "m", "s"].forEach(function (key) {
+      timeWheels.els[key].scrollTop = parts[key] * TIME_ITEM_H;
+    });
+    paintTimeWheels(parts);
+    syncTimeInput();
+    hideTimeError();
+    setTimeout(function () { timeWheelMute = Math.max(0, timeWheelMute - 1); }, 140);
+  }
+
+  /* 滚动事件本身已按帧合并，直接读取位置即可；再套 rAF 会让隐藏页与无头测试延迟更新。 */
+  function onTimeWheelScroll() {
+    if (timeWheelMute || !timeWheels) return;
+    var parts = readTimeWheels();
+    paintTimeWheels(parts);
+    syncTimeInput();
+    hideTimeError();
+  }
+
+  function onTimeWheelKey(event, key) {
+    if (!timeWheels) return;
+    var next = timeWheels.selected[key] < 0 ? 0 : timeWheels.selected[key];
+    if (event.key === "ArrowUp") next--;
+    else if (event.key === "ArrowDown") next++;
+    else if (event.key === "PageUp") next -= 5;
+    else if (event.key === "PageDown") next += 5;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = timeWheels.max[key];
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    next = Math.max(0, Math.min(timeWheels.max[key], next));
+    var parts = readTimeWheels();
+    parts[key] = next;
+    moveTimeWheels(parts);
+  }
+
+  function closeTimeEditor(commit, ms) {
+    var current = editing;
+    if (!current || current.done) return;
+    current.done = true;
+    editing = null;
+    $("timeEditor").hidden = true;
+    hideTimeError();
+    if (timeReturnFocus && document.contains(timeReturnFocus)) timeReturnFocus.focus();
+    timeReturnFocus = null;
+    if (!commit) {
+      if (pendingRender) { pendingRender = false; render(); }
+      return;
+    }
+    if (current.el && document.contains(current.el)) {
+      current.el.classList.remove("editing");
+      current.el.textContent = OJ.fmtDuration(ms);
+    }
+    Promise.resolve(current.save(ms)).catch(function () { load(); });
+  }
+
+  function submitTimeEdit() {
+    var value = OJ.parseDuration($("timeInput").value);
+    if (value == null) {
+      showTimeError();
+      $("timeInput").focus();
+      $("timeInput").select();
+      return;
+    }
+    closeTimeEditor(true, value);
+  }
+
   function beginEditTime(el, ms, save) {
-    if (!el || editing || typeof save !== "function") return;
-    var text = OJ.fmtDuration(ms);
-    var input = document.createElement("input");
-    input.type = "text";
-    input.className = "timeInput";
-    input.value = text;
-    input.maxLength = 12;
-    input.setAttribute("inputmode", "numeric");
-    input.setAttribute("aria-label", "编辑用时，格式 分:秒 或 时:分:秒");
-    input.addEventListener("click", function (event) { event.stopPropagation(); });
-    input.addEventListener("mousedown", function (event) { event.stopPropagation(); });
+    if (editing || typeof save !== "function") return;
+    buildTimeWheels();
+    var value = Math.max(0, Math.min(OJ.MAX_DURATION_MS, Math.floor(Number(ms) || 0)));
+    editing = { el: el || null, save: save, originalMs: value, done: false };
+    timeReturnFocus = document.activeElement;
+    var box = $("timeEditor");
+    $("timeInput").value = OJ.fmtDuration(value);
+    hideTimeError();
+    box.hidden = false;
+    timeWheelMute = 0;
+    moveTimeWheels(timeParts(value));
+    $("timeInput").focus();
+    $("timeInput").select();
+  }
 
-    el.textContent = "";
-    el.appendChild(input);
-    el.classList.add("editing");
-    var current = { el: el, input: input, text: text, done: false };
-    editing = current;
-
-    function cancel() {
-      if (current.done) return;
-      current.done = true;
-      editing = null;
-      el.classList.remove("editing");
-      el.textContent = text;
-      if (pendingRender) {
-        pendingRender = false;
-        render();
-      }
-    }
-
-    function finish(commit) {
-      if (current.done) return;
-      if (!commit) { cancel(); return; }
+  function bindTimeEditor() {
+    buildTimeWheels();
+    var input = $("timeInput");
+    input.addEventListener("input", hideTimeError);
+    input.addEventListener("change", function () {
       var value = OJ.parseDuration(input.value);
-      if (value == null) {
-        flash("用时格式：分:秒 或 时:分:秒");
-        input.focus();
-        input.select();
-        return;
-      }
-      current.done = true;
-      editing = null;
-      el.classList.remove("editing");
-      el.textContent = OJ.fmtDuration(value);
-      Promise.resolve(save(value)).catch(function () { load(); });
-    }
-
+      if (value != null) moveTimeWheels(timeParts(value));
+    });
     input.addEventListener("keydown", function (event) {
       if (event.key === "Enter") {
         event.preventDefault();
         event.stopPropagation();
-        finish(true);
+        submitTimeEdit();
       } else if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        finish(false);
+        closeTimeEditor(false);
       }
     });
-    input.addEventListener("blur", function () {
-      if (current.done) return;
-      if (OJ.parseDuration(input.value) == null) {
-        cancel();
-        flash("未保存：用时格式不正确");
-        return;
-      }
-      finish(true);
+    $("timeApply").addEventListener("click", submitTimeEdit);
+    $("timeCancel").addEventListener("click", function () { closeTimeEditor(false); });
+    $("timeEditor").addEventListener("click", function (event) {
+      if (event.target === this) closeTimeEditor(false);
     });
-
-    input.focus();
-    input.select();
   }
 
   function bindEditableTime(el, getMs, save) {
@@ -1044,12 +1172,15 @@
       if (event.target === this) closeClearConfirm();
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !$("clearConfirm").hidden) closeClearConfirm();
+      if (event.key !== "Escape") return;
+      if (!$("timeEditor").hidden) { closeTimeEditor(false); return; }
+      if (!$("clearConfirm").hidden) closeClearConfirm();
     });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     buildOjToggles();
+    bindTimeEditor();
     buildPlatformViews();
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = OJ.Icons.tile("hourglass", 24);

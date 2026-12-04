@@ -202,12 +202,15 @@
     var clock = d.getElementById("nowClock");
     if (!clock) return fail("no clock");
     clock.click();
-    var input = clock.querySelector(".timeInput");
-    if (!input) return fail("no input");
+    var box = d.getElementById("timeEditor");
+    var input = d.getElementById("timeInput");
+    if (!box || box.hidden || !input) return fail("no editor");
     input.value = "1:02";
+    input.dispatchEvent(new w.Event("input", { bubbles: true }));
     w.__fireStorageChange();
     setTimeout(function () {
-      if (clock.querySelector(".timeInput") !== input) return fail("input was replaced");
+      if (box.hidden) return fail("editor closed");
+      if (d.getElementById("timeInput") !== input) return fail("input was replaced");
       if (input.value !== "1:02") return fail("input was reset");
       document.title = "GUARD_PASS";
     }, 180);
@@ -227,12 +230,11 @@
           var editBtn = d.querySelector("[data-edit-history]");
           var editKey = editBtn && editBtn.getAttribute("data-edit-history");
           editBtn.click();
-          var histInput = d.querySelector(".hist .dur .timeInput");
-          if (!histInput) return fail("no history input");
+          var box = d.getElementById("timeEditor");
+          var histInput = d.getElementById("timeInput");
+          if (!box || box.hidden || !histInput) return fail("no history editor");
           histInput.value = "12:35";
-          histInput.dispatchEvent(new w.KeyboardEvent("keydown", {
-            key: "Enter", bubbles: true, cancelable: true
-          }));
+          d.getElementById("timeApply").click();
 
           setTimeout(function () {
             try {
@@ -251,12 +253,10 @@
                   var clock = d.getElementById("nowClock");
                   if (!clock) return fail("no clock");
                   clock.click();
-                  var clockInput = clock.querySelector(".timeInput");
-                  if (!clockInput) return fail("no clock input");
+                  if (box.hidden) return fail("no clock editor");
+                  var clockInput = d.getElementById("timeInput");
                   clockInput.value = "1:02";
-                  clockInput.dispatchEvent(new w.KeyboardEvent("keydown", {
-                    key: "Enter", bubbles: true, cancelable: true
-                  }));
+                  d.getElementById("timeApply").click();
                   setTimeout(function () {
                     try {
                       var timer = w.__SAMPLE__.timers["cf:1900A"];
@@ -272,6 +272,56 @@
           }, 160);
         } catch (err) { fail(err.message); }
       }, 140);
+    } catch (err) {
+      fail(err.message);
+    }
+  }
+
+  function runWheelTest() {
+    function fail(message) { document.title = "WHEEL_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var clock = d.getElementById("nowClock");
+      if (!clock) return fail("no clock");
+      clock.click();
+      setTimeout(function () {
+        try {
+          var box = d.getElementById("timeEditor");
+          var input = d.getElementById("timeInput");
+          var wh = d.getElementById("wheelH");
+          var wm = d.getElementById("wheelM");
+          var ws = d.getElementById("wheelS");
+          if (!box || box.hidden || !input || !wh || !wm || !ws) return fail("no wheels");
+          input.value = "bad";
+          d.getElementById("timeApply").click();
+          if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");
+          wh.scrollTop = 1 * 32;
+          wm.scrollTop = 2 * 32;
+          ws.scrollTop = 3 * 32;
+          wh.dispatchEvent(new w.Event("scroll"));
+          wm.dispatchEvent(new w.Event("scroll"));
+          ws.dispatchEvent(new w.Event("scroll"));
+          setTimeout(function () {
+            try {
+              if (input.value !== "1:02:03") return fail("wheel->" + input.value);
+              var wheelValue = input.value;
+              input.value = "0:05";
+              input.dispatchEvent(new w.Event("change", { bubbles: true }));
+              setTimeout(function () {
+                try {
+                  var got = Math.round(wh.scrollTop / 32) + ":" +
+                    Math.round(wm.scrollTop / 32) + ":" + Math.round(ws.scrollTop / 32);
+                  if (got !== "0:0:5") return fail("typed->" + got);
+                  d.getElementById("timeCancel").click();
+                  if (!box.hidden) return fail("editor did not close");
+                  document.title = "WHEEL_PASS wheel=" + wheelValue + " typed=" + got;
+                } catch (err) { fail(err.message); }
+              }, 180);
+            } catch (err) { fail(err.message); }
+          }, 180);
+        } catch (err) { fail(err.message); }
+      }, 240);
     } catch (err) {
       fail(err.message);
     }
@@ -298,6 +348,7 @@
       if (window.ResizeObserver) new ResizeObserver(fit).observe(d.body);
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 180);
       if (params.get("edittest") === "1") setTimeout(runEditTest, 240);
+      if (params.get("wheeltest") === "1") setTimeout(runWheelTest, 240);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {

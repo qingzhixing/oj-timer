@@ -1309,3 +1309,109 @@ body {
   margin-top: 10px;
 }
 .modalOps .btn { flex: 1 1 0; }
+
+/* ---------- 用时编辑：三列滚轮 + 直接输入 ---------- */
+.timeWheels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.timeCol {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.timeDrum { position: relative; }
+.timeWheel {
+  height: 164px;
+  padding: 32px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  background: var(--recess);
+  border: 2px solid var(--edge);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+  outline: none;
+  scrollbar-width: none;
+}
+.timeWheel::-webkit-scrollbar { width: 0; height: 0; }
+.timeWheel:focus-visible {
+  border-color: var(--accent-dk);
+  box-shadow: inset 0 4px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
+}
+.timeWheelItem {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 17px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: #d5d6df;
+  scroll-snap-align: center;
+  user-select: none;
+}
+.timeWheelItem.on {
+  color: #fcfcfc;
+  text-shadow: 0 1px 0 #3e3e3f;
+}
+.timeBand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34px;
+  height: 32px;
+  border-top: 2px solid #f2f2f2;
+  border-bottom: 2px solid #f2f2f2;
+  pointer-events: none;
+}
+.timeUnit {
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: .08em;
+  color: #5f6274;
+}
+.timeFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.timeFieldRow label {
+  flex: none;
+  font-size: 10px;
+  color: #5f6274;
+}
+.timeField {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  background: var(--recess);
+  color: #fcfcfc;
+  caret-color: #fff;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  outline: none;
+  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  font: 600 12px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #3e3e3f;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.timeField::placeholder {
+  color: #d5d6df;
+  text-shadow: none;
+}
+.timeField:focus {
+  border-color: var(--accent-dk);
+  box-shadow: inset 2px 2px 0 var(--recess-shadow), 0 0 0 2px #b79ad8;
+}
+.timeError {
+  margin: 6px 0 0;
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--danger);
+  text-shadow: none;
+}

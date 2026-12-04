@@ -1,0 +1,52 @@
+# 五键动作栏：固定槽位，只禁用不隐藏
+
+> 状态：已定
+> 最后核对：2026-12-04
+> 影响文件：`common.js`、`popup.js`、`popup.css`、`content.js`
+
+## 一句话结论
+
+大计时器、平台/记录列表、胶囊都固定五格：切换、检测、完成、重置、清空。当前状态不可用的动作只标 disabled，不隐藏、不删除、不换位；禁用和按下都必须让文字下沉，不能只换底色。
+
+## 背景
+
+- 用户发现“正在解题”卡片只有两个按钮，和“当前题目”的五个按钮不一致。
+- 重置后如果中间三个按钮不可用，它们仍应保留按下的外观，但文字不能停在原位。
+- 这个项目没有圆角、没有模糊阴影，按钮的“按下”靠硬边偏移和文字位移表达；禁用态也必须遵守同一套几何。
+
+## 尝试过的方案
+
+| # | 方案 | 结果 | 为什么不行 | 证据 |
+| --- | --- | --- | --- | --- |
+| 1 | 用 `timerActions(t, surface)` 返回“当前可用动作”的短列表，按状态隐藏按钮 | 未开始时只有开始/清空，AC 时只有重做；列表和当前页按钮数量不一致 | 槽位随状态变化，布局跳动，用户无法形成肌肉记忆；也让“重置后全部可用”无法成立 | `8c4cda5`、`e753bbd` |
+| 2 | AC 时把 reset 的 label 改成“重做”，仍占 reset 槽 | 同一个按钮在不同状态做不同事，reset 文案不稳定 | reset 和 redo 是不同生命周期；AC 应使用独立的 redo 动作，reset 保持“重置”并禁用 | `1be07ad`、`34b84be`、`tests/run-tests.js:287-291` |
+| 3 | 禁用态只换底色，不移动文字 | 按钮看起来“按下了”，文字却还停在抬起位置，像坏掉 | 禁用态和 active 态必须共享同一套 padding 位移；否则硬边面板的几何不成立 | `e753bbd`、`tests/preview.html:537-562` |
+| 4 | 每个列表行单独写 `:active` / `:disabled` 的 padding | 行级覆盖互相打架，新加一个按钮就漏一个状态 | 把位移量抽成 `--press`，把每个组件的基准 padding 抽成变量，行样式只覆盖变量 | `popup.css:1196-1277` |
+
+## 现行方案
+
+- [common.js:942-959](../../common.js#L942-L959) 只有一个 `timerSpecs(t)`，固定返回五个槽：`toggle`、`check`、`markac`、`reset`、`remove`。
+- 矩阵：没有 timer 时只有开始可用；已有 idle timer 时开始和清空可用；running/paused 五键全开；AC 时只有第一格“重做”可用，reset 禁用。
+- toggle 按状态映射：running → pause，paused → resume，ac → redo，其余 → start；不会改动 reset 的 label。
+- 渲染入口：[popup.js:430](../../popup.js#L430) 的 `renderActionBar`；按钮工厂在 [popup.js:394](../../popup.js#L394) 的 `runTimerSpec` / `actionButton`。
+- 按下几何：[popup.css:1196-1277](../../popup.css#L1196-L1277)。`--press: 4px`；`:active` 和 `:disabled` 都执行 `padding-top: base + press`、`padding-bottom: base - press`，并同步 `::before` / `::after` 的 inset。
+- 行级覆盖只改变量：`.item:not(.hist) .ops .btn` 设 5/2/9，`.item.hist .ops .ic` 设 5/9，`.nowTitleRow .nowOpen` 设 5/9。
+
+## 验证
+
+- `tests/run-tests.js:255-290`：五槽顺序、AC 首格 redo、reset 文案不随状态变化、无 timer/idle/running/paused 的 disabled 矩阵。
+- `tests/preview.html:537-562`：`?idle=1&view=platform&click=pchip-luogu&presstest=1` 应输出 `PRESS_PASS enabled=5px disabled=9px text=4.0`。
+- `?idle=1&rowtest=1` 应输出 `ROW_PASS idle=5/3 running=5/0 time=00:00`；`?reset=1&nowtest=1` 应输出 paused、slots=5、disabled=0。
+
+## 下次不要
+
+- [ ] 不要按状态隐藏动作，或让按钮数量变化。
+- [ ] 不要用状态改 reset 的 label；AC 用独立的 redo 槽。
+- [ ] 不要让禁用态只换颜色；文字必须和 active 一样下沉 4px。
+- [ ] 不要在行级样式里硬编码 padding；只覆盖变量。
+- [ ] 不要只测启用态；每个状态都要检查五格数量和 disabled 数。
+
+## 相关
+
+- 计时生命周期：[timer-state.md](timer-state.md)
+- 胶囊同一套矩阵：[content.js](../../content.js)

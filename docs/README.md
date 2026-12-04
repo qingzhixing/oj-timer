@@ -1,3 +1,22 @@
-# 界面截图
+# 文档索引
 
-本目录存放 README 引用的界面截图，由 headless Chrome 打开 `tests/preview.html` 与 `tests/preview-pill.html` 生成。弹窗图使用 `tests/preview.html?view=now&doc=1`，该模式左对齐，便于按弹窗宽度截图。截图不参与扩展打包。
+本目录存放开发文档、界面截图和“尝试过但失败”的记录。根目录 [README](../README.md) 只保留用户向说明。
+
+## 尝试记录
+
+把已经试过、失败或回退的路线单独记下来，避免后来的人或 agent 再走一遍。先读 [尝试记录索引](attempts/README.md)。
+
+| 主题 | 一句话教训 |
+| --- | --- |
+| [计时状态与重置](attempts/timer-state.md) | 重置是“创建后暂停”，AC 重做是删除当前计时器。 |
+| [五键动作栏](attempts/action-bar.md) | 五个槽位固定展示；不可用只禁用，不隐藏、不换位。 |
+| [用时编辑](attempts/time-editor.md) | 不要用原生滚动条拼滚轮；独立轨道、短时静音、不要 rAF 包滚动。 |
+| [标题带](attempts/title-band.md) | 标题带和计时器同为凹面，不要再做凸起。 |
+| [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
+
+## 截图
+
+- [screenshot-popup.png](screenshot-popup.png)：当前题目页，396×520，用于根 README。
+- [screenshot-pill.png](screenshot-pill.png)：页面胶囊。
+
+截图由 headless Chrome 打开 `tests/preview.html` 与 `tests/preview-pill.html` 生成；弹窗图使用 `tests/preview.html?view=now&doc=1`。截图不参与扩展打包。

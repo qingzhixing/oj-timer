@@ -1,0 +1,50 @@
+# 发布与 Git：同尺寸改动可能被索引忽略
+
+> 状态：已定
+> 最后核对：2026-12-04
+> 影响文件：`manifest.json`、`manifest.firefox.json`、`.github/workflows/release.yml`
+
+## 一句话结论
+
+发布版本号改完后，不要相信 `git status`；必须用 `git diff` 和 `git diff --cached` 确认两个清单都真的进入提交，再打 tag。
+
+## 背景
+
+- 发布由 tag 触发：[.github/workflows/release.yml:3-5](../../.github/workflows/release.yml#L3-L5) 只监听 `v*`；第 28-35 行要求 tag 去掉 `v` 后的版本基与 `manifest.json` 的 `version` 一致，只有 `-rc.N` 允许预发布。
+- 两个清单都要改：Chrome 用 `manifest.json`，Firefox 用 `manifest.firefox.json`。发布 tag 是公开契约，不能为了修清单再移动。
+
+## 尝试过的方案
+
+| # | 方案 | 结果 | 为什么不行 | 证据 |
+| --- | --- | --- | --- | --- |
+| 1 | 把两个清单从 `1.2.1` 改成 `1.3.0`，直接看 `git status` / `git add` | 工作区看起来干净，`git add` 也没有把清单放进暂存区 | 两个版本号字节数相同，Git 索引的 racy stat 可能认为文件没变；`status` 不是内容校验 | `3478fbb` |
+| 2 | 用 `git hash-object -w` + `git update-index --add --cacheinfo 100644 <hash> <path>` 强行写入索引 | 清单进入了提交，但绕过了正常 `add`，很容易只修一个文件 | 底层命令不会帮你发现另一个清单或后续同尺寸改动 | `3478fbb` 的发布提交 |
+| 3 | 改 `tests/preview.html` 的版本号（同尺寸），以为 `git add` 会收进去 | 文件没有出现在待提交列表 | 同一个 racy stat 问题；`touch` 更新时间戳后再 add 才稳定 | `bba2b2e` |
+
+## 现行方案
+
+- 发布前改两个清单：`version` 与 `version_name` 必须同时更新；RC 形式为 `X.Y.Z-rc.N`，正式版为 `X.Y.Z`。
+- 正常路径：先 `git diff -- manifest.json manifest.firefox.json`，确认两个文件都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json manifest.firefox.json`，两个文件都必须出现。
+- 如果 `git diff --cached` 为空：先 `touch` 两个清单再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
+- 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
+- `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。
+- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.4` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`。当前清单是 `1.3.1 / 1.3.1-rc.4`，正式 `v1.3.1` 尚未发布。
+
+## 验证
+
+- `git diff --cached --check` 无空白错误；`git diff --cached --stat` 的文件数符合预期。
+- `git show :manifest.json` 与 `git show :manifest.firefox.json` 的 `version` / `version_name` 一致且等于 tag 基版本。
+- `node tests/run-tests.js` 全部通过；`python scripts/package.py` 生成两个 zip；Release workflow 成功。
+
+## 下次不要
+
+- [ ] 不要把 `git status` 干净当成版本号已经暂存。
+- [ ] 不要只改一个清单，或只提交一个清单。
+- [ ] 不要在清单未确认进入提交时打 tag；tag 是公开的，不能移动。
+- [ ] 不要把版本号提交和功能提交混在一起；发布提交只放清单。
+- [ ] 不要在 CI 失败时删 tag 重打；先修 main，再按新版本重新发布。
+
+## 相关
+
+- 发布 workflow：[.github/workflows/release.yml](../../.github/workflows/release.yml)
+- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`5deb413`

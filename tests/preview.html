@@ -234,6 +234,25 @@
 
       setTimeout(function () {
         try {
+          var activeRow = d.querySelector("#activeList .item");
+          var histRow = d.querySelector("#histList .item");
+          var activeDur = activeRow && activeRow.querySelector(".dur");
+          var histDur = histRow && histRow.querySelector(".dur");
+          if (!activeDur || activeDur.getAttribute("role") === "button" ||
+              activeDur.classList.contains("editable")) return fail("active time still clickable");
+          if (!histDur || histDur.getAttribute("role") === "button" ||
+              histDur.classList.contains("editable")) return fail("history time still clickable");
+          if (w.getComputedStyle(activeRow).backgroundColor !== w.getComputedStyle(histRow).backgroundColor) {
+            return fail("history base background differs");
+          }
+          if (w.getComputedStyle(activeDur).cursor !== "default" ||
+              w.getComputedStyle(histDur).cursor !== "default") return fail("time cursor is not default");
+          var activeEdit = activeRow && activeRow.querySelector("[data-edit-active]");
+          if (!activeEdit) return fail("no active edit button");
+          activeEdit.click();
+          var box = d.getElementById("timeEditor");
+          if (!box || box.hidden) return fail("active edit did not open");
+          d.getElementById("timeCancel").click();
           var editBtn = d.querySelector("[data-edit-history]");
           var editKey = editBtn && editBtn.getAttribute("data-edit-history");
           editBtn.click();

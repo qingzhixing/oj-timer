@@ -196,6 +196,22 @@ body {
   align-self: center;
   min-width: 0;
 }
+.item:not(.hist) .durLine {
+  grid-area: dur;
+  justify-self: end;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.item:not(.hist) .durLine .ic {
+  flex: none;
+  width: 28px;
+  height: 30px;
+  padding: 5px 0 9px;
+}
+.item:not(.hist) .durLine .ic:active { padding: 9px 0 5px; }
 .item:not(.hist) .ops {
   justify-self: stretch;
   display: grid;
@@ -223,7 +239,6 @@ body {
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
     "grow dur del";
-  background: #a4a9bd;
   border-color: var(--rim);
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
@@ -253,14 +268,6 @@ body {
   text-overflow: ellipsis;
 }
 
-.dur.editable { cursor: pointer; }
-.dur.editable:hover,
-.dur.editable:focus-visible {
-  color: var(--accent-dk);
-  outline: 2px solid #413f54;
-  outline-offset: 2px;
-}
-
 /* 内联用时输入：保留原位置的视觉尺寸，不改变行的外包围盒。 */
 .timeInput {
   min-width: 0;
@@ -284,6 +291,7 @@ body {
   display: grid;
   place-items: center;
   min-width: 58px;
+  cursor: default;
   font-family: "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
   font-size: 13px;
   font-weight: 600;

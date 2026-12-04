@@ -368,23 +368,6 @@
     });
   }
 
-  function bindEditableTime(el, getMs, save) {
-    el.classList.add("editable");
-    el.tabIndex = 0;
-    el.setAttribute("role", "button");
-    el.title = "点击编辑用时";
-    el.addEventListener("click", function (event) {
-      event.stopPropagation();
-      beginEditTime(el, getMs(), save);
-    });
-    el.addEventListener("keydown", function (event) {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      event.stopPropagation();
-      beginEditTime(el, getMs(), save);
-    });
-  }
-
   function saveTimerElapsed(key, ms) {
     return send({ type: OJ.Msg.EDIT_TIMER, key: key, elapsedMs: ms }).then(function (r) {
       flash(r && r.ok ? "已更新用时" : "保存用时失败");
@@ -456,11 +439,17 @@
     var dur = document.createElement("div");
     dur.className = "dur";
     setTime(dur, idle ? "--:--" : OJ.fmtDuration(OJ.elapsedMs(t)), durationColor(t.status));
+    dur.addEventListener("click", function (event) { event.stopPropagation(); });
+    var durLine = document.createElement("div");
+    durLine.className = "durLine";
+    durLine.appendChild(dur);
     if (!idle) {
       live.push({ key: t.key, el: dur });
-      bindEditableTime(dur, function () { return OJ.elapsedMs(t); }, function (ms) {
-        return saveTimerElapsed(t.key, ms);
+      var editTime = iconBtn("edit", "编辑这条计时的用时", function () {
+        beginEditTime(dur, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
       });
+      editTime.setAttribute("data-edit-active", t.key);
+      durLine.appendChild(editTime);
     }
 
     var ops = document.createElement("div");
@@ -489,7 +478,7 @@
       }, spec.danger));
     });
     row.appendChild(grow);
-    row.appendChild(dur);
+    row.appendChild(durLine);
     row.appendChild(ops);
     return row;
   }
@@ -514,9 +503,7 @@
     var dur = document.createElement("div");
     dur.className = "dur";
     setTime(dur, OJ.fmtDuration(h.durationMs), durationColor("ac"));
-    bindEditableTime(dur, function () { return h.durationMs; }, function (ms) {
-      return saveHistoryElapsed(h, ms);
-    });
+    dur.addEventListener("click", function (event) { event.stopPropagation(); });
 
     row.appendChild(grow);
     row.appendChild(dur);

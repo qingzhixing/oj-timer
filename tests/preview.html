@@ -292,7 +292,22 @@
           var wh = d.getElementById("wheelH");
           var wm = d.getElementById("wheelM");
           var ws = d.getElementById("wheelS");
+          var bh = d.querySelector('.timeBar[data-wheel="wheelH"]');
+          var bm = d.querySelector('.timeBar[data-wheel="wheelM"]');
+          var bs = d.querySelector('.timeBar[data-wheel="wheelS"]');
           if (!box || box.hidden || !input || !wh || !wm || !ws) return fail("no wheels");
+          if (!bh || !bm || !bs) return fail("no bars");
+          if (wh.nextElementSibling !== bh || wm.nextElementSibling !== bm || ws.nextElementSibling !== bs) {
+            return fail("bar not sibling");
+          }
+          function barRightOf(bar, wheel) {
+            var a = bar.getBoundingClientRect();
+            var b = wheel.getBoundingClientRect();
+            return a.left >= b.right - 0.5 && a.width >= 8;
+          }
+          if (!barRightOf(bh, wh) || !barRightOf(bm, wm) || !barRightOf(bs, ws)) return fail("bar not right");
+          var thumbM = bm.querySelector(".timeBarThumb");
+          if (!thumbM || !thumbM.offsetHeight) return fail("no thumb");
           input.value = "bad";
           d.getElementById("timeApply").click();
           if (box.hidden || d.getElementById("timeError").hidden) return fail("invalid input accepted");
@@ -306,6 +321,7 @@
             try {
               if (input.value !== "1:02:03") return fail("wheel->" + input.value);
               var wheelValue = input.value;
+              var thumbAtOne = thumbM.offsetTop;
               var maxMinute = wm.scrollHeight - wm.clientHeight;
               if (maxMinute !== 59 * 32) return fail("minute max=" + maxMinute);
               wh.scrollTop = 0;
@@ -316,6 +332,19 @@
               ws.dispatchEvent(new w.Event("scroll"));
               if (input.value !== "59:59") return fail("bottom->" + input.value);
               var bottomValue = input.value;
+              if (!(thumbM.offsetTop > thumbAtOne)) {
+                return fail("thumb " + thumbAtOne + "->" + thumbM.offsetTop);
+              }
+              var fieldStyle = w.getComputedStyle(input);
+              var rim = /rgb\((\d+), (\d+), (\d+)\)/.exec(fieldStyle.borderTopColor);
+              if (!rim || +rim[1] < 230 || +rim[2] < 230 || +rim[3] < 230) {
+                return fail("field border=" + fieldStyle.borderTopColor);
+              }
+              if (fieldStyle.boxShadow.indexOf("0px 4px") < 0 ||
+                  fieldStyle.boxShadow.indexOf("inset") < 0 ||
+                  fieldStyle.boxShadow.indexOf("2px 2px") >= 0) {
+                return fail("field shadow=" + fieldStyle.boxShadow);
+              }
               input.value = "0:05";
               input.dispatchEvent(new w.Event("change", { bubbles: true }));
               setTimeout(function () {
@@ -323,9 +352,13 @@
                   var got = Math.round(wh.scrollTop / 32) + ":" +
                     Math.round(wm.scrollTop / 32) + ":" + Math.round(ws.scrollTop / 32);
                   if (got !== "0:0:5") return fail("typed->" + got);
+                  var barH = bm.offsetHeight;
+                  var thumbH = thumbM.offsetHeight;
+                  var thumbTop = thumbM.offsetTop;
                   d.getElementById("timeCancel").click();
                   if (!box.hidden) return fail("editor did not close");
-                  document.title = "WHEEL_PASS wheel=" + wheelValue + " bottom=" + bottomValue + " typed=" + got;
+                  document.title = "WHEEL_PASS wheel=" + wheelValue + " bottom=" + bottomValue + " typed=" + got +
+                    " bar=" + barH + "/" + thumbH + "/" + thumbTop;
                 } catch (err) { fail(err.message); }
               }, 180);
             } catch (err) { fail(err.message); }
@@ -384,10 +417,13 @@
       if (!stable) return fail("left=" + lefts.join(",") + " labels=" + labels.join(","));
       last.focus();
       var style = w.getComputedStyle(last);
-      if (style.outlineStyle !== "solid" || style.outlineOffset !== "-4px") {
-        return fail("focus=" + style.outlineStyle + "/" + style.outlineOffset);
+      if (style.textAlign !== "right") return fail("align=" + style.textAlign);
+      if (style.outlineStyle !== "none") return fail("outline=" + style.outlineStyle);
+      if (style.boxShadow.indexOf("0px 4px") < 0 || style.boxShadow.indexOf("inset") < 0 ||
+          style.boxShadow.indexOf("2px 2px") >= 0) {
+        return fail("shadow=" + style.boxShadow);
       }
-      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]);
+      document.title = "LABEL_PASS left=" + Math.round(lefts[0]) + " label=" + Math.round(labels[0]) + " align=right";
     } catch (err) { fail(err.message); }
   }
 

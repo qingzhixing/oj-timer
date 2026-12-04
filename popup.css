@@ -375,7 +375,7 @@ body {
   border: 2px solid var(--rim);
   border-radius: 0;
   outline: none;
-  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -432,7 +432,7 @@ body {
   box-shadow: inset 0 2px 0 #b79ad8, inset 0 -2px 0 #5e3a8e;
 }
 .switch input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #413f54;
   outline-offset: -4px;
 }
 
@@ -632,11 +632,12 @@ body {
   font-size: 11px;
   color: #fff;
   caret-color: #fff;
+  text-align: right;
   background: var(--recess);
   border: 2px solid var(--rim);
   border-radius: 0;
   outline: none;
-  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -1068,9 +1069,9 @@ body {
 .field select:focus,
 .ojHandle input:focus,
 .timeField:focus {
-  border-color: var(--accent-dk);
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
+  border-color: #fcfcfc;
+  outline: none;
+  box-shadow: inset 0 4px 0 var(--recess-shadow), inset 0 -4px 0 var(--recess-shadow);
 }
 .field select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2f2f2' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
@@ -1331,13 +1332,25 @@ body {
   margin-top: 8px;
 }
 .timeCol {
+  --timeBarW: 10px;
+  --timeBarGap: 4px;
   min-width: 0;
   display: grid;
   gap: 3px;
 }
-.timeDrum { position: relative; }
+.timeDrum {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--timeBarW);
+  column-gap: var(--timeBarGap);
+  align-items: start;
+}
 .timeWheel {
-  /* 客户端高 100px：只露出上一格、当前格、下一格；上下各 34px 的滚动 padding 让 0 与 59 都能居中。 */
+  /* 客户端高 100px：只露出上一格、当前格、下一格；上下各 34px 的滚动 padding 让 0 与 59 都能居中。
+     原生滚动条隐藏，右侧独立的 .timeBar 与滚轮同级。 */
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
   height: 104px;
   padding: 34px 0;
   overflow-y: auto;
@@ -1346,40 +1359,50 @@ body {
   background: var(--recess);
   border: 2px solid var(--edge);
   box-shadow: inset 0 4px 0 var(--recess-shadow);
+  scrollbar-width: none;
   outline: none;
 }
-.timeWheel::-webkit-scrollbar { width: 8px; height: 0; }
-.timeWheel::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-.timeWheel::-webkit-scrollbar-track {
-  background-color: #9a9fb4;
+.timeWheel::-webkit-scrollbar { width: 0; height: 0; }
+.timeWheel:focus-visible {
+  border-color: var(--rim);
+  outline: none;
+  box-shadow: inset 0 4px 0 var(--recess-shadow), inset 0 -4px 0 var(--recess-shadow);
+}
+.timeBar {
+  /* 轨道正面色 + 中央短槽；滑块画成独立按钮，位于滚轮右侧而不是滚轮内部。 */
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  width: var(--timeBarW);
+  height: 104px;
+  background-color: #cbccd4;
   background-image:
-    linear-gradient(#696d88, #696d88),
-    linear-gradient(#cbccd4, #cbccd4);
+    linear-gradient(#9a9fb4, #9a9fb4),
+    linear-gradient(#f2f2f2, #f2f2f2);
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: 4px calc(100% - 12px), 6px calc(100% - 8px);
+  background-size: 4px calc(100% - 16px), 8px calc(100% - 12px);
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
 }
-.timeWheel::-webkit-scrollbar-thumb {
-  min-height: 30px;
+.timeBarThumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 30px;
   background-color: #878fa5;
   background-image:
     linear-gradient(#cbccd4, #cbccd4),
     linear-gradient(#f2f2f2, #f2f2f2);
   background-repeat: no-repeat;
-  background-position: left 1px top 1px, left top;
+  background-position: left 1px top 2px, left top;
   background-size: calc(100% - 2px) calc(100% - 4px), 100% calc(100% - 2px);
   border: 1px solid #413f54;
-  box-shadow: none;
+  box-sizing: border-box;
 }
-.timeWheel::-webkit-scrollbar-thumb:hover { background-color: #878fa5; }
-@supports not selector(::-webkit-scrollbar) {
-  .timeWheel { scrollbar-width: thin; scrollbar-color: #878fa5 #cbccd4; }
-}
-.timeWheel:focus-visible {
-  border-color: var(--accent-dk);
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
-}
+.timeBar.off .timeBarThumb { display: none; }
 .timeWheelItem {
   height: 32px;
   display: flex;
@@ -1396,10 +1419,10 @@ body {
   text-shadow: 0 1px 0 #3e3e3f;
 }
 .timeBand {
-  /* 当前格上下两条细杠：主界面色包边 + 正交内阴影，右侧让出 8px 滚动条。 */
+  /* 当前格上下两条细杠：主界面色包边 + 正交内阴影，右侧让出同级滚动条。 */
   position: absolute;
   left: 4px;
-  right: 10px;
+  right: calc(var(--timeBarW) + var(--timeBarGap) + 4px);
   top: 36px;
   height: 32px;
   border-top: 2px solid #cbccd4;
@@ -1408,6 +1431,7 @@ body {
   pointer-events: none;
 }
 .timeUnit {
+  width: calc(100% - var(--timeBarW) - var(--timeBarGap));
   text-align: center;
   font-size: 9px;
   letter-spacing: .08em;
@@ -1432,10 +1456,10 @@ body {
   background: var(--recess);
   color: #fcfcfc;
   caret-color: #fff;
-  border: 2px solid var(--edge);
+  border: 2px solid var(--rim);
   border-radius: 0;
   outline: none;
-  box-shadow: inset 2px 2px 0 var(--recess-shadow);
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
   font: 600 12px/1 var(--font);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 0 #3e3e3f;

@@ -1160,14 +1160,11 @@
     return Promise.resolve(fallback());
   }
 
-  function exportTimerData() {
-    var now = Date.now();
+  function timerBackupPayload(now) {
+    now = now || Date.now();
     var snap = OJ.timerBackupSnapshot(state.timers, state.history, now);
-    if (!Object.keys(snap.timers).length && !snap.history.length) {
-      flash("暂无可导出的计时数据");
-      return;
-    }
-    var payload = {
+    if (!Object.keys(snap.timers).length && !snap.history.length) return null;
+    return {
       app: "OJ Timer",
       kind: "timer-data",
       version: 1,
@@ -1176,15 +1173,10 @@
       timers: snap.timers,
       history: snap.history
     };
-    var text = JSON.stringify(payload, null, 2);
-    download("oj-timer-data-" + stamp() + ".json", text, "application/json");
-    copyText(text).then(function (ok) {
-      flash(ok ? "已导出计时数据，并复制到剪贴板" : "已导出计时数据（复制失败）");
-    });
   }
 
-  function exportSettings() {
-    var payload = {
+  function settingsBackupPayload() {
+    return {
       app: "OJ Timer",
       kind: "settings",
       version: 1,
@@ -1192,10 +1184,37 @@
       exportedAt: OJ.isoTime(Date.now()),
       settings: OJ.sanitizeSettings(state.settings)
     };
-    var text = JSON.stringify(payload, null, 2);
-    download("oj-timer-settings-" + stamp() + ".json", text, "application/json");
-    copyText(text).then(function (ok) {
-      flash(ok ? "已导出设置，并复制到剪贴板" : "已导出设置（复制失败）");
+  }
+
+  function exportTimerData() {
+    var payload = timerBackupPayload(Date.now());
+    if (!payload) {
+      flash("暂无可导出的计时数据");
+      return;
+    }
+    download("oj-timer-data-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
+    flash("已下载计时数据");
+  }
+
+  function copyTimerData() {
+    var payload = timerBackupPayload(Date.now());
+    if (!payload) {
+      flash("暂无可复制的计时数据");
+      return;
+    }
+    copyText(JSON.stringify(payload, null, 2)).then(function (ok) {
+      flash(ok ? "已复制计时数据，可直接粘贴导入" : "复制计时数据失败");
+    });
+  }
+
+  function exportSettings() {
+    download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(settingsBackupPayload(), null, 2), "application/json");
+    flash("已下载设置");
+  }
+
+  function copySettings() {
+    copyText(JSON.stringify(settingsBackupPayload(), null, 2)).then(function (ok) {
+      flash(ok ? "已复制设置，可直接粘贴导入" : "复制设置失败");
     });
   }
 
@@ -1416,8 +1435,10 @@
     });
 
     $("exportTimers").addEventListener("click", exportTimerData);
+    $("copyTimers").addEventListener("click", copyTimerData);
     $("importTimers").addEventListener("click", function () { openBackupImport("timer-data"); });
     $("exportSettings").addEventListener("click", exportSettings);
+    $("copySettings").addEventListener("click", copySettings);
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);

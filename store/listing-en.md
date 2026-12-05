@@ -24,10 +24,10 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Automatic timing** — recognizes the current problem and starts a timer; auto-start can be disabled per platform.
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
-- **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time, delete one record, or export AC history as CSV.
-- **Timer data backup** — export unfinished timers together with the latest 500 AC records; the JSON is also copied to the clipboard.
+- **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time or delete records one at a time.
+- **Timer data backup** — export unfinished timers together with the latest 500 AC records; download the JSON or copy it straight to the clipboard.
 - **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
-- **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem with local records winning, and running timers are imported as paused.
+- **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.
 - **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
 - **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 115+.
 
@@ -38,7 +38,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
 - The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party.
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
-- The clipboard is written only when you export. Pasted content is received only when you deliberately paste into the import box.
+- The clipboard is written only when you click Copy export. Pasted content is received only when you deliberately paste into the import box.
 - No remote code; every script ships inside the extension package.
 - Full policy: https://qingzhixing.github.io/oj-timer/privacy.html
 
@@ -61,7 +61,7 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | `storage` | Save timers, AC records, and settings locally; no remote storage. |
 | `alarms` | Poll submission status on a schedule and keep timers accurate while the popup is closed. |
 | `notifications` | Show a local system notification when an AC is detected. |
-| `clipboardWrite` | Copy the backup JSON to the clipboard when the user clicks Export. |
+| `clipboardWrite` | Write the backup JSON to the clipboard when the user clicks Copy export. |
 | Codeforces host permissions | Recognize problems, show the in-page pill, and read submission status on Codeforces. |
 | AtCoder host permission | Recognize problems, show the pill, and read submission status on AtCoder. |
 | Luogu host permission | Recognize problems, show the pill, and read submission status on Luogu. |
@@ -102,7 +102,7 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 2. An in-page pill should appear and the timer should start. Click the OJ Timer toolbar icon to see the current problem and large timer.
 3. Test Pause / Resume. Clicking Reset must open a confirmation dialog; after confirming, the timer resets to zero and stays paused.
 4. The Platforms tab accepts a Codeforces handle. AC detection requires that account to have public submissions. No test account is required for basic timing.
-5. In Settings, click Export Timer Data or Export Settings. A JSON file downloads and the UI reports that it was copied to the clipboard. Import Timer Data accepts a dragged JSON file or pasted content.
+5. In Settings, Export Timer Data or Export Settings downloads a JSON file; Copy Timer Data or Copy Settings writes it to the clipboard and it can be pasted into the import box. Import Timer Data also accepts a dragged JSON file.
 6. Everything runs locally; no server or test account is required.
 
 ## Screenshots and artwork

@@ -655,8 +655,10 @@
       if (tab) tab.click();
       var labels = {
         exportTimers: "导出计时数据",
+        copyTimers: "复制计时数据",
         importTimers: "导入计时数据",
         exportSettings: "导出设置",
+        copySettings: "复制设置",
         importSettings: "导入设置"
       };
       Object.keys(labels).forEach(function (id) {
@@ -671,6 +673,28 @@
       }
       if (d.getElementById("timerFile") || d.getElementById("settingsFile") || d.getElementById("importConfirm")) {
         return fail("stale popup import UI");
+      }
+      var copied = [];
+      try {
+        Object.defineProperty(w.navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: function (text) { copied.push(text); return Promise.resolve(); } }
+        });
+      } catch (err) { return fail("clipboard stub " + err.message); }
+      d.getElementById("copyTimers").click();
+      d.getElementById("copySettings").click();
+      if (copied.length !== 2) return fail("copy count=" + copied.length);
+      var copiedTimer;
+      var copiedSettings;
+      try {
+        copiedTimer = JSON.parse(copied[0]);
+        copiedSettings = JSON.parse(copied[1]);
+      } catch (err) { return fail("copy json " + err.message); }
+      if (copiedTimer.kind !== "timer-data" || !copiedTimer.timers || !Object.keys(copiedTimer.timers).length) {
+        return fail("copied timer payload");
+      }
+      if (copiedSettings.kind !== "settings" || copiedSettings.settings.cfHandle !== "qingzhixing") {
+        return fail("copied settings payload");
       }
       var modal = d.getElementById("backupImport");
       var ta = d.getElementById("backupImportText");
@@ -736,7 +760,7 @@
               if (opened.length) return fail("unexpected tab=" + JSON.stringify(opened));
               w.OJ.ext.runtime.sendMessage = oldSend;
               w.OJ.ext.tabs.create = oldCreate;
-              document.title = "BACKUP_PASS buttons=4 modal=inline imports=2";
+              document.title = "BACKUP_PASS buttons=6 modal=inline imports=2 copies=2";
             } catch (err) { fail("async2 " + err.message); }
           }, 100);
         } catch (err) { fail("async1 " + err.message); }

@@ -143,7 +143,7 @@
         <tr><td>当前页面的 URL、标题、题目编号、平台标识</td><td>识别您正在做哪道题，匹配已有计时</td><td>本地保存；题目/比赛编号查询时只发给对应 OJ</td></tr>
         <tr><td>计时状态、开始/暂停时间、累计用时、AC 记录</td><td>显示计时、生成记录、导出备份</td><td>否，仅保存在浏览器本地存储</td></tr>
         <tr><td>您填写的 OJ 用户名 / UID、平台开关、计时选项</td><td>查询对应平台的提交结果，恢复您的设置</td><td>本地保存；查询时只发给对应 OJ（AtCoder 为 kenkoooo.com API）</td></tr>
-        <tr><td>剪贴板写入</td><td>仅在您点击“导出”时复制备份 JSON</td><td>否</td></tr>
+        <tr><td>剪贴板写入</td><td>仅在您点击“复制”导出时写入备份 JSON</td><td>否</td></tr>
         <tr><td>通知</td><td>检测到 AC 时在本机弹出系统通知</td><td>否</td></tr>
       </tbody>
     </table>
@@ -154,7 +154,7 @@
     <ul>
       <li>所有数据保存在当前浏览器的 <code>chrome.storage.local</code>（Firefox 为 <code>browser.storage.local</code>）中，不会跨设备同步。</li>
       <li>AC 记录默认最多保留最近 500 条；计时器只保留当前未完成和最近完成的题目。</li>
-      <li>数据会一直保留，直到您在扩展内清空记录、删除单条记录、卸载扩展，或清除浏览器扩展数据。</li>
+      <li>数据会一直保留，直到您在扩展内删除单条记录、卸载扩展，或清除浏览器扩展数据。</li>
     </ul>
 
     <h2><span class="no">04</span>数据传输与共享</h2>
@@ -172,7 +172,7 @@
         <tr><td><code>storage</code></td><td>在本机保存计时器、AC 记录和设置。</td></tr>
         <tr><td><code>alarms</code></td><td>定时轮询提交结果，并在后台维持计时。</td></tr>
         <tr><td><code>notifications</code></td><td>检测到 AC 时显示本机通知。</td></tr>
-        <tr><td><code>clipboardWrite</code></td><td>导出备份时把 JSON 复制到剪贴板，方便粘贴保存。</td></tr>
+        <tr><td><code>clipboardWrite</code></td><td>点击“复制”导出时把 JSON 写入剪贴板，方便直接粘贴导入。</td></tr>
         <tr><td>题目站点访问权限</td><td>在支持的题目页识别题目、显示悬浮胶囊并读取提交状态；不访问其他网站。</td></tr>
       </tbody>
     </table>
@@ -181,7 +181,7 @@
     <h2><span class="no">06</span>您的控制权</h2>
     <ul>
       <li>在“设置”中分别导出计时数据与设置，或导入 JSON 备份。</li>
-      <li>在“记录”中删除单条 AC 记录，或在“设置”中清空全部记录。</li>
+      <li>在“记录”中逐条删除 AC 记录。</li>
       <li>关闭 AC 通知、关闭自动开始、停用某个平台，或直接卸载扩展以删除本地数据。</li>
     </ul>
 
@@ -200,7 +200,7 @@
         <li><b>Page information:</b> the URL, title, problem ID, and platform of a supported problem page, used locally to identify the problem and match a timer.</li>
         <li><b>Timer and AC data:</b> timer state, start/pause times, elapsed time, and AC records, stored locally to display history and create backups.</li>
         <li><b>Optional OJ handle/UID and settings:</b> used to query submission results on the corresponding platform and to restore your preferences. They stay in local storage and are sent only to that platform's public submission API when checking submissions (AtCoder uses kenkoooo.com).</li>
-        <li><b>Clipboard:</b> written only when you click Export. The extension reads clipboard contents only when you deliberately paste a backup into the import box.</li>
+        <li><b>Clipboard:</b> written only when you click Copy export. The extension reads clipboard contents only when you deliberately paste a backup into the import box.</li>
         <li><b>Notifications:</b> generated locally when an AC is detected.</li>
       </ul>
 
@@ -216,12 +216,12 @@
         <li><code>storage</code> — save timers, AC records, and settings locally.</li>
         <li><code>alarms</code> — poll submission status and keep timers running in the background.</li>
         <li><code>notifications</code> — show a local notification when an AC is detected.</li>
-        <li><code>clipboardWrite</code> — copy a backup JSON to the clipboard when you export.</li>
+        <li><code>clipboardWrite</code> — write a backup JSON to the clipboard when you click Copy export.</li>
         <li>Host permissions — read problem pages and submission status on the six supported OJ sites only.</li>
       </ul>
 
       <h3>Your choices</h3>
-      <p>You can export timer data and settings separately, import JSON backups, delete individual AC records, clear all records, disable notifications or auto-start, or uninstall the extension to remove local data.</p>
+      <p>You can export or copy timer data and settings separately, import JSON backups, delete individual AC records, disable notifications or auto-start, or uninstall the extension to remove local data.</p>
 
       <h3>Children</h3>
       <p>The extension is not directed to children under 13 and does not intentionally collect personal information from children. The developer cannot access any user data because it never leaves the device.</p>

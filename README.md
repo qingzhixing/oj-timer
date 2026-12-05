@@ -56,6 +56,12 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 题目页右下角还会显示悬浮胶囊，提供暂停/继续、检测、完成、重置、清空五个快捷按钮。
 
+商店截图（由 `store/build_assets.py` 生成）：
+
+| 当前 | 平台 | 计时与设置 |
+| --- | --- | --- |
+| <img src="store/assets/screenshot-1-now-1280x800.png" width="380" alt="当前标签：题目计时卡"> | <img src="store/assets/screenshot-2-platform-1280x800.png" width="380" alt="平台标签：按 OJ 查看进度"> | <img src="store/assets/screenshot-3-backup-1280x800.png" width="380" alt="设置标签：备份与同步"> |
+
 ## 支持平台
 
 

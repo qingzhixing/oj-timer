@@ -33,7 +33,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 代码入口：`.github/workflows/release.yml`
   - `解开 Firefox 包`：`unzip -q dist/oj-timer-*-firefox.zip -d build/firefox`
   - `用 AMO 规则校验 Firefox 包`：`npx --yes "$WEB_EXT" lint --source-dir build/firefox`（`WEB_EXT` = `web-ext@8`）
-  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 1800`（单位是秒，即 30 分钟）；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow
+  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 1800000`（单位是毫秒，即 30 分钟）；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow
   - `说明本次未签名`：只有 `env.WEB_EXT_API_KEY` 或 `WEB_EXT_API_SECRET` 为空时执行，输出 `::warning::` 并让发布继续。
 - 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行。
 - CI 门禁：`.github/workflows/ci.yml` 在打包后用同样的 `web-ext lint` 校验，push / PR 就能发现 AMO 不接受的清单问题。
@@ -77,6 +77,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要依赖 `web-ext` 的默认产物名，必须 `mv` 到 `oj-timer-<version>-firefox.xpi`。
 - [ ] 不要用同一个版本号重签：AMO 拒绝重复版本，重签要先升版本（RC 的每个 `-rc.N` 都会占一个 AMO 版本）。
 - [ ] 不要把 AMO secret 写进 workflow 文件或命令行参数；只走 Secrets → env。
+- [ ] 不要按“秒”填 `--approval-timeout`：web-ext 接收毫秒，填 `1800` 等于 1.8 秒，会立刻 `Approval: timeout exceeded`。
 - [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。
 - [ ] 不要依赖 xpi 内 `manifest.json` 是第一个 zip 条目：AMO 会按字母序重打包（1.3.1 的 xpi 首条目是 `background.js`）。
 - [ ] 不要指望 unlisted 自动更新：清单没有 `update_url`，用户装了就固定在该版本，升级要重新下载安装。

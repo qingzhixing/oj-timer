@@ -190,6 +190,7 @@
   var pollMs = 10000;
   var lastShownError = null;
   var pendingAction = null;
+  var acwingLastStatus = null;
 
   var send = OJ.Msg.send;
 
@@ -359,9 +360,44 @@
       showNotice("洛谷仅支持手动标记 AC");
       return;
     }
+    if (problem.platform === "acwing") {
+      var aw = observeAcWingStatus();
+      if (aw && aw.accepted) {
+        reportAcWingAC();
+        return;
+      }
+      if (aw) {
+        showNotice(aw.text ? "尚未发现 AC（当前：" + aw.text + "）" : "尚未发现 AC（页面尚未显示评测结果）");
+        return;
+      }
+    }
     send({ type: OJ.Msg.POLL, key: problem.key, force: true }).then(function (r) {
       showNotice(OJ.Timer.describePoll(r));
       if (r && r.timer) applyTimer(r.timer);
+    });
+  }
+
+  /* AcWing 提交后不跳页，评测状态直接写在同一页 DOM 里。 */
+  function readAcWingStatus() {
+    var el = document.querySelector("#submit-code-status-value-id");
+    if (!el) return null;
+    return String(el.textContent || "").trim();
+  }
+
+  /* 首次观察只建立基线；只有从别的状态变成 Accepted 才算新 AC。 */
+  function observeAcWingStatus() {
+    var text = readAcWingStatus();
+    if (text === null) return null;
+    var prev = acwingLastStatus;
+    acwingLastStatus = text;
+    var accepted = OJ.acwingJudgeStatus(text).state === "ac";
+    return { text: text, accepted: accepted, fresh: accepted && prev !== text };
+  }
+
+  function reportAcWingAC() {
+    send({ type: OJ.Msg.AC_FOUND, key: problem.key }).then(function (r) {
+      if (r && r.timer) applyTimer(r.timer);
+      showNotice("检测到 AC，已结束计时");
     });
   }
 
@@ -533,6 +569,7 @@
       problem.title = detectTitle();
       buildUI(d.ui || {});
       applyTimer((d.timers || {})[problem.key] || null);
+      if (problem.platform === "acwing") observeAcWingStatus();
 
       send({ type: OJ.Msg.HELLO, problem: problem }).then(function (r) {
         if (r && r.timer) applyTimer(r.timer);
@@ -552,6 +589,15 @@
     setInterval(function () {
       if (!timer || (timer.status !== "running" && timer.status !== "paused")) return;
       if (!OJ.supportsAutoCheck(problem.platform)) return;
+      if (problem.platform === "acwing") {
+        var aw = observeAcWingStatus();
+        if (aw) {
+          lastPollAt = Date.now();
+          if (aw.fresh) reportAcWingAC();
+          /* 页面能直接读到评测状态时，不再走会失败的网络轮询。 */
+          return;
+        }
+      }
       if (Date.now() - lastPollAt < pollMs) return;
       lastPollAt = Date.now();
       send({ type: OJ.Msg.POLL, key: problem.key }).then(function (r) {

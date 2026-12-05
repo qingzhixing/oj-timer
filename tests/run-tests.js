@@ -747,8 +747,8 @@ async function testAtCoder() {
   ];
   var slowPoll = await send({ type: "poll", key: slow.key, force: true });
   var slowState = await send({ type: "state", key: slow.key });
-  ok("AC 后计时停在检测时刻，不回退到提交时间",
-    slowPoll.state === "ac" && slowState.timer.durationMs >= 110000,
+  ok("AC 后计时停在提交时刻，不回退到开始计时之前",
+    slowPoll.state === "ac" && slowState.timer.durationMs >= 55000 && slowState.timer.durationMs <= 65000,
     { state: slowPoll.state, dur: slowState.timer && slowState.timer.durationMs });
   setSettings({ atcoderHandle: "kenkoooo" });
 }
@@ -881,6 +881,19 @@ async function testAcWing() {
   var relaySecond = await send({ type: "poll", key: p3.key, force: true });
   ok("代取结果 false -> true 触发 AC", relaySecond.state === "ac", relaySecond);
   tabRelay = null;
+
+  section("AcWing：页面 DOM 显示 Accepted 时直接收尾");
+  ok("Accepted 文案判定为 AC", OJ.acwingJudgeStatus(" Accepted ").state === "ac");
+  ok("非 Accepted 文案不判定", OJ.acwingJudgeStatus("Wrong Answer").state === "pending");
+  var p4 = OJ.parseProblem("https://www.acwing.com/problem/content/4/");
+  p4.title = "G + H";
+  await send({ type: "hello", problem: p4 });
+  var domAc = await send({ type: "acFound", key: p4.key });
+  var domTimer = store.timers[p4.key];
+  ok("DOM Accepted 结束计时且不算手动标记",
+    domAc.state === "ac" && domTimer.status === "ac" && domTimer.manualAc === false &&
+      domTimer.acSource === "acwing-dom",
+    [domAc, domTimer]);
 
   delete routes["https://www.acwing.com/problem/search"];
 }

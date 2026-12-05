@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.5.1-rc.2`（核心版本 `1.5.1`），这是「洛谷改为手动标记 AC、AtCoder 计时按检测时刻收尾，并修复洛谷标题与 AcWing 检测」的 PATCH 候选：洛谷关闭自动检测与提交轮询，只保留「完成」手动标记；AtCoder 检测到 AC 时用检测时刻收尾，不再回填提交时间；洛谷标题优先 `header .lfe-h2`，AcWing 通过状态改由题目页同源代取。上一版本线 `1.5.0` 是「手动检查更新」MINOR 正式版。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前 `main` 是 `1.5.1-rc.3`（核心版本 `1.5.1`），这是「洛谷改为手动标记 AC、AcWing 改为直接读页面 DOM，并恢复 AtCoder 按提交时间收尾」的 PATCH 候选：洛谷关闭自动检测与提交轮询，只保留「完成」手动标记；AcWing 不再轮询网络，直接读题目页 `#submit-code-status-value-id` 的 `Accepted`；AtCoder 检测到 AC 后按提交时间收尾，下限是计时器创建时间。上一版本线 `1.5.0` 是「手动检查更新」MINOR 正式版。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -109,7 +109,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 | 本次计划 | 第一条 RC | 正式版 |
 | --- | --- | --- |
 | 只修 Bug | `1.3.2-rc.1` | `1.3.2` |
-| 只修 Bug（当前） | `1.5.1-rc.2` | `1.5.1` |
+| 只修 Bug（当前） | `1.5.1-rc.3` | `1.5.1` |
 | 有兼容新功能 | `1.5.0-rc.1` | `1.5.0` |
 | 有不兼容变化 | `2.0.0-rc.1` | `2.0.0` |
 
@@ -198,7 +198,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.0-rc.1` 已发布（提交 `cbdb7a5`，prerelease），只含 `oj-timer-1.5.0-chrome.zip`（2164065 B）、`oj-timer-1.5.0-firefox.zip`（2164192 B）与 `SHA256SUMS.txt`（185 B），无 xpi；RC 跳过签名与 `version.json` 校验两个分支均已实测生效，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.1` 已发布（提交 `f8c05ac`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165399 B）、`oj-timer-1.5.1-firefox.zip`（2165525 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47495494313 成功，CI run 47495494267 成功，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.2` 已发布（提交 `4ab1caf`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165722 B）、`oj-timer-1.5.1-firefox.zip`（2165849 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47497028581 与 CI run 47497022882 均成功，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.5.1` / `version_name` `1.5.1-rc.2`，`version.json` 仍指向 `v1.5.0`（RC 不校验，正式版 1.5.1 时再改）；这是「洛谷关闭自动检测、AtCoder 计时按检测时刻收尾、洛谷标题与 AcWing 检测修复」的 PATCH 版本线。
+- 当前 `main` 清单 `1.5.1` / `version_name` `1.5.1-rc.3`，`version.json` 仍指向 `v1.5.0`（RC 不校验，正式版 1.5.1 时再改）；这是「洛谷关闭自动检测、AcWing 直接读页面 DOM、AtCoder 按提交时间收尾」的 PATCH 版本线。
 - 最后一条已发布 RC：`v1.5.1-rc.2`。下一条正式版 `v1.5.1` 发布前先把 `version.json` 改成 1.5.1。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；此后只修 Bug 就继续 `1.5.1-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。

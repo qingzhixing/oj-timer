@@ -127,6 +127,7 @@ async function handleMessage(msg, sender) {
     case OJ.Msg.EDIT_TIMER: return editTimer(msg.key, msg.elapsedMs);
     case OJ.Msg.EDIT_HISTORY: return editHistory(msg.key, msg.acAt, msg.durationMs);
     case "poll": return pollKey(msg.key, !!msg.force);
+    case "acFound": return finishAcFound(msg.key);
     case "state": return getTimerState(msg.key);
     case OJ.Msg.SETTINGS_SAVE: return saveSettings(msg.settings);
     case OJ.Msg.SETTINGS_IMPORT: return importSettings(msg.settings);
@@ -329,17 +330,30 @@ async function finishAC(key, result) {
     var t = s.timers[key];
     if (!isPollable(t)) return;
     var now = Date.now();
-    /* 以检测到 AC 的时刻收尾。评测/轮询有延迟，回填提交时间会让计时倒退。 */
-    var dur = OJ.Timer.finish(t, now, { source: result && result.submissionId, checked: true });
+    /* 有提交时间就用它收尾，计时停在真正提交那一刻；不早于开始计时。 */
+    var when = now;
+    if (result && Number(result.at) === result.at && result.at > 0) {
+      when = Math.min(now, Math.max(Number(result.at), t.createdAt || 0));
+    }
+    var dur = OJ.Timer.finish(t, when, {
+      source: (result && result.submissionId) || (result && result.source),
+      checked: true
+    });
     if (dur == null) return;
     t.lastCheckAt = now;
     t.updatedAt = now;
-    pushHistory(s, t, dur, now);
+    pushHistory(s, t, dur, when);
     finished = clone(t);
   });
   await updateBadge();
   if (finished) notifyAC(finished);
   return finished;
+}
+
+/* AcWing 提交后不跳页，内容脚本直接读页面 DOM 里的评测状态。 */
+async function finishAcFound(key) {
+  var t = await finishAC(key, { source: "acwing-dom" });
+  return t ? { ok: true, state: "ac", timer: t } : { ok: true, state: "idle" };
 }
 
 var pollInflight = {};

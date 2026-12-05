@@ -117,6 +117,14 @@ var OJ = (function () {
     return !meta || meta.autoCheck !== false;
   }
 
+  /** AcWing 提交后页面里的评测状态文案；只把 Accepted 视为通过。 */
+  function acwingJudgeStatus(text) {
+    var s = String(text == null ? "" : text).trim();
+    if (!s) return { state: "pending", text: "" };
+    if (/^accepted$/i.test(s)) return { state: "ac", text: s };
+    return { state: "pending", text: s };
+  }
+
   /* 平台页排序：丢弃未知/重复项，缺失的平台按内置顺序补到末尾。 */
   function normalizePlatformOrder(order) {
     var canonical = Object.keys(PLATFORMS);
@@ -1434,6 +1442,7 @@ var OJ = (function () {
     EDIT_TIMER: "editTimer",
     EDIT_HISTORY: "editHistory",
     POLL: "poll",
+    AC_FOUND: "acFound",
     STATE: "state",
     SETTINGS_SAVE: "settings:save",
     SETTINGS_IMPORT: "settings:import",
@@ -1478,6 +1487,7 @@ var OJ = (function () {
     platformOrder: platformOrder,
     enabledPlatformIds: enabledPlatformIds,
     supportsAutoCheck: supportsAutoCheck,
+    acwingJudgeStatus: acwingJudgeStatus,
     versionInfo: versionInfo,
     compareVersions: compareVersions,
     updateCheckStatus: updateCheckStatus,

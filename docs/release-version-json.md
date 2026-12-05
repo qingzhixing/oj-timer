@@ -5,16 +5,16 @@
 ## 什么时候改
 
 - **只有正式版（`vX.Y.Z`）要改**。RC（`vX.Y.Z-rc.N`）不改：RC 不签名，`release.yml` 也会跳过 `version.json` 校验。
-- 当前线上最新正式版是 `1.5.2`；发布 `1.6.0` 时把 `version` 改成 `1.6.0`。
+- 当前线上最新正式版是 `1.6.1`；发布下一个正式版时把 `version` 改成对应版本。
 - 修改必须和清单版本改动在**同一个提交**里，并且这个提交要被打成正式版标签。
 
 ## 文件格式
 
 ```json
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "published_at": "2026-12-05",
-  "html_url": "https://github.com/qingzhixing/oj-timer/releases/tag/v1.6.0"
+  "html_url": "https://github.com/qingzhixing/oj-timer/releases/tag/v1.6.1"
 }
 ```
 
@@ -32,9 +32,9 @@
    import json
    p = "version.json"
    data = json.load(open(p, encoding="utf-8"))
-   data["version"] = "1.6.0"
+   data["version"] = "1.6.1"
    data["published_at"] = "2026-12-05"
-   data["html_url"] = "https://github.com/qingzhixing/oj-timer/releases/tag/v1.6.0"
+   data["html_url"] = "https://github.com/qingzhixing/oj-timer/releases/tag/v1.6.1"
    with open(p, "w", encoding="utf-8", newline="\n") as f:
        json.dump(data, f, ensure_ascii=False, indent=2)
        f.write("\n")
@@ -47,7 +47,7 @@
    python -c "import json;print(json.load(open('manifest.json'))['version'], json.load(open('version.json'))['version'])"
    ```
 
-4. 把 `version.json` 和版本号改动一起提交，推送 `main`，等 CI 绿。注意 `1.5.2` → `1.6.0` 这类改动字节数相同，Git 可能认为文件没改；编辑后先 `touch version.json`，再用 `git show :version.json` 确认暂存内容，不要只看 `git status`。
+4. 把 `version.json` 和版本号改动一起提交，推送 `main`，等 CI 绿。注意 `1.6.0` → `1.6.1` 这类改动字节数相同，Git 可能认为文件没改；编辑后先 `touch version.json`，再用 `git show :version.json` 确认暂存内容，不要只看 `git status`。
 5. 确认 `main` 上的文件已经是新值（带时间戳绕开缓存）：
 
    ```bash

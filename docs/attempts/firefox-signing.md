@@ -1,6 +1,6 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；v1.3.2-rc.2 由 CI 自动提交，首次进人工审核，审核通过后用「Firefox 补签名」workflow 拉回签名 xpi 并附到 Release）
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名，审核慢时用「Firefox 补签名」workflow 拉回 xpi）
 > 最后核对：2026-12-05
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
@@ -68,6 +68,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（1.3.1，2026-12-05）：手动上传 `-firefox.zip` 到 AMO，unlisted 自动验证 0 error / 14 warning（2 条来自 `strict_min_version` 115，12 条 `innerHTML`），人工审核通过后拿到 `9ff86a33a14a4d6ca905-1.3.1.xpi`；xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`，内容与仓库 zip 一致（只差版本字符串），已挂到 v1.3.1 Release 并写入 `SHA256SUMS.txt`。
 - 已验证（v1.3.2-rc.2，2026-12-05）：Release run 47481911809 的签名步没在时限内等到审核，按设计降级为只发 zip；AMO 随后把版本 1.3.2 审为 `public`。补签名 run 47482529610 用 JWT 下载到 `oj-timer-1.3.2-firefox.xpi`（2186811 B）并附到 Release，`sha256sum -c` 三个产物全 OK，xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`。
 - 教训（v1.3.2，2026-12-05）：AMO 对 unlisted 版本号是**永久占用**，删除版本对象也不释放字符串——重新上传 1.3.2 会得到 `Conflict: Version 1.3.2 was uploaded before and deleted.`。因此 rc 用过某个 `version` 后，正式版必须换一个新的 patch 号（本次改成 1.3.3），或复用已签名的 xpi。
+- 已验证（v1.3.3，2026-12-05）：AMO 对同一 add-on 的后续版本自动通过，补签名 run 47483381480 拿到 `oj-timer-1.3.3-firefox.xpi`（2186803 B），`sha256sum -c` 三个产物全 OK；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.3.3，含 5 个 `META-INF/` 签名条目。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要

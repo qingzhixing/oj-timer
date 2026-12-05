@@ -25,7 +25,7 @@
 
 - 版本规则见 [语义化版本](../versioning.md)；发布前改两个清单：`version` 与 `version_name` 必须同时更新；RC 形式为 `X.Y.Z-rc.N`，正式版为 `X.Y.Z`。
 - 正常路径：先 `git diff -- manifest.json manifest.firefox.json`，确认两个文件都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json manifest.firefox.json`，两个文件都必须出现。
-- RC 如果提交 AMO 签名，会把核心版本占进 AMO，正式版要改成下一个 patch（`1.4.0-rc.1` → `1.4.1`）；规则见 [Firefox 签名](firefox-signing.md) 与 [语义化版本](../versioning.md)。
+- RC 不签名，只有正式版提交 AMO；`release.yml` 对 `-rc.N` 跳过签名，所以 RC 不占版本号。历史例外 `v1.4.0-rc.1` 曾签名并占掉 `1.4.0`，那次正式版改为 `1.4.1`。规则见 [Firefox 签名](firefox-signing.md) 与 [语义化版本](../versioning.md)。
 - 如果 `git diff --cached` 为空：先 `touch` 两个清单再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
 - 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
 - `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。

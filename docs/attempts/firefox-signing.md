@@ -1,6 +1,6 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；v1.4.0-rc.1 起 RC 也走自动签名，但 RC 会占掉对应的核心版本号）
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO）
 > 最后核对：2026-12-05
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
@@ -33,7 +33,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 代码入口：`.github/workflows/release.yml`
   - `解开 Firefox 包`：`unzip -q dist/oj-timer-*-firefox.zip -d build/firefox`
   - `用 AMO 规则校验 Firefox 包`：`npx --yes "$WEB_EXT" lint --source-dir build/firefox`（`WEB_EXT` = `web-ext@8`）
-  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 1800000`（单位是毫秒，即 30 分钟）；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow
+  - `AMO 签名（unlisted，仅正式版）`：条件为 `env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')`，带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 1800000`（单位是毫秒，即 30 分钟）；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow。RC 标签跳过此步，只发 zip，不占 AMO 版本号。
   - `说明本次未签名`：只有 `env.WEB_EXT_API_KEY` 或 `WEB_EXT_API_SECRET` 为空时执行，输出 `::warning::` 并让发布继续。
 - 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行。
 - CI 门禁：`.github/workflows/ci.yml` 在打包后用同样的 `web-ext lint` 校验，push / PR 就能发现 AMO 不接受的清单问题。
@@ -71,6 +71,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（v1.3.3，2026-12-05）：AMO 对同一 add-on 的后续版本自动通过，补签名 run 47483381480 拿到 `oj-timer-1.3.3-firefox.xpi`（2186803 B），`sha256sum -c` 三个产物全 OK；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.3.3，含 5 个 `META-INF/` 签名条目。
 - 已验证（v1.4.0-rc.1，2026-12-05）：Release run 47484674881 自动签名通过，附了 `oj-timer-1.4.0-firefox.xpi`（2186850 B），这也是 1.4.0 被 AMO 占用的原因。
 - 已验证（v1.4.1，2026-12-05）：Release run 47485757697 成功，AMO 自动通过并附 `oj-timer-1.4.1-firefox.xpi`（2186843 B），Release 不是 prerelease；下载三个产物后 `sha256sum -c` 全 OK。
+- 未验证：RC 标签跳过签名的分支（`-rc.N` 只发 zip）；下一次 RC 发布时确认条件生效。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要
@@ -78,8 +79,8 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要在 step 的 `if:` 里直接引用 `secrets` 上下文（GitHub 不允许，条件会静默失效），必须经 job 级 `env` 中转。
 - [ ] 不要写 `ls x.xpi && files+=(x.xpi)`：GitHub 的 bash step 带 `set -e`，`ls` 失败会让整步退出；用 `if ...; then ...; fi`。
 - [ ] 不要依赖 `web-ext` 的默认产物名，必须 `mv` 到 `oj-timer-<version>-firefox.xpi`。
-- [ ] 不要用同一个版本号重签：AMO 拒绝重复版本，重签要先升版本；RC 的 `version` 与正式版相同，所以每条 RC 都会占掉它对应的核心版本，正式版必须 +1 patch（1.4.0-rc.1 → 1.4.1）。
-- [ ] 不要改用四段版本给 RC 留号：Firefox 中 `1.4.0.1 > 1.4.0`，四段 RC 会排到正式版之后，正式版反而像降级；想让 RC 不占号，就让 RC 只发 zip、不提交 AMO。
+- [ ] 不要给 RC 签名：RC 的 `version` 与正式版相同，一签名就会占掉正式版号（历史 1.4.0-rc.1 → 正式版 1.4.1）；`release.yml` 已对 `-rc.N` 跳过签名，RC 只发 zip。
+- [ ] 不要改用四段版本给 RC 留号：Firefox 中 `1.4.0.1 > 1.4.0`，四段 RC 会排到正式版之后，正式版反而像降级。
 - [ ] 不要把 AMO secret 写进 workflow 文件或命令行参数；只走 Secrets → env。
 - [ ] 不要按“秒”填 `--approval-timeout`：web-ext 接收毫秒，填 `1800` 等于 1.8 秒，会立刻 `Approval: timeout exceeded`。
 - [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。

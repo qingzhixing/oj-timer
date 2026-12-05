@@ -49,8 +49,8 @@ jobs:
       - name: 用 AMO 规则校验 Firefox 包
         run: npx --yes "$WEB_EXT" lint --source-dir build/firefox
 
-      - name: AMO 签名（unlisted）
-        if: env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != ''
+      - name: AMO 签名（unlisted，仅正式版）
+        if: env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')
         continue-on-error: true
         run: |
           npx --yes "$WEB_EXT" sign --channel unlisted \
@@ -64,8 +64,13 @@ jobs:
           fi
 
       - name: 说明本次未签名
-        if: env.WEB_EXT_API_KEY == '' || env.WEB_EXT_API_SECRET == ''
-        run: echo "::warning::未配置 AMO_JWT_ISSUER / AMO_JWT_SECRET，本次只发布未签名 zip"
+        if: env.WEB_EXT_API_KEY == '' || env.WEB_EXT_API_SECRET == '' || contains(github.ref_name, '-rc.')
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == *-rc.* ]]; then
+            echo "::notice::RC 不签名：Firefox 签名只在正式版进行，本次只发布未签名 zip"
+          else
+            echo "::warning::未配置 AMO_JWT_ISSUER / AMO_JWT_SECRET，本次只发布未签名 zip"
+          fi
 
       - name: 生成校验和
         run: |

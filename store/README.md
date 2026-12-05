@@ -110,7 +110,7 @@ python scripts/package.py
 ```
 
 - [ ] `dist/oj-timer-1.4.1-chrome.zip` 与 `dist/oj-timer-1.4.1-firefox.zip` 都是最新构建
-- [ ] Firefox 已签名 `dist/oj-timer-<version>-firefox.xpi` 随 Release 发布；若本次缺 AMO 凭据，确认日志里的未签名警告是有意为之
+- [ ] Firefox 已签名 `dist/oj-timer-<version>-firefox.xpi` 随 Release 发布（仅正式版；RC 不签名，只发 zip）；若本次缺 AMO 凭据，确认日志里的未签名警告是有意为之
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致

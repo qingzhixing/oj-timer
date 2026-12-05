@@ -51,7 +51,7 @@
 
 ### Firefox AMO
 
-当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。首次 unlisted 提交会进人工审核（可能几小时到几天），`release.yml` 等 30 分钟没回来就先只发 zip；审核通过后手动运行 `Firefox 补签名` workflow（`.github/workflows/sign-firefox.yml`）把签名 xpi 补挂到 Release。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
+当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 调用 `.github/scripts/amo-sign.mjs` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。首次 unlisted 提交会进人工审核（可能几小时到几天），`release.yml` 等 30 分钟没回来就先只发 zip；审核通过后手动运行 `Firefox 补签名` workflow（`.github/workflows/sign-firefox.yml`）把签名 xpi 补挂到 Release。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
 
 一次性准备：
 
@@ -124,4 +124,4 @@ python scripts/package.py
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包
-- Firefox 采用 unlisted 自托管签名；`1.5.0` 的 xpi 已由 `release.yml` 自动签名并挂到 Release；`1.5.1` 是正式版，本次由 `release.yml` 提交 AMO 签名并挂到 Release。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名
+- Firefox 采用 unlisted 自托管签名；`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

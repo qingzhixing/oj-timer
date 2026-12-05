@@ -64,9 +64,10 @@ jobs:
         if: env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')
         continue-on-error: true
         run: |
-          npx --yes "$WEB_EXT" sign --channel unlisted \
-            --source-dir build/firefox --artifacts-dir build/signed \
-            --approval-timeout 1800000
+          # web-ext 默认 JWT 正好 300 秒，AMO 上限也是 300 秒；缩短到 240 秒避免边界拒绝。
+          # 仓库没有 package.json，装到 build/web-ext 并由脚本从该目录解析 web-ext。
+          npm install --prefix build/web-ext --no-save --no-package-lock --no-audit --no-fund web-ext@8
+          WEB_EXT_MODULE_DIR=build/web-ext node .github/scripts/amo-sign.mjs dist/oj-timer-*-firefox.zip build/signed 1800000
           if ls build/signed/*.xpi >/dev/null 2>&1; then
             ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
             mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"

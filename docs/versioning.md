@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.5.1-rc.3`（核心版本 `1.5.1`），这是「洛谷改为手动标记 AC、AcWing 改为直接读页面 DOM，并恢复 AtCoder 按提交时间收尾」的 PATCH 候选：洛谷关闭自动检测与提交轮询，只保留「完成」手动标记；AcWing 不再轮询网络，直接读题目页 `#submit-code-status-value-id` 的 `Accepted`；AtCoder 检测到 AC 后按提交时间收尾，下限是计时器创建时间。上一版本线 `1.5.0` 是「手动检查更新」MINOR 正式版。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前 `main` 是 `1.5.1`（正式版已发布），这是「洛谷改为手动标记 AC、AcWing 改为直接读页面 DOM，并恢复 AtCoder 按提交时间收尾」的 PATCH 版本：洛谷关闭自动检测与提交轮询，只保留「完成」手动标记；AcWing 不再轮询网络，直接读题目页 `#submit-code-status-value-id` 的 `Accepted`；AtCoder 检测到 AC 后按提交时间收尾，下限是计时器创建时间。上一版本线 `1.5.0` 是「手动检查更新」MINOR 正式版。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -109,7 +109,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 | 本次计划 | 第一条 RC | 正式版 |
 | --- | --- | --- |
 | 只修 Bug | `1.3.2-rc.1` | `1.3.2` |
-| 只修 Bug（当前） | `1.5.1-rc.3` | `1.5.1` |
+| 只修 Bug（已发布） | `1.5.1-rc.3` | `1.5.1` |
 | 有兼容新功能 | `1.5.0-rc.1` | `1.5.0` |
 | 有不兼容变化 | `2.0.0-rc.1` | `2.0.0` |
 
@@ -177,7 +177,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
    git tag -a v1.3.2-rc.2 -m "v1.3.2-rc.2"
    git push github v1.3.2-rc.2
    ```
-8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本；正式版另确认 `main` 的 `version.json` 已指向该版本。
+8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本；正式版另确认 `main` 的 `version.json` 已指向该版本。正式版还应确认已签名 xpi 已附上；如果 AMO 签名步报 JWT 或下载错误，先查该版本是否已在 AMO 创建，再用 `sign-firefox.yml` 补签名，不要重新上传同版本号。
 9. **补文档**：发布后在 `docs/attempts/release-and-git.md` 的标签历史和版本历史里各补一条，再提交一次文档。
 
 ## 7. 发布说明怎么写
@@ -190,7 +190,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 ## 8. 当前状态
 
-- 最新正式版：`v1.5.0`，提交 `80bd28a`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.5.0-chrome.zip`（2164055 B）、`oj-timer-1.5.0-firefox.zip`（2164183 B）、`oj-timer-1.5.0-firefox.xpi`（AMO 签名，2188963 B）与 `SHA256SUMS.txt`（278 B）已 `sha256sum -c` 核对。
+- 最新正式版：`v1.5.1`，提交 `f08a7be`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.5.1-chrome.zip`（2166518 B）、`oj-timer-1.5.1-firefox.zip`（2166645 B）、`oj-timer-1.5.1-firefox.xpi`（AMO 签名，2191586 B，补签名 run 47501626252）与 `SHA256SUMS.txt`（278 B）已 `sha256sum -c` 核对。Release run 47500887379 的签名步因 web-ext 默认 JWT 300 秒边界报 `JWT exp (expiration) is too long.`，但 AMO 已创建并审完版本，随后用补签名 workflow 附上 xpi；签名脚本已改为 240 秒。
+- 上一个正式版 `v1.5.0`（提交 `80bd28a`）：chrome 2164055 B、firefox 2164183 B、xpi 2188963 B。
 - 上一个正式版 `v1.4.1`（提交 `d3fa28d`）：chrome 2162012 B、firefox 2162139 B、xpi 2186843 B。
 - 更早的 `v1.3.3`（提交 `d21bb0a`）的 xpi 为 2186803 B。
 - `v1.3.2` 已发布（提交 `894bd3c`），只有 zip 没有 xpi：AMO 拒绝重复使用已删除的版本号，Firefox 签名版改为 `v1.3.3`。
@@ -199,8 +200,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.1-rc.1` 已发布（提交 `f8c05ac`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165399 B）、`oj-timer-1.5.1-firefox.zip`（2165525 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47495494313 成功，CI run 47495494267 成功，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.2` 已发布（提交 `4ab1caf`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165722 B）、`oj-timer-1.5.1-firefox.zip`（2165849 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47497028581 与 CI run 47497022882 均成功，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.3` 已发布（提交 `a600990`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2166528 B）、`oj-timer-1.5.1-firefox.zip`（2166655 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47500242793 与 CI run 47500238081 均成功，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.5.1` / `version_name` `1.5.1-rc.3`，`version.json` 仍指向 `v1.5.0`（RC 不校验，正式版 1.5.1 时再改）；这是「洛谷关闭自动检测、AcWing 直接读页面 DOM、AtCoder 按提交时间收尾」的 PATCH 版本线。
-- 最后一条已发布 RC：`v1.5.1-rc.3`。下一条正式版 `v1.5.1` 发布前先把 `version.json` 改成 1.5.1。
+- 当前 `main` 清单 `1.5.1` / `version_name` `1.5.1`，`version.json` 指向 `v1.5.1`；这是「洛谷关闭自动检测、AcWing 直接读页面 DOM、AtCoder 按提交时间收尾」的 PATCH 版本线。正式版已于 2026-12-05 发布。
+- 最后一条已发布 RC：`v1.5.1-rc.3`，对应的正式版 `v1.5.1` 已发布。下一版本线从新的 `-rc.1` 开始。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；此后只修 Bug 就继续 `1.5.1-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 

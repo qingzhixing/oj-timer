@@ -6,5 +6,5 @@
 - 发布操作和同尺寸版本号被 Git 忽略的坑见 [docs/attempts/release-and-git.md](docs/attempts/release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)；RC 不签名，只有正式版提交 AMO，审核慢时用 `.github/workflows/sign-firefox.yml` 补签名。
 - 更新检查读仓库 `main` 分支的 `version.json`；发布正式版前按 [docs/release-version-json.md](docs/release-version-json.md) 更新并推送 `main`，`release.yml` 会校验（RC 跳过）。
-- 项目没有 npm install 和构建步骤。验证命令：`node --check common.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
+- 项目本身没有构建步骤；日常验证不需要 npm install，只有 `release.yml` 的 AMO 签名步骤会临时安装 `web-ext@8`。验证命令：`node --check common.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
 - `scripts/package.py` 只用运行期文件白名单；`tests/`、`scripts/`、文档和 `dist/` 不进扩展包。

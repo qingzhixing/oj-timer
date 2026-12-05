@@ -389,11 +389,6 @@ var OJ = (function () {
     try { return new Date(ts).toISOString(); } catch (e) { return ""; }
   }
 
-  function csvEscape(value) {
-    var s = value == null ? "" : String(value);
-    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  }
-
   function cleanText(s) {
     return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
   }
@@ -1250,7 +1245,19 @@ var OJ = (function () {
     };
   }
 
-  /** 合并计时数据备份：本地同 key 优先；运行中记录转为暂停，历史按 key+acAt 去重。 */
+  /** 同一道题按开始时间（createdAt）判断：同一开始时间保留本地，不同开始时间作为另一次计时导入。 */
+  function uniqueBackupTimerKey(baseKey, createdAt, outTimers) {
+    var base = backupText(baseKey, 160) || "timer";
+    var candidate = base + "@" + (createdAt || 0);
+    var n = 1;
+    while (Object.prototype.hasOwnProperty.call(outTimers, candidate)) {
+      n++;
+      candidate = base + "@" + (createdAt || 0) + "~" + n;
+    }
+    return backupText(candidate, 200);
+  }
+
+  /** 合并计时数据备份：同一道题按开始时间判断，同一次保留本地，不同一次导入；历史按 key+acAt 去重。 */
   function mergeTimerBackup(timers, history, payload, now) {
     now = now == null ? Date.now() : now;
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -1282,17 +1289,25 @@ var OJ = (function () {
     var timersInvalid = 0;
     Object.keys(srcTimers).forEach(function (storageKey) {
       if (!backupSafeKey(storageKey)) { timersInvalid++; return; }
-      if (Object.prototype.hasOwnProperty.call(outTimers, storageKey)) {
-        timersSkipped++;
-        return;
-      }
       var t = normalizeBackupTimer(srcTimers[storageKey], storageKey, exportedAt, now);
       if (!t) { timersInvalid++; return; }
-      if (Object.prototype.hasOwnProperty.call(outTimers, t.key)) {
-        timersSkipped++;
-        return;
+      var duplicate = false;
+      Object.keys(outTimers).some(function (k) {
+        var cur = outTimers[k];
+        if (!cur || typeof cur !== "object") return false;
+        if (cur.platform !== t.platform) return false;
+        if (String(cur.pid || "") !== String(t.pid || "")) return false;
+        if ((Number(cur.createdAt) || 0) !== (Number(t.createdAt) || 0)) return false;
+        duplicate = true;
+        return true;
+      });
+      if (duplicate) { timersSkipped++; return; }
+      var key = t.key;
+      if (Object.prototype.hasOwnProperty.call(outTimers, key)) {
+        key = uniqueBackupTimerKey(key, t.createdAt, outTimers);
+        t.key = key;
       }
-      outTimers[t.key] = t;
+      outTimers[key] = t;
       timersAdded++;
     });
 
@@ -1348,7 +1363,6 @@ var OJ = (function () {
     STATE: "state",
     SETTINGS_SAVE: "settings:save",
     SETTINGS_IMPORT: "settings:import",
-    HISTORY_CLEAR: "history:clear",
     TIMER_IMPORT: "timer-data:import",
     UI_SAVE_PILL: "ui:savePill",
     send: function (msg) {
@@ -1401,7 +1415,6 @@ var OJ = (function () {
     fmtDuration: fmtDuration,
     fmtRel: fmtRel,
     isoTime: isoTime,
-    csvEscape: csvEscape,
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,

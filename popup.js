@@ -19,7 +19,6 @@
   var currentView = "now";
   var currentPlatform = "codeforces";
   var confirmKind = null;
-  var clearReturnFocus = null;
   var actionPending = null;
   var actionReturnFocus = null;
   var backupKind = null;
@@ -634,7 +633,7 @@
     /* 大计时器、列表与胶囊共用同一份五键规格；按钮顺序固定，只在状态变化时重建。 */
     renderActionBar($("nowActions"), t, ["nowToggle", "nowCheck", "nowMark", "nowReset", "nowClear"],
       requestNowAction);
-    /* 完成态五键固定，首格为“重做”，其余禁用；清空记录请到记录页操作。 */
+    /* 完成态五键固定，首格为“重做”，其余禁用。 */
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
@@ -1093,23 +1092,6 @@
     if (box) box.hidden = true;
   }
 
-  function closeClearConfirm() {
-    var box = $("clearConfirm");
-    if (!box) return;
-    box.hidden = true;
-    if (clearReturnFocus && document.contains(clearReturnFocus)) clearReturnFocus.focus();
-    clearReturnFocus = null;
-  }
-
-  function openClearConfirm() {
-    var box = $("clearConfirm");
-    if (!box) return;
-    $("clearConfirmText").textContent = "将删除 " + state.history.length + " 条 AC 记录，此操作不可撤销。";
-    clearReturnFocus = document.activeElement;
-    box.hidden = false;
-    $("clearConfirmNo").focus();
-  }
-
   function saveSettings(patch) {
     state.settings = OJ.mergeSettings(Object.assign({}, state.settings, patch));
     return OJ.Msg.send({ type: OJ.Msg.SETTINGS_SAVE, settings: patch }).then(function (r) {
@@ -1153,23 +1135,6 @@
 
   function appVersion() {
     try { return ext.runtime.getManifest().version; } catch (e) { return "1.0.0"; }
-  }
-
-  function exportCsv() {
-    var rows = [["platform", "problem", "title", "duration_seconds", "accepted_at", "manual"]];
-    state.history.forEach(function (h) {
-      rows.push([
-        h.platform,
-        h.pid,
-        h.title || "",
-        Math.round((h.durationMs || 0) / 1000),
-        OJ.isoTime(h.acAt),
-        h.manual ? "1" : "0"
-      ]);
-    });
-    var text = "\ufeff" + rows.map(function (r) { return r.map(OJ.csvEscape).join(","); }).join("\r\n");
-    download("oj-timer-" + stamp() + ".csv", text, "text/csv;charset=utf-8");
-    flash("已导出 AC CSV");
   }
 
   function copyText(text) {
@@ -1294,7 +1259,7 @@
     $("backupImportTitle").textContent = isSettings ? "导入设置" : "导入计时数据";
     $("backupImportHint").textContent = isSettings
       ? "把由 OJ Timer 导出的设置 JSON 文件拖到窗口里，或直接粘贴内容。导入会覆盖当前设置，不影响计时和 AC 记录。"
-      : "把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入会按题目合并，同题本地优先，运行中的计时转为暂停。";
+      : "把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入按题目和开始时间合并：开始时间相同保留本地，不同则另存为新计时；运行中的计时转为暂停。";
     $("backupImportText").value = "";
     $("backupImportYes").disabled = true;
     $("backupImportYes").textContent = "确认导入";
@@ -1437,27 +1402,6 @@
       })(enabled[ei]);
     }
 
-    $("exportCsv").addEventListener("click", exportCsv);
-    $("clearHist").addEventListener("click", function () {
-      if (!state.history.length) { flash("暂无记录"); return; }
-      openClearConfirm();
-    });
-    $("clearConfirmNo").addEventListener("click", closeClearConfirm);
-    $("clearConfirmYes").addEventListener("click", function () {
-      OJ.Msg.send({ type: OJ.Msg.HISTORY_CLEAR }).then(function (r) {
-        closeClearConfirm();
-        if (r && r.ok) {
-          state.history = [];
-          flash("已清空");
-          load();
-        } else {
-          flash("清空失败");
-        }
-      });
-    });
-    $("clearConfirm").addEventListener("click", function (event) {
-      if (event.target === this) closeClearConfirm();
-    });
     $("actionConfirmNo").addEventListener("click", function () { closeActionConfirm(true); });
     $("actionConfirmYes").addEventListener("click", function () {
       var pending = actionPending;
@@ -1491,7 +1435,6 @@
       if (!$("timeEditor").hidden) { closeTimeEditor(false); return; }
       if (!$("backupImport").hidden) { closeBackupImport(); return; }
       if (!$("actionConfirm").hidden) { closeActionConfirm(true); return; }
-      if (!$("clearConfirm").hidden) closeClearConfirm();
     });
   }
 

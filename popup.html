@@ -109,11 +109,7 @@
               <button class="btn" id="exportTimers" type="button">导出计时数据</button>
               <button class="btn" id="importTimers" type="button">导入计时数据</button>
             </div>
-            <div class="dataActions">
-              <button class="btn" id="exportCsv" type="button">导出 AC CSV</button>
-              <button class="btn danger" id="clearHist" type="button">清空记录</button>
-            </div>
-            <p class="formNote">包含计时器计时与最近 500 条 AC 计时，不含设置。导出会同时复制到剪贴板；导入可拖入 JSON 文件或粘贴内容，按题目合并，同题本地优先，运行中的计时转为暂停。</p>
+            <p class="formNote">包含计时器计时与最近 500 条 AC 计时，不含设置。导出会同时复制到剪贴板；导入可拖入 JSON 文件或粘贴内容，按题目和开始时间合并：开始时间相同保留本地，不同则作为新的计时导入；运行中的计时转为暂停。</p>
             <div class="formTitle">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button">导出设置</button>
@@ -151,18 +147,6 @@
           <div class="modalOps">
             <button class="btn" id="backupImportYes" type="button" disabled>确认导入</button>
             <button class="btn" id="backupImportNo" type="button">取消</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal" id="clearConfirm" hidden>
-      <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="clearConfirmTitle" aria-describedby="clearConfirmText">
-        <div class="modalBody">
-          <div class="modalTitle" id="clearConfirmTitle">清空全部记录？</div>
-          <p class="modalText" id="clearConfirmText"></p>
-          <div class="modalOps">
-            <button class="btn danger" id="clearConfirmYes" type="button">确认清空</button>
-            <button class="btn" id="clearConfirmNo" type="button">取消</button>
           </div>
         </div>
       </div>

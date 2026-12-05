@@ -656,8 +656,6 @@
       var labels = {
         exportTimers: "导出计时数据",
         importTimers: "导入计时数据",
-        exportCsv: "导出 AC CSV",
-        clearHist: "清空记录",
         exportSettings: "导出设置",
         importSettings: "导入设置"
       };
@@ -668,6 +666,9 @@
         if (el.type !== "button") return fail(id + " type=" + el.type);
       });
       if (d.getElementById("exportJson")) return fail("stale exportJson");
+      if (d.getElementById("exportCsv") || d.getElementById("clearHist") || d.getElementById("clearConfirm")) {
+        return fail("stale csv/clear UI");
+      }
       if (d.getElementById("timerFile") || d.getElementById("settingsFile") || d.getElementById("importConfirm")) {
         return fail("stale popup import UI");
       }
@@ -735,7 +736,7 @@
               if (opened.length) return fail("unexpected tab=" + JSON.stringify(opened));
               w.OJ.ext.runtime.sendMessage = oldSend;
               w.OJ.ext.tabs.create = oldCreate;
-              document.title = "BACKUP_PASS buttons=6 modal=inline imports=2";
+              document.title = "BACKUP_PASS buttons=4 modal=inline imports=2";
             } catch (err) { fail("async2 " + err.message); }
           }, 100);
         } catch (err) { fail("async1 " + err.message); }

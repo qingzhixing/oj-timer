@@ -131,7 +131,6 @@ async function handleMessage(msg, sender) {
     case OJ.Msg.SETTINGS_SAVE: return saveSettings(msg.settings);
     case OJ.Msg.SETTINGS_IMPORT: return importSettings(msg.settings);
     case OJ.Msg.TIMER_IMPORT: return importTimerData(msg.payload);
-    case OJ.Msg.HISTORY_CLEAR: return clearHistory();
     case OJ.Msg.UI_SAVE_PILL: return savePillUI(msg.pos);
     default: return { ok: false, error: "unknown message" };
   }
@@ -305,14 +304,6 @@ async function importSettings(raw) {
   return withStore(function (s) {
     s.settings = OJ.sanitizeSettings(raw);
     return { ok: true, settings: clone(s.settings) };
-  });
-}
-
-async function clearHistory() {
-  return withStore(function (s) {
-    var count = s.history.length;
-    s.history = [];
-    return { ok: true, count: count };
   });
 }
 

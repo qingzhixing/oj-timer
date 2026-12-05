@@ -451,7 +451,7 @@ async function testSharedContract() {
   ok("动作图标生成 SVG", OJ.Icons.action("play").indexOf("<svg") === 0);
   ok("贴片图标生成 SVG", OJ.Icons.tile("hourglass", 24).indexOf('viewBox="0 0 16 16"') > 0);
   ok("消息常量覆盖旧入口与新写入口", OJ.Msg.HELLO === "hello" && OJ.Msg.START === "start" &&
-    OJ.Msg.SETTINGS_SAVE === "settings:save" && OJ.Msg.HISTORY_CLEAR === "history:clear" &&
+    OJ.Msg.SETTINGS_SAVE === "settings:save" && OJ.Msg.HISTORY_CLEAR === undefined &&
     OJ.Msg.UI_SAVE_PILL === "ui:savePill" && OJ.Msg.EDIT_TIMER === "editTimer" &&
     OJ.Msg.EDIT_HISTORY === "editHistory");
   ok("Msg.send 暴露为函数", typeof OJ.Msg.send === "function");
@@ -1081,7 +1081,7 @@ async function testLuoguRobust() {
 }
 
 async function testWriteChannels() {
-  section("写入口：设置、清空历史、胶囊位置");
+  section("写入口：设置、胶囊位置");
   store.settings = deepCopy({ cfHandle: "old", autoStartByPlatform: { codeforces: true, atcoder: false, luogu: true } });
   store.timers = { "cf:1A": { key: "cf:1A", status: "running" } };
   store.history = [{ key: "cf:1A", acAt: 1 }, { key: "cf:1B", acAt: 2 }];
@@ -1120,11 +1120,6 @@ async function testWriteChannels() {
     store.settings.platformOrder[1] === "codeforces", store.settings.platformOrder);
   ok("settings:save 不丢失其余平台", store.settings.platformOrder.length === 6,
     store.settings.platformOrder);
-
-  var hr = await send({ type: OJ.Msg.HISTORY_CLEAR });
-  ok("history:clear 返回删除数量", hr.ok === true && hr.count === 2, hr);
-  ok("history:clear 清空历史", Array.isArray(store.history) && store.history.length === 0, store.history);
-  ok("history:clear 保留计时器", !!store.timers["cf:1A"], store.timers);
 
   var ur = await send({ type: OJ.Msg.UI_SAVE_PILL, pos: { left: 12.5, top: -3 } });
   ok("ui:savePill 保存位置", ur.ok === true && store.ui.pos.left === 12.5 && store.ui.pos.top === -3, ur);
@@ -1314,6 +1309,11 @@ async function testBackupImportExport() {
       key: "cf:run", platform: "codeforces", pid: "1A", title: "本地优先",
       status: "paused", startedAt: null, accumulatedMs: 1000,
       createdAt: now - 90000, updatedAt: now - 90000, attempts: 3
+    },
+    "cf:same": {
+      key: "cf:same", platform: "codeforces", pid: "1B", title: "同开始本地",
+      status: "paused", startedAt: null, accumulatedMs: 1000,
+      createdAt: now - 50000, updatedAt: now - 90000, attempts: 1
     }
   };
   var existingHistory = [{
@@ -1329,6 +1329,11 @@ async function testBackupImportExport() {
       "cf:run": {
         key: "cf:run", platform: "codeforces", pid: "1A", title: "导入覆盖",
         status: "running", startedAt: now - 6000, accumulatedMs: 1000,
+        createdAt: now - 50000, attempts: 1
+      },
+      "cf:same": {
+        key: "cf:same", platform: "codeforces", pid: "1B", title: "同开始导入",
+        status: "paused", startedAt: null, accumulatedMs: 7000,
         createdAt: now - 50000, attempts: 1
       },
       "cf:newrun": {
@@ -1361,11 +1366,16 @@ async function testBackupImportExport() {
   };
   var parsedPayload = OJ.parseBackupText("\ufeff" + JSON.stringify(payload), "timer-data");
   ok("粘贴导入接受 BOM 和新计时备份", parsedPayload.ok === true &&
-    parsedPayload.timerCount === 4 && parsedPayload.historyCount === 4, parsedPayload);
+    parsedPayload.timerCount === 5 && parsedPayload.historyCount === 4, parsedPayload);
   var merged = OJ.mergeTimerBackup(existingTimers, existingHistory, payload, now);
   ok("导入备份成功", merged.ok === true, merged);
-  ok("导入时本地同 key 优先", merged.timers["cf:run"].title === "本地优先" &&
-    merged.timers["cf:run"].status === "paused", merged.timers["cf:run"]);
+  ok("导入时开始时间相同保留本地", merged.timers["cf:run"].title === "本地优先" &&
+    merged.timers["cf:run"].status === "paused" &&
+    merged.timers["cf:same"].title === "同开始本地", merged.timers);
+  var importedRunKey = "cf:run@" + (now - 50000);
+  ok("导入时开始时间不同另存为新计时", merged.timers[importedRunKey] &&
+    merged.timers[importedRunKey].key === importedRunKey &&
+    merged.timers[importedRunKey].title === "导入覆盖", merged.timers);
   ok("导入运行中计时转为暂停并补上差值",
     merged.timers["cf:newrun"].status === "paused" &&
     merged.timers["cf:newrun"].startedAt === null &&
@@ -1375,7 +1385,7 @@ async function testBackupImportExport() {
     merged.timers["cf:newidle"].status === "idle" &&
     merged.timers["cf:newidle"].accumulatedMs === 0, merged.timers["cf:newidle"]);
   ok("导入统计计时新增/跳过/非法",
-    merged.timersAdded === 2 && merged.timersSkipped === 1 &&
+    merged.timersAdded === 3 && merged.timersSkipped === 1 &&
     merged.timersInvalid === 1, merged);
   ok("导入历史去重并按 AC 时间倒序",
     merged.history.length === 2 && merged.history[0].key === "cf:old" &&

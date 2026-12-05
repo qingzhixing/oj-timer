@@ -39,6 +39,12 @@ jobs:
       - name: 清单与版本号校验 + 打包
         run: python scripts/package.py
 
+      - name: 解开 Firefox 包
+        run: unzip -q dist/oj-timer-*-firefox.zip -d build/firefox
+
+      - name: 用 AMO 规则校验 Firefox 包
+        run: npx --yes web-ext@8 lint --source-dir build/firefox
+
       - name: 上传产物（7 天）
         uses: actions/upload-artifact@v7
         with:

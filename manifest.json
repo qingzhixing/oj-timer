@@ -61,8 +61,5 @@
     "https://www.acwing.com/*",
     "https://acwing.com/*"
   ],
-  "optional_host_permissions": [
-    "https://api.github.com/*"
-  ],
   "minimum_chrome_version": "102"
 }

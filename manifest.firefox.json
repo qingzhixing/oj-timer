@@ -65,9 +65,6 @@
     "https://www.acwing.com/*",
     "https://acwing.com/*"
   ],
-  "optional_host_permissions": [
-    "https://api.github.com/*"
-  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}",

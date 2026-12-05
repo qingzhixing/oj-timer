@@ -4,8 +4,10 @@
 
   var ext = OJ.ext;
   var REPO_URL = "https://github.com/qingzhixing/oj-timer";
-  var API_LATEST = "https://api.github.com/repos/qingzhixing/oj-timer/releases/latest";
-  var API_ORIGIN = "https://api.github.com/*";
+  var VERSION_FILES = [
+    "https://raw.githubusercontent.com/qingzhixing/oj-timer/main/version.json",
+    "https://cdn.jsdelivr.net/gh/qingzhixing/oj-timer@main/version.json"
+  ];
   var RELEASES_URL = REPO_URL + "/releases/latest";
   var state = {
     timers: {},
@@ -1402,29 +1404,47 @@
     }
   }
 
-  function fetchLatestRelease(retried) {
+  function fetchVersionFile(url) {
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
-    return fetch(API_LATEST, {
-      headers: { Accept: "application/vnd.github+json" },
+    return fetch(url, {
+      cache: "no-cache",
       signal: controller ? controller.signal : undefined
     }).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.ok) {
+        var httpErr = new Error("HTTP " + res.status);
+        httpErr.code = "http-" + res.status;
+        throw httpErr;
+      }
       return res.json();
     }).catch(function (err) {
-      var network = err && err.name === "TypeError";
-      if (!retried && network && ext.permissions && ext.permissions.request) {
-        return Promise.resolve(ext.permissions.request({ origins: [API_ORIGIN] })).then(function (granted) {
-          if (!granted) throw err;
-          return fetchLatestRelease(true);
-        });
-      }
+      if (err && err.name === "AbortError") err.code = "timeout";
+      else if (err && err.name === "TypeError" && !err.code) err.code = "network";
       throw err;
     }).then(function (out) {
       if (timer) clearTimeout(timer);
       return out;
     }, function (err) {
       if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function fetchLatestRelease(index) {
+    var i = index || 0;
+    return fetchVersionFile(VERSION_FILES[i]).then(function (data) {
+      var version = data && typeof data.version === "string" ? data.version.trim() : "";
+      if (!version) { var relErr = new Error("bad release"); relErr.code = "bad-release"; throw relErr; }
+      var tag = /^v/i.test(version) ? version : "v" + version;
+      return {
+        tag_name: tag,
+        published_at: data && typeof data.published_at === "string" ? data.published_at : "",
+        html_url: data && typeof data.html_url === "string" ? data.html_url : ""
+      };
+    }).catch(function (err) {
+      var code = err && err.code ? String(err.code) : "";
+      var retryable = code === "network" || code === "timeout" || code === "http-403" || code === "http-429" || code.indexOf("http-5") === 0;
+      if (retryable && i + 1 < VERSION_FILES.length) return fetchLatestRelease(i + 1);
       throw err;
     });
   }
@@ -1436,17 +1456,26 @@
     try { info = OJ.versionInfo(ext.runtime.getManifest()); } catch (e) { info = { version: "", name: "" }; }
     btn.disabled = true;
     setUpdateStatus("检查中…", null);
-    fetchLatestRelease(false).then(function (data) {
+    fetchLatestRelease(0).then(function (data) {
       var tag = data && typeof data.tag_name === "string" ? data.tag_name : "";
-      if (!tag) throw new Error("bad release");
+      if (!tag) { var relErr = new Error("bad release"); relErr.code = "bad-release"; throw relErr; }
       var published = data && typeof data.published_at === "string" ? data.published_at : "";
       var url = data && typeof data.html_url === "string" ? data.html_url : "";
       if (url.indexOf(REPO_URL + "/releases/") !== 0) url = RELEASES_URL;
       var result = OJ.updateCheckStatus(info.version, info.name, tag, published);
-      if (result.kind === "invalid") throw new Error("bad version");
+      if (result.kind === "invalid") { var verErr = new Error("bad version"); verErr.code = "bad-version"; throw verErr; }
       setUpdateStatus(result.text, result.newer ? { label: "查看更新", url: url } : null);
-    }).catch(function () {
-      setUpdateStatus("检查失败，请稍后重试", { label: "打开 Releases", url: RELEASES_URL });
+    }).catch(function (err) {
+      var code = err && err.code ? String(err.code) : "";
+      var text = "检查失败，请稍后重试";
+      if (code === "timeout") text = "检查失败：请求超时";
+      else if (code === "network") text = "检查失败：网络不可达";
+      else if (code === "http-403" || code === "http-429") text = "检查失败：GitHub 拒绝访问（" + code.slice(5) + "）";
+      else if (code.indexOf("http-") === 0) text = "检查失败：HTTP " + code.slice(5);
+      else if (code === "bad-release") text = "检查失败：未找到发布信息";
+      else if (code === "bad-version") text = "检查失败：版本信息异常";
+      if (typeof console !== "undefined" && console.warn) console.warn("[OJ Timer] 检查更新失败", err);
+      setUpdateStatus(text, { label: "打开 Releases", url: RELEASES_URL });
     }).then(function () {
       btn.disabled = false;
     });

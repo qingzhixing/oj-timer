@@ -447,9 +447,25 @@ var OJ = (function () {
          .replace(/\s*-\s*力扣.*$/, "")
          .replace(/\s*[-_]\s*牛客网.*$/, "")
          .replace(/\s*-\s*AcWing.*$/i, "")
-         .replace(/\s*[-_]\s*AcWing.*$/i, "");
+         .replace(/\s*[-_]\s*AcWing.*$/i, "")
+         .replace(/\s*(?:题解|解説|MarkDown\s*视图|复制|翻译|Editorial|Copy|Translate)(?:\s*[✕×]\s*(?:题解|解説|MarkDown\s*视图|复制|翻译|Editorial|Copy|Translate))*\s*$/i, "")
+         .replace(/\s*[✕×]\s*$/, "");
     if (t.length > 80) t = t.slice(0, 80);
     return t;
+  }
+
+  /* 翻译插件会把工具栏文字塞进标题元素；按清理后的长度选，残留噪声的候选降权。 */
+  function pickProblemTitle(candidates) {
+    var best = "";
+    var bestScore = -1;
+    var noise = /(?:题解|解説|MarkDown\s*视图|复制|翻译|Editorial|Copy|Translate|[✕×])/i;
+    for (var i = 0; i < (candidates || []).length; i++) {
+      var t = cleanProblemTitle(candidates[i]);
+      if (!t) continue;
+      var score = t.length - (noise.test(t) ? 1000 : 0);
+      if (score > bestScore) { best = t; bestScore = score; }
+    }
+    return best;
   }
 
   /* ---------- 像素素材：AE 风格电路芯片 12×12、5×7 点阵字（popup 与 content 共用） ---------- */
@@ -1407,6 +1423,7 @@ var OJ = (function () {
     SETTINGS_IMPORT: "settings:import",
     TIMER_IMPORT: "timer-data:import",
     UI_SAVE_PILL: "ui:savePill",
+    RELAY_FETCH: "relayFetch",
     send: function (msg) {
       try {
         var p = ext.runtime.sendMessage(msg);
@@ -1461,6 +1478,7 @@ var OJ = (function () {
     isoTime: isoTime,
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,
+    pickProblemTitle: pickProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
     readState: readState,
     timerBackupSnapshot: timerBackupSnapshot,

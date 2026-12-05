@@ -28,6 +28,25 @@
     return request(url, opts, timeoutMs).then(function (res) { return res.text(); });
   }
 
+  /* 背景页的跨站 fetch 不带站点登录 Cookie；让当前标签页的 content script 同源代取。 */
+  function relayFetch(t, url, headers) {
+    try {
+      if (!t || t.tabId == null) return Promise.resolve(null);
+      var tabs = OJ.ext && OJ.ext.tabs;
+      if (!tabs || typeof tabs.sendMessage !== "function") return Promise.resolve(null);
+      return Promise.resolve(tabs.sendMessage(t.tabId, {
+        type: OJ.Msg.RELAY_FETCH,
+        url: url,
+        headers: headers || {}
+      })).then(function (res) {
+        if (!res || res.ok !== true || typeof res.text !== "string") return null;
+        return res;
+      }, function () { return null; });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
   function checkPlatform(t, s) {
     if (t.platform === "codeforces") return checkCodeforces(t, s);
     if (t.platform === "atcoder") return checkAtCoder(t, s);
@@ -111,20 +130,7 @@
     return best;
   }
 
-  /* 洛谷：record/list 加 _contentOnly=1 返回 JSON，status 12 即 AC；
-     未登录/被风控时退回解析页面内嵌的 _feInjection，并把原因报成错误便于排查。 */
-  async function checkLuogu(t, s) {
-    var uid = (s.luoguUid || "").trim();
-    if (!uid) return { state: "unconfigured", message: "未填写洛谷 UID" };
-    if (!/^\d+$/.test(uid)) throw new Error("洛谷 UID 必须是纯数字（个人主页链接 luogu.com.cn/user/ 后面那段）");
-    var since = t.createdAt || Date.now();
-    var url = "https://www.luogu.com.cn/record/list?user=" + encodeURIComponent(uid) +
-              "&pid=" + encodeURIComponent(t.pid) + "&_contentOnly=1";
-    var text = await fetchText(url, {
-      credentials: "include",
-      headers: { "x-luogu-type": "content-only", "Referer": "https://www.luogu.com.cn/" }
-    });
-
+  function parseLuoguText(text, t, since) {
     var data = null;
     try { data = JSON.parse(text); } catch (e) { data = luoguEmbeddedState(text); }
 
@@ -145,26 +151,131 @@
     throw new Error("洛谷返回内容无法解析");
   }
 
-  /* AtCoder：官方无 API，用 AtCoder Problems (kenkoooo) 的公开提交接口，延迟约数秒到数分钟。 */
-  async function checkAtCoder(t, s) {
-    var handle = (s.atcoderHandle || "").trim();
-    if (!handle) return { state: "unconfigured", message: "未填写 AtCoder 用户名" };
+  /* 洛谷：record/list 加 _contentOnly=1 返回 JSON，status 12 即 AC；
+     背景页请求不带登录 Cookie，优先让洛谷标签页同源代取，失败再回退直连。 */
+  async function checkLuogu(t, s) {
+    var uid = (s.luoguUid || "").trim();
+    if (!uid) return { state: "unconfigured", message: "未填写洛谷 UID" };
+    if (!/^\d+$/.test(uid)) throw new Error("洛谷 UID 必须是纯数字（个人主页链接 luogu.com.cn/user/ 后面那段）");
     var since = t.createdAt || Date.now();
-    var from = Math.floor((since - 60000) / 1000);
-    var url = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=" +
-              encodeURIComponent(handle) + "&from_second=" + from;
-    var subs = await fetchJson(url);
-    if (!Array.isArray(subs)) throw new Error("AtCoder API 返回异常");
+    var url = "https://www.luogu.com.cn/record/list?user=" + encodeURIComponent(uid) +
+              "&pid=" + encodeURIComponent(t.pid) + "&_contentOnly=1";
+    var opts = {
+      credentials: "include",
+      headers: { "x-luogu-type": "content-only", "Referer": "https://www.luogu.com.cn/" }
+    };
+
+    var relayError = null;
+    var relay = await relayFetch(t, url, opts.headers);
+    if (relay) {
+      try { return parseLuoguText(relay.text, t, since); }
+      catch (e) { relayError = e; }
+    }
+
+    var text;
+    try { text = await fetchText(url, opts); }
+    catch (e) {
+      if (relayError) throw relayError;
+      if (/^HTTP 401\b/.test(String(e && e.message))) {
+        throw new Error("洛谷未登录：请先在浏览器登录洛谷，再点检测");
+      }
+      throw e;
+    }
+    return parseLuoguText(text, t, since);
+  }
+
+  function atcoderTimeMs(text) {
+    var m = String(text || "").match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\s*([+-])(\d{2}):?(\d{2}))?/);
+    if (!m) return 0;
+    var ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    if (m[7]) {
+      var off = (+m[8] * 60 + +m[9]) * 60000;
+      ms -= m[7] === "+" ? off : -off;
+    } else {
+      ms -= 9 * 3600000;
+    }
+    return ms;
+  }
+
+  /* 解析 AtCoder 我的提交页：每行同时含题目和提交链接，状态列显示 AC。 */
+  function atcoderSubmissionsFromHtml(html) {
+    var out = [];
+    var rows = String(html || "").split(/<tr\b/i);
+    for (var i = 1; i < rows.length; i++) {
+      var row = rows[i].split(/<\/tr>/i)[0];
+      var task = row.match(/\/contests\/[^/"']+\/tasks\/([^/"'?#]+)/);
+      if (!task) continue;
+      var sub = row.match(/\/contests\/[^/"']+\/submissions\/(\d+)/);
+      if (!sub) continue;
+      if (!/label-success/i.test(row) && !/>\s*AC\s*</i.test(row)) continue;
+      var at = atcoderTimeMs(row);
+      if (!at) continue;
+      out.push({
+        id: Number(sub[1]) || sub[1],
+        problem_id: decodeURIComponent(task[1]),
+        result: "AC",
+        epoch_second: Math.floor(at / 1000)
+      });
+    }
+    return out;
+  }
+
+  function atcoderMatch(list, t, since) {
     var best = null;
-    for (var i = 0; i < subs.length; i++) {
-      var sub = subs[i];
-      if (sub.problem_id !== t.pid) continue;
+    for (var i = 0; i < (list || []).length; i++) {
+      var sub = list[i];
+      if (String(sub.problem_id) !== String(t.pid)) continue;
       if (sub.result !== "AC") continue;
       var at = sub.epoch_second ? sub.epoch_second * 1000 : 0;
       if (!at || at < since) continue;
       if (!best || at > best.at) best = { state: "ac", at: at, submissionId: sub.id };
     }
-    return best || { state: "pending" };
+    return best;
+  }
+
+  /* 登录后的“我的提交”页能立即看到本题 AC，且不依赖用户名配置。 */
+  async function relayAtCoder(t, since) {
+    var contest = t.contestId || String(t.pid || "").replace(/_[^_]+$/, "");
+    if (!contest || !t.pid) return null;
+    var url = "https://atcoder.jp/contests/" + encodeURIComponent(contest) +
+              "/submissions/me?f.Task=" + encodeURIComponent(t.pid) + "&f.Status=AC";
+    var relay = await relayFetch(t, url, {});
+    if (!relay) return null;
+    if (/<title>[^<]*(?:sign in|login)/i.test(relay.text) || /action="\/login"/i.test(relay.text)) {
+      return { state: "login" };
+    }
+    var hit = atcoderMatch(atcoderSubmissionsFromHtml(relay.text), t, since);
+    return hit || { state: "pending" };
+  }
+
+  /* AtCoder：优先读当前标签页的“我的提交”，再回退 AtCoder Problems (kenkoooo) 接口。 */
+  async function checkAtCoder(t, s) {
+    var since = t.createdAt || Date.now();
+    var page = await relayAtCoder(t, since);
+    if (page && page.state === "ac") return page;
+    if (page && page.state === "login") {
+      throw new Error("AtCoder 未登录：请先在浏览器登录 AtCoder 再试");
+    }
+
+    var handle = (s.atcoderHandle || "").trim();
+    if (!handle) return { state: "unconfigured", message: "未填写 AtCoder 用户名" };
+
+    var from = Math.floor((since - 60000) / 1000);
+    var url = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=" +
+              encodeURIComponent(handle) + "&from_second=" + from;
+    var subs;
+    try { subs = await fetchJson(url); }
+    catch (e) {
+      if (page) return { state: "pending" };
+      throw e;
+    }
+    if (!Array.isArray(subs)) {
+      if (page) return { state: "pending" };
+      throw new Error("AtCoder API 返回异常");
+    }
+    var best = atcoderMatch(subs, t, since);
+    if (best) return best;
+    return page && page.state === "pending" ? page : { state: "pending" };
   }
 
   /* ---------- 新增平台：LeetCode / 牛客 / AcWing ---------- */

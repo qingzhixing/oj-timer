@@ -35,6 +35,7 @@ var tabActivatedListener = null;
 var tabUpdatedListener = null;
 var activeTab = null;
 var routes = {};
+var tabRelay = null;
 var notifications = [];
 
 function deepCopy(v) {
@@ -87,7 +88,12 @@ var chrome = {
     },
     onRemoved: { addListener: function (fn) { tabRemovedListener = fn; } },
     onActivated: { addListener: function (fn) { tabActivatedListener = fn; } },
-    onUpdated: { addListener: function (fn) { tabUpdatedListener = fn; } }
+    onUpdated: { addListener: function (fn) { tabUpdatedListener = fn; } },
+    sendMessage: function (id, msg) {
+      if (typeof tabRelay !== "function") return Promise.reject(new Error("no tab receiver"));
+      try { return Promise.resolve(tabRelay(id, msg)); }
+      catch (e) { return Promise.reject(e); }
+    }
   },
   action: {
     setBadgeText: function () { return Promise.resolve(); },
@@ -344,6 +350,12 @@ async function testSharedContract() {
     OJ.cleanProblemTitle("A. 题目_牛客网"));
   ok("去掉 AcWing 后缀", OJ.cleanProblemTitle("1. A+B - AcWing") === "1. A+B",
     OJ.cleanProblemTitle("1. A+B - AcWing"));
+  ok("裁掉翻译插件的工具栏",
+    OJ.cleanProblemTitle("A - Same Side 题解 ✕ MarkDown视图 ✕ 复制 ✕ 翻译") === "A - Same Side",
+    OJ.cleanProblemTitle("A - Same Side 题解 ✕ MarkDown视图 ✕ 复制 ✕ 翻译"));
+  ok("候选评分不让噪声标题胜出",
+    OJ.pickProblemTitle(["A - Same Side 题解 MarkDown视图", "A - Same Side"]) === "A - Same Side",
+    OJ.pickProblemTitle(["A - Same Side 题解 MarkDown视图", "A - Same Side"]));
   ok("标题最长 80 字", OJ.cleanProblemTitle(new Array(100).join("x")).length === 80);
 
   var t = OJ.Timer.create({
@@ -673,6 +685,32 @@ async function testLuogu() {
   await send({ type: "hello", problem: problem2 });
   var pending = await send({ type: "poll", key: problem2.key, force: true });
   ok("非 12 状态保持 pending", pending.state === "pending", pending);
+
+  var relayed = { key: "lg:P1003", platform: "luogu", pid: "P1003", title: "C",
+    url: "https://www.luogu.com.cn/problem/P1003" };
+  await send({ type: "hello", problem: relayed }, { tab: { id: 7 } });
+  routes["https://www.luogu.com.cn"] = { code: 401, message: "请先登录" };
+  tabRelay = function (id, msg) {
+    if (msg && msg.type === "relayFetch" && /record\/list/.test(msg.url)) {
+      return { ok: true, status: 200, text: JSON.stringify({
+        currentData: { records: { result: [{ id: 903, status: 12, submitTime: nowSec() }] } }
+      }) };
+    }
+    return { ok: false };
+  };
+  var viaTab = await send({ type: "poll", key: relayed.key, force: true }, { tab: { id: 7 } });
+  ok("洛谷标签页同源代取能识别 AC", viaTab.state === "ac", viaTab);
+  tabRelay = null;
+}
+
+function atcoderAcHtml(pid, id, sec) {
+  var jst = new Date(sec * 1000 + 9 * 3600000).toISOString().replace("T", " ").slice(0, 19) + "+0900";
+  return '<table><tbody><tr>' +
+    '<td><a href="/contests/abc352/submissions/' + id + '">' + id + '</a></td>' +
+    '<td><a href="/contests/abc352/tasks/' + pid + '">A</a></td>' +
+    '<td><span class="label label-success">AC</span></td>' +
+    '<td><time>' + jst + '</time></td>' +
+    '</tr></tbody></table>';
 }
 
 async function testAtCoder() {
@@ -700,6 +738,23 @@ async function testAtCoder() {
   ];
   var pending = await send({ type: "poll", key: problem2.key, force: true });
   ok("WA 不触发 AC", pending.state === "pending", pending);
+
+  setSettings({ atcoderHandle: "" });
+  var onPage = { key: "atc:abc352_a", platform: "atcoder", pid: "abc352_a",
+    contestId: "abc352", title: "A",
+    url: "https://atcoder.jp/contests/abc352/tasks/abc352_a" };
+  await send({ type: "hello", problem: onPage }, { tab: { id: 8 } });
+  routes["https://kenkoooo.com"] = [];
+  tabRelay = function (id, msg) {
+    if (msg && msg.type === "relayFetch" && /submissions\/me/.test(msg.url)) {
+      return { ok: true, status: 200, text: atcoderAcHtml("abc352_a", 81257635, nowSec()) };
+    }
+    return { ok: false };
+  };
+  var pageAc = await send({ type: "poll", key: onPage.key, force: true }, { tab: { id: 8 } });
+  ok("AtCoder 我的提交页可绕过用户名配置", pageAc.state === "ac", pageAc);
+  tabRelay = null;
+  setSettings({ atcoderHandle: "kenkoooo" });
 }
 
 async function testLeetcode() {

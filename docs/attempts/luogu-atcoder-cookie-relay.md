@@ -1,0 +1,51 @@
+# 洛谷 / AtCoder 的登录态请求：只能由页面自己发
+
+状态：代码与本地测试已通过；真实登录态的 Cookie 携带仍需用户实测。
+
+## 一句话结论
+
+背景页的跨站 `fetch` 不会带站点登录 Cookie，洛谷 `record/list` 因此返回 401 登录页；改为让当前 OJ 标签页的 content script 同源代取，不再依赖背景页请求。翻译插件污染标题则用“先裁工具栏、再给候选打分”解决。
+
+## 症状
+
+- 洛谷检测报「洛谷返回的是网页而不是 JSON（可能被风控或未登录）」；截图里用户明明已登录。
+- AtCoder 检测没有可见错误，计时器一直「已暂停」；kenkoooo 可能延迟数分钟。
+- 装了翻译插件后，AtCoder 标题变成 `A - Same Side 题解 ✕ MarkDown视图 ✕ 复制 ✕ 翻译`。
+
+## 已经确认的
+
+- 本机 curl 未登录请求 `https://www.luogu.com.cn/record/list?user=...&pid=...&_contentOnly=1` 返回 401，正文是登录页 HTML；`/problem/B2004` 正常 200。
+- 用 Chrome for Testing 在扩展 service worker 里直接调用 `OJ.Polling.checkLuogu`，同样得到 `HTTP 401`；扩展自己的 background fetch 确实等于未登录。
+- 同一页面由 content script 发 `relayFetch`，请求确实带页面源、可通过白名单；未登录时拿到 401 HTML，说明请求路径通了。
+- AtCoder 未登录时 `/contests/<contest>/submissions/me` 返回 200 登录页（title `Sign In - AtCoder`），可据此给出明确提示。
+- AtCoder 的 `/contests/<contest>/submissions/me?f.Task=<pid>&f.Status=AC` 登录后是“我的提交”页，能立即看到本题 AC，不依赖 kenkoooo 延迟或用户名配置。
+- 标题污染直接来自 `#task-statement .h2` 的 `textContent`：翻译插件把工具栏按钮文字注入同一元素，旧逻辑“取最长候选”必然选中污染串。
+
+## 现行方案
+
+代码入口：
+
+- `polling.js` 的 `relayFetch(t, url, headers)`：有 `t.tabId` 时向该标签页 content script 发 `OJ.Msg.RELAY_FETCH`，只接受 `{ok:true,text}`，失败返回 `null`。
+- `content.js` 的 `relayAllowed(url)`：必须同 origin；洛谷只放行 `/record/list`；AtCoder 只放行 `/contests/<contest>/submissions` 与 `/submissions/me`。content script 用 `credentials:"include"` 代取后回 `{ok,status,text}`。
+- 洛谷 `checkLuogu` 先走中继，解析失败再回退直连；直连 401 时提示「洛谷未登录」。
+- AtCoder `checkAtCoder` 先走中继；中继看到 AC 直接返回，看到登录页直接报「AtCoder 未登录」；否则再查 kenkoooo。
+- 标题：`cleanProblemTitle` 裁掉末尾工具栏片段；`pickProblemTitle` 先清理，再对仍含噪声的候选扣 1000 分，最后才比长度。
+
+## 验证
+
+- `node tests/run-tests.js`：`pass=318 fail=0`，新增洛谷中继 AC、AtCoder 中继 AC、标题清洗与候选评分断言。
+- CDP 实测：AtCoder 页面 `relayFetch` 到 `/submissions/me` 返回 200 登录页；洛谷页面 `relayFetch` 到 `/record/list` 返回 401；在洛谷页面请求 AtCoder URL 被白名单拒绝（`blocked`）。
+- 未验证：真实登录用户下中继请求是否带回洛谷 Cookie。标准行为是 content script 的 fetch 使用页面源与 Cookie jar，但仍需一次真实登录态验证。
+
+## 下次不要
+
+- 不要用 background service worker 的 `fetch` 抓需要登录的 OJ 提交记录；MV3 下它不等同于页面请求。
+- 不要为了带 Cookie 去加 `scripting` 权限或把页面脚本注入主世界；同源中继权限面更小。
+- 不要用“取最长标题”处理 DOM 候选；噪声文本通常更长。
+- 不要把 kenkoooo 的延迟当成立即失败；它只是回退源，不是唯一来源。
+
+## 相关
+
+- [title-band.md](title-band.md)
+- [update-check-403.md](update-check-403.md)
+- 代码：`polling.js`、`content.js`、`common.js`

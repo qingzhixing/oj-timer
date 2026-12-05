@@ -193,6 +193,43 @@
 
   var send = OJ.Msg.send;
 
+  /* background 不能带站点 Cookie，改由当前页面同源代取提交记录；只放行白名单路径。 */
+  function relayAllowed(url) {
+    try {
+      var u = new URL(url);
+      if (u.origin !== location.origin) return false;
+      if (u.origin === "https://www.luogu.com.cn") return u.pathname === "/record/list";
+      if (u.origin === "https://atcoder.jp") {
+        return /^\/contests\/[^/]+\/submissions(?:\/me)?$/.test(u.pathname);
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  if (OJ.ext && OJ.ext.runtime && OJ.ext.runtime.onMessage) {
+    OJ.ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+      if (!msg || msg.type !== OJ.Msg.RELAY_FETCH) return false;
+      if (!relayAllowed(msg.url)) {
+        sendResponse({ ok: false, status: 0, error: "blocked" });
+        return false;
+      }
+      fetch(msg.url, {
+        credentials: "include",
+        cache: "no-store",
+        headers: msg.headers || {}
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          sendResponse({ ok: res.ok, status: res.status, text: text });
+        });
+      }).catch(function (err) {
+        sendResponse({ ok: false, status: 0, error: String((err && err.message) || err) });
+      });
+      return true;
+    });
+  }
+
   function setHostPos(left, top) {
     host.style.setProperty("left", left + "px", "important");
     host.style.setProperty("top", top + "px", "important");
@@ -426,10 +463,7 @@
       raw.push(document.title || "");
       var meta = document.querySelector('meta[property="og:title"]');
       if (meta && meta.content) raw.push(meta.content);
-      for (var i = 0; i < raw.length; i++) {
-        var t = OJ.cleanProblemTitle(raw[i]);
-        if (t.length > best.length) best = t;
-      }
+      best = OJ.pickProblemTitle(raw);
     } catch (e) { /* 忽略 */ }
     return best;
   }

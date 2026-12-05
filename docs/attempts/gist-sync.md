@@ -33,7 +33,7 @@
 
 - node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、创建 secret gist 且请求体不含 Token/settings、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token。
 - 当前全量测试 pass=358 fail=0。
-- `v1.7.0-rc.1` 已发布（2026-12-05，prerelease，Release run 47513238084，CI run 47513231888）；本次「计时器同步、去掉设置同步、美化 JSON」的改动已进入该 RC。
+- `v1.6.0-rc.2` 候选（2026-12-05）：在 `v1.6.0-rc.1` 的 Gist 同步上加入进行中的计时器、去掉设置同步、格式化 JSON；发布验证见后续记录。
 - Gist 内容与文件大小受 GitHub 限制；3000 条记录接近上限，若 GitHub 返回 422，界面会显示错误，本地记录不会丢失。
 
 ## 下次不要

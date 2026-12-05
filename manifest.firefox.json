@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OJ Timer — 算法竞赛刷题计时",
-  "version": "1.7.0",
-  "version_name": "1.7.0-rc.1",
+  "version": "1.6.0",
+  "version_name": "1.6.0-rc.2",
   "description": "在 Codeforces / AtCoder / 洛谷 / LeetCode / 牛客 / AcWing 题目页自动计时，多数平台检测到 AC 后自动停止并记录每题用时；可手动同步到私有 Gist。",
   "icons": {
     "16": "icons/icon16.png",

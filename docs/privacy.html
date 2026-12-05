@@ -130,7 +130,7 @@
     </div>
 
     <p class="lede">
-      OJ Timer 是一个默认在本机运行的浏览器扩展。它不运营开发者后端，不收集遥测、广告或分析数据，也不会把您的计时、记录、设置或浏览内容上传给开发者或出售给任何第三方。只有您在设置页主动点击“同步”时，扩展才会使用您填写的 GitHub Token 把 AC 记录与设置写入您自己的私有 Gist。
+      OJ Timer 是一个默认在本机运行的浏览器扩展。它不运营开发者后端，不收集遥测、广告或分析数据，也不会把您的计时、记录、设置或浏览内容上传给开发者或出售给任何第三方。只有您在设置页主动点击“同步”时，扩展才会使用您填写的 GitHub Token 把 AC 记录与进行中的计时器写入您自己的私有 Gist。
     </p>
 
     <h2><span class="no">01</span>适用范围</h2>
@@ -141,22 +141,22 @@
       <thead><tr><th>数据</th><th>用途</th><th>保存与传输</th></tr></thead>
       <tbody>
         <tr><td>当前页面的 URL、标题、题目编号、平台标识</td><td>识别您正在做哪道题，匹配已有计时</td><td>本地保存；题目/比赛编号查询时只发给对应 OJ</td></tr>
-        <tr><td>计时状态、开始/暂停时间、累计用时、AC 记录</td><td>显示计时、生成记录、导出备份</td><td>默认仅保存在本地；手动同步时 AC 记录写入您自己的私有 Gist</td></tr>
-        <tr><td>您填写的 OJ 用户名 / UID、平台开关、计时选项</td><td>查询对应平台的提交结果，恢复您的设置</td><td>本地保存；查询时只发给对应 OJ（AtCoder 为 kenkoooo.com API）；手动同步时设置写入您自己的私有 Gist</td></tr>
+        <tr><td>计时状态、开始/暂停时间、累计用时、AC 记录</td><td>显示计时、生成记录、导出备份</td><td>默认仅保存在本地；手动同步时 AC 记录与进行中的计时器写入您自己的私有 Gist，计时器以暂停状态恢复</td></tr>
+        <tr><td>您填写的 OJ 用户名 / UID、平台开关、计时选项</td><td>查询对应平台的提交结果，恢复您的设置</td><td>本地保存；查询时只发给对应 OJ（AtCoder 为 kenkoooo.com API）；不会写入 Gist（同步不含设置）</td></tr>
         <tr><td>可选的 GitHub Token</td><td>仅用于手动读写您自己的私有 Gist</td><td>只保存在本地；同步时发送给 api.github.com，不写入备份或 Gist</td></tr>
         <tr><td>剪贴板写入</td><td>仅在您点击“复制”导出时写入备份 JSON</td><td>否</td></tr>
         <tr><td>通知</td><td>检测到 AC 时在本机弹出系统通知</td><td>否</td></tr>
         <tr><td>“检查更新”请求</td><td>手动查看是否有新版本</td><td>只访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；发送 IP 与浏览器 UA，不发送本地数据，结果不保存</td></tr>
       </tbody>
     </table>
-    <p class="note"><b>Firefox 数据收集声明：</b>Firefox 版在安装时声明收集“个人身份信息”和“浏览活动”。这是因为查询提交记录时，扩展会把您填写的 OJ 用户名/UID 以及当前题目或比赛编号发送给对应的 OJ（AtCoder 使用公开的 kenkoooo.com API），仅用于判断是否 AC；不发送给开发者，也不发送给上述站点之外的第三方，不用于广告或分析。手动同步时，扩展会把 AC 记录、设置和您填写的 GitHub Token 发送给 api.github.com；Token 仅用于这次请求，不会发送给开发者。</p>
+    <p class="note"><b>Firefox 数据收集声明：</b>Firefox 版在安装时声明收集“个人身份信息”和“浏览活动”。这是因为查询提交记录时，扩展会把您填写的 OJ 用户名/UID 以及当前题目或比赛编号发送给对应的 OJ（AtCoder 使用公开的 kenkoooo.com API），仅用于判断是否 AC；不发送给开发者，也不发送给上述站点之外的第三方，不用于广告或分析。手动同步时，扩展会把 AC 记录、进行中的计时器和您填写的 GitHub Token 发送给 api.github.com；Token 仅用于这次请求，不会发送给开发者。</p>
     <p>扩展不读取您的 OJ 密码、支付信息、通讯录、位置、健康数据，也不记录键盘输入或屏幕内容。</p>
 
     <h2><span class="no">03</span>数据存储与保留</h2>
     <ul>
       <li>所有数据默认保存在当前浏览器的 <code>chrome.storage.local</code>（Firefox 为 <code>browser.storage.local</code>）中，不会自动跨设备同步。</li>
       <li>AC 记录默认最多保留最近 3000 条；计时器只保留当前未完成和最近完成的题目。</li>
-      <li>手动同步只写入 AC 记录与设置，不包含运行中的计时器；这些内容保存在您 GitHub 账号下的 secret Gist 中，直到您在 GitHub 删除该 Gist 或在扩展中断开同步。</li>
+      <li>手动同步只写入 AC 记录与进行中的计时器，不包含设置；计时器在另一台设备以暂停状态恢复。这些内容保存在您 GitHub 账号下的 secret Gist 中，直到您在 GitHub 删除该 Gist 或在扩展中断开同步。</li>
       <li>数据会一直保留，直到您在扩展内删除单条记录、卸载扩展，或清除浏览器扩展数据。</li>
     </ul>
 
@@ -165,7 +165,7 @@
       <li>扩展没有开发者服务器，不发送遥测、崩溃报告、使用统计或广告标识。</li>
       <li>为了检测 AC，扩展会使用您浏览器中对应 OJ 的登录状态，向该 OJ 站点请求提交记录；请求只发往您正在使用的平台（AtCoder 还会使用其公开的 kenkoooo.com API）。这是提供功能所必需的，不构成向开发者共享数据。</li>
       <li>只有在您点击“检查更新”时，扩展才会访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；请求只包含 IP 与浏览器 UA，不发送计时、记录或设置，结果只在界面展示，不保存。</li>
-      <li>只有在您点击“同步”时，扩展才会连接 api.github.com，用您填写的 Token 读取并写入您指定的 secret Gist。Gist 内容包含 AC 记录和设置（其中可能有 OJ 用户名），不包含 GitHub Token 或运行中的计时器。公开 Gist 会被拒绝。</li>
+      <li>只有在您点击“同步”时，扩展才会连接 api.github.com，用您填写的 Token 读取并写入您指定的 secret Gist。Gist 内容包含 AC 记录和进行中的计时器（题目与用时），不包含设置、OJ 用户名或 GitHub Token。公开 Gist 会被拒绝。</li>
       <li>扩展不会把数据出售、出租或共享给数据经纪商、广告商或其他第三方。</li>
       <li>扩展不加载远程代码；所有 JavaScript 都随扩展包一起分发。</li>
     </ul>
@@ -213,13 +213,13 @@
       </ul>
 
       <h3>Storage and retention</h3>
-      <p>Data is stored by default in <code>browser.storage.local</code> / <code>chrome.storage.local</code> and is not synced across devices automatically. Up to 3000 AC records are retained. A manual sync writes only AC records and settings to a secret Gist in your own GitHub account; running timers are not included. Gist data remains until you delete the Gist on GitHub or disconnect sync in the extension.</p>
+      <p>Data is stored by default in <code>browser.storage.local</code> / <code>chrome.storage.local</code> and is not synced across devices automatically. Up to 3000 AC records are retained. A manual sync writes only AC records and in-progress timers to a secret Gist in your own GitHub account; settings are not included, and timers restore paused on the other device. Gist data remains until you delete the Gist on GitHub or disconnect sync in the extension.</p>
 
       <h3>Transmission and sharing</h3>
       <p>There is no developer server, telemetry, crash reporting, or advertising. To detect AC, the extension uses your existing browser session to request submission data from the OJ site you are already using (AtCoder also uses its public kenkoooo.com API). The extension does not sell, rent, or share data with data brokers, advertisers, or other third parties, and it does not execute remote code.</p>
-      <p>Only when you click Sync does the extension contact api.github.com, using the token you entered, to read and write the secret Gist you specified. The Gist contains AC records and settings (which may include OJ handles), but not the GitHub token or running timers. Public Gists are rejected.</p>
+      <p>Only when you click Sync does the extension contact api.github.com, using the token you entered, to read and write the secret Gist you specified. The Gist contains AC records and in-progress timers (problem and elapsed time), but not settings, OJ handles, or the GitHub token. Public Gists are rejected.</p>
       <p>When you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; no local data is included, and the result is not stored.</p>
-      <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information and browsing activity. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results. The data is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics. On manual sync, AC records, settings, and the GitHub token you entered are sent to api.github.com; the token is used only for that request and is never sent to the developer.</p>
+      <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information and browsing activity. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results. The data is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics. On manual sync, AC records, in-progress timers, and the GitHub token you entered are sent to api.github.com; the token is used only for that request and is never sent to the developer.</p>
 
       <h3>Permissions</h3>
       <ul>

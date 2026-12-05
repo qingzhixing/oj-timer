@@ -136,6 +136,7 @@ async function handleMessage(msg, sender) {
     case OJ.Msg.TIMER_IMPORT: return importTimerData(msg.payload);
     case OJ.Msg.SYNC_RUN: return runGistSync(msg);
     case OJ.Msg.SYNC_DISCONNECT: return disconnectGist();
+    case OJ.Msg.SYNC_STATUS: return getSyncStatus();
     case OJ.Msg.UI_SAVE_PILL: return savePillUI(msg.pos);
     default: return { ok: false, error: "unknown message" };
   }
@@ -284,7 +285,6 @@ async function removeHistory(key, acAt) {
 async function saveSettings(patch) {
   return withStore(function (s) {
     s.settings = OJ.mergeSettings(Object.assign({}, s.settings, patch || {}));
-    s.sync.settingsUpdatedAt = Date.now();
     return { ok: true, settings: clone(s.settings) };
   });
 }
@@ -310,7 +310,6 @@ async function importTimerData(payload) {
 async function importSettings(raw) {
   return withStore(function (s) {
     s.settings = OJ.sanitizeSettings(raw);
-    s.sync.settingsUpdatedAt = Date.now();
     return { ok: true, settings: clone(s.settings) };
   });
 }
@@ -329,6 +328,11 @@ function readSyncToken() {
 
 function saveSyncToken(token) {
   return ext.storage.local.set({ syncToken: token });
+}
+
+async function getSyncStatus() {
+  var token = await readSyncToken();
+  return { ok: true, hasToken: !!token };
 }
 
 function clearSyncToken() {
@@ -410,6 +414,8 @@ function parseGistPayload(gist) {
   }
   if (Number(raw.version) > 1) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
   if (!Array.isArray(raw.history)) throw syncError("Gist 同步文件缺少 AC 记录", "format");
+  if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError("Gist 计时器数据格式不正确", "format");
+  if (raw.current != null && typeof raw.current !== "string") throw syncError("Gist 当前题目数据格式不正确", "format");
   return raw;
 }
 
@@ -419,14 +425,17 @@ function appVersion() {
 
 function buildSyncPayload(s) {
   var normalized = OJ.mergeSyncHistory(s.history, []).history;
+  var now = Date.now();
+  var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
+  var timers = OJ.syncTimerSnapshot(s.timers, currentKey, now);
   return {
     app: "OJ Timer",
     kind: "sync",
     version: 1,
     appVersion: appVersion(),
-    exportedAt: OJ.isoTime(Date.now()),
-    settingsUpdatedAt: Number(s.sync.settingsUpdatedAt) || 0,
-    settings: OJ.sanitizeSettings(s.settings),
+    exportedAt: OJ.isoTime(now),
+    current: timers.current,
+    timers: timers.timers,
     history: normalized
   };
 }
@@ -442,7 +451,7 @@ async function syncFailure(err) {
 
 function gistFiles(payload) {
   var files = {};
-  files[OJ.SYNC_FILE] = { content: JSON.stringify(payload) };
+  files[OJ.SYNC_FILE] = { content: JSON.stringify(payload, null, 2) };
   return files;
 }
 
@@ -471,7 +480,8 @@ async function createGist(token) {
     ok: true, created: true, gistId: gist.id, gistUrl: gist.html_url || "",
     lastSyncAt: Date.now(), historyCount: payload.history.length, remoteCount: 0,
     historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0,
-    settingsApplied: false
+    timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0,
+    timerCount: payload.timers.length, currentApplied: false
   };
 }
 
@@ -494,15 +504,21 @@ async function syncExistingGist(token, gistId) {
   var merged;
   try {
     merged = await withStore(function (s) {
+      var now = Date.now();
       var historyMerge = OJ.mergeSyncHistory(s.history, remote.history);
       s.history = historyMerge.history;
-      var remoteTs = Number(remote.settingsUpdatedAt) || 0;
-      var localTs = Number(s.sync.settingsUpdatedAt) || 0;
-      var settingsApplied = false;
-      if (remote.settings && typeof remote.settings === "object" && !Array.isArray(remote.settings) && (remoteTs > localTs || localTs === 0)) {
-        s.settings = OJ.sanitizeSettings(remote.settings);
-        s.sync.settingsUpdatedAt = remoteTs;
-        settingsApplied = true;
+      var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now);
+      s.timers = timerMerge.timers;
+      var currentApplied = false;
+      var remoteCurrent = typeof remote.current === "string" ? remote.current : "";
+      var cur = s.ui && s.ui.current;
+      var curTimer = cur && s.timers[cur.key];
+      var localActive = !!(curTimer && (curTimer.status === "running" || curTimer.status === "paused"));
+      var next = remoteCurrent ? s.timers[remoteCurrent] : null;
+      if (next && !localActive && (next.status === "running" || next.status === "paused")) {
+        s.ui = s.ui || {};
+        s.ui.current = currentInfo(next, null, next);
+        currentApplied = true;
       }
       return {
         payload: buildSyncPayload(s),
@@ -513,7 +529,12 @@ async function syncExistingGist(token, gistId) {
           historyInvalid: historyMerge.invalid,
           remoteCount: historyMerge.remoteCount,
           historyCount: s.history.length,
-          settingsApplied: settingsApplied
+          timersAdded: timerMerge.added,
+          timersUpdated: timerMerge.updated,
+          timersSkipped: timerMerge.skipped,
+          timersInvalid: timerMerge.invalid,
+          timerCount: timerMerge.count,
+          currentApplied: currentApplied
         }
       };
     });

@@ -2,7 +2,7 @@
 
 > 目的：把“已经试过但失败/回退”的路线单独留下来，避免后来的人或 agent 再走一遍。
 > 这里不是更新日志，也不是设计文档；只记录会重复踩的坑。
-> 最后核对：2026-12-05；代码基线：`manifest.json` 1.6.0 / `version_name` 1.6.0-rc.1。
+> 最后核对：2026-12-05；代码基线：`manifest.json` 1.7.0 / `version_name` 1.7.0-rc.1。
 
 ## 先读这里
 
@@ -42,7 +42,7 @@
 | [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
 | [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾；标题丢弃问候语。 |
 | [leetcode-submission-query.md](leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
-| [gist-sync.md](gist-sync.md) | 只手动同步记录与设置；Token 不进备份/Gist，Gist 必须 secret。 |
+| [gist-sync.md](gist-sync.md) | 手动同步 AC 与进行中的计时器；设置不同步，计时器暂停恢复；Token 不进备份/Gist。 |
 
 ## 收录规则
 

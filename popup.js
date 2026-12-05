@@ -14,7 +14,8 @@
     history: [],
     settings: OJ.mergeSettings(),
     ui: {},
-    sync: OJ.SYNC_DEFAULTS
+    sync: OJ.SYNC_DEFAULTS,
+    hasToken: false
   };
   var live = [];
   var editing = null;
@@ -51,13 +52,19 @@
   function load(syncActive) {
     var start = syncActive === true ? send({ type: OJ.Msg.SYNC_ACTIVE }) : Promise.resolve(null);
     return start.then(function () {
-      return OJ.readState();
-    }).then(function (d) {
+      return Promise.all([
+        OJ.readState(),
+        send({ type: OJ.Msg.SYNC_STATUS })
+      ]);
+    }).then(function (res) {
+      var d = res[0] || {};
+      var info = res[1] || {};
       state.timers = d.timers;
       state.history = d.history;
       state.settings = d.settings;
       state.ui = d.ui;
       state.sync = d.sync || OJ.SYNC_DEFAULTS;
+      state.hasToken = !!(info && info.hasToken);
       render();
     }).catch(function () { /* 忽略 */ });
   }
@@ -749,6 +756,20 @@
     var sy = state.sync || OJ.SYNC_DEFAULTS;
     var gistInput = $("syncGist");
     if (gistInput && document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
+    var connected = !!sy.gistId;
+    var tokenInput = $("syncToken");
+    if (tokenInput) {
+      if (connected && state.hasToken) {
+        tokenInput.value = "";
+        tokenInput.disabled = true;
+        tokenInput.placeholder = "已储存 Token 到本地";
+      } else {
+        tokenInput.disabled = syncBusy;
+        tokenInput.placeholder = connected ? "未找到本机 Token，请重新输入" : "只保存在本机，不上传 GitHub";
+      }
+    }
+    var disconnect = $("syncDisconnect");
+    if (disconnect) disconnect.disabled = syncBusy || !connected;
     if (!syncBusy) {
       if (sy.lastError) showSyncStatus("上次同步失败：" + sy.lastError, "error");
       else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt));
@@ -1252,14 +1273,16 @@
     if (syncBusy) return;
     var tokenEl = $("syncToken");
     var gistEl = $("syncGist");
-    var token = tokenEl ? tokenEl.value.trim() : "";
+    var token = tokenEl && !tokenEl.disabled ? tokenEl.value.trim() : "";
     var gistId = gistEl ? gistEl.value.trim() : "";
     syncBusy = true;
     $("syncRun").disabled = true;
+    $("syncDisconnect").disabled = true;
     showSyncStatus("同步中…");
     send({ type: OJ.Msg.SYNC_RUN, token: token, gistId: gistId }).then(function (res) {
       syncBusy = false;
       $("syncRun").disabled = false;
+      $("syncDisconnect").disabled = !state.sync.gistId;
       if (!res || !res.ok) {
         var msg = (res && res.error) || "同步失败";
         if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
@@ -1268,16 +1291,21 @@
       if (tokenEl) tokenEl.value = "";
       var parts = [];
       if (res.created) parts.push("已创建 Gist");
-      if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条");
-      if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条");
+      if (res.timersAdded) parts.push("新增 " + res.timersAdded + " 个进行中的计时器");
+      if (res.timersUpdated) parts.push("更新 " + res.timersUpdated + " 个进行中的计时器");
+      if (res.timersInvalid) parts.push("跳过 " + res.timersInvalid + " 个损坏计时器");
+      if (res.currentApplied) parts.push("已切换到远端当前题目");
+      if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条 AC");
+      if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条 AC");
       if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
-      if (res.settingsApplied) parts.push("已应用远端设置");
       if (!parts.length) parts.push("已是最新");
-      if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条");
+      if (res.timerCount != null) parts.push("共 " + res.timerCount + " 个进行中");
+      if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条 AC");
       return load().then(function () { showSyncStatus(parts.join(" · "), "ok"); });
     }).catch(function (err) {
       syncBusy = false;
       $("syncRun").disabled = false;
+      $("syncDisconnect").disabled = !state.sync.gistId;
       showSyncStatus("同步失败：" + ((err && err.message) || "未知错误"), "error");
     });
   }
@@ -1286,19 +1314,24 @@
     if (syncBusy) return;
     syncBusy = true;
     $("syncRun").disabled = true;
+    $("syncDisconnect").disabled = true;
     showSyncStatus("正在断开…");
     send({ type: OJ.Msg.SYNC_DISCONNECT }).then(function (res) {
       syncBusy = false;
       $("syncRun").disabled = false;
-      if (!res || !res.ok) return showSyncStatus("断开失败", "error");
+      if (!res || !res.ok) {
+        $("syncDisconnect").disabled = !state.sync.gistId;
+        return showSyncStatus("断开失败", "error");
+      }
       var tokenEl = $("syncToken");
       var gistEl = $("syncGist");
       if (tokenEl) tokenEl.value = "";
       if (gistEl) gistEl.value = "";
-      return load().then(function () { showSyncStatus("已断开，本机 Token 已清除", "ok"); });
+      return load().then(function () { showSyncStatus("已断开：Gist 绑定与本机 Token 已清除", "ok"); });
     }).catch(function () {
       syncBusy = false;
       $("syncRun").disabled = false;
+      $("syncDisconnect").disabled = !state.sync.gistId;
       showSyncStatus("断开失败", "error");
     });
   }

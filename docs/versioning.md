@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.6.0-rc.1`（已发布，待实测），这是「跨设备同步：手动把 AC 记录与设置写入私有 Gist」的 MINOR 版本；同时把 AC 历史与备份上限从 500 提到 3000。上一版本线 `1.5.2` 已发布（LeetCode 中文站提交查询移除不存在的 `titleSlug`，修复自动 AC 的 HTTP 400；AMO 签名 JWT 缩短到 240 秒），再上一条 `1.5.1` 已发布（洛谷手动标记、AcWing 读页面 DOM、AtCoder 按提交时间收尾）。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前 `main` 是 `1.7.0-rc.1`，这是「跨设备同步」的 MINOR 版本线：手动把 AC 记录和进行中的计时器写入私有 Gist，不同步设置；计时器在另一台设备以暂停状态恢复，Gist JSON 以两空格缩进美化，Token 输入框在已连接且本机有 Token 时锁定。`v1.6.0-rc.1` 已发布但未发正式版，其 Gist 同步能力并入本版本线。上一版本线 `1.5.2` 已发布（LeetCode 中文站提交查询移除不存在的 `titleSlug`，修复自动 AC 的 HTTP 400；AMO 签名 JWT 缩短到 240 秒），再上一条 `1.5.1` 已发布（洛谷手动标记、AcWing 读页面 DOM、AtCoder 按提交时间收尾）。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -111,7 +111,8 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 | 只修 Bug | `1.3.2-rc.1` | `1.3.2` |
 | 只修 Bug（已发布） | `1.5.1-rc.3` | `1.5.1` |
 | 只修 Bug（已发布） | `1.5.2-rc.1` | `1.5.2` |
-| 有兼容新功能（当前） | `1.6.0-rc.1` | `1.6.0` |
+| 有兼容新功能（已发布 RC，未发正式版） | `1.6.0-rc.1` | —（并入 `1.7.0`） |
+| 有兼容新功能（当前） | `1.7.0-rc.1` | `1.7.0` |
 | 有兼容新功能 | `1.5.0-rc.1` | `1.5.0` |
 | 有不兼容变化 | `2.0.0-rc.1` | `2.0.0` |
 
@@ -205,7 +206,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.1-rc.3` 已发布（提交 `a600990`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2166528 B）、`oj-timer-1.5.1-firefox.zip`（2166655 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47500242793 与 CI run 47500238081 均成功，下载后 `sha256sum -c` 通过。
 - `v1.5.2-rc.1` 已发布（提交 `6fbc9af`，prerelease），只含 `oj-timer-1.5.2-chrome.zip`（2166526 B）、`oj-timer-1.5.2-firefox.zip`（2166653 B）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47503792805 与 Release run 47503798058 均成功，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
 - `v1.6.0-rc.1` 已发布（提交 `9b1c746`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2171197 B，sha256 `dcc11f5f…`）、`oj-timer-1.6.0-firefox.zip`（2171326 B，sha256 `fa5e0f31…`）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47511069244 与 Release run 47511074971 均成功，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.6.0` / `version_name` `1.6.0-rc.1`，`version.json` 仍指向 `v1.5.2`；这是「Gist 手动同步 + 3000 条上限」的 MINOR 候选 RC，已发布 `v1.6.0-rc.1`，等实测后发正式版 `1.6.0`。
+- 当前 `main` 清单 `1.7.0` / `version_name` `1.7.0-rc.1`，`version.json` 仍指向 `v1.5.2`；这是「同步 AC + 进行中的计时器、不同步设置」的 MINOR 候选 RC，待发布 `v1.7.0-rc.1`。`v1.6.0-rc.1` 的正式版没有发布，相关能力并入本版本线。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能先开新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 

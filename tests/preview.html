@@ -14,7 +14,7 @@
 <iframe id="frame"></iframe>
 <script>
   var SAMPLE = {
-    versionName: "1.5.2",
+    versionName: "1.7.0",
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -52,7 +52,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.5.2", version_name: store.versionName || "1.5.2" }; },',
+    '    getManifest: function () { return { version: "1.7.0", version_name: store.versionName || "1.7.0" }; },',
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
@@ -66,6 +66,9 @@
     '        et.accumulatedMs = msg.elapsedMs;',
     '        et.startedAt = Date.now();',
     '        return Promise.resolve({ ok: true, timer: et });',
+    '      }',
+    '      if (msg && msg.type === "sync:status") {',
+    '        return Promise.resolve({ ok: true, hasToken: !!store.hasToken });',
     '      }',
     '      if (msg && msg.type === "editHistory") {',
     '        for (var hi = 0; hi < store.history.length; hi++) {',
@@ -133,7 +136,13 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.5.2-rc.1";
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.7.0-rc.1";
+  if (params.get("synctest")) {
+    SAMPLE.hasToken = params.get("synctest") === "1";
+    SAMPLE.sync = SAMPLE.hasToken
+      ? { gistId: "gist123", gistUrl: "https://gist.github.com/gist123", lastSyncAt: Date.now() - 60000, lastError: "" }
+      : { gistId: "", gistUrl: "", lastSyncAt: 0, lastError: "" };
+  }
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {
@@ -846,6 +855,29 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runSyncUiTest() {
+    function fail(message) { document.title = "SYNC_UI_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var connected = params.get("synctest") === "1";
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var token = d.getElementById("syncToken");
+      var disconnect = d.getElementById("syncDisconnect");
+      if (!token || !disconnect) return fail("missing sync controls");
+      if (connected) {
+        if (!token.disabled) return fail("token not disabled");
+        if (token.placeholder !== "已储存 Token 到本地") return fail("placeholder=" + token.placeholder);
+        if (disconnect.disabled) return fail("disconnect disabled while connected");
+        document.title = "SYNC_UI_PASS token=disabled disconnect=enabled";
+      } else {
+        if (token.disabled) return fail("token disabled while disconnected");
+        if (!disconnect.disabled) return fail("disconnect enabled while disconnected");
+        document.title = "SYNC_UI_PASS token=enabled disconnect=disabled";
+      }
+    } catch (err) { fail(err.message); }
+  }
+
   function runUpdateTest() {
     function fail(message) { document.title = "UPDATE_FAIL " + message; }
     try {
@@ -929,6 +961,7 @@
       if (params.get("actiontest") === "1") setTimeout(runActionConfirmTest, 300);
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
+      if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {
         setTimeout(function () {

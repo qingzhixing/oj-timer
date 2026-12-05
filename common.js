@@ -30,12 +30,12 @@ var OJ = (function () {
   var SYNC_VERSION = 1;
   var SYNC_FILE = "oj-timer-sync.json";
   var SYNC_HISTORY_LIMIT = 3000;
+  var SYNC_TIMER_LIMIT = 20;
   var SYNC_DEFAULTS = {
     gistId: "",
     gistUrl: "",
     lastSyncAt: 0,
-    lastError: "",
-    settingsUpdatedAt: 0
+    lastError: ""
   };
 
   /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
@@ -83,13 +83,11 @@ var OJ = (function () {
   function mergeSyncConfig(raw) {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     var lastSyncAt = backupNumber(src.lastSyncAt, 0);
-    var settingsUpdatedAt = backupNumber(src.settingsUpdatedAt, 0);
     return {
       gistId: backupText(src.gistId, 100).trim(),
       gistUrl: backupText(src.gistUrl, 300).trim(),
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
-      lastError: backupText(src.lastError, 300).trim(),
-      settingsUpdatedAt: settingsUpdatedAt > 0 ? Math.floor(settingsUpdatedAt) : 0
+      lastError: backupText(src.lastError, 300).trim()
     };
   }
 
@@ -1417,6 +1415,136 @@ var OJ = (function () {
     };
   }
 
+  function isSyncTimerActive(status) {
+    return status === "running" || status === "paused";
+  }
+
+  /** 取当前未完成计时器的轻量快照；不携带 tabId，避免跨设备指向错误标签页。 */
+  function syncTimerSnapshot(timers, currentKey, now) {
+    now = now == null ? Date.now() : now;
+    var list = Object.keys(timers || {}).map(function (k) { return timers[k]; })
+      .filter(function (t) { return !!(t && t.key && isSyncTimerActive(t.status)); })
+      .sort(function (a, b) { return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0); })
+      .slice(0, SYNC_TIMER_LIMIT)
+      .map(function (t) {
+        return {
+          key: t.key,
+          platform: t.platform,
+          pid: t.pid,
+          nativeId: t.nativeId == null ? null : String(t.nativeId),
+          contestId: t.contestId || null,
+          index: t.index || null,
+          title: backupText(t.title, 300),
+          url: backupText(t.url, 1000),
+          status: t.status,
+          elapsedMs: elapsedMs(t, now),
+          createdAt: Number(t.createdAt) || 0,
+          updatedAt: now,
+          pausedBy: t.status === "paused" ? (t.pausedBy || "user") : null,
+          attempts: Math.max(1, Number(t.attempts) || 1),
+          manualAc: !!t.manualAc
+        };
+      });
+    var current = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === currentKey) { current = currentKey; break; }
+    }
+    return { timers: list, current: current };
+  }
+
+  /* 远端计时器统一以暂停快照导入：不替用户在其他设备上继续走表。 */
+  function syncTimerRecord(raw, now) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    if (!PLATFORMS[raw.platform]) return null;
+    var key = backupText(raw.key, 200);
+    if (!key || !backupSafeKey(key)) return null;
+    if (!isSyncTimerActive(raw.status)) return null;
+    var pid = backupText(raw.pid, 80);
+    if (!pid) return null;
+    var elapsed = backupNumber(raw.elapsedMs, -1);
+    if (elapsed < 0) {
+      elapsed = backupNumber(raw.accumulatedMs, 0);
+      var started = backupNumber(raw.startedAt, 0);
+      if (raw.status === "running" && started > 0) elapsed += Math.max(0, now - started);
+    }
+    elapsed = Math.min(MAX_DURATION_MS, Math.max(0, Math.floor(elapsed)));
+    var createdAt = backupNumber(raw.createdAt, 0);
+    if (createdAt <= 0) createdAt = now;
+    var updatedAt = backupNumber(raw.updatedAt, 0);
+    if (updatedAt <= 0) updatedAt = now;
+    return {
+      key: key,
+      platform: raw.platform,
+      pid: pid,
+      nativeId: raw.nativeId == null ? null : backupText(raw.nativeId, 80),
+      contestId: raw.contestId || null,
+      index: raw.index || null,
+      title: backupText(raw.title, 300),
+      url: backupText(raw.url, 1000),
+      status: "paused",
+      startedAt: null,
+      accumulatedMs: elapsed,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      acAt: null,
+      durationMs: null,
+      pausedBy: "sync",
+      attempts: Math.max(1, Number(raw.attempts) || 1),
+      manualAc: !!raw.manualAc,
+      tabId: null,
+      lastSeenAt: now,
+      lastCheckAt: 0,
+      lastError: null,
+      acwingPassed: false,
+      acwingBaselineAt: null
+    };
+  }
+
+  /** 合并同步计时器：本地运行中/已完成的不被覆盖；远端较新的暂停快照才更新。 */
+  function mergeSyncTimers(localTimers, remoteTimers, now) {
+    now = now == null ? Date.now() : now;
+    var out = {};
+    var local = localTimers && typeof localTimers === "object" ? localTimers : {};
+    Object.keys(local).forEach(function (k) {
+      var t = local[k];
+      if (t && t.key) out[k] = t;
+    });
+    var remote = Array.isArray(remoteTimers) ? remoteTimers : [];
+    var added = 0, updated = 0, skipped = 0, invalid = 0;
+    remote.forEach(function (raw) {
+      var timer = syncTimerRecord(raw, now);
+      if (!timer) { invalid++; return; }
+      var cur = out[timer.key];
+      if (!cur) {
+        timer.updatedAt = now;
+        out[timer.key] = timer;
+        added++;
+        return;
+      }
+      if (cur.status === "running" || cur.status === "ac") { skipped++; return; }
+      if (timer.updatedAt > (Number(cur.updatedAt) || 0)) {
+        timer.updatedAt = now;
+        out[timer.key] = timer;
+        updated++;
+      } else {
+        skipped++;
+      }
+    });
+    var count = 0;
+    Object.keys(out).forEach(function (k) {
+      if (isSyncTimerActive(out[k].status)) count++;
+    });
+    return {
+      timers: out,
+      added: added,
+      updated: updated,
+      skipped: skipped,
+      invalid: invalid,
+      remoteCount: remote.length,
+      count: count
+    };
+  }
+
   /** 同一道题按开始时间（createdAt）判断：同一开始时间保留本地，不同开始时间作为另一次计时导入。 */
   function uniqueBackupTimerKey(baseKey, createdAt, outTimers) {
     var base = backupText(baseKey, 160) || "timer";
@@ -1539,6 +1667,7 @@ var OJ = (function () {
     TIMER_IMPORT: "timer-data:import",
     SYNC_RUN: "sync:run",
     SYNC_DISCONNECT: "sync:disconnect",
+    SYNC_STATUS: "sync:status",
     UI_SAVE_PILL: "ui:savePill",
     RELAY_FETCH: "relayFetch",
     send: function (msg) {
@@ -1602,8 +1731,11 @@ var OJ = (function () {
     SYNC_DEFAULTS: SYNC_DEFAULTS,
     SYNC_FILE: SYNC_FILE,
     SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
+    SYNC_TIMER_LIMIT: SYNC_TIMER_LIMIT,
     mergeSyncConfig: mergeSyncConfig,
     mergeSyncHistory: mergeSyncHistory,
+    syncTimerSnapshot: syncTimerSnapshot,
+    mergeSyncTimers: mergeSyncTimers,
     readState: readState,
     timerBackupSnapshot: timerBackupSnapshot,
     mergeTimerBackup: mergeTimerBackup,

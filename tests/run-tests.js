@@ -1582,7 +1582,7 @@ async function testBackupImportExport() {
 }
 
 async function testGistSync() {
-  section("跨设备同步：合并历史与 Gist 手动同步");
+  section("跨设备同步：合并历史、进行中计时器与 Gist 手动同步");
 
   var base = { platform: "codeforces", pid: "1A", title: "A", url: "" };
   var localOnly = Object.assign({}, base, { key: "cf:1A", durationMs: 1000, acAt: 1000, updatedAt: 1000 });
@@ -1596,11 +1596,38 @@ async function testGistSync() {
   ok("同步合并统计新增/更新/损坏",
     merged.added === 1 && merged.updated === 1 && merged.invalid === 1, merged);
 
+  var tNow = 2000000;
+  var localTimers = {
+    "cf:1A": { key: "cf:1A", platform: "codeforces", pid: "1A", status: "running", startedAt: 1900000, accumulatedMs: 0, updatedAt: 1900000 },
+    "cf:1P": { key: "cf:1P", platform: "codeforces", pid: "1P", status: "paused", pausedBy: "user", accumulatedMs: 1000, updatedAt: 1000 },
+    "cf:1C": { key: "cf:1C", platform: "codeforces", pid: "1C", status: "ac", accumulatedMs: 4000, updatedAt: 5000 }
+  };
+  var remoteTimers = [
+    { key: "cf:1A", platform: "codeforces", pid: "1A", status: "paused", elapsedMs: 8000, updatedAt: 1900001 },
+    { key: "cf:1P", platform: "codeforces", pid: "1P", status: "paused", elapsedMs: 7000, updatedAt: 5000 },
+    { key: "cf:1N", platform: "atcoder", pid: "abc1_a", status: "running", elapsedMs: 3000, updatedAt: 4000 },
+    { key: "bad", platform: "nope", status: "running", elapsedMs: 1 }
+  ];
+  var tm = OJ.mergeSyncTimers(localTimers, remoteTimers, tNow);
+  ok("同步计时器：本地运行中不被远端覆盖",
+    tm.timers["cf:1A"].status === "running" && tm.timers["cf:1A"].accumulatedMs === 0, tm.timers["cf:1A"]);
+  ok("同步计时器：暂停快照较新才更新",
+    tm.timers["cf:1P"].status === "paused" && tm.timers["cf:1P"].accumulatedMs === 7000 &&
+    tm.timers["cf:1P"].pausedBy === "sync", tm.timers["cf:1P"]);
+  ok("同步计时器：新增项按暂停导入",
+    tm.timers["cf:1N"].status === "paused" && tm.timers["cf:1N"].pausedBy === "sync" &&
+    tm.timers["cf:1N"].accumulatedMs === 3000 && tm.timers["cf:1N"].tabId === null, tm.timers["cf:1N"]);
+  ok("同步计时器：AC 不被覆盖且坏记录计入 invalid",
+    tm.timers["cf:1C"].status === "ac" && tm.invalid === 1, tm);
+  ok("同步计时器统计新增/更新/跳过/数量",
+    tm.added === 1 && tm.updated === 1 && tm.skipped === 1 && tm.count === 3, tm);
+
   var calls = [];
   var gistMode = "ok";
   var remotePayload = {
-    app: "OJ Timer", kind: "sync", version: 1, settingsUpdatedAt: 9999999999999,
-    settings: { cfHandle: "remote" },
+    app: "OJ Timer", kind: "sync", version: 1,
+    current: "cf:1N",
+    timers: remoteTimers,
     history: [remoteUpdate, remoteNew, badRow]
   };
   routes["https://api.github.com/gists"] = function (url, opt) {
@@ -1622,19 +1649,27 @@ async function testGistSync() {
     return {};
   };
 
-  store = { settings: {}, history: [localOnly], timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  store = { settings: {}, history: [localOnly], timers: deepCopy(localTimers), ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var status0 = await send({ type: OJ.Msg.SYNC_STATUS });
+  ok("同步状态：初始无本机 Token", status0.ok === true && status0.hasToken === false, status0);
   var noToken = await send({ type: OJ.Msg.SYNC_RUN });
   ok("同步缺少 Token 时提示", noToken.ok === false && /Token/.test(noToken.error), noToken);
 
   var created = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "" });
   ok("首次同步创建 secret gist",
     created.ok === true && created.created === true && store.sync.gistId === "gist-new" &&
-    store.syncToken === "tok" && store.sync.lastError === "", created);
+    store.syncToken === "tok" && store.sync.lastError === "" && created.timerCount === 2, created);
+  var status1 = await send({ type: OJ.Msg.SYNC_STATUS });
+  ok("同步状态：保存 Token 后返回 hasToken", status1.ok === true && status1.hasToken === true, status1);
   var postCall = calls.filter(function (c) { return c.method === "POST"; })[0];
   var posted = postCall && JSON.parse(postCall.body);
   ok("创建时不发送 Token 且声明 secret",
     posted && posted.public === false && postCall.body.indexOf("tok") === -1 &&
     posted.files["oj-timer-sync.json"], posted && posted.public);
+  var postedContent = posted && posted.files["oj-timer-sync.json"].content;
+  ok("创建内容为格式化 JSON 且不含设置字段",
+    postedContent.indexOf("\n") !== -1 && postedContent.indexOf('"settings"') === -1 &&
+    postedContent.indexOf('"timers"') !== -1, postedContent && postedContent.slice(0, 60));
 
   calls.length = 0;
   gistMode = "ok";
@@ -1643,27 +1678,27 @@ async function testGistSync() {
     synced.ok === true && synced.created === false && synced.gistId === "g1" &&
     synced.historyAdded === 1 && synced.historyUpdated === 1 &&
     synced.historyInvalid === 1 && synced.historyCount === 2, synced);
-  ok("远端较新的设置会覆盖本地",
-    synced.settingsApplied === true && store.settings.cfHandle === "remote",
-    store.settings);
+  ok("已有 gist 合并进行中计时器",
+    synced.timersAdded === 1 && synced.timersUpdated === 1 &&
+    synced.timersSkipped === 1 && synced.timersInvalid === 1 &&
+    synced.timerCount === 3, synced);
+  ok("远端当前题目在本地无活动题时接管",
+    synced.currentApplied === true && store.ui.current && store.ui.current.key === "cf:1N", store.ui.current);
+  ok("本地运行中与 AC 计时器保持不变",
+    store.timers["cf:1A"].status === "running" && store.timers["cf:1C"].status === "ac", store.timers);
+  ok("同步不再覆盖设置",
+    !("settingsApplied" in synced) && store.settings.cfHandle === "", store.settings);
 
-  remotePayload.settingsUpdatedAt = 0;
-  remotePayload.settings = { cfHandle: "remote-zero" };
-  store.sync.settingsUpdatedAt = 0;
-  store.settings = { cfHandle: "local-zero" };
-  var legacy = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
-  ok("本地设置时间戳为 0 时采用远端设置",
-    legacy.ok === true && legacy.settingsApplied === true &&
-    store.settings.cfHandle === "remote-zero", store.settings);
-  remotePayload.settingsUpdatedAt = 9999999999999;
-  remotePayload.settings = { cfHandle: "remote" };
   ok("合并后 PATCH 回写远端",
     calls.some(function (c) { return c.method === "PATCH"; }) &&
     store.sync.lastSyncAt > 0 && store.sync.lastError === "", store.sync);
   var patchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
   var patched = patchCall && JSON.parse(patchCall.body);
-  ok("PATCH 内容包含合并后的历史",
-    patched && patched.files["oj-timer-sync.json"].content.indexOf("cf:1B") !== -1, patched);
+  var patchedContent = patched && patched.files["oj-timer-sync.json"].content;
+  ok("PATCH 内容包含合并后的历史与计时器",
+    patchedContent.indexOf("cf:1B") !== -1 && patchedContent.indexOf("cf:1N") !== -1, patched && patchedContent.slice(0, 80));
+  ok("PATCH 内容为格式化 JSON 且不含设置字段",
+    patchedContent.indexOf("\n") !== -1 && patchedContent.indexOf('"settings"') === -1, patchedContent);
 
   gistMode = "401";
   var denied = await send({ type: OJ.Msg.SYNC_RUN, token: "bad", gistId: "g1" });
@@ -1682,12 +1717,15 @@ async function testGistSync() {
   var partial = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
   ok("回写失败保留已合并本地数据",
     partial.ok === false && partial.partial === true &&
-    partial.historyCount === 2 && store.history.length === 2, partial);
+    partial.historyCount === 2 && store.history.length === 2 &&
+    partial.timerCount === 3, partial);
 
   var disconnected = await send({ type: OJ.Msg.SYNC_DISCONNECT });
   ok("断开同步清除本机 Token 与 gist",
     disconnected.ok === true && store.syncToken === "" && store.sync.gistId === "",
     { sync: store.sync, token: store.syncToken });
+  var status2 = await send({ type: OJ.Msg.SYNC_STATUS });
+  ok("同步状态：断开后无本机 Token", status2.ok === true && status2.hasToken === false, status2);
   delete routes["https://api.github.com/gists"];
 }
 

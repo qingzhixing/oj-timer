@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.6.0-rc.1</span>
+        <span class="ver" id="ver">v1.7.0-rc.1</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -121,7 +121,7 @@
             <div class="formTitle">跨设备同步</div>
             <label class="field">
               <span>GitHub Token（只保存在本机）</span>
-              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="留空使用已保存的 Token">
+              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub">
             </label>
             <label class="field">
               <span>Gist ID 或链接（留空则新建）</span>
@@ -131,14 +131,14 @@
               <button class="btn" id="syncRun" type="button">同步</button>
               <button class="btn" id="syncDisconnect" type="button">断开</button>
             </div>
-            <p class="formNote">只同步 AC 记录与设置；计时中的题目不会同步。Token 不写入备份或 Gist。</p>
+            <p class="formNote">只同步 AC 记录和进行中的计时器；设置不会同步。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
             <div class="formTitle">项目信息</div>
             <div class="projectInfo">
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.6.0-rc.1</span>
+                  <span class="projectVersion" id="projectVersion">v1.7.0-rc.1</span>
                 </div>
                 <p class="projectDesc">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>

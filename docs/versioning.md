@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.5.0-rc.1`，这是「手动检查更新」MINOR 版本线的候选版：设置页可手动查询 GitHub 最新正式版（读 `main` 分支的 `version.json`，不调用 GitHub API），不自动检查、不自动下载。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前 `main` 是 `1.5.0`（`version_name` `1.5.0`），这是「手动检查更新」MINOR 版本线的正式版：设置页可手动查询 GitHub 最新正式版（读 `main` 分支的 `version.json`，不调用 GitHub API），不自动检查、不自动下载。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。

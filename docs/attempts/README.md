@@ -2,7 +2,7 @@
 
 > 目的：把“已经试过但失败/回退”的路线单独留下来，避免后来的人或 agent 再走一遍。
 > 这里不是更新日志，也不是设计文档；只记录会重复踩的坑。
-> 最后核对：2026-12-05；代码基线：`manifest.json` 1.5.1 / `version_name` 1.5.1。
+> 最后核对：2026-12-05；代码基线：`manifest.json` 1.5.2 / `version_name` 1.5.2-rc.1。
 
 ## 先读这里
 
@@ -14,6 +14,7 @@
 - 改发布流程、Firefox 签名或 AMO 配置前，先读 [firefox-signing.md](firefox-signing.md)。
 - 改更新检查或 GitHub API 访问前，先读 [update-check-403.md](update-check-403.md)。
 - 改洛谷手动标记、AtCoder / AcWing 的 AC 检测或标题识别前，先读 [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md)。
+- 改 LeetCode AC 检测或 GraphQL 查询前，先读 [leetcode-submission-query.md](leetcode-submission-query.md)。
 
 ## 关键术语
 
@@ -39,6 +40,7 @@
 | [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
 | [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
 | [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾；标题丢弃问候语。 |
+| [leetcode-submission-query.md](leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
 
 ## 收录规则
 

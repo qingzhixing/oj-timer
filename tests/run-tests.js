@@ -101,14 +101,14 @@ var chrome = {
   }
 };
 
-function stubFetch(url) {
+function stubFetch(url, options) {
   var handler = null;
   Object.keys(routes).forEach(function (prefix) {
     if (!handler && String(url).indexOf(prefix) === 0) handler = routes[prefix];
   });
   return Promise.resolve().then(function () {
     if (!handler) throw new Error("no route for " + url);
-    var data = typeof handler === "function" ? handler(url) : handler;
+    var data = typeof handler === "function" ? handler(url, options) : handler;
     return {
       ok: true,
       status: 200,
@@ -770,9 +770,11 @@ async function testLeetcode() {
 
   var p2 = OJ.parseProblem("https://leetcode.cn/problems/add-two-numbers/");
   await send({ type: "hello", problem: p2 });
-  routes["https://leetcode.cn"] = function () {
+  routes["https://leetcode.cn"] = function (url, options) {
+    var query = JSON.parse(options.body).query;
+    ok("中文站提交查询不再请求不存在的 titleSlug", query.indexOf("titleSlug") < 0, query);
     return { data: { submissionList: { submissions: [
-      { id: "11", status: 10, titleSlug: "add-two-numbers", timestamp: nowSec() }
+      { id: "11", status: 10, timestamp: nowSec() }
     ] } } };
   };
   var cn = await send({ type: "poll", key: p2.key, force: true });

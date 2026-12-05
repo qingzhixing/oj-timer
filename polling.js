@@ -212,7 +212,7 @@
   var LEETCODE_RECENT = "query($username:String!,$limit:Int!){" +
     "recentAcSubmissionList(username:$username,limit:$limit){id title titleSlug timestamp}}";
   var LEETCODE_SUBMISSIONS = "query($slug:String!){" +
-    "submissionList(questionSlug:$slug,offset:0,limit:20){submissions{id status statusDisplay timestamp titleSlug}}}";
+    "submissionList(questionSlug:$slug,offset:0,limit:20){submissions{id status statusDisplay timestamp}}}";
 
   async function leetcodeQuery(host, query, variables) {
     var data = await fetchJson(host + "/graphql/", {

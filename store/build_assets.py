@@ -115,7 +115,7 @@ def screenshot(kind: str, label: str, headline: str, items, popup: Image.Image,
     draw.text((74, 196), headline, font=font(FONT_BOLD, 58), fill=INK, spacing=12)
     draw.rectangle([78, 360, 154, 366], fill=PURPLE)
     bullets(draw, 80, 406, items, font(FONT_REG, 23), 50)
-    draw.text((80, 714), "v1.5.1", font=font(FONT_UI_BOLD, 15), fill=MUTED)
+    draw.text((80, 714), "v1.5.2-rc.1", font=font(FONT_UI_BOLD, 15), fill=MUTED)
     draw.text((80, 740), "数据只存在本地  ·  无账号  ·  无遥测", font=font(FONT_REG, 15), fill="#8f8a9f")
     paste_popup(canvas, popup, 760, popup_y, popup_h)
     canvas.convert("RGB").save(out, optimize=True)
@@ -139,7 +139,7 @@ def promo_small(icon: Image.Image, out: Path):
         x, y = 22 + col * 133, 198 + row * 30
         d.rectangle([x, y, x + 124, y + 24], fill=CARD, outline="#3b3b4a")
         d.text((x + 8, y + 5), name, font=font(FONT_UI if name.isascii() else FONT_REG, 10), fill=MUTED)
-    d.text((22, 260), "v1.5.1  ·  本地存储", font=font(FONT_REG, 9), fill="#7f7a8f")
+    d.text((22, 260), "v1.5.2-rc.1  ·  本地存储", font=font(FONT_REG, 9), fill="#7f7a8f")
     canvas.convert("RGB").save(out, optimize=True)
     print("wrote", out, canvas.size)
 
@@ -158,7 +158,7 @@ def promo_large(icon: Image.Image, popup: Image.Image, out: Path):
     d.rectangle([80, 388, 150, 394], fill=PURPLE)
     bullets(d, 82, 410, ["六大 OJ 自动识别", "后台暂停，回来继续", "AC 后自动写入记录"],
             font(FONT_REG, 20), 36)
-    d.text((80, 526), "数据只存在本地  ·  无账号  ·  v1.5.1", font=font(FONT_REG, 12), fill="#8f8a9f")
+    d.text((80, 526), "数据只存在本地  ·  无账号  ·  v1.5.2-rc.1", font=font(FONT_REG, 12), fill="#8f8a9f")
     paste_popup(canvas, popup, 960, 30, 500)
     canvas.convert("RGB").save(out, optimize=True)
     print("wrote", out, canvas.size)
@@ -188,7 +188,7 @@ def find_chrome() -> str:
 
 
 def capture(view: str, scrolltitle: str | None, tmp: Path, name: str) -> Image.Image:
-    query = f"doc=1&view={view}"
+    query = f"doc=1&rc=1&view={view}"
     if scrolltitle:
         query += "&scrolltitle=" + urllib.parse.quote(scrolltitle)
     url = PREVIEW.as_uri() + "?" + query

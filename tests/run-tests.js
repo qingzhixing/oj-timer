@@ -683,6 +683,19 @@ async function testLuoguManualOnly() {
   delete routes["https://www.luogu.com.cn"];
 }
 
+async function testPlatformAdapters() {
+  section("平台适配器分派");
+  var ids = OJ.Polling.adapterIds;
+  Object.keys(OJ.PLATFORMS).forEach(function (p) {
+    ok("平台 " + p + " 有适配器或仅手动",
+      ids.indexOf(p) >= 0 || !OJ.supportsAutoCheck(p));
+  });
+  var unknown = await OJ.Polling.checkPlatform({ platform: "nope" });
+  ok("未知平台返回 unsupported", unknown.state === "unsupported", unknown);
+  var luogu = await OJ.Polling.checkPlatform({ platform: "luogu" });
+  ok("洛谷直接返回 manual", luogu.state === "manual", luogu);
+}
+
 function atcoderAcHtml(pid, id, sec) {
   var jst = new Date(sec * 1000 + 9 * 3600000).toISOString().replace("T", " ").slice(0, 19) + "+0900";
   return '<table><tbody><tr>' +
@@ -1627,6 +1640,7 @@ async function testTickSkipsClosedCurrent() {
   await testAcBoundary();
   await testCodeforcesPending();
   await testLuoguManualOnly();
+  await testPlatformAdapters();
   await testAtCoder();
   await testLeetcode();
   await testNowCoder();

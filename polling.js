@@ -4,6 +4,8 @@
 (function () {
   "use strict";
 
+  var cleanText = OJ.cleanText;
+
   function request(url, opts, timeoutMs) {
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 15000) : null;
@@ -47,16 +49,25 @@
     }
   }
 
+  /* 平台自动检测入口：新增平台时先加 PLATFORMS，再在这里注册适配器。 */
+  var ADAPTERS = {
+    codeforces: checkCodeforces,
+    atcoder: checkAtCoder,
+    luogu: luoguManual,
+    leetcode: checkLeetcode,
+    nowcoder: checkNowCoder,
+    acwing: checkAcWing
+  };
+
+  /* 洛谷风控会拦截检测请求；只保留手动“完成”标记 AC。 */
+  function luoguManual() {
+    return Promise.resolve({ state: "manual", message: "洛谷仅支持手动标记 AC" });
+  }
+
   function checkPlatform(t, s) {
-    if (t.platform === "codeforces") return checkCodeforces(t, s);
-    if (t.platform === "atcoder") return checkAtCoder(t, s);
-    if (t.platform === "luogu") {
-      return Promise.resolve({ state: "manual", message: "洛谷仅支持手动标记 AC" });
-    }
-    if (t.platform === "leetcode") return checkLeetcode(t, s);
-    if (t.platform === "nowcoder") return checkNowCoder(t, s);
-    if (t.platform === "acwing") return checkAcWing(t, s);
-    return Promise.resolve({ state: "unsupported" });
+    var adapter = ADAPTERS[t.platform];
+    if (!adapter) return Promise.resolve({ state: "unsupported" });
+    return adapter(t, s);
   }
 
   /* Codeforces 官方 API：user.status 取最新 40 条提交，匹配 contestId + index 的 OK。 */
@@ -178,10 +189,6 @@
   }
 
   /* ---------- 新增平台：LeetCode / 牛客 / AcWing ---------- */
-
-  function cleanText(value) {
-    return String(value == null ? "" : value).replace(/\s+/g, " ").trim();
-  }
 
   /* 兼容秒、毫秒、ISO 日期和“3 分钟前”这类相对时间。 */
   function timeMs(value) {
@@ -447,6 +454,7 @@
     fetchJson: fetchJson,
     fetchText: fetchText,
     checkPlatform: checkPlatform,
+    adapterIds: Object.keys(ADAPTERS).slice(),
     checkCodeforces: checkCodeforces,
     checkAtCoder: checkAtCoder,
     checkLeetcode: checkLeetcode,

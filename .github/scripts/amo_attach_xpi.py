@@ -19,6 +19,7 @@ import json
 import os
 import random
 import re
+import shutil
 import string
 import subprocess
 import sys
@@ -108,7 +109,20 @@ def main() -> int:
                 print(f"已签名文件：{url}")
                 out = ROOT / "dist" / f"oj-timer-{version}-firefox.xpi"
                 out.parent.mkdir(exist_ok=True)
-                urllib.request.urlretrieve(url, out)
+                for attempt in range(1, 4):
+                    try:
+                        req = urllib.request.Request(
+                            url, headers={"Authorization": f"JWT {token}"}
+                        )
+                        with urllib.request.urlopen(req, timeout=120) as resp:
+                            with out.open("wb") as fh:
+                                shutil.copyfileobj(resp, fh)
+                        break
+                    except urllib.error.HTTPError as exc:
+                        print(f"下载尝试 {attempt} 失败：HTTP {exc.code}")
+                        if attempt == 3:
+                            raise
+                        time.sleep(10)
                 print(f"已下载 {out}（{out.stat().st_size} B）")
                 gh("release", "download", tag, "-D", "dist", "-p", "*.zip", "--clobber")
                 gh("release", "upload", tag, str(out), "--clobber")

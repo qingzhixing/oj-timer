@@ -23,7 +23,7 @@
 ### Chrome Web Store
 
 - [ ] 注册 Chrome Web Store 开发者账号并支付一次性注册费
-- [ ] 上传 `dist/oj-timer-1.6.0-chrome.zip`
+- [ ] 上传 `dist/oj-timer-1.6.1-chrome.zip`
 - [ ] 商店名称、简短说明、详细说明（用 `listing-zh.md`）
 - [ ] 至少 1 张、最多 5 张 1280x800 截图（本目录 3 张）
 - [ ] 440x280 小型宣传图
@@ -38,7 +38,7 @@
 ### Microsoft Edge Add-ons
 
 - [ ] 注册 Microsoft Partner Center 账号
-- [ ] 新建扩展并上传 `dist/oj-timer-1.6.0-chrome.zip`
+- [ ] 新建扩展并上传 `dist/oj-timer-1.6.1-chrome.zip`
 - [ ] 可用性：Public；市场默认全部
 - [ ] 分类：Productivity
 - [ ] 商店列表：描述、截图（最多 6 张，1280x800 可用）
@@ -98,7 +98,7 @@ python store/build_assets.py --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 截图中的版本号必须是 `v1.6.0`，与 manifest 的 `version_name` 一致。
+- 截图中的版本号必须是 `v1.6.1`，与 manifest 的 `version_name` 一致。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -109,7 +109,7 @@ node tests/run-tests.js
 python scripts/package.py
 ```
 
-- [ ] `dist/oj-timer-1.6.0-chrome.zip` 与 `dist/oj-timer-1.6.0-firefox.zip` 都是最新构建
+- [ ] `dist/oj-timer-1.6.1-chrome.zip` 与 `dist/oj-timer-1.6.1-firefox.zip` 都是最新构建
 - [ ] Firefox 已签名 `dist/oj-timer-<version>-firefox.xpi` 随 Release 发布（仅正式版；RC 不签名，只发 zip）；若本次缺 AMO 凭据，确认日志里的未签名警告是有意为之
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
@@ -120,8 +120,8 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.6.0（正式版）
-- 1.6.0 跨设备同步：手动把 AC 记录与进行中的计时器写入私有 Gist，不同步设置，计时器暂停恢复；仍无开发者账号系统
+- 版本：1.6.1（正式版）
+- 1.6.1 修复：删除 AC 后同步不再误报新增；已锁定的 Gist ID 输入框增加悬停反馈
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包

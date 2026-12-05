@@ -867,6 +867,15 @@
       var disconnect = d.getElementById("syncDisconnect");
       var openGist = d.getElementById("syncOpenGist");
       if (!token || !disconnect || !openGist) return fail("missing sync controls");
+      var nowOpen = d.getElementById("nowOpen");
+      if (!nowOpen || !nowOpen.querySelector("svg")) return fail("now open icon missing");
+      if (!openGist.classList.contains("ic")) return fail("gist open is not an icon button");
+      if (!openGist.querySelector("svg")) return fail("gist open icon missing");
+      if (openGist.innerHTML !== nowOpen.innerHTML) return fail("gist icon differs from now open icon");
+      var gistStyle = w.getComputedStyle(openGist);
+      if (gistStyle.width !== "36px" || gistStyle.height !== "36px") {
+        return fail("gist icon size=" + gistStyle.width + "x" + gistStyle.height);
+      }
       if (connected) {
         if (!token.disabled) return fail("token not disabled");
         if (token.placeholder !== "已储存 Token 到本地") return fail("placeholder=" + token.placeholder);

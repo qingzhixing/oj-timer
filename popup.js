@@ -1282,6 +1282,7 @@
     var url = syncGistUrl();
     button.disabled = syncBusy || !url;
     button.title = url ? "在 GitHub 打开 Gist" : "同步创建 Gist 后可打开";
+    button.setAttribute("aria-label", button.title);
   }
 
   function runSync() {
@@ -1676,6 +1677,7 @@
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
     $("syncRun").addEventListener("click", runSync);
     $("syncDisconnect").addEventListener("click", disconnectSync);
+    $("syncOpenGist").innerHTML = OJ.Icons.action("open");
     $("syncOpenGist").addEventListener("click", function () {
       var url = syncGistUrl();
       if (url) ext.tabs.create({ url: url });

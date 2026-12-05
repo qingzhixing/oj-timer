@@ -2,7 +2,7 @@
 
 给后续 agent / 对话的入口：
 
-- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)。已发布标签不可移动；预发布用 `-rc.N`；当前 main 是 `1.4.1`；只修 Bug 用 `-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
+- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)。已发布标签不可移动；预发布用 `-rc.N`；当前 main 是 `1.5.0-rc.1`；只修 Bug 用 `-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 发布操作和同尺寸版本号被 Git 忽略的坑见 [docs/attempts/release-and-git.md](docs/attempts/release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)；RC 不签名，只有正式版提交 AMO，审核慢时用 `.github/workflows/sign-firefox.yml` 补签名。
 - 项目没有 npm install 和构建步骤。验证命令：`node --check common.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。

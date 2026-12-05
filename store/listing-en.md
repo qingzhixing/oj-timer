@@ -1,0 +1,118 @@
+# OJ Timer Store Listing (English)
+
+The package manifest name is the source of truth for the listing name:
+**OJ Timer — 算法竞赛刷题计时**. If a store allows a localized title, use
+**OJ Timer — Competitive Programming Timer**.
+
+- Privacy policy: https://qingzhixing.github.io/oj-timer/privacy.html
+- Homepage / support: https://github.com/qingzhixing/oj-timer
+- Issues: https://github.com/qingzhixing/oj-timer/issues
+- License: MIT
+
+## Short description (132 characters)
+
+Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stops on AC. Local-only.
+
+## Detailed description
+
+Open a problem and the timer starts. Get Accepted and it stops by itself.
+
+OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you open a supported problem, keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result.
+
+### Features
+
+- **Automatic timing** — recognizes the current problem and starts a timer; auto-start can be disabled per platform.
+- **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
+- **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
+- **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time, delete one record, or export AC history as CSV.
+- **Timer data backup** — export unfinished timers together with the latest 500 AC records; the JSON is also copied to the clipboard.
+- **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
+- **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem with local records winning, and running timers are imported as paused.
+- **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
+- **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 115+.
+
+### Data and privacy
+
+- No developer backend, telemetry, advertising, or analytics.
+- Timers, AC records, and settings stay in local browser storage and are not synced across devices.
+- Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
+- The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party.
+- Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
+- The clipboard is written only when you export. Pasted content is received only when you deliberately paste into the import box.
+- No remote code; every script ships inside the extension package.
+- Full policy: https://qingzhixing.github.io/oj-timer/privacy.html
+
+### About
+
+OJ Timer is an MIT-licensed open-source project. Source code and release notes are on GitHub. If a platform changes its page layout, please open an issue.
+
+## Category
+
+Productivity
+
+## Single purpose
+
+Time problem-solving sessions on supported competitive-programming sites and save per-problem elapsed time when an Accepted submission is detected.
+
+## Permission justifications
+
+| Permission | Why it is needed |
+| --- | --- |
+| `storage` | Save timers, AC records, and settings locally; no remote storage. |
+| `alarms` | Poll submission status on a schedule and keep timers accurate while the popup is closed. |
+| `notifications` | Show a local system notification when an AC is detected. |
+| `clipboardWrite` | Copy the backup JSON to the clipboard when the user clicks Export. |
+| Codeforces host permissions | Recognize problems, show the in-page pill, and read submission status on Codeforces. |
+| AtCoder host permission | Recognize problems, show the pill, and read submission status on AtCoder. |
+| Luogu host permission | Recognize problems, show the pill, and read submission status on Luogu. |
+| LeetCode host permissions | Recognize problems, show the pill, and read submission status on leetcode.com and leetcode.cn. |
+| Nowcoder host permission | Recognize problems, show the pill, and read submission status on Nowcoder. |
+| AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |
+| `https://kenkoooo.com/*` | Read AtCoder's public submission API for AC detection. |
+
+## Remote code
+
+No. The extension does not load or execute remotely hosted JavaScript or WebAssembly.
+
+## Data disclosure (Chrome Web Store / Edge questionnaire)
+
+> All of this data is processed or stored locally. It is not uploaded to a developer server, sold, used for advertising or credit decisions, or used for anything unrelated to the single purpose.
+
+| Category | Involved | Explanation |
+| --- | --- | --- |
+| Website content | Yes | Reads the URL, title, problem ID, platform, and submission status on supported problem pages to identify the problem and detect AC. Processed locally. |
+| User activity | Yes | Timer state, elapsed time, and AC records, stored locally. |
+| Personally identifiable information | Yes | OJ handle/UID voluntarily entered by the user; stored locally and sent only to the corresponding OJ when checking submissions. |
+| Authentication information | No | Passwords are never read or stored; checks reuse the browser's existing login session. |
+| Financial and payment information | No | Not read. |
+| Health information | No | Not read. |
+| Location | No | Not read. |
+| Personal communications | No | Email, messages, and chat contents are not read. |
+| Web browsing history | No (current problem page only) | Runs only on supported problem pages and does not read history from other pages. |
+
+- Sold to third parties: No.
+- Used for unrelated purposes: No.
+- Used for creditworthiness or lending: No.
+- Human review of data: No (the developer cannot access local data).
+- Remote code: No.
+
+## Reviewer test notes
+
+1. Install the extension and open https://codeforces.com/problemset/problem/1900/A .
+2. An in-page pill should appear and the timer should start. Click the OJ Timer toolbar icon to see the current problem and large timer.
+3. Test Pause / Resume. Clicking Reset must open a confirmation dialog; after confirming, the timer resets to zero and stays paused.
+4. The Platforms tab accepts a Codeforces handle. AC detection requires that account to have public submissions. No test account is required for basic timing.
+5. In Settings, click Export Timer Data or Export Settings. A JSON file downloads and the UI reports that it was copied to the clipboard. Import Timer Data accepts a dragged JSON file or pasted content.
+6. Everything runs locally; no server or test account is required.
+
+## Screenshots and artwork
+
+Upload in this order from `store/assets/`:
+
+1. `screenshot-1-now-1280x800.png` — current problem and automatic timer
+2. `screenshot-2-platform-1280x800.png` — platforms, active timers, recent AC
+3. `screenshot-3-backup-1280x800.png` — separate timer-data and settings backups
+4. `promo-small-440x280.png` — small promo tile
+5. `promo-large-1400x560.png` — large promo tile (Edge, optional)
+6. `logo-edge-300x300.png` — Edge extension logo
+7. `icon-128-store.png` — 128px icon with 16px transparent padding

@@ -114,6 +114,7 @@
 
   var frame = document.getElementById("frame");
   var params = new URLSearchParams(location.search);
+  var scrollTitle = params.get("scrolltitle");
   if (params.get("doc") === "1") document.body.classList.add("doc");
   var wanted = params.get("view");
   var clickId = params.get("click");
@@ -853,6 +854,21 @@
       if (params.get("actiontest") === "1") setTimeout(runActionConfirmTest, 300);
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
+      if (scrollTitle) {
+        setTimeout(function () {
+          try {
+            var view = d.querySelector(".view:not([hidden])");
+            if (!view) return;
+            var titles = view.querySelectorAll(".formTitle");
+            for (var ti = 0; ti < titles.length; ti++) {
+              if (titles[ti].textContent.trim() !== scrollTitle) continue;
+              view.scrollTop += titles[ti].getBoundingClientRect().top - view.getBoundingClientRect().top - 8;
+              break;
+            }
+            fit();
+          } catch (err) {}
+        }, 140);
+      }
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {
           if (clickId) {

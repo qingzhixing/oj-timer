@@ -1,0 +1,112 @@
+# OJ Timer 上架材料
+
+这个目录放三套商店共用的素材、文案和审核说明。扩展包仍由
+`python scripts/package.py` 生成到 `dist/`，不要把 `store/` 打进扩展包。
+
+## 文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `assets/screenshot-1-now-1280x800.png` | 当前题目与自动计时 |
+| `assets/screenshot-2-platform-1280x800.png` | 平台、正在解题与最近 AC |
+| `assets/screenshot-3-backup-1280x800.png` | 计时数据与设置分开备份 |
+| `assets/promo-small-440x280.png` | Chrome / Edge 小型宣传图 |
+| `assets/promo-large-1400x560.png` | Edge 大型宣传图（可选） |
+| `assets/logo-edge-300x300.png` | Edge 扩展 Logo |
+| `assets/icon-128-store.png` | 96px 图形 + 16px 透明留白的 128 图标 |
+| `listing-zh.md` | 中文商店文案、权限理由、数据披露、审核步骤 |
+| `listing-en.md` | 英文商店文案 |
+| `build_assets.py` | 从 `tests/preview.html` 重新生成截图与宣传图 |
+
+## 三个商店分别缺什么
+
+### Chrome Web Store
+
+- [ ] 注册 Chrome Web Store 开发者账号并支付一次性注册费
+- [ ] 上传 `dist/oj-timer-1.3.1-chrome.zip`
+- [ ] 商店名称、简短说明、详细说明（用 `listing-zh.md`）
+- [ ] 至少 1 张、最多 5 张 1280x800 截图（本目录 3 张）
+- [ ] 440x280 小型宣传图
+- [ ] 128x128 图标（包内 `icons/icon128.png`；如审核要求留白，使用 `assets/icon-128-store.png`）
+- [ ] 隐私政策 URL：https://qingzhixing.github.io/oj-timer/privacy.html
+- [ ] 单一用途说明
+- [ ] 每项权限的理由（storage / alarms / notifications / clipboardWrite / host_permissions）
+- [ ] 远程代码：否
+- [ ] 数据使用披露与 Limited Use 认证
+- [ ] 审核测试说明（`listing-zh.md` 末尾）
+
+### Microsoft Edge Add-ons
+
+- [ ] 注册 Microsoft Partner Center 账号
+- [ ] 新建扩展并上传 `dist/oj-timer-1.3.1-chrome.zip`
+- [ ] 可用性：Public；市场默认全部
+- [ ] 分类：Productivity
+- [ ] 商店列表：描述、截图（最多 6 张，1280x800 可用）
+- [ ] 扩展 Logo：1:1，推荐 300x300（`assets/logo-edge-300x300.png`）
+- [ ] 小型宣传图 440x280；大型宣传图 1400x560（可选）
+- [ ] 隐私：单一用途、权限理由、远程代码否、数据使用认证
+- [ ] 隐私政策 URL
+- [ ] 认证测试说明（`listing-zh.md` 末尾）
+- [ ] 提交前填写 Certification notes
+
+### Firefox AMO
+
+- [ ] 注册免费 Mozilla 账号
+- [ ] 上传 `dist/oj-timer-1.3.1-firefox.zip`
+- [ ] 名称、摘要、描述、分类（Productivity）、MIT 许可证
+- [ ] 隐私政策 URL
+- [ ] 截图（1280x800 可直接使用）
+- [ ] 审核说明：无远程代码、源码未压缩、无需 source upload
+- [ ] 确认 `browser_specific_settings.gecko.data_collection_permissions.required = ["personallyIdentifyingInfo", "browsingActivity"]`
+- [ ] 说明理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理；查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应的 OJ，因此不能声明 `none`。扩展无开发者后端、无遥测、无分析、无出售，且只发给该 OJ（AtCoder 为公开的 kenkoooo.com API）。
+- [ ] 预期安装时出现 Firefox 数据收集提示；商店文案与隐私政策已同步说明
+
+## 截图重新生成
+
+```bash
+python store/build_assets.py
+```
+
+脚本会用 headless Chrome 打开 `tests/preview.html?doc=1&rc=1`，截取当前、平台、
+设置（滚动到“计时与记录”）三个视图，再合成 1280x800 画布。必须安装 Chrome；
+Pillow 与 numpy 已在本机 Python 环境中可用。
+
+只重新合成、不重新截图：
+
+```bash
+python store/build_assets.py --skip-capture
+```
+
+`--skip-capture` 会读取
+`C:/Users/qingzhixing/AppData/Local/Temp/oj-store-now.png`、
+`oj-store-platform.png`、`oj-store-settings2.png`，仅适合本机复现。
+
+## 设计约束
+
+- 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
+- 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
+- 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
+- 截图中的版本号必须是 `v1.3.1-rc.5`，与 manifest 的 `version_name` 一致。
+- 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
+
+## 打包与提交前检查
+
+```bash
+node --check common.js background.js content.js popup.js
+node tests/run-tests.js
+python scripts/package.py
+```
+
+- [ ] `dist/oj-timer-1.3.1-chrome.zip` 与 `dist/oj-timer-1.3.1-firefox.zip` 都是最新构建
+- [ ] 两个 zip 都包含 `LICENSE`
+- [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
+- [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
+- [ ] 版本号、截图版本号、商店文案一致
+- [ ] 上架成功后再把 README 的“尚未上架”改成商店链接
+
+## 当前状态
+
+- 版本：1.3.1（version_name 1.3.1-rc.5）
+- 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
+- 尚未注册商店账号、尚未提交审核
+- Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包

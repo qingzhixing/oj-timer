@@ -718,7 +718,7 @@
         var name = document.createElement("span");
         name.className = "ojStatName";
         name.innerHTML = OJ.gemSvg(p);
-        name.appendChild(document.createTextNode(meta.short));
+        name.appendChild(document.createTextNode(meta.name));
         var nums = document.createElement("span");
         nums.className = "ojStatNums";
         nums.innerHTML = "<b>" + n.ac + "</b>";

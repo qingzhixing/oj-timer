@@ -992,6 +992,44 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runTabOrderTest() {
+    function fail(message) { document.title = "TAB_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tabs = Array.prototype.filter.call(d.querySelectorAll(".tab[data-view]"), function (el) {
+        return !el.hidden;
+      });
+      var order = tabs.map(function (el) { return el.getAttribute("data-view"); }).join(",");
+      if (order !== "now,history,platform,settings") return fail("order=" + order);
+      var active = d.querySelector(".tab.active");
+      if (!active || active.getAttribute("data-view") !== "now") {
+        return fail("active=" + (active && active.getAttribute("data-view")));
+      }
+      active.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      var moved = d.querySelector(".tab.active");
+      if (!moved || moved.getAttribute("data-view") !== "history") {
+        return fail("arrow=" + (moved && moved.getAttribute("data-view")));
+      }
+      var names = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatName"), function (el) {
+        return el.textContent.trim();
+      });
+      var expected = Object.keys(w.OJ.PLATFORMS).map(function (p) { return w.OJ.PLATFORMS[p].name; });
+      if (names.join("|") !== expected.join("|")) {
+        return fail("names=" + names.join(",") + " want=" + expected.join(","));
+      }
+      var nums = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatNums"), function (el) {
+        return el.textContent.trim();
+      });
+      if (nums.join(",") !== "1,1,1,0,0,0") return fail("nums=" + nums.join(","));
+      var cell = d.querySelector("#ojStats .ojStat");
+      if (!cell || cell.getAttribute("aria-label") !== "Codeforces：已 AC 1") {
+        return fail("label=" + (cell && cell.getAttribute("aria-label")));
+      }
+      document.title = "TAB_PASS order=" + order + " names=" + names.join(",");
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -1026,6 +1064,7 @@
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
+      if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {
         setTimeout(function () {

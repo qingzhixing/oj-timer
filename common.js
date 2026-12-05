@@ -13,8 +13,8 @@ var OJ = (function () {
     nowcoderUid: "",
     acwingUid: "",
     autoStartByPlatform: {
-      codeforces: true, atcoder: true, luogu: true,
-      leetcode: true, nowcoder: true, acwing: true
+      codeforces: false, atcoder: false, luogu: false,
+      leetcode: false, nowcoder: false, acwing: false
     },
     enabledPlatforms: {
       codeforces: true, atcoder: true, luogu: true,

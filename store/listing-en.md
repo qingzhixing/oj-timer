@@ -15,13 +15,13 @@ Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stop
 
 ## Detailed description
 
-Open a problem and the timer starts. Get Accepted and it stops by itself.
+Open a problem, press Start, and the timer runs. Get Accepted and it stops by itself.
 
-OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you open a supported problem, keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result.
+OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result.
 
 ### Features
 
-- **Automatic timing** — recognizes the current problem and starts a timer; auto-start can be disabled per platform.
+- **Automatic timing** — recognizes the current problem and times it on demand; auto-start is opt-in per platform and off by default.
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
 - **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time or delete records one at a time.

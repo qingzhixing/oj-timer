@@ -151,6 +151,12 @@ function setSettings(patch) {
   store.settings = Object.assign({}, store.settings, patch);
 }
 
+/* 默认关闭自动计时后，依赖“进页即开表”的老用例要显式打开。 */
+function autoAll() {
+  return { codeforces: true, atcoder: true, luogu: true,
+    leetcode: true, nowcoder: true, acwing: true };
+}
+
 function nowSec() {
   /* 轮询接口只有秒级时间；向上取整，模拟“计时开始之后”的提交。 */
   return Math.ceil(Date.now() / 1000);
@@ -462,7 +468,7 @@ async function testSharedContract() {
   var onlyLg = OJ.mergeSettings({ enabledPlatforms: {
     codeforces: false, atcoder: false, luogu: true,
     leetcode: false, nowcoder: false, acwing: false
-  } });
+  }, autoStartByPlatform: { luogu: true } });
   ok("关闭 OJ 后只保留启用项",
     JSON.stringify(OJ.enabledPlatformIds(onlyLg)) === JSON.stringify(["luogu"]),
     OJ.enabledPlatformIds(onlyLg));
@@ -489,6 +495,7 @@ async function testSharedContract() {
 
 async function testCodeforcesAc() {
   section("Codeforces：官方 API 命中 OK 自动结束计时");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ cfHandle: "tourist", notify: true });
   delete routes["https://www.luogu.com.cn"];
   delete routes["https://kenkoooo.com"];
@@ -563,6 +570,7 @@ async function testCodeforcesAc() {
 
 async function testAcBoundary() {
   section("AC 轮询：只认本轮计时开始之后、并且最新的一条");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ cfHandle: "tourist" });
   var problem = {
     key: "cf:1910A", platform: "codeforces", pid: "1910A",
@@ -596,6 +604,7 @@ async function testAcBoundary() {
 
 async function testCodeforcesPending() {
   section("Codeforces：别的题目 AC 不算");
+  setSettings({ autoStartByPlatform: autoAll() });
   var problem = {
     key: "cf:1901B", platform: "codeforces", pid: "1901B",
     contestId: 1901, index: "B", title: "B. Other",
@@ -628,6 +637,7 @@ async function testCodeforcesPending() {
 
 async function testLuogu() {
   section("洛谷：_contentOnly JSON，status 12 为 AC");
+  setSettings({ autoStartByPlatform: autoAll() });
   var problem = {
     key: "lg:P1001", platform: "luogu", pid: "P1001", title: "A+B Problem",
     url: "https://www.luogu.com.cn/problem/P1001"
@@ -667,6 +677,7 @@ async function testLuogu() {
 
 async function testAtCoder() {
   section("AtCoder：kenkoooo 提交接口");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ atcoderHandle: "kenkoooo" });
   var problem = {
     key: "atc:abc350_c", platform: "atcoder", pid: "abc350_c",
@@ -693,6 +704,7 @@ async function testAtCoder() {
 
 async function testLeetcode() {
   section("LeetCode：GraphQL 公开 AC 与登录提交");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ leetcodeHandle: "alice" });
   var p = OJ.parseProblem("https://leetcode.com/problems/two-sum/");
   await send({ type: "hello", problem: p });
@@ -728,6 +740,7 @@ function nowcoderPracticeHtml(id, verdict, when) {
 
 async function testNowCoder() {
   section("牛客：练习提交列表与竞赛状态");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ nowcoderUid: "123456" });
   var p = OJ.parseProblem("https://ac.nowcoder.com/acm/problem/21303");
   await send({ type: "hello", problem: p });
@@ -775,6 +788,7 @@ function acwingSearchHtml(id, verdict) {
 
 async function testAcWing() {
   section("AcWing：已通过状态必须建立基线");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ acwingUid: "93106" });
   var p = OJ.parseProblem("https://www.acwing.com/problem/content/1/");
   p.title = "A + B";
@@ -843,6 +857,7 @@ async function testOrderAndVersion() {
 
 async function testActions() {
   section("手动操作：暂停 / 继续 / 重置 / 标记 AC");
+  setSettings({ autoStartByPlatform: autoAll() });
   var problem = { key: "lg:B2005", platform: "luogu", pid: "B2005",
     title: "C", url: "https://www.luogu.com.cn/problem/B2005" };
   await send({ type: "hello", problem: problem });
@@ -912,6 +927,24 @@ async function testActions() {
   ok("不存在的 key 返回错误", missing.ok === false, missing);
 }
 
+async function testDefaultAutoStartOff() {
+  section("默认设置：新安装进入题目不自动开计时，需手动开始");
+  store.settings = {};
+  store.timers = {}; store.history = []; store.ui = {};
+  var problem = { key: "cf:1901A", platform: "codeforces", pid: "1901A", contestId: 1901, index: "A",
+    title: "A. Default Off", url: "https://codeforces.com/problemset/problem/1901/A" };
+  var hello = await send({ type: "hello", problem: problem });
+  ok("默认进入题目不创建计时器", hello && hello.timer === null, hello);
+  var started = await send({ type: "start", problem: problem });
+  ok("手动开始后计时器运行",
+    started && started.timer && started.timer.status === "running", started && started.timer);
+  ok("默认设置六个平台都关闭自动计时",
+    ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"].every(function (p) {
+      return OJ.DEFAULT_SETTINGS.autoStartByPlatform[p] === false;
+    }), OJ.DEFAULT_SETTINGS.autoStartByPlatform);
+  setSettings({ autoStartByPlatform: autoAll() });
+}
+
 async function testAutoStartOff() {
   section("关闭单个 OJ 的自动计时后不新建计时器");
   setSettings({ autoStartByPlatform: { codeforces: false, atcoder: true, luogu: true } });
@@ -964,8 +997,10 @@ async function testCurrentAndTabClose() {
   ok("关自动计时的 OJ 仍记录当前题目",
     store.ui.current && store.ui.current.key === atc.key && store.ui.current.tabId === 32,
     store.ui.current);
-  ok("mergeSettings 保留未涉及的平台设置",
-    OJ.autoStartFor("luogu", ctx.OJ.mergeSettings({ autoStartByPlatform: { atcoder: false } })) === true);
+  ok("mergeSettings 未涉及的平台沿用默认关闭",
+    OJ.autoStartFor("luogu", ctx.OJ.mergeSettings({ autoStartByPlatform: { atcoder: false } })) === false);
+  ok("mergeSettings 保留显式打开的平台",
+    OJ.autoStartFor("luogu", ctx.OJ.mergeSettings({ autoStartByPlatform: { luogu: true } })) === true);
 
   tabRemovedListener(31);
   await new Promise(function (resolve) { setTimeout(resolve, 30); });
@@ -1032,6 +1067,7 @@ async function testActiveTabSync() {
 
 async function testLuoguRobust() {
   section("洛谷：未登录 / 风控 / 内嵌数据的兜底");
+  setSettings({ autoStartByPlatform: autoAll() });
   setSettings({ luoguUid: "321" });
   var mk = function (key, pid) {
     return { key: key, platform: "luogu", pid: pid, title: pid, url: "https://www.luogu.com.cn/problem/" + pid };
@@ -1429,7 +1465,7 @@ async function testBackupImportExport() {
     clean.enabledPlatforms.codeforces === false &&
     clean.enabledPlatforms.atcoder === true &&
     clean.autoStartByPlatform.atcoder === false &&
-    clean.autoStartByPlatform.codeforces === true, clean);
+    clean.autoStartByPlatform.codeforces === false, clean);
   ok("设置导入只保留已知字段",
     !Object.prototype.hasOwnProperty.call(clean, "junk") &&
     clean.polluted === undefined && ({}).polluted === undefined &&
@@ -1541,6 +1577,7 @@ async function testTickSkipsClosedCurrent() {
   await testNowCoder();
   await testAcWing();
   await testActions();
+  await testDefaultAutoStartOff();
   await testAutoStartOff();
   await testCurrentAndTabClose();
   await testActiveTabSync();

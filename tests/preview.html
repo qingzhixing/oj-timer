@@ -14,7 +14,7 @@
 <iframe id="frame"></iframe>
 <script>
   var SAMPLE = {
-    versionName: "1.3.3",
+    versionName: "1.4.0",
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -43,7 +43,7 @@
     },
     settings: { cfHandle: "qingzhixing", atcoderHandle: "qzx_coder", luoguUid: "153956",
       autoPauseMinutes: 5, notify: true,
-      autoStartByPlatform: { codeforces: true, atcoder: true, luogu: true } }
+      autoStartByPlatform: { codeforces: false, atcoder: false, luogu: false } }
   };
 
   var STUB = [
@@ -52,7 +52,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.3.3", version_name: store.versionName || "1.3.3" }; },',
+    '    getManifest: function () { return { version: "1.4.0", version_name: store.versionName || "1.4.0" }; },',
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
@@ -133,7 +133,7 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.3.3";
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.4.0-rc.1";
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {

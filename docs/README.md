@@ -29,7 +29,7 @@
 
 ## 截图
 
-- [screenshot-popup.png](screenshot-popup.png)：当前题目页，396×520，用于根 README。
-- [screenshot-pill.png](screenshot-pill.png)：页面胶囊。
+- [screenshot-popup.png](screenshot-popup.png)：当前题目页，396×520；根 README 已改用 `store/assets` 的商店展示图。
+- [screenshot-pill.png](screenshot-pill.png)：页面胶囊；根 README 已改用商店展示图。
 
 截图由 headless Chrome 打开 `tests/preview.html` 与 `tests/preview-pill.html` 生成；弹窗图使用 `tests/preview.html?view=now&doc=1`。截图不参与扩展打包。

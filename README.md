@@ -22,11 +22,13 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshot-popup.png"><img src="docs/screenshot-popup.png" width="360" alt="OJ Timer 当前题目页"></a>
-   
-  <a href="docs/screenshot-pill.png"><img src="docs/screenshot-pill.png" width="332" alt="页面右下角的悬浮胶囊"></a>
+  <a href="store/assets/screenshot-1-now-1280x800.png"><img src="store/assets/screenshot-1-now-1280x800.png" width="820" alt="OJ Timer 当前题目：打开题目，一键开始计时"></a>
 </p>
-<p align="center"><sub>弹窗与题目页右下角的悬浮胶囊。点击图片可查看原图。</sub></p>
+<p align="center">
+  <a href="store/assets/screenshot-2-platform-1280x800.png"><img src="store/assets/screenshot-2-platform-1280x800.png" width="404" alt="平台标签：按 OJ 查看进度"></a>
+  <a href="store/assets/screenshot-3-backup-1280x800.png"><img src="store/assets/screenshot-3-backup-1280x800.png" width="404" alt="设置标签：备份与同步"></a>
+</p>
+<p align="center"><sub>商店展示图：当前题目、平台与设置。点击图片可查看原图。</sub></p>
 
 OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间。
 
@@ -55,12 +57,6 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 - **设置**：OJ 入口、切后台自动暂停、AC 通知、记录管理、计时与记录、设置备份、项目信息。
 
 题目页右下角还会显示悬浮胶囊，提供暂停/继续、检测、完成、重置、清空五个快捷按钮。
-
-商店截图（由 `store/build_assets.py` 生成）：
-
-| 当前 | 平台 | 计时与设置 |
-| --- | --- | --- |
-| <img src="store/assets/screenshot-1-now-1280x800.png" width="380" alt="当前标签：题目计时卡"> | <img src="store/assets/screenshot-2-platform-1280x800.png" width="380" alt="平台标签：按 OJ 查看进度"> | <img src="store/assets/screenshot-3-backup-1280x800.png" width="380" alt="设置标签：备份与同步"> |
 
 ## 支持平台
 

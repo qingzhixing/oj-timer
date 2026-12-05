@@ -201,8 +201,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.1-rc.1` 已发布（提交 `f8c05ac`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165399 B）、`oj-timer-1.5.1-firefox.zip`（2165525 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47495494313 成功，CI run 47495494267 成功，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.2` 已发布（提交 `4ab1caf`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2165722 B）、`oj-timer-1.5.1-firefox.zip`（2165849 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47497028581 与 CI run 47497022882 均成功，下载后 `sha256sum -c` 通过。
 - `v1.5.1-rc.3` 已发布（提交 `a600990`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2166528 B）、`oj-timer-1.5.1-firefox.zip`（2166655 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47500242793 与 CI run 47500238081 均成功，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.5.2` / `version_name` `1.5.2-rc.1`，`version.json` 仍指向 `v1.5.1`（RC 不校验，正式版 1.5.2 时再改）；这是「LeetCode 提交查询修复」的 PATCH 候选。
-- 当前候选 RC：`v1.5.2-rc.1`（待发布，发布后补运行记录）。
+- 当前 `main` 清单 `1.5.2` / `version_name` `1.5.2-rc.1`，`version.json` 仍指向 `v1.5.1`（RC 不校验，正式版 1.5.2 时再改）；这是「LeetCode 提交查询修复」的 PATCH 版本线。
+- `v1.5.2-rc.1` 已发布（提交 `6fbc9af`，prerelease），只含 `oj-timer-1.5.2-chrome.zip`（2166526 B）、`oj-timer-1.5.2-firefox.zip`（2166653 B）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47503792805 与 Release run 47503798058 均成功，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；此后只修 Bug 就继续 `1.5.2-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 

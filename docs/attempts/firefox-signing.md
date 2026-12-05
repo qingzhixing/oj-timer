@@ -77,6 +77,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（v1.5.1-rc.1，2026-12-05）：Release run 47495494313 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；日志同时出现 `RC 不校验 version.json` 与 `RC 不签名` 两条 notice，下载后 `sha256sum -c` 通过。
 - 已验证（v1.5.1-rc.2，2026-12-05）：Release run 47497028581 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；下载后 `sha256sum -c` 通过。
 - 已验证（v1.5.1-rc.3，2026-12-05）：Release run 47500242793 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；下载后 `sha256sum -c` 通过。
+- 已验证（v1.5.2-rc.1，2026-12-05）：Release run 47503798058 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；日志有 `RC 不校验 version.json` 与 `RC 不签名` 两条 notice，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要

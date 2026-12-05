@@ -816,6 +816,12 @@ textarea {
 .syncGistRow .field { flex: 1 1 auto; min-width: 0; }
 .syncGistRow .ic { flex: 0 0 auto; width: 29px; height: 29px; --ic-top: 5px; --ic-bottom: 9px; }
 #syncGist[readonly] { cursor: pointer; user-select: none; caret-color: transparent; }
+#syncGist[readonly]:hover {
+  background-color: #a4a9bd;
+  border-color: #fcfcfc;
+  outline: 2px solid var(--edge);
+  outline-offset: 0;
+}
 
 /* ---------- OJ 入口开关与记录页统计 ---------- */
 .ojToggles {

@@ -1043,6 +1043,7 @@ textarea {
   height: 48px;
   padding: 0 2px;
   border-bottom: 2px solid #413f54;
+  box-shadow: 0 2px 0 var(--rim);
 }
 .pchip {
   position: relative;
@@ -1100,8 +1101,8 @@ textarea {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
-  height: 2px;
+  bottom: -4px;
+  height: 4px;
   background: #cbccd4;
   box-shadow: inset 2px 0 0 #f2f2f2, inset -2px 0 0 #f2f2f2;
   pointer-events: none;

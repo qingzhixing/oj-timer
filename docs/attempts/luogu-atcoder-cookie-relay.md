@@ -33,10 +33,11 @@
 
 - `polling.js` 的 `relayFetch(t, url, headers)`：有 `t.tabId` 时向该标签页 content script 发 `OJ.Msg.RELAY_FETCH`，只接受 `{ok:true,text}`，失败返回 `null`。
 - `content.js` 的 `relayAllowed(url)`：必须同 origin；放行 AtCoder 的 `/contests/<contest>/submissions` 与 `/submissions/me`，以及 AcWing 的 `/problem/search/<id>/` 与 `/problem/content/<id>/`（洛谷白名单已删除）。content script 用 `credentials:"include"` 代取后回 `{ok,status,text}`。
-- 洛谷：`polling.js` 的 `checkPlatform` 直接返回 `{state:"manual"}`，不再请求 `/record/list`；`content.js` 的 `onCheck` 与自动轮询都会跳过洛谷，`common.js` 的 `supportsAutoCheck` 是统一判断入口。
+- 平台分派：`polling.js` 的 `ADAPTERS` 按平台 ID 注册适配器，`checkPlatform` 只查表；新增平台要同时更新 `common.js` 的 `PLATFORMS` 与这里。洛谷注册为 `luoguManual`，直接返回 `{state:"manual"}`，不再请求 `/record/list`；`content.js` 的 `onCheck` 与自动轮询都会跳过洛谷，`common.js` 的 `supportsAutoCheck` 是统一判断入口。
+- `polling.js` 不再自带 `cleanText`，统一复用 `common.js` 导出的 `OJ.cleanText`。
 - AtCoder `checkAtCoder` 先走中继；中继看到 AC 直接返回，看到登录页直接报「AtCoder 未登录」；否则再查 kenkoooo。
 - AcWing：`content.js` 的 `readAcWingStatus()` 读 `#submit-code-status-value-id`，`OJ.acwingJudgeStatus` 只把 `Accepted` 判为 AC；`onCheck` 与自动轮询先读 DOM，命中就发 `OJ.Msg.AC_FOUND`，由 `background.js` 的 `finishAcFound` 结束计时并写 `acSource: "acwing-dom"`；只有 DOM 节点不存在时才回退旧的网络 `checkAcWing`。
-- AtCoder：`background.js` 的 `finishAC` 用 `result.at` 把结束时间回填到提交时刻，但下限是计时器创建时间，避免计时倒退。
+- AtCoder：`background.js` 的 `finishAC` 以检测到 AC 的时刻收尾，不再用 `result.at` 回填，避免评测/轮询延迟让计时倒退。
 - 洛谷标题优先 `header .lfe-h2`，再退 `.lfe-h2` 与 `h1`；`pickProblemTitle` 另外丢弃匹配问候语形式的候选。
 - 标题：`cleanProblemTitle` 裁掉末尾工具栏片段；`pickProblemTitle` 先清理，再对仍含噪声的候选扣 1000 分，最后才比长度。
 

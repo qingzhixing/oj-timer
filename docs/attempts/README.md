@@ -2,7 +2,7 @@
 
 > 目的：把“已经试过但失败/回退”的路线单独留下来，避免后来的人或 agent 再走一遍。
 > 这里不是更新日志，也不是设计文档；只记录会重复踩的坑。
-> 最后核对：2026-12-05；代码基线：`manifest.json` 1.5.0 / `version_name` 1.5.0。
+> 最后核对：2026-12-05；代码基线：`manifest.json` 1.5.1 / `version_name` 1.5.1-rc.1。
 
 ## 先读这里
 
@@ -13,7 +13,7 @@
 - 改版本号、打标签、发布前，先读 [语义化版本](../versioning.md) 和 [release-and-git.md](release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 配置前，先读 [firefox-signing.md](firefox-signing.md)。
 - 改更新检查或 GitHub API 访问前，先读 [update-check-403.md](update-check-403.md)。
-- 改洛谷/AtCoder 的 AC 检测或标题识别前，先读 [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md)。
+- 改洛谷手动标记、AtCoder 的 AC 检测或标题识别前，先读 [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md)。
 
 ## 关键术语
 
@@ -38,7 +38,7 @@
 | [release-and-git.md](release-and-git.md) | 同尺寸改版本号可能被 Git 当成没变；暂存后必须核对 diff。 |
 | [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
 | [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
-| [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 背景页 fetch 不带站点 Cookie；AC 检测走页面同源中继，标题按候选打分。 |
+| [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AtCoder 用页面同源中继，标题按候选打分。 |
 
 ## 收录规则
 

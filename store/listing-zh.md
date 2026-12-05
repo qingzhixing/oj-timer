@@ -9,13 +9,13 @@
 
 ## 简短说明（132 字符以内）
 
-在 Codeforces、AtCoder、洛谷、LeetCode、牛客、AcWing 题目页自动计时，AC 后自动停止并记录每题用时。数据只存本地。
+在 Codeforces、AtCoder、洛谷、LeetCode、牛客、AcWing 题目页自动计时。多数平台 AC 后自动停止；洛谷手动标记。数据只存本地。
 
 ## 详细说明
 
 打开题目就开始计时，写出 Accepted 就自动收工。
 
-OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题目页提供自动计时。进入题目页后点「开始」即计时（也可按平台开启自动开始），刷新、切标签页或暂时离开都不会丢时间；检测到 Accepted 后自动停止，并把本题用时写入记录。
+OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题目页提供自动计时。进入题目页后点「开始」即计时（也可按平台开启自动开始），刷新、切标签页或暂时离开都不会丢时间；多数平台检测到 Accepted 后自动停止，并把本题用时写入记录。洛谷因站点风控较严，改为点「完成」手动标记 AC。
 
 ### 主要功能
 
@@ -64,7 +64,7 @@ OJ Timer 是 MIT 许可的开源项目，源码与更新日志见 GitHub。遇�
 | `clipboardWrite` | 用户点击“复制”导出时，把备份 JSON 写入剪贴板。 |
 | `https://codeforces.com/*`、`https://*.codeforces.com/*` | 在 Codeforces 题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://atcoder.jp/*` | 在 AtCoder 题目页识别题目、显示胶囊并读取提交状态。 |
-| `https://www.luogu.com.cn/*` | 在洛谷题目页识别题目、显示胶囊并读取提交状态。 |
+| `https://www.luogu.com.cn/*` | 在洛谷题目页识别题目、显示胶囊；不读取提交记录，由用户手动标记 AC。 |
 | `https://leetcode.com/*`、`https://leetcode.cn/*` | 在 LeetCode 题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://ac.nowcoder.com/*` | 在牛客题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://www.acwing.com/*`、`https://acwing.com/*` | 在 AcWing 题目页识别题目、显示胶囊并读取提交状态。 |

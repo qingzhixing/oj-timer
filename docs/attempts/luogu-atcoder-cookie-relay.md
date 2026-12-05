@@ -1,10 +1,12 @@
-# 洛谷 / AtCoder 的登录态请求：只能由页面自己发
+# 洛谷 / AtCoder 的登录态请求：只能由页面自己发（洛谷部分已停用）
 
-状态：代码与本地测试已通过；真实登录态的 Cookie 携带仍需用户实测。
+状态：洛谷已改为仅手动标记 AC（2026-12-05）；AtCoder 中继保留，真实登录态仍需用户实测。
 
 ## 一句话结论
 
 背景页的跨站 `fetch` 不会带站点登录 Cookie，洛谷 `record/list` 因此返回 401 登录页；改为让当前 OJ 标签页的 content script 同源代取，不再依赖背景页请求。翻译插件污染标题则用“先裁工具栏、再给候选打分”解决。
+
+洛谷的风控仍然会让中继拿到登录页，2026-12-05 起洛谷关闭自动检测与提交轮询，只保留「完成」手动标记 AC；AtCoder 中继继续使用，检测到 AC 时按检测时刻收尾，不再回填提交时间。
 
 ## 症状
 
@@ -26,16 +28,16 @@
 代码入口：
 
 - `polling.js` 的 `relayFetch(t, url, headers)`：有 `t.tabId` 时向该标签页 content script 发 `OJ.Msg.RELAY_FETCH`，只接受 `{ok:true,text}`，失败返回 `null`。
-- `content.js` 的 `relayAllowed(url)`：必须同 origin；洛谷只放行 `/record/list`；AtCoder 只放行 `/contests/<contest>/submissions` 与 `/submissions/me`。content script 用 `credentials:"include"` 代取后回 `{ok,status,text}`。
-- 洛谷 `checkLuogu` 先走中继，解析失败再回退直连；直连 401 时提示「洛谷未登录」。
+- `content.js` 的 `relayAllowed(url)`：必须同 origin；只放行 AtCoder 的 `/contests/<contest>/submissions` 与 `/submissions/me`（洛谷白名单已删除）。content script 用 `credentials:"include"` 代取后回 `{ok,status,text}`。
+- 洛谷：`polling.js` 的 `checkPlatform` 直接返回 `{state:"manual"}`，不再请求 `/record/list`；`content.js` 的 `onCheck` 与自动轮询都会跳过洛谷，`common.js` 的 `supportsAutoCheck` 是统一判断入口。
 - AtCoder `checkAtCoder` 先走中继；中继看到 AC 直接返回，看到登录页直接报「AtCoder 未登录」；否则再查 kenkoooo。
 - 标题：`cleanProblemTitle` 裁掉末尾工具栏片段；`pickProblemTitle` 先清理，再对仍含噪声的候选扣 1000 分，最后才比长度。
 
 ## 验证
 
-- `node tests/run-tests.js`：`pass=318 fail=0`，新增洛谷中继 AC、AtCoder 中继 AC、标题清洗与候选评分断言。
-- CDP 实测：AtCoder 页面 `relayFetch` 到 `/submissions/me` 返回 200 登录页；洛谷页面 `relayFetch` 到 `/record/list` 返回 401；在洛谷页面请求 AtCoder URL 被白名单拒绝（`blocked`）。
-- 未验证：真实登录用户下中继请求是否带回洛谷 Cookie。标准行为是 content script 的 fetch 使用页面源与 Cookie jar，但仍需一次真实登录态验证。
+- 历史：`node tests/run-tests.js` 曾为 `pass=318 fail=0`，新增洛谷中继 AC、AtCoder 中继 AC、标题清洗与候选评分断言。改为手动标记后为 `pass=315 fail=0`：删除洛谷解析测试，新增 `testLuoguManualOnly` 与 AtCoder 计时回归断言。
+- 历史 CDP 实测（洛谷中继已停用）：AtCoder 页面 `relayFetch` 到 `/submissions/me` 返回 200 登录页；洛谷页面 `relayFetch` 到 `/record/list` 返回 401；在洛谷页面请求 AtCoder URL 被白名单拒绝（`blocked`）。
+- 未验证：AtCoder 真实登录用户下中继请求是否带回 Cookie。标准行为是 content script 的 fetch 使用页面源与 Cookie jar，但仍需一次真实登录态验证；洛谷已不再使用中继，无需验证。
 
 ## 下次不要
 
@@ -43,6 +45,7 @@
 - 不要为了带 Cookie 去加 `scripting` 权限或把页面脚本注入主世界；同源中继权限面更小。
 - 不要用“取最长标题”处理 DOM 候选；噪声文本通常更长。
 - 不要把 kenkoooo 的延迟当成立即失败；它只是回退源，不是唯一来源。
+- 不要试图长期维护洛谷的登录态检测；站点风控变化后已改为手动标记 AC。
 
 ## 相关
 

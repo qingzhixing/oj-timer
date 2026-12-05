@@ -329,13 +329,12 @@ async function finishAC(key, result) {
     var t = s.timers[key];
     if (!isPollable(t)) return;
     var now = Date.now();
-    /* 以 AC 提交时间收尾；若接口时间略超前本地时钟，最多按当前时间算。 */
-    var at = result && result.at ? Math.min(now, Math.max(result.at, t.createdAt || 0)) : now;
-    var dur = OJ.Timer.finish(t, at, { source: result && result.submissionId, checked: true });
+    /* 以检测到 AC 的时刻收尾。评测/轮询有延迟，回填提交时间会让计时倒退。 */
+    var dur = OJ.Timer.finish(t, now, { source: result && result.submissionId, checked: true });
     if (dur == null) return;
     t.lastCheckAt = now;
     t.updatedAt = now;
-    pushHistory(s, t, dur, at);
+    pushHistory(s, t, dur, now);
     finished = clone(t);
   });
   await updateBadge();
@@ -358,6 +357,9 @@ async function runPoll(key, force) {
   var s = await readState();
   var t = s.timers[key];
   if (!isPollable(t)) return { ok: true, state: "idle" };
+  if (!OJ.supportsAutoCheck(t.platform)) {
+    return { ok: true, state: "manual", message: "洛谷仅支持手动标记 AC" };
+  }
   var now = Date.now();
   if (!force && now - (t.lastCheckAt || 0) < MIN_POLL_MS) return { ok: true, state: "throttled" };
 
@@ -410,6 +412,7 @@ function tick(force) {
       var currentKey = s.ui && s.ui.current && !s.ui.current.closedAt ? s.ui.current.key : null;
       var keys = Object.keys(s.timers).filter(function (k) {
         var t = s.timers[k];
+        if (!OJ.supportsAutoCheck(t.platform)) return false;
         /* 暂停中的当前题也要自动检测；其它暂停计时器只在手动检测时查询，避免长期堆积请求。 */
         var watch = t.status === "running" || (t.status === "paused" && k === currentKey);
         return watch && (force || now - (t.lastCheckAt || 0) >= MIN_POLL_MS);

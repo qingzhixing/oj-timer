@@ -647,60 +647,37 @@ async function testCodeforcesPending() {
   ok("非 force 轮询被节流", throttled.state === "throttled", throttled);
 }
 
-async function testLuogu() {
-  section("洛谷：_contentOnly JSON，status 12 为 AC");
+async function testLuoguManualOnly() {
+  section("洛谷：关闭自动检测，只允许手动标记 AC");
   setSettings({ autoStartByPlatform: autoAll() });
+  ok("洛谷标记为仅手动", OJ.PLATFORMS.luogu.autoCheck === false && OJ.supportsAutoCheck("luogu") === false);
+  ok("其他平台仍自动检测", OJ.supportsAutoCheck("codeforces") === true && OJ.supportsAutoCheck("atcoder") === true);
+  ok("manual 状态有说明文字", OJ.Timer.describePoll({ state: "manual", message: "洛谷仅支持手动标记 AC" }) === "洛谷仅支持手动标记 AC");
+
   var problem = {
     key: "lg:P1001", platform: "luogu", pid: "P1001", title: "A+B Problem",
     url: "https://www.luogu.com.cn/problem/P1001"
   };
-  setSettings({ luoguUid: "" });
   await send({ type: "hello", problem: problem });
-  var noUid = await send({ type: "poll", key: problem.key, force: true });
-  ok("未填 UID 时提示未配置", noUid.ok === true && noUid.state === "unconfigured", noUid);
+  var st = await send({ type: "state", key: problem.key });
+  var specs = OJ.Timer.actionSpecs(st.timer);
+  var check = specs.filter(function (x) { return x.action === "check"; })[0];
+  var mark = specs.filter(function (x) { return x.action === "markac"; })[0];
+  ok("洛谷检测按钮禁用并说明原因", check && check.disabled && /手动标记/.test(check.title), check);
+  ok("洛谷手动标记仍可用", mark && !mark.disabled, mark);
 
-  setSettings({ luoguUid: "123456" });
   routes["https://www.luogu.com.cn"] = {
-    currentData: {
-      records: {
-        result: [
-          { id: 900, status: 7, submitTime: nowSec() },
-          { id: 901, status: 12, submitTime: nowSec() }
-        ]
-      }
-    }
+    currentData: { records: { result: [{ id: 900, status: 12, submitTime: nowSec() }] } }
   };
   var poll = await send({ type: "poll", key: problem.key, force: true });
-  ok("status=12 触发 AC", poll.state === "ac", poll);
+  ok("洛谷轮询直接返回 manual", poll.ok === true && poll.state === "manual", poll);
+  var st2 = await send({ type: "state", key: problem.key });
+  ok("洛谷轮询不会写入 AC", st2.timer.status === "running", st2.timer.status);
 
-  var st = await send({ type: "state", key: problem.key });
-  ok("洛谷记录进入历史", st.timer.status === "ac" && store.history[0].platform === "luogu",
-    { status: st.timer.status, hist: store.history[0] });
-
-  routes["https://www.luogu.com.cn"] = {
-    currentData: { records: { result: [{ id: 902, status: 7, submitTime: nowSec() }] } }
-  };
-  var problem2 = { key: "lg:P1002", platform: "luogu", pid: "P1002",
-    title: "B", url: "https://www.luogu.com.cn/problem/P1002" };
-  await send({ type: "hello", problem: problem2 });
-  var pending = await send({ type: "poll", key: problem2.key, force: true });
-  ok("非 12 状态保持 pending", pending.state === "pending", pending);
-
-  var relayed = { key: "lg:P1003", platform: "luogu", pid: "P1003", title: "C",
-    url: "https://www.luogu.com.cn/problem/P1003" };
-  await send({ type: "hello", problem: relayed }, { tab: { id: 7 } });
-  routes["https://www.luogu.com.cn"] = { code: 401, message: "请先登录" };
-  tabRelay = function (id, msg) {
-    if (msg && msg.type === "relayFetch" && /record\/list/.test(msg.url)) {
-      return { ok: true, status: 200, text: JSON.stringify({
-        currentData: { records: { result: [{ id: 903, status: 12, submitTime: nowSec() }] } }
-      }) };
-    }
-    return { ok: false };
-  };
-  var viaTab = await send({ type: "poll", key: relayed.key, force: true }, { tab: { id: 7 } });
-  ok("洛谷标签页同源代取能识别 AC", viaTab.state === "ac", viaTab);
-  tabRelay = null;
+  var done = await send({ type: "action", key: problem.key, action: "markac" });
+  ok("手动标记写入 AC 记录", done.ok && done.timer.status === "ac" && store.history[0].platform === "luogu",
+    { status: done.timer && done.timer.status, hist: store.history[0] });
+  delete routes["https://www.luogu.com.cn"];
 }
 
 function atcoderAcHtml(pid, id, sec) {
@@ -754,6 +731,22 @@ async function testAtCoder() {
   var pageAc = await send({ type: "poll", key: onPage.key, force: true }, { tab: { id: 8 } });
   ok("AtCoder 我的提交页可绕过用户名配置", pageAc.state === "ac", pageAc);
   tabRelay = null;
+
+  setSettings({ atcoderHandle: "kenkoooo" });
+  var slow = { key: "atc:abc353_a", platform: "atcoder", pid: "abc353_a",
+    title: "A", url: "https://atcoder.jp/contests/abc353/tasks/abc353_a" };
+  await send({ type: "hello", problem: slow });
+  var past = Date.now() - 120000;
+  store.timers[slow.key].createdAt = past;
+  store.timers[slow.key].startedAt = past;
+  routes["https://kenkoooo.com"] = [
+    { id: 9, problem_id: "abc353_a", result: "AC", epoch_second: Math.floor((Date.now() - 60000) / 1000) }
+  ];
+  var slowPoll = await send({ type: "poll", key: slow.key, force: true });
+  var slowState = await send({ type: "state", key: slow.key });
+  ok("AC 后计时停在检测时刻，不回退到提交时间",
+    slowPoll.state === "ac" && slowState.timer.durationMs >= 110000,
+    { state: slowPoll.state, dur: slowState.timer && slowState.timer.durationMs });
   setSettings({ atcoderHandle: "kenkoooo" });
 }
 
@@ -1139,56 +1132,7 @@ async function testActiveTabSync() {
     store.ui.current && store.ui.current.title);
 }
 
-async function testLuoguRobust() {
-  section("洛谷：未登录 / 风控 / 内嵌数据的兜底");
-  setSettings({ autoStartByPlatform: autoAll() });
-  setSettings({ luoguUid: "321" });
-  var mk = function (key, pid) {
-    return { key: key, platform: "luogu", pid: pid, title: pid, url: "https://www.luogu.com.cn/problem/" + pid };
-  };
 
-  var p1 = mk("lg:P3001", "P3001");
-  await send({ type: "hello", problem: p1 });
-  routes["https://www.luogu.com.cn"] = { code: 401, message: "请先登录" };
-  var r1 = await send({ type: "poll", key: p1.key, force: true });
-  ok("code=401 报错并说明原因", r1.ok === false && /code=401/.test(r1.error) && /登录/.test(r1.error), r1);
-
-  var inner = JSON.stringify({ currentData: { records: { result: [{ id: 77, status: 12, submitTime: nowSec() }] } } });
-  var html = '<!DOCTYPE html><html><body><script>window._feInjection = JSON.parse(decodeURIComponent("' +
-    encodeURIComponent(inner) + '"));</script></body></html>';
-  routes["https://www.luogu.com.cn"] = html;
-  var p2 = mk("lg:P3002", "P3002");
-  await send({ type: "hello", problem: p2 });
-  var r2 = await send({ type: "poll", key: p2.key, force: true });
-  ok("HTML 内嵌 _feInjection 也能识别 AC", r2.state === "ac", r2);
-
-  routes["https://www.luogu.com.cn"] = { records: { result: [{ id: 88, status: 12, submitTime: nowSec() }] } };
-  var p3 = mk("lg:P3003", "P3003");
-  await send({ type: "hello", problem: p3 });
-  var r3 = await send({ type: "poll", key: p3.key, force: true });
-  ok("records.result 薄层级也能识别", r3.state === "ac", r3);
-
-  routes["https://www.luogu.com.cn"] = { code: 200, currentData: { records: { result: [] } } };
-  var p4 = mk("lg:P3004", "P3004");
-  await send({ type: "hello", problem: p4 });
-  var r4 = await send({ type: "poll", key: p4.key, force: true });
-  ok("空记录保持 pending", r4.state === "pending", r4);
-  var st4 = await send({ type: "state", key: p4.key });
-  ok("lastState 写回便于排查", st4.timer.lastState === "pending", st4.timer && st4.timer.lastState);
-
-  setSettings({ luoguUid: "my-name" });
-  var p6 = mk("lg:P3006", "P3006");
-  await send({ type: "hello", problem: p6 });
-  var r6 = await send({ type: "poll", key: p6.key, force: true });
-  ok("非数字 UID 直接报错", r6.ok === false && /纯数字/.test(r6.error), r6);
-  setSettings({ luoguUid: "321" });
-
-  routes["https://www.luogu.com.cn"] = "just a plain text error";
-  var p5 = mk("lg:P3005", "P3005");
-  await send({ type: "hello", problem: p5 });
-  var r5 = await send({ type: "poll", key: p5.key, force: true });
-  ok("无法解析的内容报错而不是静默 pending", r5.ok === false && /无法解析/.test(r5.error), r5);
-}
 
 async function testWriteChannels() {
   section("写入口：设置、胶囊位置");
@@ -1644,8 +1588,7 @@ async function testTickSkipsClosedCurrent() {
   await testCodeforcesAc();
   await testAcBoundary();
   await testCodeforcesPending();
-  await testLuogu();
-  await testLuoguRobust();
+  await testLuoguManualOnly();
   await testAtCoder();
   await testLeetcode();
   await testNowCoder();

@@ -28,7 +28,7 @@
 </p>
 <p align="center"><sub>弹窗与题目页右下角的悬浮胶囊。点击图片可查看原图。</sub></p>
 
-OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，检测到 AC 后自动停止并记录用时。刷新、切标签页或暂时离开题目页都不会丢时间。
+OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间。
 
 版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases)。
 
@@ -62,7 +62,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 | -------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
 | [Codeforces](https://codeforces.com) | /contest/1900/problem/A、/problemset/problem/1900/A、gym | 填 Codeforces 用户名               |
 | [AtCoder](https://atcoder.jp)        | /contests/abc350/tasks/abc350_c                          | 填 AtCoder 用户名                  |
-| [洛谷](https://www.luogu.com.cn)     | /problem/P1001                                           | 填数字 UID；检测需浏览器已登录     |
+| [洛谷](https://www.luogu.com.cn)     | /problem/P1001                                           | 无需 UID；用「完成」手动标记 AC    |
 | [LeetCode](https://leetcode.com)     | /problems/two-sum/（.com 与 .cn）                        | .com 可填用户名；.cn 或留空需登录  |
 | [牛客](https://ac.nowcoder.com)      | 练习 /acm/problem/21303；竞赛 /acm/contest/142560/A      | 练习填数字 UID；竞赛需登录并已参赛 |
 | [AcWing](https://www.acwing.com)     | /problem/content/1/                                      | 需浏览器已登录                     |
@@ -109,14 +109,14 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时器和历史只保存在本机浏览器存储中，不会跨设备同步。
 
-扩展只申请本地存储、后台定时、通知、剪贴板写入和题目站点访问权限；剪贴板只在你点击「复制」导出时写入。只有你主动把备份内容粘贴到导入框时，扩展才会读取这次粘贴的文本。查询提交记录时会使用浏览器里对应平台的登录状态，只发送给该平台（AtCoder 使用其公开的 kenkoooo.com API）。
+扩展只申请本地存储、后台定时、通知、剪贴板写入和题目站点访问权限；剪贴板只在你点击「复制」导出时写入。只有你主动把备份内容粘贴到导入框时，扩展才会读取这次粘贴的文本。查询提交记录时会使用浏览器里对应平台的登录状态，只发送给该平台（AtCoder 使用其公开的 kenkoooo.com API；洛谷不再查询提交记录）。
 
 完整的数据说明见 [隐私政策](https://qingzhixing.github.io/oj-timer/privacy.html)。
 
 ## 已知限制
 
 - AtCoder 的 AC 记录可能有十几秒延迟。
-- 洛谷必须填写数字 UID；遇到未登录或风控时先登录再重试。
+- 洛谷已关闭自动检测和提交轮询；做完题后点胶囊里的「完成」手动标记 AC。
 - LeetCode .cn 和 AcWing 需要浏览器已登录。
 - AcWing 只识别开始计时后「未通过 → 已通过」的变化。
 - 数据只保存在本机，换电脑前请分别导出计时数据和设置备份。

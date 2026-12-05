@@ -89,7 +89,10 @@ var OJ = (function () {
     },
     luogu: {
       id: "luogu", name: "洛谷", short: "LG", color: "#22c55e",
-      accountKey: "luoguUid", accountLabel: "洛谷 UID", placeholder: "数字 UID，如 123456"
+      accountKey: "luoguUid", accountLabel: "洛谷 UID", placeholder: "数字 UID，如 123456",
+      /* 洛谷风控会拦截检测请求；只保留手动“完成”标记 AC。 */
+      autoCheck: false, manualOnly: true,
+      hint: "洛谷风控较严，已关闭自动检测；请用“完成”手动标记 AC。"
     },
     leetcode: {
       id: "leetcode", name: "LeetCode", short: "LC", color: "#d98a1f",
@@ -107,6 +110,12 @@ var OJ = (function () {
       hint: "检测需先在浏览器登录 AcWing。"
     }
   };
+
+  /** 平台是否支持网络自动检测；autoCheck === false 的平台只允许手动标记 AC。 */
+  function supportsAutoCheck(platform) {
+    var meta = PLATFORMS[platform];
+    return !meta || meta.autoCheck !== false;
+  }
 
   /* 平台页排序：丢弃未知/重复项，缺失的平台按内置顺序补到末尾。 */
   function normalizePlatformOrder(order) {
@@ -997,9 +1006,10 @@ var OJ = (function () {
     /* 完成态首格是重做：回到未创建并保留最近 AC 记录，而不是执行重置。 */
     var toggle = status === "running" ? "pause" :
       status === "paused" ? "resume" : status === "ac" ? "redo" : "start";
+    var manualOnly = !!(t && !supportsAutoCheck(t.platform));
     var disabled = {
       start: status === "ac",
-      check: !t || status === "idle" || status === "ac",
+      check: !t || status === "idle" || status === "ac" || manualOnly,
       markac: !t || status === "idle" || status === "ac",
       reset: !t || status === "idle" || status === "ac",
       remove: !t || status === "ac"
@@ -1007,6 +1017,9 @@ var OJ = (function () {
     return [toggle, "check", "markac", "reset", "remove"].map(function (action) {
       var spec = actionMeta(action);
       spec.disabled = !!disabled[action];
+      if (action === "check" && manualOnly) {
+        spec.title = ((PLATFORMS[t.platform] && PLATFORMS[t.platform].name) || "该平台") + " 仅支持手动标记 AC";
+      }
       return spec;
     });
   }
@@ -1028,6 +1041,7 @@ var OJ = (function () {
     if (res.state === "ac") return "检测到 AC，已结束计时";
     if (res.ok === false) return "检测出错：" + (res.error || "未知");
     if (res.state === "unconfigured") return res.message || "该平台未配置账号";
+    if (res.state === "manual") return res.message || "该平台仅支持手动标记 AC";
     if (res.state === "idle") return "计时器已停止";
     if (res.state === "pending") return "尚未发现 AC";
     return "结果：" + res.state;
@@ -1461,6 +1475,7 @@ var OJ = (function () {
     normalizePlatformOrder: normalizePlatformOrder,
     platformOrder: platformOrder,
     enabledPlatformIds: enabledPlatformIds,
+    supportsAutoCheck: supportsAutoCheck,
     versionInfo: versionInfo,
     compareVersions: compareVersions,
     updateCheckStatus: updateCheckStatus,

@@ -19,7 +19,7 @@
 | [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
 | [Firefox 签名](attempts/firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
 | [检查更新](attempts/update-check-403.md) | GitHub API 会 403/429；改读 main 的 version.json。 |
-| [洛谷/AtCoder 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 背景页 fetch 不带站点 Cookie；改由页面同源代取，标题按候选打分。 |
+| [洛谷/AtCoder 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AtCoder 用页面同源中继，标题按候选打分。 |
 
 ## 开发规范
 

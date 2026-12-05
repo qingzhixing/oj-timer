@@ -11,13 +11,13 @@ The package manifest name is the source of truth for the listing name:
 
 ## Short description (132 characters)
 
-Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stops on AC. Local-only.
+Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stops on AC on most platforms; Luogu is manual. Local-only.
 
 ## Detailed description
 
 Open a problem, press Start, and the timer runs. Get Accepted and it stops by itself.
 
-OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result.
+OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result on most platforms. On Luogu, strict anti-bot checks make polling unreliable, so you mark AC manually with the Done button.
 
 ### Features
 
@@ -66,7 +66,7 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | `clipboardWrite` | Write the backup JSON to the clipboard when the user clicks Copy export. |
 | Codeforces host permissions | Recognize problems, show the in-page pill, and read submission status on Codeforces. |
 | AtCoder host permission | Recognize problems, show the pill, and read submission status on AtCoder. |
-| Luogu host permission | Recognize problems, show the pill, and read submission status on Luogu. |
+| Luogu host permission | Recognize problems and show the pill on Luogu; no submission polling. AC is marked manually. |
 | LeetCode host permissions | Recognize problems, show the pill, and read submission status on leetcode.com and leetcode.cn. |
 | Nowcoder host permission | Recognize problems, show the pill, and read submission status on Nowcoder. |
 | AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |

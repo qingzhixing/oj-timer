@@ -175,7 +175,7 @@
         <tr><td><code>alarms</code></td><td>定时轮询提交结果，并在后台维持计时。</td></tr>
         <tr><td><code>notifications</code></td><td>检测到 AC 时显示本机通知。</td></tr>
         <tr><td><code>clipboardWrite</code></td><td>点击“复制”导出时把 JSON 写入剪贴板，方便直接粘贴导入。</td></tr>
-        <tr><td>题目站点访问权限</td><td>在支持的题目页识别题目、显示悬浮胶囊并读取提交状态；不访问其他网站。</td></tr>
+        <tr><td>题目站点访问权限</td><td>在支持的题目页识别题目、显示悬浮胶囊；除洛谷外读取提交状态（洛谷由用户手动标记 AC）。不访问其他网站。</td></tr>
       </tbody>
     </table>
     <p>只有当您主动把备份内容粘贴到导入框时，页面才会接收这次粘贴的内容；扩展不会在后台读取剪贴板。</p>
@@ -221,7 +221,7 @@
         <li><code>alarms</code> — poll submission status and keep timers running in the background.</li>
         <li><code>notifications</code> — show a local notification when an AC is detected.</li>
         <li><code>clipboardWrite</code> — write a backup JSON to the clipboard when you click Copy export.</li>
-        <li>Host permissions — read problem pages and submission status on the six supported OJ sites only.</li>
+        <li>Host permissions — read problem pages and submission status on supported OJ sites (Luogu is manual; no submission polling). No other sites are accessed.</li>
       </ul>
 
       <h3>Your choices</h3>

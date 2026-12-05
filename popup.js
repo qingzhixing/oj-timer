@@ -1062,11 +1062,12 @@
       pane.setAttribute("aria-labelledby", "pchip-" + p);
       pane.hidden = true;
       pane.innerHTML =
-        '<div class="ojAccount">' +
-          '<label class="ojHandle"><span>' + meta.accountLabel + '</span>' +
-            '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
-          '</label>' +
-        '</div>' +
+        (meta.manualOnly ? "" :
+          '<div class="ojAccount">' +
+            '<label class="ojHandle"><span>' + meta.accountLabel + '</span>' +
+              '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
+            '</label>' +
+          '</div>') +
         (meta.hint ? '<p class="platformHint">' + meta.hint + '</p>' : '') +
         '<div class="ojPrefs">' +
           '<label class="switch"><input type="checkbox" id="auto-' + p + '" data-auto="' + p + '">' +

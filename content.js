@@ -193,12 +193,11 @@
 
   var send = OJ.Msg.send;
 
-  /* background 不能带站点 Cookie，改由当前页面同源代取提交记录；只放行白名单路径。 */
+  /* background 不能带站点 Cookie，AtCoder 提交记录改由当前页面同源代取；只放行白名单路径。 */
   function relayAllowed(url) {
     try {
       var u = new URL(url);
       if (u.origin !== location.origin) return false;
-      if (u.origin === "https://www.luogu.com.cn") return u.pathname === "/record/list";
       if (u.origin === "https://atcoder.jp") {
         return /^\/contests\/[^/]+\/submissions(?:\/me)?$/.test(u.pathname);
       }
@@ -353,6 +352,10 @@
 
   function onCheck() {
     if (!timer) return;
+    if (!OJ.supportsAutoCheck(problem.platform)) {
+      showNotice("洛谷仅支持手动标记 AC");
+      return;
+    }
     send({ type: OJ.Msg.POLL, key: problem.key, force: true }).then(function (r) {
       showNotice(OJ.Timer.describePoll(r));
       if (r && r.timer) applyTimer(r.timer);
@@ -544,6 +547,7 @@
 
     setInterval(function () {
       if (!timer || (timer.status !== "running" && timer.status !== "paused")) return;
+      if (!OJ.supportsAutoCheck(problem.platform)) return;
       if (Date.now() - lastPollAt < pollMs) return;
       lastPollAt = Date.now();
       send({ type: OJ.Msg.POLL, key: problem.key }).then(function (r) {
@@ -582,7 +586,7 @@
      自动暂停仍由原题目页负责，这里不暂停也不恢复，避免跨标签页互相覆盖。 */
   function watchJudgePage() {
     var platform = OJ.platformFromUrl(window.location.href);
-    if (!platform) return;
+    if (!platform || !OJ.supportsAutoCheck(platform)) return;
     var stopped = false;
 
     var state = { settings: OJ.mergeSettings(), ui: {}, timers: {} };

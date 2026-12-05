@@ -468,9 +468,11 @@ var OJ = (function () {
     var best = "";
     var bestScore = -1;
     var noise = /(?:题解|解説|MarkDown\s*视图|复制|翻译|Editorial|Copy|Translate|[✕×])/i;
+    /* 洛谷登录后的问候语也会被当成标题候选，直接丢弃。 */
+    var greeting = /^(?:👋\s*)?(?:Hi|Hello|你好|您好)\s*[,，]\s*\S+\s*[!！]?$/i;
     for (var i = 0; i < (candidates || []).length; i++) {
       var t = cleanProblemTitle(candidates[i]);
-      if (!t) continue;
+      if (!t || greeting.test(t)) continue;
       var score = t.length - (noise.test(t) ? 1000 : 0);
       if (score > bestScore) { best = t; bestScore = score; }
     }

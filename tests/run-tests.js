@@ -356,6 +356,9 @@ async function testSharedContract() {
   ok("候选评分不让噪声标题胜出",
     OJ.pickProblemTitle(["A - Same Side 题解 MarkDown视图", "A - Same Side"]) === "A - Same Side",
     OJ.pickProblemTitle(["A - Same Side 题解 MarkDown视图", "A - Same Side"]));
+  ok("忽略洛谷登录问候语",
+    OJ.pickProblemTitle(["👋 Hi, qzx_luogu !", "B2004 对齐输出 - 洛谷"]) === "B2004 对齐输出",
+    OJ.pickProblemTitle(["👋 Hi, qzx_luogu !", "B2004 对齐输出 - 洛谷"]));
   ok("标题最长 80 字", OJ.cleanProblemTitle(new Array(100).join("x")).length === 80);
 
   var t = OJ.Timer.create({
@@ -859,6 +862,26 @@ async function testAcWing() {
   var again = await send({ type: "poll", key: p2.key, force: true });
   ok("开始时已通过的题目不会误判",
     passedAtStart.state === "pending" && again.state === "pending", [passedAtStart, again]);
+  section("AcWing：登录态改由标签页同源代取");
+  var p3 = OJ.parseProblem("https://www.acwing.com/problem/content/3/");
+  p3.title = "E + F";
+  await send({ type: "hello", problem: p3 }, { tab: { id: 77, active: true } });
+  var relayText = acwingSearchHtml("3", "尝试过");
+  var relayed = [];
+  tabRelay = function (id, msg) {
+    relayed.push(msg.url);
+    return { ok: true, status: 200, text: relayText };
+  };
+  var relayFirst = await send({ type: "poll", key: p3.key, force: true });
+  ok("代取请求走题目搜索页", relayed.length > 0 && /\/problem\/search\/1\//.test(relayed[0]), relayed);
+  ok("代取结果建立基线", relayFirst.state === "pending" && store.timers[p3.key].acwingPassed === false,
+    relayFirst);
+
+  relayText = acwingSearchHtml("3", "已通过这道题目");
+  var relaySecond = await send({ type: "poll", key: p3.key, force: true });
+  ok("代取结果 false -> true 触发 AC", relaySecond.state === "ac", relaySecond);
+  tabRelay = null;
+
   delete routes["https://www.acwing.com/problem/search"];
 }
 

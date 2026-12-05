@@ -193,13 +193,16 @@
 
   var send = OJ.Msg.send;
 
-  /* background 不能带站点 Cookie，AtCoder 提交记录改由当前页面同源代取；只放行白名单路径。 */
+  /* background 不能带站点 Cookie，AtCoder 提交记录与 AcWing 通过状态改由当前页面同源代取；只放行白名单路径。 */
   function relayAllowed(url) {
     try {
       var u = new URL(url);
       if (u.origin !== location.origin) return false;
       if (u.origin === "https://atcoder.jp") {
         return /^\/contests\/[^/]+\/submissions(?:\/me)?$/.test(u.pathname);
+      }
+      if (u.origin === "https://www.acwing.com") {
+        return /^\/problem\/(?:search|content)\/\d+\/?$/.test(u.pathname);
       }
       return false;
     } catch (e) {
@@ -453,7 +456,8 @@
       } else if (problem.platform === "atcoder") {
         el = document.querySelector("#task-statement .h2") || document.querySelector(".h2");
       } else if (problem.platform === "luogu") {
-        el = document.querySelector("h1");
+        /* 登录后页面会多出一个问候语 h1，题目名在 header 的 lfe-h2 里。 */
+        el = document.querySelector("header .lfe-h2") || document.querySelector(".lfe-h2") || document.querySelector("h1");
       } else if (problem.platform === "leetcode") {
         el = document.querySelector('[data-cy="question-title"]') || document.querySelector(".text-title-large") || document.querySelector("h1");
       } else if (problem.platform === "nowcoder") {

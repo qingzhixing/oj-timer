@@ -402,6 +402,16 @@
     return null;
   }
 
+  /* 后台的跨站请求不带 AcWing 登录 Cookie；优先让题目页同源代取，失败再回退直连。 */
+  async function acwingHtml(t, url) {
+    var relayed = await relayFetch(t, url);
+    if (relayed && typeof relayed.text === "string") return relayed.text;
+    return fetchText(url, {
+      credentials: "include",
+      headers: { "Referer": "https://www.acwing.com/problem/" }
+    });
+  }
+
   /* AcWing 没有带时间戳的公开提交接口，只能用题目页/题库的“已通过”状态；
      因此必须建立基线，只把开始计时后 false → true 的变化算作 AC。 */
   async function checkAcWing(t, s) {
@@ -410,19 +420,13 @@
     var term = cleanText(t.title || "");
     if (term) {
       try {
-        var html = await fetchText("https://www.acwing.com/problem/search/1/?search_content=" + encodeURIComponent(term), {
-          credentials: "include",
-          headers: { "Referer": "https://www.acwing.com/problem/" }
-        });
+        var html = await acwingHtml(t, "https://www.acwing.com/problem/search/1/?search_content=" + encodeURIComponent(term));
         passed = acwingRowPassed(html, nativeId);
       } catch (e) { passed = null; }
     }
     if (passed === null) {
       try {
-        var page = await fetchText(t.url, {
-          credentials: "include",
-          headers: { "Referer": "https://www.acwing.com/problem/" }
-        });
+        var page = await acwingHtml(t, t.url);
         passed = acwingPagePassed(page);
       } catch (e) { passed = null; }
     }

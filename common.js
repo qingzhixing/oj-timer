@@ -17,8 +17,8 @@ var OJ = (function () {
       leetcode: false, nowcoder: false, acwing: false
     },
     enabledPlatforms: {
-      codeforces: true, atcoder: true, luogu: true,
-      leetcode: true, nowcoder: true, acwing: true
+      codeforces: false, atcoder: false, luogu: false,
+      leetcode: false, nowcoder: false, acwing: false
     },
     platformOrder: ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"],
     autoPauseMinutes: 5,

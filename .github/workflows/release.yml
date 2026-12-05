@@ -42,7 +42,9 @@ jobs:
         run: python scripts/package.py
 
       - name: 解开 Firefox 包
-        run: unzip -q dist/oj-timer-*-firefox.zip -d build/firefox
+        run: |
+          mkdir -p build/firefox
+          unzip -q dist/oj-timer-*-firefox.zip -d build/firefox
 
       - name: 用 AMO 规则校验 Firefox 包
         run: npx --yes "$WEB_EXT" lint --source-dir build/firefox

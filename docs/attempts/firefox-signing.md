@@ -68,6 +68,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。
 - [ ] 不要依赖 xpi 内 `manifest.json` 是第一个 zip 条目：AMO 会按字母序重打包（1.3.1 的 xpi 首条目是 `background.js`）。
 - [ ] 不要指望 unlisted 自动更新：清单没有 `update_url`，用户装了就固定在该版本，升级要重新下载安装。
+- [ ] 不要在 `unzip -d build/firefox` 前省略 `mkdir -p build/firefox`：`unzip` 只创建末级目录，父目录 `build` 不存在时直接以 exit 2 失败（2026-12-05 的 CI run 47480488289 就是这样挂的）。
 - [ ] 不要把 `strict_min_version` 定在 140 以下：`data_collection_permissions` 从 Firefox 140 才有，低于它会触发 AMO 警告（1.3.1 的 14 条警告中 2 条来自这里；现已改为 `140.0`）。
 
 ## 相关

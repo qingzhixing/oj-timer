@@ -759,6 +759,7 @@
     if (gistInput) {
       if (document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
       gistInput.readOnly = connected;
+      gistInput.tabIndex = connected ? -1 : 0;
       gistInput.title = connected ? "已保存，点击复制 Gist 链接" : "";
     }
     var tokenInput = $("syncToken");
@@ -1685,6 +1686,9 @@
     $("syncOpenGist").addEventListener("click", function () {
       var url = syncGistUrl();
       if (url) ext.tabs.create({ url: url });
+    });
+    $("syncGist").addEventListener("mousedown", function (event) {
+      if (this.readOnly) event.preventDefault();
     });
     $("syncGist").addEventListener("click", function () {
       var url = syncGistUrl();

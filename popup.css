@@ -815,7 +815,7 @@ textarea {
 .syncGistRow { display: flex; gap: 4px; align-items: flex-end; }
 .syncGistRow .field { flex: 1 1 auto; min-width: 0; }
 .syncGistRow .ic { flex: 0 0 auto; width: 29px; height: 29px; --ic-top: 5px; --ic-bottom: 9px; }
-#syncGist[readonly] { cursor: pointer; }
+#syncGist[readonly] { cursor: pointer; user-select: none; caret-color: transparent; }
 
 /* ---------- OJ 入口开关与记录页统计 ---------- */
 .ojToggles {

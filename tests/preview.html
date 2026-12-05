@@ -902,6 +902,11 @@
           return fail("open url=" + opened.join(","));
         }
         if (!gist.readOnly) return fail("gist editable while connected");
+        if (gist.tabIndex !== -1) return fail("gist tabindex=" + gist.tabIndex);
+        if (w.getComputedStyle(gist).userSelect !== "none") return fail("gist selectable");
+        var mousedown = new w.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+        gist.dispatchEvent(mousedown);
+        if (!mousedown.defaultPrevented) return fail("gist mousedown not prevented");
         var copies = [];
         Object.defineProperty(w.navigator, "clipboard", {
           configurable: true,
@@ -922,6 +927,7 @@
         if (!disconnect.disabled) return fail("disconnect enabled while disconnected");
         if (!openGist.disabled) return fail("gist open enabled while disconnected");
         if (gist.readOnly) return fail("gist readonly while disconnected");
+        if (gist.tabIndex !== 0) return fail("gist tabindex=" + gist.tabIndex);
         var copies = [];
         Object.defineProperty(w.navigator, "clipboard", {
           configurable: true,

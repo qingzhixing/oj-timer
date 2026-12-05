@@ -190,7 +190,8 @@ RC 序号只在产生新候选时递增：`rc.1`、`rc.2`、`rc.3`。不要复�
 
 ## 8. 当前状态
 
-- 最新正式版：`v1.3.3`，提交 `d21bb0a`，标签和 GitHub Release 已发布；两个 zip、`oj-timer-1.3.3-firefox.xpi`（AMO 签名，2186803 B）与 `SHA256SUMS.txt` 已核对。
+- 最新正式版：`v1.4.1`，提交 `d3fa28d`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.4.1-chrome.zip`（2162012 B）、`oj-timer-1.4.1-firefox.zip`（2162139 B）、`oj-timer-1.4.1-firefox.xpi`（AMO 签名，2186843 B）与 `SHA256SUMS.txt` 已 `sha256sum -c` 核对。
+- 上一个正式版 `v1.3.3`（提交 `d21bb0a`）的 xpi 为 2186803 B。
 - `v1.3.2` 已发布（提交 `894bd3c`），只有 zip 没有 xpi：AMO 拒绝重复使用已删除的版本号，Firefox 签名版改为 `v1.3.3`。
 - `v1.4.0-rc.1` 已发布（提交 `07546a5`，prerelease），附已签名 xpi；它把 `1.4.0` 占进了 AMO，所以正式版改号为 `1.4.1`。
 - 当前 `main` 清单 `1.4.1` / `version_name` `1.4.1`；打 `v1.4.1` 后由 `release.yml` 自动签名 Firefox 包。

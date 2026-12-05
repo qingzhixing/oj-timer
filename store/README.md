@@ -51,7 +51,7 @@
 
 ### Firefox AMO
 
-当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。1.3.1 是手动上传 zip、人工审核通过后把 xpi 挂到 Release 的；首次 unlisted 提交可能排队审核数天。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
+当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。首次 unlisted 提交会进人工审核（可能几小时到几天），`release.yml` 等 30 分钟没回来就先只发 zip；审核通过后手动运行 `Firefox 补签名` workflow（`.github/workflows/sign-firefox.yml`）把签名 xpi 补挂到 Release。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
 
 一次性准备：
 

@@ -1,12 +1,12 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已验证一次（1.3.1 手动上传，unlisted 渠道，人工审核后拿到签名 xpi）；CI 自动签名仍待首次跑
+> 状态：已跑通（1.3.1 手动上传；v1.3.2-rc.2 由 CI 自动提交，首次进人工审核，审核通过后用「Firefox 补签名」workflow 拉回签名 xpi 并附到 Release）
 > 最后核对：2026-12-05
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
-Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `web-ext sign --channel unlisted` 自动完成，缺凭据时降级为只发 zip，重签同一版本号必须先升版本。首次 unlisted 提交可能进人工审核队列，签名不是即时的。
+Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `web-ext sign --channel unlisted` 自动完成，缺凭据时降级为只发 zip，重签同一版本号必须先升版本。首次 unlisted 提交可能进人工审核队列，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml` 用 AMO API 把已签名 xpi 补挂到同一个 Release。
 
 ## 背景
 
@@ -33,7 +33,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 代码入口：`.github/workflows/release.yml`
   - `解开 Firefox 包`：`unzip -q dist/oj-timer-*-firefox.zip -d build/firefox`
   - `用 AMO 规则校验 Firefox 包`：`npx --yes "$WEB_EXT" lint --source-dir build/firefox`（`WEB_EXT` = `web-ext@8`）
-  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 60`；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 60 分钟内返回已签名包」的 `::warning::`
+  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 1800`（单位是秒，即 30 分钟）；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow
   - `说明本次未签名`：只有 `env.WEB_EXT_API_KEY` 或 `WEB_EXT_API_SECRET` 为空时执行，输出 `::warning::` 并让发布继续。
 - 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行。
 - CI 门禁：`.github/workflows/ci.yml` 在打包后用同样的 `web-ext lint` 校验，push / PR 就能发现 AMO 不接受的清单问题。
@@ -42,6 +42,16 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
   - `SHA256SUMS.txt` 与 `gh release create` 都要在 xpi 不存在时正常工作，用 `if ls dist/*.xpi >/dev/null 2>&1; then ...; fi` 而不是 `&&` 串联。
   - `.gitignore` 已经忽略 `dist/`、`*.zip`、`*.xpi`、`web-ext-artifacts/`、`*.pem`、`*.key`，签名产物与私钥都不会进仓库。
 - 与旧方案的区别：签名从「用户自己想办法」变成发布会自动产出；未签名 zip 仍然发布，供开发和临时载入。
+
+### 审核慢时的补签名
+
+`.github/workflows/sign-firefox.yml`（手动触发）不重新上传，只查询并下载：
+
+- 输入 `tag`（如 `v1.3.2-rc.2`），版本号从 tag 去掉 `v` 与 `-rc.N` 推导；`wait_seconds` 默认 0，只查一次。
+- `.github/scripts/amo_attach_xpi.py` 用 HS256 JWT（stdlib `hmac`/`base64`，`iss` = `AMO_JWT_ISSUER`）请求 `GET /api/v5/addons/addon/{gecko.id}/versions/{version}/`。
+- `file.status` 为 `public` 时才下载 `file.url`；**下载请求必须带 `Authorization: JWT <token>`，裸 URL 返回 404**（unlisted 文件不对匿名公开）。
+- 下载后 `gh release download <tag> -D dist -p '*.zip' --clobber`、`gh release upload <tag> <xpi> --clobber`，再用 `dist/*.zip` + `dist/*.xpi` 重算 `SHA256SUMS.txt` 并 `--clobber` 上传。
+- 仍在审核或查不到时只打 `::warning::`；状态 `disabled`/`deleted` 时打 `::error::`，都不改动 Release。
 
 ## 凭据（一次性，需要账号所有者操作）
 
@@ -56,7 +66,9 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 本地可跑：把 `生成校验和` 与 `创建 GitHub Release` 里的 `files=` / `args=` 片段抽到临时脚本，在只有 zip、以及 zip+xpi 两种场景下各跑一次，行数相差 1。
 - 本地不可跑：本机沙箱拒绝 npm 写入缓存（`EPERM ... _cacache`），`npx web-ext lint` 只能由 CI 执行；本地不要为了跑 lint 去装全局依赖。
 - 已验证（1.3.1，2026-12-05）：手动上传 `-firefox.zip` 到 AMO，unlisted 自动验证 0 error / 14 warning（2 条来自 `strict_min_version` 115，12 条 `innerHTML`），人工审核通过后拿到 `9ff86a33a14a4d6ca905-1.3.1.xpi`；xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`，内容与仓库 zip 一致（只差版本字符串），已挂到 v1.3.1 Release 并写入 `SHA256SUMS.txt`。
-- 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）；CI 自动签名路径（仍无 Secrets）。
+- 已验证（v1.3.2-rc.2，2026-12-05）：Release run 47481911809 的签名步没在时限内等到审核，按设计降级为只发 zip；AMO 随后把版本 1.3.2 审为 `public`。补签名 run 47482529610 用 JWT 下载到 `oj-timer-1.3.2-firefox.xpi`（2186811 B）并附到 Release，`sha256sum -c` 三个产物全 OK，xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`。
+- 注意：AMO 按清单 `version` 去重，rc.2 已经占用了 1.3.2；正式版要么删掉该版本再上传，要么复用这个已签名 xpi（包内 `version_name` 仍是 rc.2）。
+- 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要
 
@@ -68,6 +80,8 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。
 - [ ] 不要依赖 xpi 内 `manifest.json` 是第一个 zip 条目：AMO 会按字母序重打包（1.3.1 的 xpi 首条目是 `background.js`）。
 - [ ] 不要指望 unlisted 自动更新：清单没有 `update_url`，用户装了就固定在该版本，升级要重新下载安装。
+- [ ] 不要用裸 `file.url` 下载 unlisted 签名包：匿名 GET 返回 404，必须带 `Authorization: JWT`。
+- [ ] 不要为了等审核把 Release 卡住：审核可能几小时到几天，用补签名 workflow 后补即可。
 - [ ] 不要在 `unzip -d build/firefox` 前省略 `mkdir -p build/firefox`：`unzip` 只创建末级目录，父目录 `build` 不存在时直接以 exit 2 失败（2026-12-05 的 CI run 47480488289 就是这样挂的）。
 - [ ] 不要把 `strict_min_version` 定在 140 以下：`data_collection_permissions` 从 Firefox 140 才有，低于它会触发 AMO 警告（1.3.1 的 14 条警告中 2 条来自这里；现已改为 `140.0`）。
 
@@ -76,4 +90,4 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 设计：[2026-12-05-firefox-signing-design.md](../superpowers/specs/2026-12-05-firefox-signing-design.md)
 - 计划：[2026-12-05-firefox-signing.md](../superpowers/plans/2026-12-05-firefox-signing.md)
 - 相关主题：[release-and-git.md](release-and-git.md)、[语义化版本](../versioning.md)
-- 相关提交：`663b3e8`（设计与计划）
+- 相关提交：`663b3e8`（设计与计划）、`2e90fd4`（rc.2 版本号）、`bb79f5f` + `3087d53`（补签名 workflow）

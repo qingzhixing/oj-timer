@@ -867,13 +867,20 @@
       var disconnect = d.getElementById("syncDisconnect");
       var openGist = d.getElementById("syncOpenGist");
       if (!token || !disconnect || !openGist) return fail("missing sync controls");
+      var gist = d.getElementById("syncGist");
+      if (!gist) return fail("missing gist input");
+      var gistHeight = openGist.getBoundingClientRect().height;
+      var inputHeight = gist.getBoundingClientRect().height;
+      if (Math.abs(gistHeight - inputHeight) > 1) {
+        return fail("gist icon height=" + gistHeight + " input=" + inputHeight);
+      }
       var nowOpen = d.getElementById("nowOpen");
       if (!nowOpen || !nowOpen.querySelector("svg")) return fail("now open icon missing");
       if (!openGist.classList.contains("ic")) return fail("gist open is not an icon button");
       if (!openGist.querySelector("svg")) return fail("gist open icon missing");
       if (openGist.innerHTML !== nowOpen.innerHTML) return fail("gist icon differs from now open icon");
       var gistStyle = w.getComputedStyle(openGist);
-      if (gistStyle.width !== "36px" || gistStyle.height !== "36px") {
+      if (gistStyle.width !== "29px" || gistStyle.height !== "29px") {
         return fail("gist icon size=" + gistStyle.width + "x" + gistStyle.height);
       }
       if (connected) {
@@ -894,13 +901,37 @@
         if (opened.length !== 1 || opened[0] !== "https://gist.github.com/gist123") {
           return fail("open url=" + opened.join(","));
         }
-        token.scrollIntoView({ block: "center" });
-        document.title = "SYNC_UI_PASS token=disabled disconnect=enabled gist=open";
+        if (!gist.readOnly) return fail("gist editable while connected");
+        var copies = [];
+        Object.defineProperty(w.navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: function (text) { copies.push(text); return Promise.resolve(); } }
+        });
+        gist.click();
+        setTimeout(function () {
+          if (copies.length !== 1 || copies[0] !== "https://gist.github.com/gist123") {
+            return fail("copied=" + copies.join(","));
+          }
+          var toast = d.getElementById("toast");
+          if (!toast || toast.textContent !== "已复制 Gist 链接") return fail("toast=" + (toast && toast.textContent));
+          token.scrollIntoView({ block: "center" });
+          document.title = "SYNC_UI_PASS token=disabled disconnect=enabled gist=open readonly=copy";
+        }, 80);
       } else {
         if (token.disabled) return fail("token disabled while disconnected");
         if (!disconnect.disabled) return fail("disconnect enabled while disconnected");
         if (!openGist.disabled) return fail("gist open enabled while disconnected");
-        document.title = "SYNC_UI_PASS token=enabled disconnect=disabled gist=disabled";
+        if (gist.readOnly) return fail("gist readonly while disconnected");
+        var copies = [];
+        Object.defineProperty(w.navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: function (text) { copies.push(text); return Promise.resolve(); } }
+        });
+        gist.click();
+        setTimeout(function () {
+          if (copies.length) return fail("copied while disconnected=" + copies.join(","));
+          document.title = "SYNC_UI_PASS token=enabled disconnect=disabled gist=disabled";
+        }, 60);
       }
     } catch (err) { fail(err.message); }
   }

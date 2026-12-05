@@ -755,8 +755,12 @@
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     var sy = state.sync || OJ.SYNC_DEFAULTS;
     var gistInput = $("syncGist");
-    if (gistInput && document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
     var connected = !!sy.gistId;
+    if (gistInput) {
+      if (document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
+      gistInput.readOnly = connected;
+      gistInput.title = connected ? "已保存，点击复制 Gist 链接" : "";
+    }
     var tokenInput = $("syncToken");
     if (tokenInput) {
       if (connected && state.hasToken) {
@@ -1681,6 +1685,11 @@
     $("syncOpenGist").addEventListener("click", function () {
       var url = syncGistUrl();
       if (url) ext.tabs.create({ url: url });
+    });
+    $("syncGist").addEventListener("click", function () {
+      var url = syncGistUrl();
+      if (!url) return;
+      copyText(url).then(function (ok) { flash(ok ? "已复制 Gist 链接" : "复制失败"); });
     });
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);

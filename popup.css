@@ -814,7 +814,8 @@ textarea {
 .dataActions .btn { flex: 1 1 0; font-size: 10px; }
 .syncGistRow { display: flex; gap: 4px; align-items: flex-end; }
 .syncGistRow .field { flex: 1 1 auto; min-width: 0; }
-.syncGistRow .ic { flex: 0 0 auto; width: 36px; height: 36px; --ic-top: 8px; --ic-bottom: 12px; }
+.syncGistRow .ic { flex: 0 0 auto; width: 29px; height: 29px; --ic-top: 5px; --ic-bottom: 9px; }
+#syncGist[readonly] { cursor: pointer; }
 
 /* ---------- OJ 入口开关与记录页统计 ---------- */
 .ojToggles {

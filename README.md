@@ -18,7 +18,7 @@
   </a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-8a5cc4?style=flat-square">
   <img alt="Chrome 102+" src="https://img.shields.io/badge/Chrome-102%2B-4285F4?style=flat-square">
-  <img alt="Firefox 115+" src="https://img.shields.io/badge/Firefox-115%2B-FF7139?style=flat-square">
+  <img alt="Firefox 140+" src="https://img.shields.io/badge/Firefox-140%2B-FF7139?style=flat-square">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 - **当前题目**：大号计时卡显示题目、平台与用时；可暂停、继续、检测、完成、重置或清空。
 - **平台与记录**：按 OJ 查看正在解题与最近 AC，可编辑用时、删除记录；计时数据（计时器 + AC 记录）与设置可分别导入导出。
 - **页面胶囊**：在题目页右下角提供同一套快捷操作，不用打开弹窗。
-- **跨浏览器**：同一套源码支持 Chrome / Edge 102+ 与 Firefox 115+。
+- **跨浏览器**：同一套源码支持 Chrome / Edge 102+ 与 Firefox 140+。
 
 ## 界面
 

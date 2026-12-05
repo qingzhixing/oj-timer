@@ -51,7 +51,7 @@
 
 ### Firefox AMO
 
-当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
+当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。1.3.1 是手动上传 zip、人工审核通过后把 xpi 挂到 Release 的；首次 unlisted 提交可能排队审核数天。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
 
 一次性准备：
 
@@ -123,4 +123,4 @@ python scripts/package.py
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包
-- Firefox 采用 unlisted 自托管签名，等仓库 Secrets 配好 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` 后，打 tag 即产出 xpi
+- Firefox 采用 unlisted 自托管签名；1.3.1 已签名并挂到 Release（手动上传）。仓库 Secrets 配好 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` 后，打 tag 会尝试自动签名；签名失败或超时只发布未签名 zip，不阻断发布

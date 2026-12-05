@@ -1,12 +1,12 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：仍需观察（CI 步骤已就位，但还没有 AMO 凭据，未跑过真实签名）
+> 状态：已验证一次（1.3.1 手动上传，unlisted 渠道，人工审核后拿到签名 xpi）；CI 自动签名仍待首次跑
 > 最后核对：2026-12-05
-> 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`README.md`、`store/README.md`
+> 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
-Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `web-ext sign --channel unlisted` 自动完成，缺凭据时降级为只发 zip，重签同一版本号必须先升版本。
+Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `web-ext sign --channel unlisted` 自动完成，缺凭据时降级为只发 zip，重签同一版本号必须先升版本。首次 unlisted 提交可能进人工审核队列，签名不是即时的。
 
 ## 背景
 
@@ -19,7 +19,8 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 | # | 方案 | 结果 | 为什么不行 | 证据 |
 | --- | --- | --- | --- | --- |
 | 1 | 文档让用户解压后 `about:debugging` 临时载入 | 只能开发用 | 临时扩展不落盘，重启即消失 | `README.md` 安装小节 |
-| 2 | `release.yml` 内 `web-ext lint` + `web-ext sign --channel unlisted`，产物改名后随 Release 发布 | 现行方案 | — | `.github/workflows/release.yml` 的「解开 Firefox 包」「用 AMO 规则校验 Firefox 包」「AMO 签名（unlisted）」三步 |
+| 2 | `release.yml` 内 `web-ext lint` + `web-ext sign --channel unlisted`，产物改名后随 Release 发布 | 现行方案（CI 路径尚未跑过） | — | `.github/workflows/release.yml` 的「解开 Firefox 包」「用 AMO 规则校验 Firefox 包」「AMO 签名（unlisted）」三步 |
+| 3 | 手动把 `-firefox.zip` 传到 AMO 控制台，审核通过后下载 xpi，再 `gh release upload` 挂到 Release | 已验证（1.3.1） | 自动化程度低，每次要手动下载与上传 | v1.3.1 Release 的 `oj-timer-1.3.1-firefox.xpi` 与 `SHA256SUMS.txt` 的 xpi 行 |
 
 ## 评估过但没有落地的路线
 
@@ -32,7 +33,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 代码入口：`.github/workflows/release.yml`
   - `解开 Firefox 包`：`unzip -q dist/oj-timer-*-firefox.zip -d build/firefox`
   - `用 AMO 规则校验 Firefox 包`：`npx --yes "$WEB_EXT" lint --source-dir build/firefox`（`WEB_EXT` = `web-ext@8`）
-  - `AMO 签名（unlisted）`：`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 15`，随后 `mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"`
+  - `AMO 签名（unlisted）`：带 `continue-on-error: true`；`npx --yes "$WEB_EXT" sign --channel unlisted --source-dir build/firefox --artifacts-dir build/signed --approval-timeout 60`；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 60 分钟内返回已签名包」的 `::warning::`
   - `说明本次未签名`：只有 `env.WEB_EXT_API_KEY` 或 `WEB_EXT_API_SECRET` 为空时执行，输出 `::warning::` 并让发布继续。
 - 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行。
 - CI 门禁：`.github/workflows/ci.yml` 在打包后用同样的 `web-ext lint` 校验，push / PR 就能发现 AMO 不接受的清单问题。
@@ -54,7 +55,8 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 本地可跑：`node --check common.js polling.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
 - 本地可跑：把 `生成校验和` 与 `创建 GitHub Release` 里的 `files=` / `args=` 片段抽到临时脚本，在只有 zip、以及 zip+xpi 两种场景下各跑一次，行数相差 1。
 - 本地不可跑：本机沙箱拒绝 npm 写入缓存（`EPERM ... _cacache`），`npx web-ext lint` 只能由 CI 执行；本地不要为了跑 lint 去装全局依赖。
-- 待验证（缺凭据）：真实签名产出的 xpi、正式版 Firefox 直接安装无「未经验证」提示、`SHA256SUMS.txt` 含 xpi 行。
+- 已验证（1.3.1，2026-12-05）：手动上传 `-firefox.zip` 到 AMO，unlisted 自动验证 0 error / 14 warning（2 条来自 `strict_min_version` 115，12 条 `innerHTML`），人工审核通过后拿到 `9ff86a33a14a4d6ca905-1.3.1.xpi`；xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`，内容与仓库 zip 一致（只差版本字符串），已挂到 v1.3.1 Release 并写入 `SHA256SUMS.txt`。
+- 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）；CI 自动签名路径（仍无 Secrets）。
 
 ## 下次不要
 
@@ -63,6 +65,10 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要依赖 `web-ext` 的默认产物名，必须 `mv` 到 `oj-timer-<version>-firefox.xpi`。
 - [ ] 不要用同一个版本号重签：AMO 拒绝重复版本，重签要先升版本（RC 的每个 `-rc.N` 都会占一个 AMO 版本）。
 - [ ] 不要把 AMO secret 写进 workflow 文件或命令行参数；只走 Secrets → env。
+- [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。
+- [ ] 不要依赖 xpi 内 `manifest.json` 是第一个 zip 条目：AMO 会按字母序重打包（1.3.1 的 xpi 首条目是 `background.js`）。
+- [ ] 不要指望 unlisted 自动更新：清单没有 `update_url`，用户装了就固定在该版本，升级要重新下载安装。
+- [ ] 不要把 `strict_min_version` 定在 140 以下：`data_collection_permissions` 从 Firefox 140 才有，低于它会触发 AMO 警告（1.3.1 的 14 条警告中 2 条来自这里；现已改为 `140.0`）。
 
 ## 相关
 

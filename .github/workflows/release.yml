@@ -49,12 +49,17 @@ jobs:
 
       - name: AMO 签名（unlisted）
         if: env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != ''
+        continue-on-error: true
         run: |
           npx --yes "$WEB_EXT" sign --channel unlisted \
             --source-dir build/firefox --artifacts-dir build/signed \
-            --approval-timeout 15
-          ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
-          mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"
+            --approval-timeout 60
+          if ls build/signed/*.xpi >/dev/null 2>&1; then
+            ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
+            mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"
+          else
+            echo "::warning::AMO 未在 60 分钟内返回已签名包（首次提交可能进人工审核），本次只发布未签名 zip"
+          fi
 
       - name: 说明本次未签名
         if: env.WEB_EXT_API_KEY == '' || env.WEB_EXT_API_SECRET == ''

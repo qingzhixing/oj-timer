@@ -29,7 +29,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
 - **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.
 - **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
-- **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 115+.
+- **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 140+.
 
 ### Data and privacy
 

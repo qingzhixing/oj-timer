@@ -55,7 +55,7 @@ jobs:
         run: |
           npx --yes "$WEB_EXT" sign --channel unlisted \
             --source-dir build/firefox --artifacts-dir build/signed \
-            --approval-timeout 1800
+            --approval-timeout 1800000
           if ls build/signed/*.xpi >/dev/null 2>&1; then
             ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
             mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"

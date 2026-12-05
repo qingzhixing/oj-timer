@@ -98,7 +98,7 @@ python store/build_assets.py --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 截图中的版本号必须是 `v1.3.2-rc.1`，与 manifest 的 `version_name` 一致。
+- 截图中的版本号必须是 `v1.3.2-rc.2`，与 manifest 的 `version_name` 一致。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -119,7 +119,7 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.3.2（version_name 1.3.2-rc.1）
+- 版本：1.3.2（version_name 1.3.2-rc.2）
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包

@@ -25,6 +25,7 @@ function withStore(task) {
     await ext.storage.local.set({
       timers: state.timers,
       history: state.history,
+      deletedHistory: state.deletedHistory || [],
       settings: state.settings,
       ui: state.ui,
       sync: state.sync
@@ -98,6 +99,9 @@ async function syncActiveTab() {
 }
 
 function pushHistory(state, t, durationMs, acAt) {
+  state.deletedHistory = (state.deletedHistory || []).filter(function (d) {
+    return !(d.key === t.key && Number(d.acAt) === Number(acAt));
+  });
   state.history.unshift({
     key: t.key,
     platform: t.platform,
@@ -274,8 +278,17 @@ async function removeHistory(key, acAt) {
     for (var i = 0; i < s.history.length; i++) {
       var h = s.history[i];
       if (h.key === key && Number(h.acAt) === Number(acAt)) {
+        var when = Date.now();
+        s.deletedHistory = (s.deletedHistory || []).filter(function (d) {
+          return !(d.key === key && Number(d.acAt) === Number(acAt));
+        });
+        s.deletedHistory.unshift({ key: key, acAt: Number(acAt), deletedAt: when });
+        s.deletedHistory.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+        if (s.deletedHistory.length > OJ.SYNC_DELETED_LIMIT) {
+          s.deletedHistory.length = OJ.SYNC_DELETED_LIMIT;
+        }
         s.history.splice(i, 1);
-        return { ok: true };
+        return { ok: true, deletedAt: when };
       }
     }
     return { ok: false, error: "history not found" };
@@ -295,6 +308,13 @@ async function importTimerData(payload) {
     if (!res.ok) return res;
     s.timers = res.timers;
     s.history = res.history;
+    var restored = Object.create(null);
+    s.history.forEach(function (h) {
+      restored[String(h.key) + "\u0000" + String(h.acAt)] = true;
+    });
+    s.deletedHistory = (s.deletedHistory || []).filter(function (d) {
+      return !restored[String(d.key) + "\u0000" + String(d.acAt)];
+    });
     return {
       ok: true,
       timersAdded: res.timersAdded,
@@ -412,8 +432,11 @@ function parseGistPayload(gist) {
   if (!raw || typeof raw !== "object" || raw.app !== "OJ Timer" || raw.kind !== "sync") {
     throw syncError("Gist 同步文件格式不正确", "format");
   }
-  if (Number(raw.version) > 1) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
+  if (Number(raw.version) > 2) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
   if (!Array.isArray(raw.history)) throw syncError("Gist 同步文件缺少 AC 记录", "format");
+  if (raw.deletedHistory != null && !Array.isArray(raw.deletedHistory)) {
+    throw syncError("Gist 同步文件删除记录格式不正确", "format");
+  }
   if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError("Gist 计时器数据格式不正确", "format");
   if (raw.current != null && typeof raw.current !== "string") throw syncError("Gist 当前题目数据格式不正确", "format");
   return raw;
@@ -424,19 +447,20 @@ function appVersion() {
 }
 
 function buildSyncPayload(s) {
-  var normalized = OJ.mergeSyncHistory(s.history, []).history;
+  var normalized = OJ.mergeSyncHistory(s.history, [], null, s.deletedHistory, []);
   var now = Date.now();
   var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
   var timers = OJ.syncTimerSnapshot(s.timers, currentKey, now);
   return {
     app: "OJ Timer",
     kind: "sync",
-    version: 1,
+    version: 2,
     appVersion: appVersion(),
     exportedAt: OJ.isoTime(now),
     current: timers.current,
     timers: timers.timers,
-    history: normalized
+    history: normalized.history,
+    deletedHistory: normalized.deletedHistory
   };
 }
 
@@ -479,7 +503,7 @@ async function createGist(token) {
   return {
     ok: true, created: true, gistId: gist.id, gistUrl: gist.html_url || "",
     lastSyncAt: Date.now(), historyCount: payload.history.length, remoteCount: 0,
-    historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0,
+    historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
     timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0,
     timerCount: payload.timers.length, currentApplied: false
   };
@@ -505,8 +529,9 @@ async function syncExistingGist(token, gistId) {
   try {
     merged = await withStore(function (s) {
       var now = Date.now();
-      var historyMerge = OJ.mergeSyncHistory(s.history, remote.history);
+      var historyMerge = OJ.mergeSyncHistory(s.history, remote.history, null, s.deletedHistory, remote.deletedHistory);
       s.history = historyMerge.history;
+      s.deletedHistory = historyMerge.deletedHistory;
       var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now);
       s.timers = timerMerge.timers;
       var currentApplied = false;
@@ -527,6 +552,7 @@ async function syncExistingGist(token, gistId) {
           historyUpdated: historyMerge.updated,
           historySkipped: historyMerge.skipped,
           historyInvalid: historyMerge.invalid,
+          historyDeleted: historyMerge.deleted,
           remoteCount: historyMerge.remoteCount,
           historyCount: s.history.length,
           timersAdded: timerMerge.added,

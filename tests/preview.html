@@ -136,7 +136,7 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.6.0-rc.2";
+  if (params.get("rc") === "1") SAMPLE.versionName = "1.6.0-rc.3";
   if (params.get("synctest")) {
     SAMPLE.hasToken = params.get("synctest") === "1";
     SAMPLE.sync = SAMPLE.hasToken
@@ -859,21 +859,39 @@
     function fail(message) { document.title = "SYNC_UI_FAIL " + message; }
     try {
       var d = frame.contentDocument;
+      var w = frame.contentWindow;
       var connected = params.get("synctest") === "1";
       var tab = d.querySelector('.tab[data-view="settings"]');
       if (tab) tab.click();
       var token = d.getElementById("syncToken");
       var disconnect = d.getElementById("syncDisconnect");
-      if (!token || !disconnect) return fail("missing sync controls");
+      var openGist = d.getElementById("syncOpenGist");
+      if (!token || !disconnect || !openGist) return fail("missing sync controls");
       if (connected) {
         if (!token.disabled) return fail("token not disabled");
         if (token.placeholder !== "已储存 Token 到本地") return fail("placeholder=" + token.placeholder);
+        var tokenStyle = w.getComputedStyle(token);
+        if (tokenStyle.cursor !== "not-allowed") return fail("disabled cursor=" + tokenStyle.cursor);
+        if (tokenStyle.backgroundColor !== "rgb(127, 132, 153)") {
+          return fail("disabled bg=" + tokenStyle.backgroundColor);
+        }
         if (disconnect.disabled) return fail("disconnect disabled while connected");
-        document.title = "SYNC_UI_PASS token=disabled disconnect=enabled";
+        if (openGist.disabled) return fail("gist open disabled while connected");
+        var opened = [];
+        var oldCreate = w.OJ.ext.tabs.create;
+        w.OJ.ext.tabs.create = function (options) { opened.push(options && options.url); };
+        openGist.click();
+        w.OJ.ext.tabs.create = oldCreate;
+        if (opened.length !== 1 || opened[0] !== "https://gist.github.com/gist123") {
+          return fail("open url=" + opened.join(","));
+        }
+        token.scrollIntoView({ block: "center" });
+        document.title = "SYNC_UI_PASS token=disabled disconnect=enabled gist=open";
       } else {
         if (token.disabled) return fail("token disabled while disconnected");
         if (!disconnect.disabled) return fail("disconnect enabled while disconnected");
-        document.title = "SYNC_UI_PASS token=enabled disconnect=disabled";
+        if (!openGist.disabled) return fail("gist open enabled while disconnected");
+        document.title = "SYNC_UI_PASS token=enabled disconnect=disabled gist=disabled";
       }
     } catch (err) { fail(err.message); }
   }

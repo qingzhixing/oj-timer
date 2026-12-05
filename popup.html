@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.6.0-rc.2</span>
+        <span class="ver" id="ver">v1.6.0-rc.3</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -123,10 +123,13 @@
               <span>GitHub Token（只保存在本机）</span>
               <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub">
             </label>
-            <label class="field">
-              <span>Gist ID 或链接（留空则新建）</span>
-              <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist">
-            </label>
+            <div class="syncGistRow">
+              <label class="field">
+                <span>Gist ID 或链接（留空则新建）</span>
+                <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist">
+              </label>
+              <button class="btn" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" disabled>打开</button>
+            </div>
             <div class="dataActions">
               <button class="btn" id="syncRun" type="button">同步</button>
               <button class="btn" id="syncDisconnect" type="button">断开</button>
@@ -138,7 +141,7 @@
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.6.0-rc.2</span>
+                  <span class="projectVersion" id="projectVersion">v1.6.0-rc.3</span>
                 </div>
                 <p class="projectDesc">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>

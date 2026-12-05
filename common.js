@@ -27,10 +27,11 @@ var OJ = (function () {
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
-  var SYNC_VERSION = 1;
+  var SYNC_VERSION = 2;
   var SYNC_FILE = "oj-timer-sync.json";
   var SYNC_HISTORY_LIMIT = 3000;
   var SYNC_TIMER_LIMIT = 20;
+  var SYNC_DELETED_LIMIT = 1000;
   var SYNC_DEFAULTS = {
     gistId: "",
     gistUrl: "",
@@ -42,6 +43,7 @@ var OJ = (function () {
   var STATE_DEFAULTS = {
     timers: {},
     history: [],
+    deletedHistory: [],
     settings: DEFAULT_SETTINGS,
     ui: {},
     sync: SYNC_DEFAULTS
@@ -55,6 +57,7 @@ var OJ = (function () {
       return {
         timers: st.timers && typeof st.timers === "object" ? st.timers : {},
         history: Array.isArray(st.history) ? st.history : [],
+        deletedHistory: Array.isArray(st.deletedHistory) ? st.deletedHistory : [],
         settings: mergeSettings(st.settings),
         ui: st.ui && typeof st.ui === "object" ? st.ui : {},
         sync: mergeSyncConfig(st.sync)
@@ -1354,8 +1357,43 @@ var OJ = (function () {
     };
   }
 
-  /** 合并两端的 AC 历史：key+acAt 去重，同一条记录取 updatedAt 较新的版本。 */
-  function mergeSyncHistory(localHistory, remoteHistory, limit) {
+  function normalizeSyncTombstone(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var key = backupText(raw.key, 160);
+    var acAt = Math.floor(backupNumber(raw.acAt, 0));
+    var deletedAt = Math.floor(backupNumber(raw.deletedAt, 0));
+    if (!key || acAt <= 0 || deletedAt <= 0) return null;
+    return { key: key, acAt: acAt, deletedAt: deletedAt };
+  }
+
+  function mergeSyncTombstones(localDeleted, remoteDeleted) {
+    var out = [];
+    var index = Object.create(null);
+    var invalid = 0;
+    var lists = [
+      Array.isArray(localDeleted) ? localDeleted : [],
+      Array.isArray(remoteDeleted) ? remoteDeleted : []
+    ];
+    lists.forEach(function (list) {
+      list.forEach(function (raw) {
+        var d = normalizeSyncTombstone(raw);
+        if (!d) { invalid++; return; }
+        var sig = String(d.key) + "\u0000" + String(d.acAt);
+        if (index[sig] != null) {
+          if (d.deletedAt > out[index[sig]].deletedAt) out[index[sig]] = d;
+          return;
+        }
+        index[sig] = out.length;
+        out.push(d);
+      });
+    });
+    out.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    if (out.length > SYNC_DELETED_LIMIT) out.length = SYNC_DELETED_LIMIT;
+    return { tombstones: out, invalid: invalid };
+  }
+
+  /** 合并两端的 AC 历史与删除墓碑；删除时间不早于记录更新时间时，记录保持删除。 */
+  function mergeSyncHistory(localHistory, remoteHistory, limit, localDeleted, remoteDeleted) {
     var max = limit == null ? SYNC_HISTORY_LIMIT : limit;
     var out = [];
     var index = Object.create(null);
@@ -1401,15 +1439,41 @@ var OJ = (function () {
       added++;
     });
 
-    out.sort(function (a, b) { return (b.acAt || 0) - (a.acAt || 0); });
-    if (out.length > max) out.length = max;
+    var tombstoneMerge = mergeSyncTombstones(localDeleted, remoteDeleted);
+    var tombBySig = Object.create(null);
+    tombstoneMerge.tombstones.forEach(function (d) {
+      tombBySig[String(d.key) + "\u0000" + String(d.acAt)] = d;
+    });
+
+    var deleted = 0;
+    var kept = [];
+    out.forEach(function (h) {
+      var sig = sigOf(h);
+      var tomb = tombBySig[sig];
+      if (tomb) {
+        if (tomb.deletedAt >= h.updatedAt) { deleted++; return; }
+        delete tombBySig[sig];
+      }
+      kept.push(h);
+    });
+
+    kept.sort(function (a, b) { return (b.acAt || 0) - (a.acAt || 0); });
+    if (kept.length > max) kept.length = max;
+    var deletedHistory = Object.keys(tombBySig).map(function (k) { return tombBySig[k]; });
+    deletedHistory.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    if (deletedHistory.length > SYNC_DELETED_LIMIT) deletedHistory.length = SYNC_DELETED_LIMIT;
+
     return {
-      history: out,
+      history: kept,
+      deletedHistory: deletedHistory,
       added: added,
       updated: updated,
       skipped: skipped,
       invalid: invalid,
       invalidLocal: invalidLocal,
+      deleted: deleted,
+      deletedCount: deletedHistory.length,
+      deletedInvalid: tombstoneMerge.invalid,
       localCount: local.length,
       remoteCount: remote.length
     };
@@ -1732,6 +1796,7 @@ var OJ = (function () {
     SYNC_FILE: SYNC_FILE,
     SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
     SYNC_TIMER_LIMIT: SYNC_TIMER_LIMIT,
+    SYNC_DELETED_LIMIT: SYNC_DELETED_LIMIT,
     mergeSyncConfig: mergeSyncConfig,
     mergeSyncHistory: mergeSyncHistory,
     syncTimerSnapshot: syncTimerSnapshot,

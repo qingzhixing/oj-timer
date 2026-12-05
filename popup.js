@@ -770,6 +770,7 @@
     }
     var disconnect = $("syncDisconnect");
     if (disconnect) disconnect.disabled = syncBusy || !connected;
+    updateSyncOpenButton();
     if (!syncBusy) {
       if (sy.lastError) showSyncStatus("上次同步失败：" + sy.lastError, "error");
       else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt));
@@ -1269,6 +1270,20 @@
     else el.removeAttribute("data-tone");
   }
 
+  function syncGistUrl() {
+    var sy = state.sync || OJ.SYNC_DEFAULTS;
+    if (sy.gistUrl) return sy.gistUrl;
+    return sy.gistId ? "https://gist.github.com/" + sy.gistId : "";
+  }
+
+  function updateSyncOpenButton() {
+    var button = $("syncOpenGist");
+    if (!button) return;
+    var url = syncGistUrl();
+    button.disabled = syncBusy || !url;
+    button.title = url ? "在 GitHub 打开 Gist" : "同步创建 Gist 后可打开";
+  }
+
   function runSync() {
     if (syncBusy) return;
     var tokenEl = $("syncToken");
@@ -1278,11 +1293,13 @@
     syncBusy = true;
     $("syncRun").disabled = true;
     $("syncDisconnect").disabled = true;
+    updateSyncOpenButton();
     showSyncStatus("同步中…");
     send({ type: OJ.Msg.SYNC_RUN, token: token, gistId: gistId }).then(function (res) {
       syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
+      updateSyncOpenButton();
       if (!res || !res.ok) {
         var msg = (res && res.error) || "同步失败";
         if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
@@ -1306,6 +1323,7 @@
       syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
+      updateSyncOpenButton();
       showSyncStatus("同步失败：" + ((err && err.message) || "未知错误"), "error");
     });
   }
@@ -1315,12 +1333,14 @@
     syncBusy = true;
     $("syncRun").disabled = true;
     $("syncDisconnect").disabled = true;
+    updateSyncOpenButton();
     showSyncStatus("正在断开…");
     send({ type: OJ.Msg.SYNC_DISCONNECT }).then(function (res) {
       syncBusy = false;
       $("syncRun").disabled = false;
       if (!res || !res.ok) {
         $("syncDisconnect").disabled = !state.sync.gistId;
+        updateSyncOpenButton();
         return showSyncStatus("断开失败", "error");
       }
       var tokenEl = $("syncToken");
@@ -1332,6 +1352,7 @@
       syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
+      updateSyncOpenButton();
       showSyncStatus("断开失败", "error");
     });
   }
@@ -1655,6 +1676,10 @@
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
     $("syncRun").addEventListener("click", runSync);
     $("syncDisconnect").addEventListener("click", disconnectSync);
+    $("syncOpenGist").addEventListener("click", function () {
+      var url = syncGistUrl();
+      if (url) ext.tabs.create({ url: url });
+    });
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);
     $("backupImportYes").addEventListener("click", confirmBackupImport);

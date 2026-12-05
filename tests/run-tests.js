@@ -1596,6 +1596,18 @@ async function testGistSync() {
   ok("同步合并统计新增/更新/损坏",
     merged.added === 1 && merged.updated === 1 && merged.invalid === 1, merged);
 
+  var tomb = { key: "cf:1A", acAt: 1000, deletedAt: 2500 };
+  var withTomb = OJ.mergeSyncHistory([localOnly], [remoteNew], null, [], [tomb]);
+  ok("同步合并：墓碑删除旧记录并保留其余",
+    withTomb.history.length === 1 && withTomb.history[0].key === "cf:1B" &&
+    withTomb.deleted === 1 && withTomb.deletedHistory.length === 1, withTomb);
+  var newerThanTomb = OJ.mergeSyncHistory([remoteUpdate], [], null, [], [
+    { key: "cf:1A", acAt: 1000, deletedAt: 1500 }
+  ]);
+  ok("同步合并：比墓碑更新的记录保留并清掉墓碑",
+    newerThanTomb.history.length === 1 && newerThanTomb.history[0].durationMs === 2000 &&
+    newerThanTomb.deletedHistory.length === 0, newerThanTomb);
+
   var tNow = 2000000;
   var localTimers = {
     "cf:1A": { key: "cf:1A", platform: "codeforces", pid: "1A", status: "running", startedAt: 1900000, accumulatedMs: 0, updatedAt: 1900000 },
@@ -1729,6 +1741,62 @@ async function testGistSync() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testDeletedHistorySync() {
+  section("跨设备同步：删除 AC 后不会被远端历史复活");
+  var base = { platform: "codeforces", pid: "2000A", title: "Gone", url: "https://codeforces.com/problemset/problem/2000/A" };
+  var gone = Object.assign({}, base, { key: "cf:2000A", durationMs: 1000, acAt: 1000, updatedAt: 1000 });
+  var keep = Object.assign({}, base, {
+    pid: "2001B", title: "Keep", key: "cf:2001B",
+    url: "https://codeforces.com/problemset/problem/2001/B", durationMs: 2000, acAt: 2000, updatedAt: 2000
+  });
+  store = {
+    settings: {}, history: [gone, keep], timers: {}, ui: {},
+    sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok", deletedHistory: []
+  };
+
+  var removed = await send({ type: "removeHistory", key: gone.key, acAt: gone.acAt });
+  ok("删除 AC 时写入本地墓碑",
+    removed.ok === true && store.history.length === 1 &&
+    (store.deletedHistory || []).some(function (d) { return d.key === gone.key && d.acAt === gone.acAt; }),
+    { removed: removed, deletedHistory: store.deletedHistory });
+
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 2, current: "", timers: [],
+    history: [gone, keep], deletedHistory: []
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("同步后本地不复活已删除的 AC",
+    synced.ok === true && store.history.length === 1 && store.history[0].key === keep.key &&
+    (store.deletedHistory || []).some(function (d) { return d.key === gone.key && d.acAt === gone.acAt; }),
+    { synced: synced, history: store.history, deletedHistory: store.deletedHistory });
+
+  var patch = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var body = patch && JSON.parse(patch.body);
+  var content = body && body.files["oj-timer-sync.json"].content;
+  var uploaded = content && JSON.parse(content);
+  ok("同步上传包含墓碑的 version 2 数据",
+    uploaded && uploaded.version === 2 && uploaded.history.length === 1 &&
+    uploaded.history[0].key === keep.key &&
+    uploaded.deletedHistory.length === 1 && uploaded.deletedHistory[0].key === gone.key,
+    uploaded || content);
+
+  delete routes["https://api.github.com/gists"];
+}
+
 async function testPollConcurrency() {
   section("同一计时器并发检测只发一次请求");
   var key = "cf:concurrent";
@@ -1803,6 +1871,7 @@ async function testTickSkipsClosedCurrent() {
   await testTimeEditing();
   await testBackupImportExport();
   await testGistSync();
+  await testDeletedHistorySync();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
 

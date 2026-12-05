@@ -1,0 +1,33 @@
+name: AMO 删除版本（一次性）
+
+# 破坏性操作：删除 AMO 上某个已提交的版本，只为释放被占用的清单 version。
+# 用完即删；正常发布不需要它。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要删除的清单版本号（如 1.3.2）
+        required: true
+      confirm:
+        description: 再次输入同一个版本号确认删除
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      VERSION: ${{ inputs.version }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: 删除版本
+        run: python .github/scripts/amo_delete_version.py "$VERSION" "$CONFIRM"

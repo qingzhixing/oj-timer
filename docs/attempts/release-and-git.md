@@ -28,7 +28,7 @@
 - 如果 `git diff --cached` 为空：先 `touch` 两个清单再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
 - 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
 - `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。
-- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.5` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`。当前清单是 `1.3.1 / 1.3.1-rc.5`，正式 `v1.3.1` 尚未发布。
+- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。当前清单是 `1.3.1 / 1.3.1-rc.6`，正式 `v1.3.1` 尚未发布。
 
 ## 验证
 
@@ -47,4 +47,4 @@
 ## 相关
 
 - 发布 workflow：[.github/workflows/release.yml](../../.github/workflows/release.yml)
-- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）；[v1.3.1-rc.5 Release](https://github.com/qingzhixing/oj-timer/releases/tag/v1.3.1-rc.5)
+- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）、`v1.3.1-rc.6`（`cb53e15`）；[v1.3.1-rc.6 Release](https://github.com/qingzhixing/oj-timer/releases/tag/v1.3.1-rc.6)

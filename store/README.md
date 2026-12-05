@@ -23,7 +23,7 @@
 ### Chrome Web Store
 
 - [ ] 注册 Chrome Web Store 开发者账号并支付一次性注册费
-- [ ] 上传 `dist/oj-timer-1.3.1-chrome.zip`
+- [ ] 上传 `dist/oj-timer-1.3.2-chrome.zip`
 - [ ] 商店名称、简短说明、详细说明（用 `listing-zh.md`）
 - [ ] 至少 1 张、最多 5 张 1280x800 截图（本目录 3 张）
 - [ ] 440x280 小型宣传图
@@ -38,7 +38,7 @@
 ### Microsoft Edge Add-ons
 
 - [ ] 注册 Microsoft Partner Center 账号
-- [ ] 新建扩展并上传 `dist/oj-timer-1.3.1-chrome.zip`
+- [ ] 新建扩展并上传 `dist/oj-timer-1.3.2-chrome.zip`
 - [ ] 可用性：Public；市场默认全部
 - [ ] 分类：Productivity
 - [ ] 商店列表：描述、截图（最多 6 张，1280x800 可用）
@@ -52,7 +52,7 @@
 ### Firefox AMO
 
 - [ ] 注册免费 Mozilla 账号
-- [ ] 上传 `dist/oj-timer-1.3.1-firefox.zip`
+- [ ] 上传 `dist/oj-timer-1.3.2-firefox.zip`
 - [ ] 名称、摘要、描述、分类（Productivity）、MIT 许可证
 - [ ] 隐私政策 URL
 - [ ] 截图（1280x800 可直接使用）
@@ -86,7 +86,7 @@ python store/build_assets.py --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 截图中的版本号必须是 `v1.3.1-rc.6`，与 manifest 的 `version_name` 一致。
+- 截图中的版本号必须是 `v1.3.2-rc.1`，与 manifest 的 `version_name` 一致。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -97,7 +97,7 @@ node tests/run-tests.js
 python scripts/package.py
 ```
 
-- [ ] `dist/oj-timer-1.3.1-chrome.zip` 与 `dist/oj-timer-1.3.1-firefox.zip` 都是最新构建
+- [ ] `dist/oj-timer-1.3.2-chrome.zip` 与 `dist/oj-timer-1.3.2-firefox.zip` 都是最新构建
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
@@ -106,7 +106,7 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.3.1（version_name 1.3.1-rc.6）
+- 版本：1.3.2（version_name 1.3.2-rc.1）
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包

@@ -47,7 +47,7 @@
    python -c "import json;print(json.load(open('manifest.json'))['version'], json.load(open('version.json'))['version'])"
    ```
 
-4. 把 `version.json` 和版本号改动一起提交，推送 `main`，等 CI 绿。
+4. 把 `version.json` 和版本号改动一起提交，推送 `main`，等 CI 绿。注意 `1.4.1` → `1.5.0` 这类改动字节数相同，Git 可能认为文件没改；编辑后先 `touch version.json`，再用 `git show :version.json` 确认暂存内容，不要只看 `git status`。
 5. 确认 `main` 上的文件已经是新值（带时间戳绕开缓存）：
 
    ```bash
@@ -64,7 +64,7 @@
 
 ## 失败处理
 
-- **Release 报错 `version.json 是 1.4.1，与清单 1.5.0 不一致`**：说明标签里的 `version.json` 没改。补一个提交改好并推送 `main`，重新打标签；不要移动已发布或已推送的标签。
+- **Release 报错 `version.json 是 1.4.1，与清单 1.5.0 不一致`**：先看 `git show <tag>:version.json`。如果内容仍是旧值，通常是同尺寸改动被 Git 忽略、没进提交（`v1.5.0` 首次打标签就是这样失败的），不是文件没改。补一个提交改好并推送 `main`，再处理标签：已创建 Release 就只能发新补丁版本；确认 `gh release view <tag>` 为 not found（Release 尚未创建、AMO 未上传）时，才可把标签移到修复提交。
 - **发布后才发现 `version.json` 写错**：直接在 `main` 上修正并推送即可，不影响已经发布的 tag 和资产；用户下次「检查更新」就会读到正确值，不需要重发版本。
 - **改了却仍显示旧版本**：先确认 `main` 的 raw 文件内容，再考虑 CDN 缓存；不要急着改扩展代码。
 

@@ -1,6 +1,6 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO）
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名）
 > 最后核对：2026-12-05
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/ci.yml`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
@@ -72,6 +72,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（v1.4.0-rc.1，2026-12-05）：Release run 47484674881 自动签名通过，附了 `oj-timer-1.4.0-firefox.xpi`（2186850 B），这也是 1.4.0 被 AMO 占用的原因。
 - 已验证（v1.4.1，2026-12-05）：Release run 47485757697 成功，AMO 自动通过并附 `oj-timer-1.4.1-firefox.xpi`（2186843 B），Release 不是 prerelease；下载三个产物后 `sha256sum -c` 全 OK。
 - 已验证：`v1.5.0-rc.1` 发布时签名步骤被跳过，Release 只含两个 zip 与 `SHA256SUMS.txt`、无 xpi，且为 prerelease；日志有 `RC 不签名：Firefox 签名只在正式版进行` 的 notice。
+- 已验证（v1.5.0，2026-12-05）：Release run 47492013654 成功，AMO 自动通过并附 `oj-timer-1.5.0-firefox.xpi`（2188963 B），Release 不是 prerelease；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.5.0，含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`，下载后 `sha256sum -c` 三个产物全 OK。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要

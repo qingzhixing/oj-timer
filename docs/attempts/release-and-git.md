@@ -6,7 +6,7 @@
 
 ## 一句话结论
 
-发布版本号改完后，不要相信 `git status`；必须用 `git diff` 和 `git diff --cached` 确认两个清单都真的进入提交，再打 tag。
+发布版本号改完后，不要相信 `git status`；必须用 `git diff` 和 `git diff --cached` 确认两个清单和 `version.json` 都真的进入提交，再打 tag。
 
 ## 背景
 
@@ -20,16 +20,17 @@
 | 1 | 把两个清单从 `1.2.1` 改成 `1.3.0`，直接看 `git status` / `git add` | 工作区看起来干净，`git add` 也没有把清单放进暂存区 | 两个版本号字节数相同，Git 索引的 racy stat 可能认为文件没变；`status` 不是内容校验 | `3478fbb` |
 | 2 | 用 `git hash-object -w` + `git update-index --add --cacheinfo 100644 <hash> <path>` 强行写入索引 | 清单进入了提交，但绕过了正常 `add`，很容易只修一个文件 | 底层命令不会帮你发现另一个清单或后续同尺寸改动 | `3478fbb` 的发布提交 |
 | 3 | 改 `tests/preview.html` 的版本号（同尺寸），以为 `git add` 会收进去 | 文件没有出现在待提交列表 | 同一个 racy stat 问题；`touch` 更新时间戳后再 add 才稳定 | `bba2b2e` |
+| 4 | `version.json` 从 `1.4.1` 改成 `1.5.0`（同尺寸），提交时没注意 | `git status` 干净，发布提交只改了清单与界面；Release run 47491856836 在「正式版 version.json 必须与清单一致」步骤失败 | 同尺寸 + 同一秒 mtime，Git 仍认为文件没变；`git add -A` 也收不进去。补提交 `80bd28a` 并 `touch version.json` 后才进入索引 | `git show b81029c:version.json` 仍是 1.4.1 |
 
 ## 现行方案
 
 - 版本规则见 [语义化版本](../versioning.md)；发布前改两个清单：`version` 与 `version_name` 必须同时更新；RC 形式为 `X.Y.Z-rc.N`，正式版为 `X.Y.Z`。
-- 正常路径：先 `git diff -- manifest.json manifest.firefox.json`，确认两个文件都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json manifest.firefox.json`，两个文件都必须出现。
+- 正常路径：先 `git diff -- manifest.json manifest.firefox.json version.json`，确认三个文件都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json manifest.firefox.json version.json`，三个文件都必须出现。正式版的 `version.json` 必须与清单同版本。
 - RC 不签名，只有正式版提交 AMO；`release.yml` 对 `-rc.N` 跳过签名，所以 RC 不占版本号。历史例外 `v1.4.0-rc.1` 曾签名并占掉 `1.4.0`，那次正式版改为 `1.4.1`。规则见 [Firefox 签名](firefox-signing.md) 与 [语义化版本](../versioning.md)。
-- 如果 `git diff --cached` 为空：先 `touch` 两个清单再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
+- 如果 `git diff --cached` 为空：先 `touch` 两个清单和 `version.json` 再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
 - 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
 - `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。
-- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）。当前 `main` 清单是 `1.4.1`。
+- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）→ `v1.5.0-rc.1`（`cbdb7a5`）→ `v1.5.0`（`80bd28a`）。当前 `main` 清单是 `1.5.0`。
 
 ## 验证
 
@@ -43,10 +44,11 @@
 - [ ] 不要只改一个清单，或只提交一个清单。
 - [ ] 不要在清单未确认进入提交时打 tag；tag 是公开的，不能移动。
 - [ ] 不要把版本号提交和功能提交混在一起；发布提交只放清单。
-- [ ] 不要在 CI 失败时删 tag 重打；先修 main，再按新版本重新发布。
+- [ ] 不要在 CI 失败时删 tag 重打；先修 main，再按新版本重新发布。唯一例外是 Release 在创建前失败且已确认 `gh release view <tag>` 为 not found，此时可把 tag 移到修复提交；`v1.5.0` 首次发布就是这样处理的（tag `b81029c` → `80bd28a`），但不要把它当成常规流程。
+- [ ] 不要漏掉 `version.json` 的同尺寸改动：正式版漏了它，Release 会在校验步骤直接失败。
 
 ## 相关
 
 - 版本规则：[语义化版本](../versioning.md)
 - 发布 workflow：[.github/workflows/release.yml](../../.github/workflows/release.yml)
-- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）、`v1.3.1-rc.6`（`cb53e15`）、`v1.3.1`（`05009c0`）、`v1.3.2-rc.2`（`2e90fd4`）、`v1.3.2`（`894bd3c`）、`v1.3.3`（`d21bb0a`）、`v1.4.0-rc.1`（`07546a5`）、`v1.4.1`（`d3fa28d`）；[最新 Release](https://github.com/qingzhixing/oj-timer/releases/latest)
+- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）、`v1.3.1-rc.6`（`cb53e15`）、`v1.3.1`（`05009c0`）、`v1.3.2-rc.2`（`2e90fd4`）、`v1.3.2`（`894bd3c`）、`v1.3.3`（`d21bb0a`）、`v1.4.0-rc.1`（`07546a5`）、`v1.4.1`（`d3fa28d`）、`v1.5.0-rc.1`（`cbdb7a5`）、`v1.5.0`（`80bd28a`）；[最新 Release](https://github.com/qingzhixing/oj-timer/releases/latest)

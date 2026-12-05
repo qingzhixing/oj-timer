@@ -161,7 +161,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 1. **定版本**：按第 3 节判断 MAJOR/MINOR/PATCH；先写目标核心版本，再开 `-rc.1`。
 2. **改所有版本面**：按第 5 节逐项改；两个清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
-3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :manifest.firefox.json` 确认暂存内容，不要只看 `git status`。
+3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :manifest.firefox.json`、`git show :version.json` 确认暂存内容，不要只看 `git status`。`1.4.1` → `1.5.0` 的 `version.json` 就是同尺寸改动，v1.5.0 首次打 tag 时因它没进提交而失败。
 4. **跑验证**：
    ```bash
    node --check common.js background.js content.js popup.js
@@ -189,12 +189,13 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 ## 8. 当前状态
 
-- 最新正式版：`v1.4.1`，提交 `d3fa28d`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.4.1-chrome.zip`（2162012 B）、`oj-timer-1.4.1-firefox.zip`（2162139 B）、`oj-timer-1.4.1-firefox.xpi`（AMO 签名，2186843 B）与 `SHA256SUMS.txt` 已 `sha256sum -c` 核对。
-- 上一个正式版 `v1.3.3`（提交 `d21bb0a`）的 xpi 为 2186803 B。
+- 最新正式版：`v1.5.0`，提交 `80bd28a`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.5.0-chrome.zip`（2164055 B）、`oj-timer-1.5.0-firefox.zip`（2164183 B）、`oj-timer-1.5.0-firefox.xpi`（AMO 签名，2188963 B）与 `SHA256SUMS.txt`（278 B）已 `sha256sum -c` 核对。
+- 上一个正式版 `v1.4.1`（提交 `d3fa28d`）：chrome 2162012 B、firefox 2162139 B、xpi 2186843 B。
+- 更早的 `v1.3.3`（提交 `d21bb0a`）的 xpi 为 2186803 B。
 - `v1.3.2` 已发布（提交 `894bd3c`），只有 zip 没有 xpi：AMO 拒绝重复使用已删除的版本号，Firefox 签名版改为 `v1.3.3`。
 - `v1.4.0-rc.1` 已发布（提交 `07546a5`，prerelease），附已签名 xpi；它把 `1.4.0` 占进了 AMO，所以正式版改号为 `1.4.1`。这是 RC 签名的历史例外：从 `v1.4.1` 起 RC 不再签名。
 - `v1.5.0-rc.1` 已发布（提交 `cbdb7a5`，prerelease），只含 `oj-timer-1.5.0-chrome.zip`（2164065 B）、`oj-timer-1.5.0-firefox.zip`（2164192 B）与 `SHA256SUMS.txt`（185 B），无 xpi；RC 跳过签名与 `version.json` 校验两个分支均已实测生效，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.5.0` / `version_name` `1.5.0-rc.1`，这是「手动检查更新」MINOR 版本线；正式版 `1.5.0` 发布前需把 `version.json` 改成 `1.5.0`。
+- 当前 `main` 清单 `1.5.0` / `version_name` `1.5.0`，`version.json` 已指向 `v1.5.0`；这是「手动检查更新」MINOR 版本线。
 - 最后一条已发布 RC：`v1.5.0-rc.1`。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；此后只修 Bug 就继续 `1.5.0-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。

@@ -124,4 +124,4 @@ python scripts/package.py
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包
-- Firefox 采用 unlisted 自托管签名；1.4.1 的 xpi 已由 `release.yml` 自动签名并挂到 Release；1.5.0-rc.1 是候选版，按规则不签名，只发 zip。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名
+- Firefox 采用 unlisted 自托管签名；`1.5.0` 的 xpi 已由 `release.yml` 自动签名并挂到 Release；RC 按规则不签名，只发 zip。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

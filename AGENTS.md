@@ -4,5 +4,6 @@
 
 - 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)。已发布标签不可移动；预发布用 `-rc.N`；当前 main 是 `1.3.2-rc.1`，若加入新功能先改成 `1.4.0-rc.1`。
 - 发布操作和同尺寸版本号被 Git 忽略的坑见 [docs/attempts/release-and-git.md](docs/attempts/release-and-git.md)。
+- 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)。
 - 项目没有 npm install 和构建步骤。验证命令：`node --check common.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
 - `scripts/package.py` 只用运行期文件白名单；`tests/`、`scripts/`、文档和 `dist/` 不进扩展包。

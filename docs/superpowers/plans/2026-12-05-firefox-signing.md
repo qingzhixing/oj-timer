@@ -116,7 +116,7 @@ lint 不带 `--warnings-as-errors`：只有 AMO 会拒绝的 error 才失败。
         run: |
           cd dist
           files=( *.zip )
-          ls *.xpi >/dev/null 2>&1 && files+=( *.xpi )
+          if ls *.xpi >/dev/null 2>&1; then files+=( *.xpi ); fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 ```
@@ -125,7 +125,7 @@ lint 不带 `--warnings-as-errors`：只有 AMO 会拒绝的 error 才失败。
 
 ```yaml
           args=(dist/*.zip dist/SHA256SUMS.txt --title "OJ Timer ${GITHUB_REF_NAME}" --generate-notes)
-          ls dist/*.xpi >/dev/null 2>&1 && args+=(dist/*.xpi)
+          if ls dist/*.xpi >/dev/null 2>&1; then args+=(dist/*.xpi); fi
 ```
 
 - [ ] **Step 6: 语法与本地模拟校验**
@@ -142,10 +142,10 @@ python -c "import yaml,sys; yaml.safe_load(open('.github/workflows/release.yml')
 ```bash
 python scripts/package.py
 tmp=$(mktemp -d); cp dist/*.zip "$tmp"; cd "$tmp"
-files=( *.zip ); ls *.xpi >/dev/null 2>&1 && files+=( *.xpi )
+files=( *.zip ); if ls *.xpi >/dev/null 2>&1; then files+=( *.xpi ); fi
 sha256sum "${files[@]}" > SHA256SUMS.txt; wc -l < SHA256SUMS.txt   # 期望 2
 touch oj-timer-0.0.0-firefox.xpi
-files=( *.zip ); ls *.xpi >/dev/null 2>&1 && files+=( *.xpi )
+files=( *.zip ); if ls *.xpi >/dev/null 2>&1; then files+=( *.xpi ); fi
 sha256sum "${files[@]}" > SHA256SUMS.txt; wc -l < SHA256SUMS.txt   # 期望 3
 ```
 

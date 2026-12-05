@@ -13,6 +13,7 @@
 | [用时编辑](attempts/time-editor.md) | 不要用原生滚动条拼滚轮；独立轨道、短时静音、不要 rAF 包滚动。 |
 | [标题带](attempts/title-band.md) | 标题带和计时器同为凹面，不要再做凸起。 |
 | [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
+| [Firefox 签名](attempts/firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
 
 ## 开发规范
 

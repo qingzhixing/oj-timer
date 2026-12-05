@@ -51,15 +51,27 @@
 
 ### Firefox AMO
 
-- [ ] 注册免费 Mozilla 账号
-- [ ] 上传 `dist/oj-timer-1.3.2-firefox.zip`
+当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
+
+一次性准备：
+
+- [ ] 注册免费 Mozilla 账号（此后长期持有该 add-on 的账号）
+- [ ] 开发者中心生成 API key，写入仓库 Secrets `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`
+- [ ] 确认 `browser_specific_settings.gecko.data_collection_permissions.required = ["personallyIdentifyingInfo", "browsingActivity"]`
+
+每次发布核对：
+
+- [ ] Release 里出现 `oj-timer-<version>-firefox.xpi`，且 `SHA256SUMS.txt` 含该行
+- [ ] 用正式版 Firefox 安装该 xpi，无「未经验证」提示
+- [ ] 预期安装时出现 Firefox 数据收集提示；文案与隐私政策已同步说明
+
+若将来改为公开上架（listed），再补：
+
 - [ ] 名称、摘要、描述、分类（Productivity）、MIT 许可证
 - [ ] 隐私政策 URL
 - [ ] 截图（1280x800 可直接使用）
 - [ ] 审核说明：无远程代码、源码未压缩、无需 source upload
-- [ ] 确认 `browser_specific_settings.gecko.data_collection_permissions.required = ["personallyIdentifyingInfo", "browsingActivity"]`
 - [ ] 说明理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理；查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应的 OJ，因此不能声明 `none`。扩展无开发者后端、无遥测、无分析、无出售，且只发给该 OJ（AtCoder 为公开的 kenkoooo.com API）。
-- [ ] 预期安装时出现 Firefox 数据收集提示；商店文案与隐私政策已同步说明
 
 ## 截图重新生成
 
@@ -98,6 +110,7 @@ python scripts/package.py
 ```
 
 - [ ] `dist/oj-timer-1.3.2-chrome.zip` 与 `dist/oj-timer-1.3.2-firefox.zip` 都是最新构建
+- [ ] Firefox 已签名 `dist/oj-timer-<version>-firefox.xpi` 随 Release 发布；若本次缺 AMO 凭据，确认日志里的未签名警告是有意为之
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
@@ -110,3 +123,4 @@ python scripts/package.py
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
 - 尚未注册商店账号、尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；Firefox 使用单独 manifest 的包
+- Firefox 采用 unlisted 自托管签名，等仓库 Secrets 配好 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` 后，打 tag 即产出 xpi

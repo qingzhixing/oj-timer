@@ -11,6 +11,7 @@
 - 改用时编辑、滚轮、滚动条前，先读 [time-editor.md](time-editor.md)。
 - 改当前题目标题区前，先读 [title-band.md](title-band.md)。
 - 改版本号、打标签、发布前，先读 [语义化版本](../versioning.md) 和 [release-and-git.md](release-and-git.md)。
+- 改发布流程、Firefox 签名或 AMO 配置前，先读 [firefox-signing.md](firefox-signing.md)。
 
 ## 关键术语
 
@@ -33,6 +34,7 @@
 | [time-editor.md](time-editor.md) | 不要用原生滚动条拼用时滚轮；独立轨道、短时静音、不要 rAF 包滚动。 |
 | [title-band.md](title-band.md) | 标题带不要再做凸起；和计时器同用凹面，用紫色侧栏与字号建立层级。 |
 | [release-and-git.md](release-and-git.md) | 同尺寸改版本号可能被 Git 当成没变；暂存后必须核对 diff。 |
+| [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
 
 ## 收录规则
 

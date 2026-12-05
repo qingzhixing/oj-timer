@@ -1054,16 +1054,20 @@ var OJ = (function () {
     return s;
   }
 
-  /** 导入页只做结构检查；真正的字段清洗和合并仍由 background 完成。 */
+  /** 导入弹窗只做结构检查；真正的字段清洗和合并仍由 background 完成。 */
   function inspectBackup(raw, kind) {
     var backupKind = kind === "settings" ? "settings" : "timer-data";
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      return { ok: false, error: "备份文件不是有效 JSON" };
+      return { ok: false, error: "备份内容不是有效 JSON" };
     }
     if (raw.app !== "OJ Timer") {
-      return { ok: false, error: "这不是 OJ Timer 备份文件" };
+      return { ok: false, error: "这不是 OJ Timer 备份" };
     }
-    if (raw.kind !== backupKind) {
+    // 旧版 AC JSON 只有 history，没有 kind/timers；按计时数据备份接收。
+    var legacy = backupKind === "timer-data" && raw.kind == null &&
+      (raw.timers == null || (typeof raw.timers === "object" && !Array.isArray(raw.timers))) &&
+      Array.isArray(raw.history);
+    if (raw.kind !== backupKind && !legacy) {
       return { ok: false, error: backupKind === "timer-data" ? "请选择计时数据备份" : "请选择设置备份" };
     }
     if (raw.version != null && Number(raw.version) > BACKUP_VERSION) {
@@ -1076,13 +1080,42 @@ var OJ = (function () {
       }
       return { ok: true, kind: backupKind, payload: raw, settings: raw.settings, exportedAt: exportedAt };
     }
+    if (legacy) {
+      var legacyPayload = {
+        app: "OJ Timer",
+        kind: "timer-data",
+        version: BACKUP_VERSION,
+        appVersion: raw.version == null ? "" : raw.version,
+        exportedAt: exportedAt,
+        timers: raw.timers || {},
+        history: raw.history
+      };
+      return {
+        ok: true, kind: "timer-data", payload: legacyPayload, timers: legacyPayload.timers,
+        history: legacyPayload.history, exportedAt: exportedAt, timerCount: 0,
+        historyCount: legacyPayload.history.length, legacy: true
+      };
+    }
     if (!raw.timers || typeof raw.timers !== "object" || Array.isArray(raw.timers) || !Array.isArray(raw.history)) {
       return { ok: false, error: "计时数据备份格式不正确" };
     }
     return {
       ok: true, kind: backupKind, payload: raw, timers: raw.timers, history: raw.history, exportedAt: exportedAt,
-      timerCount: Object.keys(raw.timers).length, historyCount: raw.history.length
+      timerCount: Object.keys(raw.timers).length, historyCount: raw.history.length, legacy: false
     };
+  }
+
+  /** 弹窗导入：先去掉 BOM 和首尾空白，再解析并做结构检查。 */
+  function parseBackupText(text, kind) {
+    var raw = String(text == null ? "" : text).replace(/^\ufeff/, "").trim();
+    if (!raw) return { ok: false, error: "请粘贴备份 JSON" };
+    var parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      return { ok: false, error: "备份不是有效 JSON" };
+    }
+    return inspectBackup(parsed, kind);
   }
 
   /** 导出活动计时器：运行中的先冻结为暂停，历史记录原样带走。 */
@@ -1370,6 +1403,7 @@ var OJ = (function () {
     mergeTimerBackup: mergeTimerBackup,
     sanitizeSettings: sanitizeSettings,
     inspectBackup: inspectBackup,
+    parseBackupText: parseBackupText,
     Msg: Msg,
     Icons: Icons,
     Timer: Timer,

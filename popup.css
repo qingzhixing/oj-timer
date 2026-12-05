@@ -1448,6 +1448,40 @@ textarea {
 }
 .modalOps .btn { flex: 1 1 0; }
 
+/* ---------- 导入备份：弹窗内粘贴 JSON ---------- */
+.backupText {
+  display: block;
+  width: 100%;
+  height: 128px;
+  margin-top: 8px;
+  padding: 6px;
+  font: 10px/1.5 var(--font);
+  color: #fcfcfc;
+  caret-color: #fcfcfc;
+  background: var(--recess);
+  border: 2px solid var(--rim);
+  border-radius: 0;
+  outline: none;
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+  resize: none;
+}
+.backupText::placeholder { color: #d5d6df; }
+.backupText:focus {
+  border-color: #fcfcfc;
+  outline: 2px solid var(--edge);
+  outline-offset: 0;
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
+.backupStatus {
+  min-height: 15px;
+  margin: 5px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.backupStatus[data-tone="ok"] { color: var(--ok); }
+.backupStatus[data-tone="error"] { color: var(--danger); }
+
 /* ---------- 用时编辑：三列滚轮 + 直接输入 ---------- */
 .timeWheels {
   display: grid;

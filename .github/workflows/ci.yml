@@ -32,7 +32,6 @@ jobs:
           node --check background.js
           node --check content.js
           node --check popup.js
-          node --check import.js
 
       - name: 逻辑自测
         run: node tests/run-tests.js

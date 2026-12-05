@@ -1212,27 +1212,46 @@ async function testBackupImportExport() {
   var hasHelpers = typeof OJ.timerBackupSnapshot === "function" &&
     typeof OJ.mergeTimerBackup === "function" &&
     typeof OJ.sanitizeSettings === "function" &&
-    typeof OJ.inspectBackup === "function";
+    typeof OJ.inspectBackup === "function" &&
+    typeof OJ.parseBackupText === "function";
   ok("备份辅助函数已导出", hasHelpers, {
     snapshot: typeof OJ.timerBackupSnapshot,
     merge: typeof OJ.mergeTimerBackup,
     settings: typeof OJ.sanitizeSettings,
-    inspect: typeof OJ.inspectBackup
+    inspect: typeof OJ.inspectBackup,
+    parse: typeof OJ.parseBackupText
   });
   if (!hasHelpers) return;
 
-  ok("导入页结构检查接受计时备份",
+  ok("备份结构检查接受计时备份",
     OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", version: 1, timers: { a: {} }, history: [] }, "timer-data").timerCount === 1);
-  ok("导入页结构检查拒绝类型错配",
+  ok("备份结构检查拒绝类型错配",
     OJ.inspectBackup({ app: "OJ Timer", kind: "settings", settings: {} }, "timer-data").ok === false);
-  ok("导入页结构检查接受设置备份",
+  ok("备份结构检查接受设置备份",
     OJ.inspectBackup({ app: "OJ Timer", kind: "settings", version: 1, settings: { cfHandle: "alice" } }, "settings").settings.cfHandle === "alice");
-  ok("导入页结构检查拒绝过新版本",
+  ok("备份结构检查拒绝过新版本",
     OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", version: 99, timers: {}, history: [] }, "timer-data").ok === false);
-  ok("导入页结构检查拒绝坏计时结构",
+  ok("备份结构检查拒绝坏计时结构",
     OJ.inspectBackup({ app: "OJ Timer", kind: "timer-data", timers: [], history: [] }, "timer-data").ok === false);
+  ok("粘贴导入拒绝空文本",
+    OJ.parseBackupText(" \n\t", "timer-data").error === "请粘贴备份 JSON");
+  ok("粘贴导入拒绝坏 JSON",
+    OJ.parseBackupText("{not json", "timer-data").error === "备份不是有效 JSON");
 
   var now = 1700000000000;
+  var legacyInfo = OJ.inspectBackup({
+    app: "OJ Timer", version: "1.3.1", exportedAt: new Date(now - 5000).toISOString(),
+    history: [{
+      key: "cf:legacy", platform: "codeforces", pid: "1A", title: "A. Legacy",
+      durationMs: 1000, acAt: now - 1000
+    }]
+  }, "timer-data");
+  ok("旧版 AC JSON 识别为计时备份", legacyInfo.ok === true && legacyInfo.legacy === true &&
+    legacyInfo.timerCount === 0 && legacyInfo.historyCount === 1, legacyInfo);
+  var legacyMerged = OJ.mergeTimerBackup({}, [], legacyInfo.payload, now);
+  ok("旧版 AC JSON 可合并", legacyMerged.ok === true && legacyMerged.historyAdded === 1 &&
+    legacyMerged.history[0].key === "cf:legacy", legacyMerged);
+
   var run = OJ.Timer.create({
     key: "cf:run", platform: "codeforces", pid: "1A", title: "A. Run",
     url: "https://codeforces.com/problemset/problem/1/A"
@@ -1337,6 +1356,9 @@ async function testBackupImportExport() {
       { key: "bad:history", platform: "nope", pid: "1", acAt: 0, durationMs: 1 }
     ]
   };
+  var parsedPayload = OJ.parseBackupText("\ufeff" + JSON.stringify(payload), "timer-data");
+  ok("粘贴导入接受 BOM 和新计时备份", parsedPayload.ok === true &&
+    parsedPayload.timerCount === 4 && parsedPayload.historyCount === 4, parsedPayload);
   var merged = OJ.mergeTimerBackup(existingTimers, existingHistory, payload, now);
   ok("导入备份成功", merged.ok === true, merged);
   ok("导入时本地同 key 优先", merged.timers["cf:run"].title === "本地优先" &&

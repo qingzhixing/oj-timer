@@ -20,6 +20,8 @@
   var currentPlatform = "codeforces";
   var confirmKind = null;
   var clearReturnFocus = null;
+  var backupKind = null;
+  var backupReturnFocus = null;
   var dragPlatform = null;
   var dragStartOrder = null;
   var dragDropped = false;
@@ -1120,18 +1122,6 @@
     try { return ext.runtime.getManifest().version; } catch (e) { return "1.0.0"; }
   }
 
-  function exportJson() {
-    var payload = {
-      exportedAt: OJ.isoTime(Date.now()),
-      app: "OJ Timer",
-      version: appVersion(),
-      count: state.history.length,
-      history: state.history
-    };
-    download("oj-timer-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-    flash("已导出 AC JSON");
-  }
-
   function exportCsv() {
     var rows = [["platform", "problem", "title", "duration_seconds", "accepted_at", "manual"]];
     state.history.forEach(function (h) {
@@ -1185,14 +1175,88 @@
     }).catch(function () { flash("导出失败"); });
   }
 
-  function openImportPage(kind) {
-    var url = ext.runtime.getURL("import.html?kind=" + encodeURIComponent(kind));
-    try {
-      var task = ext.tabs.create({ url: url });
-      if (task && task.catch) task.catch(function () { flash("无法打开导入页面"); });
-    } catch (e) {
-      flash("无法打开导入页面");
+  function showBackupStatus(text, tone) {
+    var el = $("backupImportStatus");
+    el.textContent = text || "";
+    if (tone) el.setAttribute("data-tone", tone);
+    else el.removeAttribute("data-tone");
+  }
+
+  function openBackupImport(kind) {
+    backupKind = kind === "settings" ? "settings" : "timer-data";
+    backupReturnFocus = document.activeElement;
+    var isSettings = backupKind === "settings";
+    $("backupImportTitle").textContent = isSettings ? "导入设置" : "导入计时数据";
+    $("backupImportHint").textContent = isSettings
+      ? "粘贴由 OJ Timer 导出的设置 JSON。导入会覆盖当前设置，不影响计时和 AC 记录。"
+      : "粘贴由 OJ Timer 导出的计时数据 JSON。导入会按题目合并，同题本地优先，运行中的计时转为暂停。";
+    $("backupImportText").value = "";
+    $("backupImportYes").disabled = true;
+    $("backupImportYes").textContent = "确认导入";
+    showBackupStatus("", "");
+    $("backupImport").hidden = false;
+    setTimeout(function () { $("backupImportText").focus(); }, 0);
+  }
+
+  function closeBackupImport() {
+    $("backupImport").hidden = true;
+    backupKind = null;
+    var back = backupReturnFocus;
+    backupReturnFocus = null;
+    if (back && document.contains(back)) back.focus();
+  }
+
+  function previewBackupImport() {
+    var result = backupKind ? OJ.parseBackupText($("backupImportText").value, backupKind) : { ok: false };
+    var yes = $("backupImportYes");
+    if (!result.ok) {
+      yes.disabled = true;
+      showBackupStatus(result.error || "备份格式不正确", "error");
+      return null;
     }
+    if (result.kind === "settings") {
+      showBackupStatus("将覆盖当前设置，计时和 AC 记录不变。", "ok");
+    } else {
+      var prefix = result.legacy ? "识别到旧版 AC 记录备份：" : "";
+      showBackupStatus(prefix + "备份中有 " + (result.timerCount || 0) + " 条计时、" +
+        (result.historyCount || 0) + " 条 AC 记录。", "ok");
+    }
+    yes.disabled = false;
+    return result;
+  }
+
+  function confirmBackupImport() {
+    var result = previewBackupImport();
+    if (!result) return;
+    var yes = $("backupImportYes");
+    yes.disabled = true;
+    yes.textContent = "导入中…";
+    var message = result.kind === "settings"
+      ? { type: OJ.Msg.SETTINGS_IMPORT, settings: result.settings }
+      : { type: OJ.Msg.TIMER_IMPORT, payload: result.payload };
+    OJ.Msg.send(message).then(function (r) {
+      yes.textContent = "确认导入";
+      if (!r || !r.ok) {
+        yes.disabled = false;
+        showBackupStatus((r && r.error) || "导入失败", "error");
+        return;
+      }
+      closeBackupImport();
+      if (result.kind === "settings") {
+        flash("已导入设置");
+      } else {
+        var text = "已导入 " + (r.timersAdded || 0) + " 条计时、" + (r.historyAdded || 0) + " 条 AC 记录";
+        var skipped = (r.timersSkipped || 0) + (r.timersInvalid || 0) +
+          (r.historySkipped || 0) + (r.historyInvalid || 0);
+        if (skipped) text += "，跳过 " + skipped + " 条";
+        flash(text);
+      }
+      load();
+    }).catch(function () {
+      yes.textContent = "确认导入";
+      yes.disabled = false;
+      showBackupStatus("导入失败", "error");
+    });
   }
 
   function bindNow() {
@@ -1268,7 +1332,6 @@
       })(enabled[ei]);
     }
 
-    $("exportJson").addEventListener("click", exportJson);
     $("exportCsv").addEventListener("click", exportCsv);
     $("clearHist").addEventListener("click", function () {
       if (!state.history.length) { flash("暂无记录"); return; }
@@ -1292,9 +1355,15 @@
     });
 
     $("exportTimers").addEventListener("click", exportTimerData);
-    $("importTimers").addEventListener("click", function () { openImportPage("timer-data"); });
+    $("importTimers").addEventListener("click", function () { openBackupImport("timer-data"); });
     $("exportSettings").addEventListener("click", exportSettings);
-    $("importSettings").addEventListener("click", function () { openImportPage("settings"); });
+    $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
+    $("backupImportText").addEventListener("input", previewBackupImport);
+    $("backupImportYes").addEventListener("click", confirmBackupImport);
+    $("backupImportNo").addEventListener("click", closeBackupImport);
+    $("backupImport").addEventListener("click", function (event) {
+      if (event.target === this) closeBackupImport();
+    });
 
     $("openRepo").addEventListener("click", function () {
       ext.tabs.create({ url: REPO_URL });
@@ -1302,6 +1371,7 @@
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
       if (!$("timeEditor").hidden) { closeTimeEditor(false); return; }
+      if (!$("backupImport").hidden) { closeBackupImport(); return; }
       if (!$("clearConfirm").hidden) closeClearConfirm();
     });
   }

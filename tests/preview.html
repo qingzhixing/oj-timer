@@ -614,11 +614,14 @@
     function fail(message) { document.title = "BACKUP_FAIL " + message; }
     try {
       var d = frame.contentDocument;
+      var w = frame.contentWindow;
       var tab = d.querySelector('.tab[data-view="settings"]');
       if (tab) tab.click();
       var labels = {
         exportTimers: "导出计时数据",
         importTimers: "导入计时数据",
+        exportCsv: "导出 AC CSV",
+        clearHist: "清空记录",
         exportSettings: "导出设置",
         importSettings: "导入设置"
       };
@@ -628,26 +631,79 @@
         if (el.textContent.trim() !== labels[id]) return fail(id + " label=" + el.textContent.trim());
         if (el.type !== "button") return fail(id + " type=" + el.type);
       });
-      var oldJson = d.getElementById("exportJson");
-      var oldCsv = d.getElementById("exportCsv");
-      if (!oldJson || oldJson.textContent.trim() !== "导出 AC JSON") return fail("exportJson label");
-      if (!oldCsv || oldCsv.textContent.trim() !== "导出 AC CSV") return fail("exportCsv label");
+      if (d.getElementById("exportJson")) return fail("stale exportJson");
       if (d.getElementById("timerFile") || d.getElementById("settingsFile") || d.getElementById("importConfirm")) {
         return fail("stale popup import UI");
       }
-      var w = frame.contentWindow;
-      var opened = [];
-      w.OJ.ext.runtime.getURL = function (path) { return "chrome-extension://preview/" + path; };
-      w.OJ.ext.tabs.create = function (opts) {
-        opened.push(opts && opts.url);
-        return Promise.resolve({});
-      };
+      var modal = d.getElementById("backupImport");
+      var ta = d.getElementById("backupImportText");
+      if (!modal || !ta || !modal.hidden) return fail("modal initial");
+
+      var timerText = JSON.stringify({
+        app: "OJ Timer", kind: "timer-data", version: 1,
+        exportedAt: new Date().toISOString(),
+        timers: { "cf:inline": { key: "cf:inline", platform: "codeforces", pid: "1A", status: "paused" } },
+        history: [{ key: "cf:inline", platform: "codeforces", pid: "1A", durationMs: 1000, acAt: Date.now() - 1000 }]
+      });
       d.getElementById("importTimers").click();
+      if (modal.hidden) return fail("timer modal hidden");
+      if (d.getElementById("backupImportTitle").textContent.trim() !== "导入计时数据") return fail("timer title");
+      if (d.getElementById("backupImportHint").textContent.indexOf("合并") < 0) return fail("timer hint");
+      if (!d.getElementById("backupImportYes").disabled) return fail("timer confirm enabled before paste");
+      ta.value = timerText;
+      ta.dispatchEvent(new w.Event("input", { bubbles: true }));
+      if (d.getElementById("backupImportYes").disabled) return fail("timer confirm disabled");
+      if (d.getElementById("backupImportStatus").textContent.indexOf("1 条计时") < 0) return fail("timer status=" + d.getElementById("backupImportStatus").textContent);
+      d.getElementById("backupImportNo").click();
+      if (!modal.hidden) return fail("timer cancel");
+
       d.getElementById("importSettings").click();
-      if (opened.length !== 2) return fail("opened=" + JSON.stringify(opened));
-      if (opened[0] !== "chrome-extension://preview/import.html?kind=timer-data") return fail("timer url=" + opened[0]);
-      if (opened[1] !== "chrome-extension://preview/import.html?kind=settings") return fail("settings url=" + opened[1]);
-      document.title = "BACKUP_PASS buttons=4 old=0 imports=2";
+      if (modal.hidden) return fail("settings modal hidden");
+      if (d.getElementById("backupImportTitle").textContent.trim() !== "导入设置") return fail("settings title");
+      ta.value = JSON.stringify({ app: "OJ Timer", kind: "settings", version: 1, settings: { cfHandle: "alice" } });
+      ta.dispatchEvent(new w.Event("input", { bubbles: true }));
+      if (d.getElementById("backupImportYes").disabled) return fail("settings confirm disabled");
+      if (d.getElementById("backupImportStatus").textContent.indexOf("覆盖当前设置") < 0) return fail("settings status=" + d.getElementById("backupImportStatus").textContent);
+
+      var sent = [];
+      var opened = [];
+      var oldSend = w.OJ.ext.runtime.sendMessage;
+      var oldCreate = w.OJ.ext.tabs.create;
+      w.OJ.ext.tabs.create = function (opts) { opened.push(opts && opts.url); };
+      w.OJ.ext.runtime.sendMessage = function (msg) {
+        if (msg && (msg.type === "timer-data:import" || msg.type === "settings:import")) sent.push(msg);
+        if (msg && msg.type === "timer-data:import") {
+          return Promise.resolve({ ok: true, timersAdded: 1, historyAdded: 1, timersSkipped: 0, timersInvalid: 0, historySkipped: 0, historyInvalid: 0 });
+        }
+        if (msg && msg.type === "settings:import") return Promise.resolve({ ok: true, settings: {} });
+        return Promise.resolve({ ok: true });
+      };
+      d.getElementById("backupImportYes").click();
+      setTimeout(function () {
+        try {
+          if (sent.length !== 1 || sent[0].type !== "settings:import" || sent[0].settings.cfHandle !== "alice") {
+            return fail("settings send=" + JSON.stringify(sent));
+          }
+          if (!modal.hidden) return fail("settings modal open");
+          d.getElementById("importTimers").click();
+          ta.value = timerText;
+          ta.dispatchEvent(new w.Event("input", { bubbles: true }));
+          d.getElementById("backupImportYes").click();
+          setTimeout(function () {
+            try {
+              if (sent.length !== 2 || sent[1].type !== "timer-data:import" ||
+                  !sent[1].payload || sent[1].payload.kind !== "timer-data") {
+                return fail("timer send=" + JSON.stringify(sent));
+              }
+              if (!modal.hidden) return fail("timer modal open");
+              if (opened.length) return fail("unexpected tab=" + JSON.stringify(opened));
+              w.OJ.ext.runtime.sendMessage = oldSend;
+              w.OJ.ext.tabs.create = oldCreate;
+              document.title = "BACKUP_PASS buttons=6 modal=inline imports=2";
+            } catch (err) { fail("async2 " + err.message); }
+          }, 100);
+        } catch (err) { fail("async1 " + err.message); }
+      }, 100);
     } catch (err) { fail(err.message); }
   }
 

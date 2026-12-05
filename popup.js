@@ -1320,6 +1320,7 @@
       if (res.currentApplied) parts.push("已切换到远端当前题目");
       if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条 AC");
       if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条 AC");
+      if (res.historyDeleted) parts.push("删除 " + res.historyDeleted + " 条 AC");
       if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
       if (!parts.length) parts.push("已是最新");
       if (res.timerCount != null) parts.push("共 " + res.timerCount + " 个进行中");

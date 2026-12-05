@@ -1420,6 +1420,8 @@ var OJ = (function () {
     var updated = 0;
     var skipped = 0;
     var invalid = 0;
+    var addedSigs = Object.create(null);
+    var updatedSigs = Object.create(null);
     remote.forEach(function (raw) {
       var h = normalizeBackupHistory(raw);
       if (!h) { invalid++; return; }
@@ -1428,7 +1430,7 @@ var OJ = (function () {
         var cur = out[index[sig]];
         if (h.updatedAt > cur.updatedAt) {
           out[index[sig]] = h;
-          updated++;
+          updatedSigs[sig] = true;
         } else {
           skipped++;
         }
@@ -1436,7 +1438,7 @@ var OJ = (function () {
       }
       index[sig] = out.length;
       out.push(h);
-      added++;
+      addedSigs[sig] = true;
     });
 
     var tombstoneMerge = mergeSyncTombstones(localDeleted, remoteDeleted);
@@ -1454,6 +1456,8 @@ var OJ = (function () {
         if (tomb.deletedAt >= h.updatedAt) { deleted++; return; }
         delete tombBySig[sig];
       }
+      if (addedSigs[sig]) added++;
+      else if (updatedSigs[sig]) updated++;
       kept.push(h);
     });
 

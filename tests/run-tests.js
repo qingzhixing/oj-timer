@@ -1601,6 +1601,11 @@ async function testGistSync() {
   ok("同步合并：墓碑删除旧记录并保留其余",
     withTomb.history.length === 1 && withTomb.history[0].key === "cf:1B" &&
     withTomb.deleted === 1 && withTomb.deletedHistory.length === 1, withTomb);
+  var deletedFromRemote = OJ.mergeSyncHistory([localOnly], [remoteUpdate, remoteNew], null, [tomb], []);
+  ok("同步合并：被墓碑删除的远端记录不计入新增或更新",
+    deletedFromRemote.added === 1 && deletedFromRemote.updated === 0 &&
+    deletedFromRemote.deleted === 1 && deletedFromRemote.history.length === 1 &&
+    deletedFromRemote.history[0].key === "cf:1B", deletedFromRemote);
   var newerThanTomb = OJ.mergeSyncHistory([remoteUpdate], [], null, [], [
     { key: "cf:1A", acAt: 1000, deletedAt: 1500 }
   ]);
@@ -1783,6 +1788,8 @@ async function testDeletedHistorySync() {
     synced.ok === true && store.history.length === 1 && store.history[0].key === keep.key &&
     (store.deletedHistory || []).some(function (d) { return d.key === gone.key && d.acAt === gone.acAt; }),
     { synced: synced, history: store.history, deletedHistory: store.deletedHistory });
+  ok("同步后只报告删除，不报告新增",
+    synced.historyAdded === 0 && synced.historyDeleted === 1, synced);
 
   var patch = calls.filter(function (c) { return c.method === "PATCH"; })[0];
   var body = patch && JSON.parse(patch.body);

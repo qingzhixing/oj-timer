@@ -24,6 +24,7 @@
 - 计时器合并：保留本地全部计时器；远端新增项以 paused 导入（startedAt=null、tabId=null、pausedBy="sync"）；同 key 本地为 running/ac 时跳过；本地为 paused/idle 时，远端原始 updatedAt 更新才替换。远端 current 只在本地当前题没有 running/paused 计时器时接管。
 - 历史合并：按 key + acAt 匹配；重复项取 updatedAt 较新者；结果按 acAt 倒序并截到 3000 条。损坏记录计入 historyInvalid，不阻断同步。
 - 删除传播：删除 AC 时同时写本地墓碑 `deletedHistory`（key、acAt、deletedAt），并随 Gist 同步；合并时同 key + acAt 的墓碑 `deletedAt >= 记录 updatedAt` 就删除记录，记录更新更晚则丢弃墓碑。墓碑按 key + acAt 去重取最新，最多 1000 条。重新产生同记录或导入备份恢复该记录时清掉墓碑。
+- 同步结果的“新增/更新”只统计墓碑过滤后仍保留的记录：删除后首次同步把被删记录计入“删除 N 条 AC”，不会同时误报“新增 1 条 AC”。
 - 同步文件 version 升到 2；旧客户端看到 version 2 会提示先更新，避免旧客户端覆盖墓碑后又把记录合并回来。version 1 没有 deletedHistory 时按空数组处理。
 - 设置不再同步：payload 无 settings，导入/保存设置也不再写时间戳；两端设置各自独立。
 - PATCH 失败返回 partial: true：本地已经完成合并，但提示“已合并本地，但上传失败”，不撤销本地结果。
@@ -34,7 +35,7 @@
 ## 验证
 
 - node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token/settings、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token。
-- 当前全量测试 pass=363 fail=0；预览页同步区实测 token 禁用样式、断开按钮与 Gist 打开按钮。
+- 当前全量测试 pass=365 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、断开按钮与 Gist 打开按钮。
 - `v1.6.0-rc.2` 已发布（2026-12-05，prerelease，Release run 47514079887，CI run 47514074005）：在 `v1.6.0-rc.1` 的 Gist 同步上加入进行中的计时器、去掉设置同步、格式化 JSON。`v1.6.0-rc.3` 已发布（2026-12-05，prerelease，CI run 47515690086，Release run 47515742418）：修复删除记录被远端历史复活，并加入 Gist 打开按钮与禁用输入框样式。`v1.6.0-rc.4` 已发布（2026-12-05，prerelease，CI run 47522034651，Release run 47522093735）：Gist 打开按钮缩到与输入框等高，已保存的 Gist ID 锁定为只读、点击复制 Gist 链接，字段移出 Tab 序列。`v1.6.0` 已发布（2026-12-05，正式版，CI run 47523503054，Release run 47523605489，含已签名 xpi）：记录页提前到平台页之前，记录页 AC 统计改用平台全称。
 - Gist 内容与文件大小受 GitHub 限制；3000 条记录加最多 1000 条墓碑接近上限，若 GitHub 返回 422，界面会显示错误，本地记录不会丢失。
 - 升级前已经删除的 AC 没有墓碑；第一次同步时远端旧历史仍可能把它带回一次，升级后再删一次即可，之后墓碑会阻止复发。

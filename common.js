@@ -26,16 +26,29 @@ var OJ = (function () {
     notify: true
   };
 
+  /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
+  var SYNC_VERSION = 1;
+  var SYNC_FILE = "oj-timer-sync.json";
+  var SYNC_HISTORY_LIMIT = 3000;
+  var SYNC_DEFAULTS = {
+    gistId: "",
+    gistUrl: "",
+    lastSyncAt: 0,
+    lastError: "",
+    settingsUpdatedAt: 0
+  };
+
   /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
   var STATE_DEFAULTS = {
     timers: {},
     history: [],
     settings: DEFAULT_SETTINGS,
-    ui: {}
+    ui: {},
+    sync: SYNC_DEFAULTS
   };
 
   /** 读取所有界面需要的完整快照，并补齐默认值。
-   * @returns {Promise<{timers:Object, history:Array, settings:Object, ui:Object}>} */
+   * @returns {Promise<{timers:Object, history:Array, settings:Object, ui:Object, sync:Object}>} */
   function readState() {
     return ext.storage.local.get(STATE_DEFAULTS).then(function (raw) {
       var st = raw || {};
@@ -43,7 +56,8 @@ var OJ = (function () {
         timers: st.timers && typeof st.timers === "object" ? st.timers : {},
         history: Array.isArray(st.history) ? st.history : [],
         settings: mergeSettings(st.settings),
-        ui: st.ui && typeof st.ui === "object" ? st.ui : {}
+        ui: st.ui && typeof st.ui === "object" ? st.ui : {},
+        sync: mergeSyncConfig(st.sync)
       };
     });
   }
@@ -63,6 +77,20 @@ var OJ = (function () {
     });
     base.platformOrder = normalizePlatformOrder(base.platformOrder);
     return base;
+  }
+
+  /** 同步配置只保留已知字段；旧版本没有 sync 时得到全默认值。 */
+  function mergeSyncConfig(raw) {
+    var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    var lastSyncAt = backupNumber(src.lastSyncAt, 0);
+    var settingsUpdatedAt = backupNumber(src.settingsUpdatedAt, 0);
+    return {
+      gistId: backupText(src.gistId, 100).trim(),
+      gistUrl: backupText(src.gistUrl, 300).trim(),
+      lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
+      lastError: backupText(src.lastError, 300).trim(),
+      settingsUpdatedAt: settingsUpdatedAt > 0 ? Math.floor(settingsUpdatedAt) : 0
+    };
   }
 
   /* 每个 OJ 独立决定是否启用；关闭后从平台页隐藏，并停止自动计时。 */
@@ -1083,7 +1111,7 @@ var OJ = (function () {
   /* ---------------- 备份与恢复 ---------------- */
 
   var BACKUP_VERSION = 1;
-  var BACKUP_HISTORY_LIMIT = 500;
+  var BACKUP_HISTORY_LIMIT = SYNC_HISTORY_LIMIT;
 
   function backupClone(value) {
     try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; }
@@ -1323,7 +1351,69 @@ var OJ = (function () {
       url: backupText(raw.url, 1000),
       durationMs: Math.min(MAX_DURATION_MS, Math.floor(duration)),
       acAt: acAt,
+      updatedAt: Math.max(acAt, backupNumber(raw.updatedAt, acAt)),
       manual: !!raw.manual
+    };
+  }
+
+  /** 合并两端的 AC 历史：key+acAt 去重，同一条记录取 updatedAt 较新的版本。 */
+  function mergeSyncHistory(localHistory, remoteHistory, limit) {
+    var max = limit == null ? SYNC_HISTORY_LIMIT : limit;
+    var out = [];
+    var index = Object.create(null);
+    var invalidLocal = 0;
+    var local = Array.isArray(localHistory) ? localHistory : [];
+    var remote = Array.isArray(remoteHistory) ? remoteHistory : [];
+
+    function sigOf(h) { return String(h.key) + "\u0000" + String(h.acAt); }
+
+    local.forEach(function (raw) {
+      var h = normalizeBackupHistory(raw);
+      if (!h) { invalidLocal++; return; }
+      var sig = sigOf(h);
+      if (index[sig] != null) {
+        var old = out[index[sig]];
+        if (h.updatedAt > old.updatedAt) out[index[sig]] = h;
+        return;
+      }
+      index[sig] = out.length;
+      out.push(h);
+    });
+
+    var added = 0;
+    var updated = 0;
+    var skipped = 0;
+    var invalid = 0;
+    remote.forEach(function (raw) {
+      var h = normalizeBackupHistory(raw);
+      if (!h) { invalid++; return; }
+      var sig = sigOf(h);
+      if (index[sig] != null) {
+        var cur = out[index[sig]];
+        if (h.updatedAt > cur.updatedAt) {
+          out[index[sig]] = h;
+          updated++;
+        } else {
+          skipped++;
+        }
+        return;
+      }
+      index[sig] = out.length;
+      out.push(h);
+      added++;
+    });
+
+    out.sort(function (a, b) { return (b.acAt || 0) - (a.acAt || 0); });
+    if (out.length > max) out.length = max;
+    return {
+      history: out,
+      added: added,
+      updated: updated,
+      skipped: skipped,
+      invalid: invalid,
+      invalidLocal: invalidLocal,
+      localCount: local.length,
+      remoteCount: remote.length
     };
   }
 
@@ -1447,6 +1537,8 @@ var OJ = (function () {
     SETTINGS_SAVE: "settings:save",
     SETTINGS_IMPORT: "settings:import",
     TIMER_IMPORT: "timer-data:import",
+    SYNC_RUN: "sync:run",
+    SYNC_DISCONNECT: "sync:disconnect",
     UI_SAVE_PILL: "ui:savePill",
     RELAY_FETCH: "relayFetch",
     send: function (msg) {
@@ -1507,6 +1599,11 @@ var OJ = (function () {
     cleanProblemTitle: cleanProblemTitle,
     pickProblemTitle: pickProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
+    SYNC_DEFAULTS: SYNC_DEFAULTS,
+    SYNC_FILE: SYNC_FILE,
+    SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
+    mergeSyncConfig: mergeSyncConfig,
+    mergeSyncHistory: mergeSyncHistory,
     readState: readState,
     timerBackupSnapshot: timerBackupSnapshot,
     mergeTimerBackup: mergeTimerBackup,

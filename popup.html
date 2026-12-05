@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.5.2</span>
+        <span class="ver" id="ver">v1.6.0-rc.1</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -110,7 +110,7 @@
               <button class="btn" id="copyTimers" type="button">复制计时数据</button>
               <button class="btn" id="importTimers" type="button">导入计时数据</button>
             </div>
-            <p class="formNote">包含计时器与最近 500 条 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
+            <p class="formNote">包含计时器与最近 3000 条 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
             <div class="formTitle">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button">导出设置</button>
@@ -118,12 +118,27 @@
               <button class="btn" id="importSettings" type="button">导入设置</button>
             </div>
             <p class="formNote">只包含账号、平台开关与计时选项；导入会覆盖当前设置。</p>
+            <div class="formTitle">跨设备同步</div>
+            <label class="field">
+              <span>GitHub Token（只保存在本机）</span>
+              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="留空使用已保存的 Token">
+            </label>
+            <label class="field">
+              <span>Gist ID 或链接（留空则新建）</span>
+              <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist">
+            </label>
+            <div class="dataActions">
+              <button class="btn" id="syncRun" type="button">同步</button>
+              <button class="btn" id="syncDisconnect" type="button">断开</button>
+            </div>
+            <p class="formNote">只同步 AC 记录与设置；计时中的题目不会同步。Token 不写入备份或 Gist。</p>
+            <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
             <div class="formTitle">项目信息</div>
             <div class="projectInfo">
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.5.2</span>
+                  <span class="projectVersion" id="projectVersion">v1.6.0-rc.1</span>
                 </div>
                 <p class="projectDesc">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>

@@ -380,6 +380,7 @@ textarea {
 }
 
 .field input[type="text"],
+.field input[type="password"],
 .field select {
   width: 100%;
   padding: 5px 7px;
@@ -394,7 +395,8 @@ textarea {
   -webkit-appearance: none;
   appearance: none;
 }
-.field input[type="text"]::placeholder { color: #5a5868; }
+.field input[type="text"]::placeholder,
+.field input[type="password"]::placeholder { color: #5a5868; }
 
 .field select {
   padding-right: 24px;
@@ -1196,6 +1198,7 @@ textarea {
 
 
 .field input[type=text],
+.field input[type=password],
 .field select,
 .ojHandle input {
   color: #fcfcfc;
@@ -1207,6 +1210,7 @@ textarea {
 .field input::placeholder,
 .ojHandle input::placeholder { color: #d5d7e2; }
 .field input[type=text]:focus,
+.field input[type=password]:focus,
 .field select:focus,
 .ojHandle input:focus,
 .timeField:focus {

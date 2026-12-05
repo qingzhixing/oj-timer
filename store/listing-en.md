@@ -11,7 +11,7 @@ The package manifest name is the source of truth for the listing name:
 
 ## Short description (132 characters)
 
-Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stops on AC on most platforms; Luogu is manual. Local-only.
+Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stops on AC on most platforms; Luogu is manual. Local by default.
 
 ## Detailed description
 
@@ -25,18 +25,20 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
 - **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time or delete records one at a time.
-- **Timer data backup** — export unfinished timers together with the latest 500 AC records; download the JSON or copy it straight to the clipboard.
+- **Timer data backup** — export unfinished timers together with the latest 3000 AC records; download the JSON or copy it straight to the clipboard.
 - **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
 - **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.
 - **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
 - **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 140+.
 - **Manual update check** — ask GitHub for the latest stable release from Settings; show the result and link to Releases, without downloading or installing anything automatically.
+- **Optional cross-device sync** — add your own GitHub token and manually write AC records and settings to a private Gist; click Sync on both devices to merge. The token stays on this device. There is no developer account system and no automatic background sync.
 
 ### Data and privacy
 
 - No developer backend, telemetry, advertising, or analytics.
-- Timers, AC records, and settings stay in local browser storage and are not synced across devices.
+- Timers, AC records, and settings stay in local browser storage by default. Only when you click Sync are AC records and settings written to a private Gist in your own GitHub account.
 - Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
+- Manual sync accesses api.github.com only when you click Sync, using the token you entered to read and write your private Gist. The GitHub token stays on this device and is never included in backups or the Gist.
 - Only when you click Check for updates does the extension read a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback); only your IP address and browser user agent are sent, no timer or settings data, and the result is not stored.
 - The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party.
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
@@ -71,6 +73,7 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | Nowcoder host permission | Recognize problems, show the pill, and read submission status on Nowcoder. |
 | AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |
 | `https://kenkoooo.com/*` | Read AtCoder's public submission API for AC detection. |
+| `https://api.github.com/*` | Read and write the user's private Gist only when the user clicks Sync; no access otherwise. |
 
 ## Remote code
 
@@ -78,14 +81,14 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 
 ## Data disclosure (Chrome Web Store / Edge questionnaire)
 
-> All of this data is processed or stored locally. It is not uploaded to a developer server, sold, used for advertising or credit decisions, or used for anything unrelated to the single purpose.
+> All of this data is processed or stored locally by default; only a manual sync writes AC records and settings to a private Gist in the user's own GitHub account. It is not uploaded to a developer server, sold, used for advertising or credit decisions, or used for anything unrelated to the single purpose.
 
 | Category | Involved | Explanation |
 | --- | --- | --- |
 | Website content | Yes | Reads the URL, title, problem ID, platform, and submission status on supported problem pages to identify the problem and detect AC. Processed locally. |
-| User activity | Yes | Timer state, elapsed time, and AC records, stored locally. |
-| Personally identifiable information | Yes | OJ handle/UID voluntarily entered by the user; stored locally and sent only to the corresponding OJ when checking submissions. |
-| Authentication information | No | Passwords are never read or stored; checks reuse the browser's existing login session. |
+| User activity | Yes | Timer state, elapsed time, and AC records; stored locally, and written to the user's own private Gist on manual sync. |
+| Personally identifiable information | Yes | OJ handle/UID voluntarily entered by the user; stored locally, sent only to the corresponding OJ when checking submissions, and included in settings on manual Gist sync. |
+| Authentication information | Yes (optional) | An optional GitHub token entered by the user, stored locally and used only for manual private-Gist sync. OJ passwords are never read or stored. |
 | Financial and payment information | No | Not read. |
 | Health information | No | Not read. |
 | Location | No | Not read. |

@@ -13,7 +13,8 @@
     timers: {},
     history: [],
     settings: OJ.mergeSettings(),
-    ui: {}
+    ui: {},
+    sync: OJ.SYNC_DEFAULTS
   };
   var live = [];
   var editing = null;
@@ -28,6 +29,7 @@
   var actionReturnFocus = null;
   var backupKind = null;
   var backupReturnFocus = null;
+  var syncBusy = false;
   var dragPlatform = null;
   var dragStartOrder = null;
   var dragDropped = false;
@@ -55,6 +57,7 @@
       state.history = d.history;
       state.settings = d.settings;
       state.ui = d.ui;
+      state.sync = d.sync || OJ.SYNC_DEFAULTS;
       render();
     }).catch(function () { /* 忽略 */ });
   }
@@ -743,6 +746,14 @@
     var s = state.settings;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
+    var sy = state.sync || OJ.SYNC_DEFAULTS;
+    var gistInput = $("syncGist");
+    if (gistInput && document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
+    if (!syncBusy) {
+      if (sy.lastError) showSyncStatus("上次同步失败：" + sy.lastError, "error");
+      else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt));
+      else showSyncStatus("尚未同步");
+    }
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var on = $("enabled-" + p);
       if (on) on.checked = OJ.platformEnabled(p, s);
@@ -1224,6 +1235,74 @@
     });
   }
 
+  function formatSyncTime(ts) {
+    try { return new Date(Number(ts)).toLocaleString("zh-CN", { hour12: false }); }
+    catch (e) { return ""; }
+  }
+
+  function showSyncStatus(text, tone) {
+    var el = $("syncStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    if (tone) el.setAttribute("data-tone", tone);
+    else el.removeAttribute("data-tone");
+  }
+
+  function runSync() {
+    if (syncBusy) return;
+    var tokenEl = $("syncToken");
+    var gistEl = $("syncGist");
+    var token = tokenEl ? tokenEl.value.trim() : "";
+    var gistId = gistEl ? gistEl.value.trim() : "";
+    syncBusy = true;
+    $("syncRun").disabled = true;
+    showSyncStatus("同步中…");
+    send({ type: OJ.Msg.SYNC_RUN, token: token, gistId: gistId }).then(function (res) {
+      syncBusy = false;
+      $("syncRun").disabled = false;
+      if (!res || !res.ok) {
+        var msg = (res && res.error) || "同步失败";
+        if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
+        return load().then(function () { showSyncStatus(msg, "error"); });
+      }
+      if (tokenEl) tokenEl.value = "";
+      var parts = [];
+      if (res.created) parts.push("已创建 Gist");
+      if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条");
+      if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条");
+      if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
+      if (res.settingsApplied) parts.push("已应用远端设置");
+      if (!parts.length) parts.push("已是最新");
+      if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条");
+      return load().then(function () { showSyncStatus(parts.join(" · "), "ok"); });
+    }).catch(function (err) {
+      syncBusy = false;
+      $("syncRun").disabled = false;
+      showSyncStatus("同步失败：" + ((err && err.message) || "未知错误"), "error");
+    });
+  }
+
+  function disconnectSync() {
+    if (syncBusy) return;
+    syncBusy = true;
+    $("syncRun").disabled = true;
+    showSyncStatus("正在断开…");
+    send({ type: OJ.Msg.SYNC_DISCONNECT }).then(function (res) {
+      syncBusy = false;
+      $("syncRun").disabled = false;
+      if (!res || !res.ok) return showSyncStatus("断开失败", "error");
+      var tokenEl = $("syncToken");
+      var gistEl = $("syncGist");
+      if (tokenEl) tokenEl.value = "";
+      if (gistEl) gistEl.value = "";
+      return load().then(function () { showSyncStatus("已断开，本机 Token 已清除", "ok"); });
+    }).catch(function () {
+      syncBusy = false;
+      $("syncRun").disabled = false;
+      showSyncStatus("断开失败", "error");
+    });
+  }
+
   function showBackupStatus(text, tone) {
     var el = $("backupImportStatus");
     el.textContent = text || "";
@@ -1541,6 +1620,8 @@
     $("exportSettings").addEventListener("click", exportSettings);
     $("copySettings").addEventListener("click", copySettings);
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
+    $("syncRun").addEventListener("click", runSync);
+    $("syncDisconnect").addEventListener("click", disconnectSync);
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);
     $("backupImportYes").addEventListener("click", confirmBackupImport);
@@ -1578,7 +1659,7 @@
     setInterval(tick, 500);
     ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
-      if (changes.timers || changes.history || changes.settings || changes.ui) load();
+      if (changes.timers || changes.history || changes.settings || changes.ui || changes.sync) load();
     });
   });
 })();

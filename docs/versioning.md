@@ -160,7 +160,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 ## 6. 发布检查清单
 
 1. **定版本**：按第 3 节判断 MAJOR/MINOR/PATCH；先写目标核心版本，再开 `-rc.1`。
-2. **改所有版本面**：按第 5 节逐项改；两个清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
+2. **改所有版本面**：按第 5 节逐项改；两个清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
 3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :manifest.firefox.json` 确认暂存内容，不要只看 `git status`。
 4. **跑验证**：
    ```bash

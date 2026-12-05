@@ -1,6 +1,6 @@
 # 检查更新：GitHub API 403 后改用静态 version.json
 
-状态：已落地，待 1.5.0 正式版验证。
+状态：已落地；`v1.5.0-rc.1` 已发布并验证真实读取，正式版的一致性校验待 1.5.0。
 
 ## 一句话结论
 
@@ -31,7 +31,8 @@
 - `node --check popup.js common.js` 通过；`node tests/run-tests.js` 为 `pass=314 fail=0`。
 - `tests/preview.html?updatetest=1` 的 stub 改为静态格式后输出 `UPDATE_PASS newer=1 failure=1`。
 - CfT + CDP `Fetch` 拦截三条路径：双源成功 →「发现新版本 v9.9.9（2026-12-06）」；主源失败、备用成功 → 同上；双源失败 →「检查失败：网络不可达」。
-- 未验证：真实 `main` 上的 `version.json` 要等推送后才存在；正式版发布前的一致性校验尚未在 CI 实跑。
+- 已验证：推送 `main` 后，真实扩展在 CfT 中读取 `https://raw.githubusercontent.com/qingzhixing/oj-timer/main/version.json`，状态为「当前版本比最新正式版新（最新正式版 v1.4.1）」；`v1.5.0-rc.1` 的 Release 为 prerelease，只含两个 zip 与 `SHA256SUMS.txt`，`sha256sum -c` 通过。
+- 未验证：正式版发布时 `version.json` 一致性校验未在 CI 实跑（RC 分支已实测跳过）。
 
 ## 下次不要
 

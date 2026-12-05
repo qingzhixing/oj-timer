@@ -193,8 +193,9 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - 上一个正式版 `v1.3.3`（提交 `d21bb0a`）的 xpi 为 2186803 B。
 - `v1.3.2` 已发布（提交 `894bd3c`），只有 zip 没有 xpi：AMO 拒绝重复使用已删除的版本号，Firefox 签名版改为 `v1.3.3`。
 - `v1.4.0-rc.1` 已发布（提交 `07546a5`，prerelease），附已签名 xpi；它把 `1.4.0` 占进了 AMO，所以正式版改号为 `1.4.1`。这是 RC 签名的历史例外：从 `v1.4.1` 起 RC 不再签名。
-- 当前 `main` 清单 `1.5.0` / `version_name` `1.5.0-rc.1`，尚未打标签；这是「手动检查更新」MINOR 版本线。
-- 最后一条已发布 RC：`v1.4.0-rc.1`。
+- `v1.5.0-rc.1` 已发布（提交 `cbdb7a5`，prerelease），只含 `oj-timer-1.5.0-chrome.zip`（2164065 B）、`oj-timer-1.5.0-firefox.zip`（2164192 B）与 `SHA256SUMS.txt`（185 B），无 xpi；RC 跳过签名与 `version.json` 校验两个分支均已实测生效，下载后 `sha256sum -c` 通过。
+- 当前 `main` 清单 `1.5.0` / `version_name` `1.5.0-rc.1`，这是「手动检查更新」MINOR 版本线；正式版 `1.5.0` 发布前需把 `version.json` 改成 `1.5.0`。
+- 最后一条已发布 RC：`v1.5.0-rc.1`。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；此后只修 Bug 就继续 `1.5.0-rc.N` 或下一个 patch，加入新功能先改成新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 

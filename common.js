@@ -162,7 +162,7 @@ var OJ = (function () {
       version: version,
       name: name,
       isTest: isTest,
-      text: "v" + version + (isTest ? " 测试版" : "")
+      text: "v" + name
     };
   }
 
@@ -980,16 +980,23 @@ var OJ = (function () {
     return "结果：" + res.state;
   }
 
+  var CONFIRM_TITLE = {
+    reset: "重置计时？",
+    markac: "标记为 AC？",
+    remove: "取消本次计时？"
+  };
+
   var CONFIRM_TEXT = {
-    reset: "重置计时？当前进度将清零",
-    markac: "手动标记为 AC？将结束计时并写入记录",
-    remove: "取消本次计时？这条计时会被删除"
+    reset: "当前进度将清零，重置后计时保持暂停。",
+    markac: "将结束计时并写入 AC 记录。",
+    remove: "这条计时会被删除，且无法恢复。",
   };
 
   function confirmFor(action) {
     if (!CONFIRM_TEXT[action]) return null;
     return {
       action: action,
+      title: CONFIRM_TITLE[action] || "确认操作",
       text: CONFIRM_TEXT[action],
       confirmLabel: "确认",
       cancelLabel: "取消"

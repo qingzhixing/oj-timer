@@ -610,6 +610,41 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runBackupDropTest() {
+    function fail(message) { document.title = "DROP_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      d.getElementById("importTimers").click();
+      var drop = d.getElementById("backupDrop");
+      var ta = d.getElementById("backupImportText");
+      if (!drop) return fail("missing drop zone");
+      if (drop.textContent.indexOf("拖入 .json 文件") < 0) return fail("drop text");
+      var text = JSON.stringify({
+        app: "OJ Timer", kind: "timer-data", version: 1,
+        exportedAt: new Date().toISOString(),
+        timers: { "cf:dropfile": { key: "cf:dropfile", platform: "codeforces", pid: "2B", status: "paused" } },
+        history: [{ key: "cf:dropfile", platform: "codeforces", pid: "2B", durationMs: 2000, acAt: Date.now() - 2000 }]
+      });
+      var file = new w.File([text], "timer.json", { type: "application/json" });
+      var event = new w.Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "dataTransfer", { value: { files: [file] } });
+      drop.dispatchEvent(event);
+      setTimeout(function () {
+        try {
+          if (ta.value !== text) return fail("textarea not filled");
+          if (d.getElementById("backupImportYes").disabled) return fail("confirm disabled");
+          if (d.getElementById("backupImportStatus").textContent.indexOf("1 条计时") < 0) {
+            return fail("status=" + d.getElementById("backupImportStatus").textContent);
+          }
+          document.title = "BACKUP_DROP_PASS file-filled=1 preview=1";
+        } catch (err) { fail("async " + err.message); }
+      }, 300);
+    } catch (err) { fail(err.message); }
+  }
+
   function runBackupTest() {
     function fail(message) { document.title = "BACKUP_FAIL " + message; }
     try {
@@ -707,6 +742,53 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runActionConfirmTest() {
+    function fail(message) { document.title = "ACTION_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="history"]');
+      if (tab) tab.click();
+      var row = d.querySelector('#activeList .item[data-key="cf:1900A"]');
+      if (!row) return fail("missing row");
+      var reset = row.querySelector('.ops .btn[data-action="reset"]');
+      if (!reset || reset.disabled) return fail("reset unavailable");
+      reset.click();
+      var modal = d.getElementById("actionConfirm");
+      if (!modal || modal.hidden) return fail("modal hidden");
+      if (d.getElementById("actionConfirmTitle").textContent.trim() !== "重置计时？") return fail("title");
+      if (d.getElementById("actionConfirmText").textContent.indexOf("重置") < 0) return fail("text");
+      var yes = d.getElementById("actionConfirmYes");
+      if (d.activeElement !== yes) return fail("focus");
+      d.getElementById("actionConfirmNo").click();
+      if (!modal.hidden) return fail("cancel");
+
+      reset = d.querySelector('#activeList .item[data-key="cf:1900A"] .ops .btn[data-action="reset"]');
+      if (!reset) return fail("missing after cancel");
+      reset.click();
+      var sent = [];
+      var oldSend = w.OJ.ext.runtime.sendMessage;
+      w.OJ.ext.runtime.sendMessage = function (msg) {
+        if (msg && msg.type === "action") sent.push(msg);
+        return Promise.resolve({ ok: true });
+      };
+      yes.click();
+      setTimeout(function () {
+        try {
+          if (sent.length !== 1 || sent[0].action !== "reset" || sent[0].key !== "cf:1900A") {
+            return fail("send=" + JSON.stringify(sent));
+          }
+          if (!modal.hidden) return fail("modal open");
+          w.OJ.ext.runtime.sendMessage = oldSend;
+          var again = d.querySelector('#activeList .item[data-key="cf:1900A"] .ops .btn[data-action="reset"]');
+          if (!again) return fail("missing after reset");
+          again.click();
+          document.title = "ACTION_PASS modal=visible focus=yes reset=1";
+        } catch (err) { fail("async " + err.message); }
+      }, 150);
+    } catch (err) { fail(err.message); }
+  }
+
   function runProjectInfoTest() {
     function fail(message) { document.title = "PROJECT_FAIL " + message; }
     try {
@@ -767,6 +849,8 @@
       if (params.get("presstest") === "1") setTimeout(runPressTest, 300);
       if (params.get("labeltest") === "1") setTimeout(runLabelTest, 300);
       if (params.get("backuptest") === "1") setTimeout(runBackupTest, 300);
+      if (params.get("dropbackuptest") === "1") setTimeout(runBackupDropTest, 300);
+      if (params.get("actiontest") === "1") setTimeout(runActionConfirmTest, 300);
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (clickId || params.get("scroll") === "bottom") {

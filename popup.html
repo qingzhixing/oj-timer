@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.3.1</span>
+        <span class="ver" id="ver">v1.3.1-rc.5</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换">
@@ -113,19 +113,19 @@
               <button class="btn" id="exportCsv" type="button">导出 AC CSV</button>
               <button class="btn danger" id="clearHist" type="button">清空记录</button>
             </div>
-            <p class="formNote">包含计时器计时与最近 500 条 AC 计时，不含设置。导入时粘贴备份 JSON：按题目合并，同题本地优先，运行中的计时转为暂停。</p>
+            <p class="formNote">包含计时器计时与最近 500 条 AC 计时，不含设置。导出会同时复制到剪贴板；导入可拖入 JSON 文件或粘贴内容，按题目合并，同题本地优先，运行中的计时转为暂停。</p>
             <div class="formTitle">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button">导出设置</button>
               <button class="btn" id="importSettings" type="button">导入设置</button>
             </div>
-            <p class="formNote">只包含账号、平台开关与计时选项；导入时粘贴设置 JSON，覆盖当前设置，不影响计时和 AC 记录。</p>
+            <p class="formNote">只包含账号、平台开关与计时选项。导出会同时复制到剪贴板；导入可拖入 JSON 文件或粘贴内容，覆盖当前设置，不影响计时和 AC 记录。</p>
             <div class="formTitle">项目信息</div>
             <div class="projectInfo">
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.3.1</span>
+                  <span class="projectVersion" id="projectVersion">v1.3.1-rc.5</span>
                 </div>
                 <p class="projectDesc">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>
@@ -142,6 +142,10 @@
         <div class="modalBody">
           <div class="modalTitle" id="backupImportTitle">导入计时数据</div>
           <p class="modalText" id="backupImportHint"></p>
+          <div class="backupDrop" id="backupDrop">
+            <strong>拖入 .json 文件</strong>
+            <span>也可以在下方的输入框粘贴文件内容</span>
+          </div>
           <textarea class="backupText" id="backupImportText" aria-label="备份 JSON" spellcheck="false" autocomplete="off" placeholder="在这里粘贴备份 JSON"></textarea>
           <p class="backupStatus" id="backupImportStatus" role="status" aria-live="polite"></p>
           <div class="modalOps">
@@ -159,6 +163,18 @@
           <div class="modalOps">
             <button class="btn danger" id="clearConfirmYes" type="button">确认清空</button>
             <button class="btn" id="clearConfirmNo" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="actionConfirm" hidden>
+      <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="actionConfirmTitle" aria-describedby="actionConfirmText">
+        <div class="modalBody">
+          <div class="modalTitle" id="actionConfirmTitle">确认操作</div>
+          <p class="modalText" id="actionConfirmText"></p>
+          <div class="modalOps">
+            <button class="btn danger" id="actionConfirmYes" type="button">确认</button>
+            <button class="btn" id="actionConfirmNo" type="button">取消</button>
           </div>
         </div>
       </div>

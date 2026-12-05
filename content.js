@@ -295,7 +295,7 @@
     var confirm = OJ.Timer.confirmFor(kind);
     if (!confirm) return;
     pendingAction = kind;
-    els.confirmText.textContent = confirm.text;
+    els.confirmText.textContent = confirm.title + " " + confirm.text;
     els.confirm.hidden = false;
     els.toast.classList.remove("show");
   }

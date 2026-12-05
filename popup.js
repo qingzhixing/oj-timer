@@ -20,6 +20,8 @@
   var currentPlatform = "codeforces";
   var confirmKind = null;
   var clearReturnFocus = null;
+  var actionPending = null;
+  var actionReturnFocus = null;
   var backupKind = null;
   var backupReturnFocus = null;
   var dragPlatform = null;
@@ -479,7 +481,7 @@
     var confirm = OJ.Timer.confirmFor(action);
     if (!confirm) return;
     confirmKind = action;
-    $("nowConfirmText").textContent = confirm.text;
+    $("nowConfirmText").textContent = confirm.title + " " + confirm.text;
     $("nowConfirm").hidden = false;
     $("nowConfirmYes").focus();
   }
@@ -503,7 +505,38 @@
     runTimerSpec(t, spec, { flashMarkac: true });
   }
 
+  function closeActionConfirm(restoreFocus) {
+    $("actionConfirm").hidden = true;
+    actionPending = null;
+    var back = actionReturnFocus;
+    actionReturnFocus = null;
+    if (restoreFocus && back && document.contains(back)) back.focus();
+  }
 
+  function openActionConfirm(t, spec, options) {
+    var confirm = OJ.Timer.confirmFor(spec.action);
+    if (!confirm || !t) return;
+    actionPending = { key: t.key, spec: spec, options: options || {} };
+    actionReturnFocus = document.activeElement;
+    $("actionConfirmTitle").textContent = confirm.title || "确认操作";
+    $("actionConfirmText").textContent = confirm.text;
+    $("actionConfirm").hidden = false;
+    $("actionConfirmYes").focus();
+  }
+
+  function requestTimerAction(t, spec, options) {
+    if (!spec || spec.disabled) return;
+    if (!t && spec.type !== "start") return;
+    if (spec.type === "start" || spec.action === "redo") {
+      runTimerSpec(t, spec, options);
+      return;
+    }
+    if (OJ.Timer.confirmFor(spec.action)) {
+      openActionConfirm(t, spec, options);
+      return;
+    }
+    runTimerSpec(t, spec, options);
+  }
 
   function activeRow(t, showPlatform) {
     var row = problemRow("item", t.status, t.key, t.url);
@@ -530,7 +563,7 @@
     var ops = document.createElement("div");
     ops.className = "ops";
     renderActionBar(ops, t, null, function (spec) {
-      runTimerSpec(t, spec, { flashRemove: true });
+      requestTimerAction(t, spec, { flashRemove: true, flashMarkac: true });
     });
     row.appendChild(durLine);
     row.appendChild(ops);
@@ -736,7 +769,7 @@
       var info = OJ.versionInfo(ext.runtime.getManifest());
       var ver = $("ver");
       ver.textContent = info.text;
-      ver.title = info.isTest ? "测试版本 " + info.name : "版本 " + info.version;
+      ver.title = "版本 " + info.name;
       ver.classList.toggle("test", info.isTest);
       var projectVer = $("projectVersion");
       if (projectVer) projectVer.textContent = info.text;
@@ -1139,40 +1172,66 @@
     flash("已导出 AC CSV");
   }
 
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      ta.style.pointerEvents = "none";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+      } catch (e) { /* 回退到 execCommand */ }
+    }
+    return Promise.resolve(fallback());
+  }
+
   function exportTimerData() {
-    OJ.readState().then(function (d) {
-      var snap = OJ.timerBackupSnapshot(d.timers, d.history, Date.now());
-      if (!Object.keys(snap.timers).length && !snap.history.length) {
-        flash("暂无可导出的计时数据");
-        return;
-      }
-      var payload = {
-        app: "OJ Timer",
-        kind: "timer-data",
-        version: 1,
-        appVersion: appVersion(),
-        exportedAt: OJ.isoTime(Date.now()),
-        timers: snap.timers,
-        history: snap.history
-      };
-      download("oj-timer-data-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-      flash("已导出计时数据");
-    }).catch(function () { flash("导出失败"); });
+    var now = Date.now();
+    var snap = OJ.timerBackupSnapshot(state.timers, state.history, now);
+    if (!Object.keys(snap.timers).length && !snap.history.length) {
+      flash("暂无可导出的计时数据");
+      return;
+    }
+    var payload = {
+      app: "OJ Timer",
+      kind: "timer-data",
+      version: 1,
+      appVersion: appVersion(),
+      exportedAt: OJ.isoTime(now),
+      timers: snap.timers,
+      history: snap.history
+    };
+    var text = JSON.stringify(payload, null, 2);
+    download("oj-timer-data-" + stamp() + ".json", text, "application/json");
+    copyText(text).then(function (ok) {
+      flash(ok ? "已导出计时数据，并复制到剪贴板" : "已导出计时数据（复制失败）");
+    });
   }
 
   function exportSettings() {
-    OJ.readState().then(function (d) {
-      var payload = {
-        app: "OJ Timer",
-        kind: "settings",
-        version: 1,
-        appVersion: appVersion(),
-        exportedAt: OJ.isoTime(Date.now()),
-        settings: OJ.sanitizeSettings(d.settings)
-      };
-      download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-      flash("已导出设置");
-    }).catch(function () { flash("导出失败"); });
+    var payload = {
+      app: "OJ Timer",
+      kind: "settings",
+      version: 1,
+      appVersion: appVersion(),
+      exportedAt: OJ.isoTime(Date.now()),
+      settings: OJ.sanitizeSettings(state.settings)
+    };
+    var text = JSON.stringify(payload, null, 2);
+    download("oj-timer-settings-" + stamp() + ".json", text, "application/json");
+    copyText(text).then(function (ok) {
+      flash(ok ? "已导出设置，并复制到剪贴板" : "已导出设置（复制失败）");
+    });
   }
 
   function showBackupStatus(text, tone) {
@@ -1182,14 +1241,60 @@
     else el.removeAttribute("data-tone");
   }
 
+  function readBackupFile(file) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      showBackupStatus("文件太大，请选择 4 MB 以内的 JSON", "error");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      $("backupImportText").value = String(reader.result || "");
+      previewBackupImport();
+      $("backupImportText").focus();
+    };
+    reader.onerror = function () { showBackupStatus("读取文件失败，请重试", "error"); };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function bindBackupDrop() {
+    var modal = $("backupImport");
+    var drop = $("backupDrop");
+    function over(event) {
+      event.preventDefault();
+      drop.classList.add("over");
+    }
+    function leave(event) {
+      if (event.target === modal || event.target === drop) drop.classList.remove("over");
+    }
+    function dropFile(event) {
+      event.preventDefault();
+      drop.classList.remove("over");
+      var files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length) readBackupFile(files[0]);
+    }
+    modal.addEventListener("dragover", over);
+    modal.addEventListener("dragleave", leave);
+    modal.addEventListener("drop", dropFile);
+    drop.addEventListener("dragover", over);
+    drop.addEventListener("dragleave", leave);
+    drop.addEventListener("drop", function (event) { event.stopPropagation(); dropFile(event); });
+    $("backupImportText").addEventListener("paste", function (event) {
+      var files = event.clipboardData && event.clipboardData.files;
+      if (!files || !files.length) return;
+      event.preventDefault();
+      readBackupFile(files[0]);
+    });
+  }
+
   function openBackupImport(kind) {
     backupKind = kind === "settings" ? "settings" : "timer-data";
     backupReturnFocus = document.activeElement;
     var isSettings = backupKind === "settings";
     $("backupImportTitle").textContent = isSettings ? "导入设置" : "导入计时数据";
     $("backupImportHint").textContent = isSettings
-      ? "粘贴由 OJ Timer 导出的设置 JSON。导入会覆盖当前设置，不影响计时和 AC 记录。"
-      : "粘贴由 OJ Timer 导出的计时数据 JSON。导入会按题目合并，同题本地优先，运行中的计时转为暂停。";
+      ? "把由 OJ Timer 导出的设置 JSON 文件拖到窗口里，或直接粘贴内容。导入会覆盖当前设置，不影响计时和 AC 记录。"
+      : "把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入会按题目合并，同题本地优先，运行中的计时转为暂停。";
     $("backupImportText").value = "";
     $("backupImportYes").disabled = true;
     $("backupImportYes").textContent = "确认导入";
@@ -1353,11 +1458,24 @@
     $("clearConfirm").addEventListener("click", function (event) {
       if (event.target === this) closeClearConfirm();
     });
+    $("actionConfirmNo").addEventListener("click", function () { closeActionConfirm(true); });
+    $("actionConfirmYes").addEventListener("click", function () {
+      var pending = actionPending;
+      closeActionConfirm(false);
+      if (!pending) return;
+      var t = state.timers[pending.key];
+      if (!t) return;
+      runTimerSpec(t, pending.spec, pending.options);
+    });
+    $("actionConfirm").addEventListener("click", function (event) {
+      if (event.target === this) closeActionConfirm(true);
+    });
 
     $("exportTimers").addEventListener("click", exportTimerData);
     $("importTimers").addEventListener("click", function () { openBackupImport("timer-data"); });
     $("exportSettings").addEventListener("click", exportSettings);
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
+    bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);
     $("backupImportYes").addEventListener("click", confirmBackupImport);
     $("backupImportNo").addEventListener("click", closeBackupImport);
@@ -1372,6 +1490,7 @@
       if (event.key !== "Escape") return;
       if (!$("timeEditor").hidden) { closeTimeEditor(false); return; }
       if (!$("backupImport").hidden) { closeBackupImport(); return; }
+      if (!$("actionConfirm").hidden) { closeActionConfirm(true); return; }
       if (!$("clearConfirm").hidden) closeClearConfirm();
     });
   }

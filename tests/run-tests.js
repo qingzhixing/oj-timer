@@ -314,11 +314,14 @@ async function testSharedContract() {
   ok("检测暂无 AC", OJ.Timer.describePoll({ state: "pending" }) === "尚未发现 AC");
   ok("未知检测结果", OJ.Timer.describePoll({ state: "throttled" }) === "结果：throttled");
 
-  ok("重置确认文案", OJ.Timer.confirmFor("reset").text === "重置计时？当前进度将清零",
+  ok("重置确认文案", OJ.Timer.confirmFor("reset").text === "当前进度将清零，重置后计时保持暂停。",
     OJ.Timer.confirmFor("reset"));
+  ok("重置确认标题", OJ.Timer.confirmFor("reset").title === "重置计时？", OJ.Timer.confirmFor("reset"));
+  ok("AC 确认标题", OJ.Timer.confirmFor("markac").title === "标记为 AC？");
+  ok("取消计时确认标题", OJ.Timer.confirmFor("remove").title === "取消本次计时？");
   ok("完成确认文案",
-    OJ.Timer.confirmFor("markac").text === "手动标记为 AC？将结束计时并写入记录");
-  ok("清空确认文案", OJ.Timer.confirmFor("remove").text === "取消本次计时？这条计时会被删除");
+    OJ.Timer.confirmFor("markac").text === "将结束计时并写入 AC 记录。");
+  ok("清空确认文案", OJ.Timer.confirmFor("remove").text === "这条计时会被删除，且无法恢复。");
   ok("未知确认返回 null", OJ.Timer.confirmFor("nope") === null);
 
   section("共享计时契约：标题清洗与状态迁移");
@@ -828,9 +831,9 @@ async function testOrderAndVersion() {
   var stable = OJ.versionInfo({ version: "1.2.0", version_name: "1.2.0" });
   ok("正式版不带测试标签", stable.isTest === false && stable.text === "v1.2.0", stable);
   var rc = OJ.versionInfo({ version: "1.2.0", version_name: "1.2.0-rc.3" });
-  ok("RC 显示测试版", rc.isTest === true && rc.text === "v1.2.0 测试版", rc);
+  ok("RC 显示完整版本号", rc.isTest === true && rc.text === "v1.2.0-rc.3", rc);
   var beta = OJ.versionInfo({ version: "1.3.0", version_name: "1.3.0-beta" });
-  ok("beta 显示测试版", beta.isTest === true && beta.text === "v1.3.0 测试版", beta);
+  ok("beta 显示完整版本号", beta.isTest === true && beta.text === "v1.3.0-beta", beta);
   var fallback = OJ.versionInfo({ version: "1.2.0" });
   ok("没有 version_name 时回退版本号", fallback.isTest === false && fallback.text === "v1.2.0",
     fallback);

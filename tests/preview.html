@@ -136,7 +136,6 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
-  if (params.get("rc") === "1") SAMPLE.versionName = "1.6.0-rc.4";
   if (params.get("synctest")) {
     SAMPLE.hasToken = params.get("synctest") === "1";
     SAMPLE.sync = SAMPLE.hasToken

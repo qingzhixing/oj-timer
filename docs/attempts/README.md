@@ -10,7 +10,7 @@
 - 改大计时器或列表的动作按钮、禁用态、按下态前，先读 [action-bar.md](action-bar.md)。
 - 改用时编辑、滚轮、滚动条前，先读 [time-editor.md](time-editor.md)。
 - 改当前题目标题区前，先读 [title-band.md](title-band.md)。
-- 改版本号、打标签、发布前，先读 [release-and-git.md](release-and-git.md)。
+- 改版本号、打标签、发布前，先读 [语义化版本](../versioning.md) 和 [release-and-git.md](release-and-git.md)。
 
 ## 关键术语
 

@@ -131,6 +131,8 @@ OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时�
 
 界面预览可直接打开 tests/preview.html 和 tests/preview-pill.html；各状态与回归测试参数见文件内的说明。
 
+版本号、预发布和发布规则见 [docs/versioning.md](docs/versioning.md)。
+
 ## 贡献
 
 欢迎 Issue 和 Pull Request。报 Bug 时请附浏览器版本、扩展版本、题目 URL 与复现步骤；改代码前建议先开 Issue 说明问题。

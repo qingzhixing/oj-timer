@@ -14,6 +14,10 @@
 | [标题带](attempts/title-band.md) | 标题带和计时器同为凹面，不要再做凸起。 |
 | [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
 
+## 开发规范
+
+- [语义化版本管理](versioning.md)：MAJOR/MINOR/PATCH 的判断、预发布与正式版、版本面清单、发布检查表。改版本号或打标签前先读。
+
 ## 截图
 
 - [screenshot-popup.png](screenshot-popup.png)：当前题目页，396×520，用于根 README。

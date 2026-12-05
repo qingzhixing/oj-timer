@@ -1,6 +1,6 @@
 # LeetCode 提交查询不能带 titleSlug
 
-状态：已修复（2026-12-05，1.5.2-rc.1）。
+状态：已修复并发布于 1.5.2（2026-12-05）。
 
 ## 症状
 
@@ -34,7 +34,7 @@ submissionList(questionSlug:$slug,offset:0,limit:20){
 
 - 同一查询去掉 `titleSlug` 后，`curl -X POST https://leetcode.cn/graphql/` 返回 HTTP 200；带字段时稳定 400。
 - `node tests/run-tests.js`：`pass=323 fail=0`，包含新增断言「中文站提交查询不再请求不存在的 titleSlug」。
-- 未验证：真实登录态的中文站提交列表。需要用户在已登录的浏览器里实际 AC 一次确认。
+- 已验证（用户反馈）：1.5.2-rc.1 发布后用户确认「没问题」；1.5.2 正式版沿用同一检测代码。
 
 ## 下次不要
 

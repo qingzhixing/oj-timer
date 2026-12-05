@@ -17,7 +17,7 @@
 | [用时编辑](attempts/time-editor.md) | 不要用原生滚动条拼滚轮；独立轨道、短时静音、不要 rAF 包滚动。 |
 | [标题带](attempts/title-band.md) | 标题带和计时器同为凹面，不要再做凸起。 |
 | [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
-| [Firefox 签名](attempts/firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
+| [Firefox 签名](attempts/firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传；脚本与 workflow 的凭据变量名必须一致。 |
 | [检查更新](attempts/update-check-403.md) | GitHub API 会 403/429；改读 main 的 version.json。 |
 | [洛谷/AtCoder/AcWing 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾。 |
 | [LeetCode 提交查询](attempts/leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |

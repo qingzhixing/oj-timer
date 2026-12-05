@@ -37,7 +37,7 @@
 | [time-editor.md](time-editor.md) | 不要用原生滚动条拼用时滚轮；独立轨道、短时静音、不要 rAF 包滚动。 |
 | [title-band.md](title-band.md) | 标题带不要再做凸起；和计时器同用凹面，用紫色侧栏与字号建立层级。 |
 | [release-and-git.md](release-and-git.md) | 同尺寸改版本号可能被 Git 当成没变；暂存后必须核对 diff。 |
-| [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
+| [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传；脚本与 workflow 的凭据变量名必须一致。 |
 | [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
 | [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾；标题丢弃问候语。 |
 | [leetcode-submission-query.md](leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |

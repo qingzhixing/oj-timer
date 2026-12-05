@@ -1,12 +1,12 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功）
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功）
 > 最后核对：2026-12-05
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
-Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 的 unlisted 提交流程完成，脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。首次 unlisted 提交可能进人工审核队列，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml` 用 AMO API 把已签名 xpi 补挂到同一个 Release。
+Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 的 unlisted 提交流程完成，脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。首次 unlisted 提交可能进人工审核队列，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml` 用 AMO API 把已签名 xpi 补挂到同一个 Release。发布 workflow 把 secrets 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，脚本同时接受 `AMO_JWT_*` 与 `WEB_EXT_*`，避免变量名错配后静默跳过签名。
 
 ## 背景
 
@@ -33,9 +33,9 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 代码入口：`.github/workflows/release.yml`
   - `解开 Firefox 包`：`unzip -q dist/oj-timer-*-firefox.zip -d build/firefox`
   - `用 AMO 规则校验 Firefox 包`：`npx --yes "$WEB_EXT" lint --source-dir build/firefox`（`WEB_EXT` = `web-ext@8`）
-  - `AMO 签名（unlisted，仅正式版）`：条件为 `env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')`，带 `continue-on-error: true`；先 `npm install --no-save --no-package-lock --no-audit --no-fund web-ext@8`，再 `node .github/scripts/amo-sign.mjs dist/oj-timer-*-firefox.zip build/signed 1800000`（第三个参数是毫秒，即 30 分钟）。脚本用 `class ShortLivedJwtAuth extends JwtApiAuth` 把 `apiJwtExpiresIn` 设为 240 秒；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow。RC 标签跳过此步，只发 zip，不占 AMO 版本号。
+  - `AMO 签名（unlisted，仅正式版）`：条件为 `env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')`，带 `continue-on-error: true`；先 `npm install --no-save --no-package-lock --no-audit --no-fund web-ext@8`，再 `node .github/scripts/amo-sign.mjs dist/oj-timer-*-firefox.zip build/signed 1800000`（第三个参数是毫秒，即 30 分钟）。脚本用 `class ShortLivedJwtAuth extends JwtApiAuth` 把 `apiJwtExpiresIn` 设为 240 秒，并同时接受 `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` 与 `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`；只有 `build/signed/*.xpi` 存在时才 `mv` 成 `dist/oj-timer-${ver}-firefox.xpi`，否则输出「未在 30 分钟内返回已签名包」的 `::warning::` 并提示运行补签名 workflow。RC 标签跳过此步，只发 zip，不占 AMO 版本号。
   - `说明本次未签名`：只有 `env.WEB_EXT_API_KEY` 或 `WEB_EXT_API_SECRET` 为空时执行，输出 `::warning::` 并让发布继续。
-- 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行。
+- 凭据注入：job 级 `env` 把 `secrets.AMO_JWT_ISSUER` / `secrets.AMO_JWT_SECRET` 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，`web-ext` 原生读取这两个变量，避免密钥出现在命令行；`amo-sign.mjs` 优先读 `AMO_*`，缺失时回退 `WEB_EXT_*`。
 - CI 门禁：`.github/workflows/ci.yml` 在打包后用同样的 `web-ext lint` 校验，push / PR 就能发现 AMO 不接受的清单问题。
 - 关键不变量：
   - 产物名固定 `dist/oj-timer-<version>-firefox.zip`（未签名）与 `dist/oj-timer-<version>-firefox.xpi`（已签名）；`web-ext` 默认产物名由 manifest `name` 推导，必须改名。
@@ -78,6 +78,8 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（v1.5.1-rc.2，2026-12-05）：Release run 47497028581 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；下载后 `sha256sum -c` 通过。
 - 已验证（v1.5.1-rc.3，2026-12-05）：Release run 47500242793 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；下载后 `sha256sum -c` 通过。
 - 已验证（v1.5.2-rc.1，2026-12-05）：Release run 47503798058 成功，prerelease，只含两个 zip 与 `SHA256SUMS.txt`、无 xpi；日志有 `RC 不校验 version.json` 与 `RC 不签名` 两条 notice，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
+- 已验证（v1.5.2，2026-12-05）：Release run 47506624889 的签名步输出 `##[warning]AMO_JWT_ISSUER / AMO_JWT_SECRET 未配置，跳过签名`，Release 只有两个 zip 与 `SHA256SUMS.txt`、无 xpi。根因是 `release.yml` 注入 `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`，而 `amo-sign.mjs` 只读 `AMO_JWT_*`；提交 `c52a173` 让脚本兼容两套变量名。
+- 已验证（v1.5.2 补签名，2026-12-05）：手动提交 run 47506831212 创建 AMO 1.5.2（version id `6812513`，status `unreviewed`）；审核通过后 attach run 47506937018 下载 `oj-timer-1.5.2-firefox.xpi`（2191574 B，sha256 `7fbc963e…`）并重算 `SHA256SUMS.txt`。xpi 80 entries，含 5 个 `META-INF/` 签名条目，`version` 与 `version_name` 都是 1.5.2；三个资产 `sha256sum -c` 全 OK。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要
@@ -88,7 +90,9 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - [ ] 不要给 RC 签名：RC 的 `version` 与正式版相同，一签名就会占掉正式版号（历史 1.4.0-rc.1 → 正式版 1.4.1）；`release.yml` 已对 `-rc.N` 跳过签名，RC 只发 zip。
 - [ ] 不要改用四段版本给 RC 留号：Firefox 中 `1.4.0.1 > 1.4.0`，四段 RC 会排到正式版之后，正式版反而像降级。
 - [ ] 不要用 web-ext 默认的 300 秒 JWT 直接提交：AMO 上限也是 300 秒，`exp - iat` 偶发落到 301 就会被 `JWT exp (expiration) is too long.` 拒绝；统一走 `.github/scripts/amo-sign.mjs` 的 240 秒版本，补签名脚本也用 240 秒。
-- [ ] 不要在 1.5.1 这类「AMO 已创建版本但下载失败」的情况下重新上传同版本号：版本号已被占用，直接用 `sign-firefox.yml` 补签名。
+- [ ] 不要让签名脚本只读 `AMO_JWT_*` 而 `release.yml` 注入 `WEB_EXT_*`：变量名错配不会报错，只会输出「未配置，跳过签名」并让 Release 成功但没有 xpi（v1.5.2 首次发布）。
+- [ ] 不要只看 Release run 是 success 就认为签名成功：正式版必须核对 assets 里有 xpi，缺失时先查 AMO 版本状态，再用 `sign-firefox.yml` 补。
+- [ ] 不要在 1.5.1 / 1.5.2 这类「AMO 已创建版本但下载失败」的情况下重新上传同版本号：版本号已被占用，直接用 `sign-firefox.yml` 补签名。
 - [ ] 不要把 AMO secret 写进 workflow 文件或命令行参数；只走 Secrets → env。
 - [ ] 不要按“秒”填 `--approval-timeout`：web-ext 接收毫秒，填 `1800` 等于 1.8 秒，会立刻 `Approval: timeout exceeded`。
 - [ ] 不要以为提交就立刻拿到签名：首次 unlisted 提交可能进人工审核，`--approval-timeout` 要按小时算，签名步必须 `continue-on-error` 让发布继续。

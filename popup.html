@@ -101,6 +101,11 @@
               </select>
             </label>
             <label class="switch">
+              <input type="checkbox" id="showPill">
+              <span>显示悬浮计时胶囊</span>
+            </label>
+            <p class="formNote">关闭后题目页不再显示胶囊，计时和记录不受影响；重新打开立即恢复。</p>
+            <label class="switch">
               <input type="checkbox" id="notify">
               <span>AC 时弹出系统通知</span>
             </label>
@@ -136,6 +141,12 @@
             </div>
             <p class="formNote">只同步 AC 记录和进行中的计时器；设置不会同步。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
+            <div class="formTitle">反馈与诊断</div>
+            <div class="dataActions">
+              <button class="btn" id="exportDiagnostics" type="button">导出诊断信息</button>
+              <button class="btn" id="reportIssue" type="button">反馈问题</button>
+            </div>
+            <p class="formNote">诊断信息只含版本、平台开关、计时状态和错误摘要，不含账号、Token、Gist、题目标题或链接。反馈时请描述复现步骤。</p>
             <div class="formTitle">项目信息</div>
             <div class="projectInfo">
               <div class="projectPlate">

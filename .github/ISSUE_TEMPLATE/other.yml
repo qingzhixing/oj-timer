@@ -1,0 +1,25 @@
+name: 其他问题
+description: 使用疑问、文档问题或其他反馈
+title: "[其他] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里适合放使用疑问、文档纠错和其他不属于 Bug 或功能建议的内容。
+  - type: textarea
+    id: detail
+    attributes:
+      label: 想反馈的内容
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 扩展版本（可选）
+      placeholder: 1.6.1
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器（可选）
+      placeholder: Chrome 131 / Edge 131 / Firefox 133

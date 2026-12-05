@@ -245,6 +245,15 @@
     return send({ type: OJ.Msg.UI_SAVE_PILL, pos: pos });
   }
 
+  function applyPillVisibility() {
+    if (!host) return;
+    if (settings && settings.showPill === false) {
+      host.style.setProperty("display", "none", "important");
+    } else {
+      host.style.removeProperty("display");
+    }
+  }
+
   function buildUI(ui) {
     host = document.createElement("div");
     host.id = "oj-timer-root";
@@ -277,6 +286,7 @@
     els.btnClear.addEventListener("click", function () { openConfirm("remove"); });
     els.confirmNo.addEventListener("click", closeConfirm);
     els.confirmYes.addEventListener("click", confirmAction);
+    applyPillVisibility();
   }
 
   function onPointerDown(e) {
@@ -624,6 +634,7 @@
       if (changes.settings) {
         settings = OJ.mergeSettings(changes.settings.newValue || {});
         pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
+        applyPillVisibility();
       }
       if (changes.timers) {
         var timers = changes.timers.newValue || {};

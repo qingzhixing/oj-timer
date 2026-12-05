@@ -856,6 +856,7 @@ textarea {
   gap: 3px;
   padding: 1px 0;
 }
+.ojStats .empty { grid-column: 1 / -1; }
 .ojStat {
   min-width: 0;
   display: flex;

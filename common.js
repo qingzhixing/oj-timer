@@ -23,7 +23,8 @@ var OJ = (function () {
     platformOrder: ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"],
     autoPauseMinutes: 5,
     pollSeconds: 10,
-    notify: true
+    notify: true,
+    showPill: true
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
@@ -196,6 +197,112 @@ var OJ = (function () {
       if (h && out[h.platform]) out[h.platform].ac += 1;
     });
     return out;
+  }
+
+  /* 诊断导出用：浏览器名称、版本与 UA，只用于排障。 */
+  function browserSnapshot() {
+    var ua = "";
+    try { ua = String((typeof navigator !== "undefined" && navigator.userAgent) || ""); } catch (e) { ua = ""; }
+    var name = "其他";
+    if (/Edg\//.test(ua)) name = "Edge";
+    else if (/Firefox\//.test(ua)) name = "Firefox";
+    else if (/Chrome\//.test(ua) || /CriOS\//.test(ua)) name = "Chrome";
+    else if (/Safari\//.test(ua)) name = "Safari";
+    var m = /(?:Edg|Firefox|Chrome|CriOS|Version)\/([\d.]+)/.exec(ua);
+    return { name: name, version: m ? m[1] : "", userAgent: ua };
+  }
+
+  /* 诊断文本不保留链接、邮箱和过长内容。 */
+  function diagText(value) {
+    var t = cleanText(value);
+    t = t.replace(/https?:\/\/[^\s]+/gi, "[链接已隐藏]");
+    t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[邮箱已隐藏]");
+    if (t.length > 300) t = t.slice(0, 297) + "...";
+    return t;
+  }
+
+  /** 生成可安全附在 Issue 里的诊断快照。
+   * 不输出账号值、Token、Gist ID/链接、题目标题/链接/pid/key。 */
+  function diagnosticsSnapshot(raw) {
+    var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    var s = mergeSettings(src.settings);
+    var timers = src.timers && typeof src.timers === "object" && !Array.isArray(src.timers)
+      ? src.timers : {};
+    var history = Array.isArray(src.history) ? src.history : [];
+    var sync = mergeSyncConfig(src.sync);
+    var now = Number(src.now) > 0 ? Number(src.now) : Date.now();
+    var manifest = src.manifest && typeof src.manifest === "object" ? src.manifest : {};
+    var version = versionInfo(manifest);
+    var browser = src.browser && typeof src.browser === "object" ? src.browser : browserSnapshot();
+
+    var acByPlatform = {};
+    Object.keys(PLATFORMS).forEach(function (p) { acByPlatform[p] = 0; });
+    history.forEach(function (h) {
+      if (h && acByPlatform[h.platform] !== undefined) acByPlatform[h.platform] += 1;
+    });
+
+    var statusCounts = {};
+    var timerRows = [];
+    var errors = [];
+    Object.keys(timers).forEach(function (key) {
+      var t = timers[key];
+      if (!t || !t.platform) return;
+      var row = {
+        platform: String(t.platform),
+        status: String(t.status || "idle"),
+        durationMs: Math.max(0, Math.round(Number(elapsedMs(t, now)) || 0)),
+        lastError: t.lastError ? diagText(t.lastError) : ""
+      };
+      timerRows.push(row);
+      statusCounts[row.status] = (statusCounts[row.status] || 0) + 1;
+      if (row.lastError) {
+        errors.push({ source: "timer", platform: row.platform, status: row.status, message: row.lastError });
+      }
+    });
+    var syncError = diagText(sync.lastError);
+    if (syncError) errors.unshift({ source: "sync", platform: "", status: "", message: syncError });
+
+    var accountConfigured = {};
+    Object.keys(PLATFORMS).forEach(function (p) {
+      var meta = PLATFORMS[p];
+      accountConfigured[p] = !!(meta && meta.accountKey && cleanText(s[meta.accountKey]));
+    });
+
+    return {
+      app: "OJ Timer",
+      kind: "diagnostics",
+      version: 1,
+      exportedAt: isoTime(now),
+      extension: { version: version.version, name: version.name, isTest: !!version.isTest },
+      browser: {
+        name: String(browser.name || "其他"),
+        version: String(browser.version || ""),
+        userAgent: String(browser.userAgent || "")
+      },
+      settings: {
+        showPill: s.showPill !== false,
+        autoPauseMinutes: Number(s.autoPauseMinutes) || 0,
+        pollSeconds: Number(s.pollSeconds) || 0,
+        notify: s.notify !== false,
+        enabledPlatforms: enabledPlatformIds(s),
+        autoStartPlatforms: Object.keys(PLATFORMS).filter(function (p) { return autoStartFor(p, s); }),
+        accountConfigured: accountConfigured
+      },
+      counts: {
+        timers: timerRows.length,
+        history: history.length,
+        acByPlatform: acByPlatform,
+        statusCounts: statusCounts
+      },
+      timers: timerRows,
+      sync: {
+        connected: !!sync.gistId,
+        hasToken: !!src.hasToken,
+        lastSyncAt: sync.lastSyncAt ? isoTime(sync.lastSyncAt) : "",
+        lastError: syncError
+      },
+      errors: errors
+    };
   }
 
   /* 清单 version 只能写数字；version_name 用于标记 RC / beta 等测试构建。 */
@@ -1782,6 +1889,7 @@ var OJ = (function () {
     updateCheckStatus: updateCheckStatus,
     activeTimers: activeTimers,
     platformSummary: platformSummary,
+    diagnosticsSnapshot: diagnosticsSnapshot,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
     platformFromUrl: platformFromUrl,

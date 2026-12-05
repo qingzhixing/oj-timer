@@ -9,6 +9,7 @@
     "https://cdn.jsdelivr.net/gh/qingzhixing/oj-timer@main/version.json"
   ];
   var RELEASES_URL = REPO_URL + "/releases/latest";
+  var REPORT_URL = REPO_URL + "/issues/new/choose";
   var state = {
     timers: {},
     history: [],
@@ -708,7 +709,11 @@
     var box = $("ojStats");
     if (box) {
       box.textContent = "";
-      Object.keys(OJ.PLATFORMS).forEach(function (p) {
+      var statsIds = OJ.enabledPlatformIds(state.settings);
+      if (!statsIds.length) {
+        box.appendChild(emptyBox("还没有启用任何 OJ，去设置里打开一个吧"));
+      }
+      statsIds.forEach(function (p) {
         var meta = OJ.PLATFORMS[p];
         var n = stats[p] || { ac: 0 };
         var cell = document.createElement("div");
@@ -751,6 +756,7 @@
 
   function renderSettings() {
     var s = state.settings;
+    $("showPill").checked = s.showPill !== false;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     var sy = state.sync || OJ.SYNC_DEFAULTS;
@@ -1157,6 +1163,25 @@
     pendingPatch = null;
     if (!patch) return;
     saveSettings(patch);
+  }
+
+  function exportDiagnostics() {
+    var manifest = {};
+    try { manifest = ext.runtime.getManifest(); } catch (e) { /* 忽略 */ }
+    var snap = OJ.diagnosticsSnapshot({
+      settings: state.settings,
+      timers: state.timers,
+      history: state.history,
+      sync: state.sync,
+      manifest: manifest,
+      hasToken: state.hasToken
+    });
+    download("oj-timer-diagnostics-" + stamp() + ".json", JSON.stringify(snap, null, 2), "application/json;charset=utf-8");
+    flash("已导出诊断信息");
+  }
+
+  function reportIssue() {
+    ext.tabs.create({ url: REPORT_URL });
   }
 
   function download(filename, text, mime) {
@@ -1632,6 +1657,7 @@
       })(handles[hi]);
     }
 
+    $("showPill").addEventListener("change", function () { saveSettings({ showPill: this.checked }); });
     $("notify").addEventListener("change", function () { saveSettings({ notify: this.checked }); });
     $("autoPause").addEventListener("change", function () { saveSettings({ autoPauseMinutes: Number(this.value) || 0 }); });
 
@@ -1704,6 +1730,8 @@
       if (event.target === this) closeBackupImport();
     });
 
+    $("exportDiagnostics").addEventListener("click", exportDiagnostics);
+    $("reportIssue").addEventListener("click", reportIssue);
     $("openRepo").addEventListener("click", function () {
       ext.tabs.create({ url: REPO_URL });
     });

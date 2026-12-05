@@ -95,7 +95,7 @@
     '    },',
     '    onChanged: { addListener: function (fn) { changeListeners.push(fn); } }',
     '  },',
-    '  tabs: { create: function () {} }',
+    '  tabs: { create: function (opts) { window.__openedUrl = opts && opts.url; } }',
     '};',
     'window.__fireStorageChange = function () {',
     '  var changes = { timers: { newValue: store.timers } };',
@@ -1029,6 +1029,114 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runPillSettingTest() {
+    function fail(message) { document.title = "PILL_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      setTimeout(function () {
+        try {
+          var box = d.getElementById("showPill");
+          if (!box) return fail("no showPill");
+          if (!box.checked) return fail("default unchecked");
+          box.checked = false;
+          box.dispatchEvent(new w.Event("change", { bubbles: true }));
+          setTimeout(function () {
+            if (w.__SAMPLE__.settings.showPill !== false) return fail("not saved");
+            document.title = "PILL_PASS";
+          }, 160);
+        } catch (err) { fail(err.message); }
+      }, 120);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runStatsFilterTest() {
+    function fail(message) { document.title = "STATS_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var tab = d.querySelector('.tab[data-view="history"]');
+      if (tab) tab.click();
+      setTimeout(function () {
+        try {
+          var names = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatName"), function (el) {
+            return el.textContent.trim();
+          });
+          if (names.join("|") !== "Codeforces|洛谷") return fail("names=" + names.join(","));
+          var nums = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatNums"), function (el) {
+            return el.textContent.trim();
+          });
+          if (nums.join(",") !== "1,1") return fail("nums=" + nums.join(","));
+          var cell = d.querySelector("#ojStats .ojStat");
+          if (!cell || cell.getAttribute("aria-label") !== "Codeforces：已 AC 1") {
+            return fail("label=" + (cell && cell.getAttribute("aria-label")));
+          }
+          document.title = "STATS_PASS names=" + names.join(",") + " nums=" + nums.join(",");
+        } catch (err) { fail(err.message); }
+      }, 140);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runStatsEmptyTest() {
+    function fail(message) { document.title = "STATS_EMPTY_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var tab = d.querySelector('.tab[data-view="history"]');
+      if (tab) tab.click();
+      setTimeout(function () {
+        try {
+          var empty = d.querySelector("#ojStats .empty");
+          if (!empty) return fail("no empty");
+          if (empty.textContent.trim() !== "还没有启用任何 OJ，去设置里打开一个吧") {
+            return fail("text=" + empty.textContent.trim());
+          }
+          var col = frame.contentWindow.getComputedStyle(empty).gridColumn;
+          if (col.indexOf("-1") < 0) return fail("grid-column=" + col);
+          document.title = "STATS_EMPTY_PASS";
+        } catch (err) { fail(err.message); }
+      }, 140);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runFeedbackTest() {
+    function fail(message) { document.title = "FEEDBACK_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      setTimeout(function () {
+        try {
+          var exportBtn = d.getElementById("exportDiagnostics");
+          var issueBtn = d.getElementById("reportIssue");
+          if (!exportBtn || !issueBtn) return fail("buttons missing");
+          var captured = null;
+          w.URL.createObjectURL = function (blob) { captured = blob; return "blob:test"; };
+          exportBtn.click();
+          issueBtn.click();
+          setTimeout(function () {
+            try {
+              if (!captured) return fail("no download");
+              if (w.__openedUrl !== "https://github.com/qingzhixing/oj-timer/issues/new/choose") {
+                return fail("url=" + w.__openedUrl);
+              }
+              captured.text().then(function (text) {
+                try {
+                  var obj = JSON.parse(text);
+                  if (obj.kind !== "diagnostics") return fail("kind=" + obj.kind);
+                  if (text.indexOf("A. Remove Smallest") >= 0) return fail("leaked title");
+                  if (text.indexOf("https://") >= 0) return fail("leaked url");
+                  document.title = "FEEDBACK_PASS version=" + obj.extension.version;
+                } catch (err) { fail(err.message); }
+              }).catch(function (err) { fail(err.message); });
+            } catch (err) { fail(err.message); }
+          }, 180);
+        } catch (err) { fail(err.message); }
+      }, 120);
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -1064,6 +1172,10 @@
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
+      if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
+      if (params.get("statstest") === "filter") setTimeout(runStatsFilterTest, 300);
+      if (params.get("statstest") === "off") setTimeout(runStatsEmptyTest, 300);
+      if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {
         setTimeout(function () {

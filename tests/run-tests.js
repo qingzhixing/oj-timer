@@ -1048,6 +1048,10 @@ async function testActions() {
 
 async function testDefaultAutoStartOff() {
   section("默认设置：新安装进入题目不自动开计时，需手动开始");
+  ok("默认显示悬浮胶囊", OJ.DEFAULT_SETTINGS.showPill === true);
+  ok("旧设置补上显示胶囊", OJ.mergeSettings({}).showPill === true);
+  ok("显式关闭显示胶囊", OJ.mergeSettings({ showPill: false }).showPill === false);
+  ok("设置备份保留显示胶囊", OJ.sanitizeSettings({ showPill: false }).showPill === false);
   store.settings = {};
   store.timers = {}; store.history = []; store.ui = {};
   var problem = { key: "cf:1901A", platform: "codeforces", pid: "1901A", contestId: 1901, index: "A",
@@ -1085,6 +1089,65 @@ async function testAutoStartOff() {
     codeforces: true, atcoder: true, luogu: true,
     leetcode: true, nowcoder: true, acwing: true
   } });
+}
+
+async function testDiagnosticsSnapshot() {
+  section("诊断快照：脱敏、统计与错误");
+  var now = 5000;
+  var diag = OJ.diagnosticsSnapshot({
+    settings: {
+      cfHandle: "secret-handle",
+      atcoderHandle: "",
+      autoStartByPlatform: { codeforces: true, luogu: true },
+      enabledPlatforms: { codeforces: true, luogu: true, atcoder: false },
+      showPill: false,
+      autoPauseMinutes: 5,
+      pollSeconds: 10
+    },
+    timers: {
+      "cf:secret": {
+        platform: "codeforces", status: "running", title: "Secret Title",
+        url: "https://example.com/secret", pid: "secret", startedAt: 1000,
+        accumulatedMs: 2000, lastError: "network https://secret.example/x"
+      }
+    },
+    history: [
+      { platform: "codeforces", title: "Secret History", url: "https://example.com/h" },
+      { platform: "luogu", title: "Luogu Secret", url: "https://example.com/l" }
+    ],
+    sync: {
+      gistId: "gist-secret",
+      gistUrl: "https://gist.github.com/gist-secret",
+      lastSyncAt: 4000,
+      lastError: "sync failed at https://gist.github.com/gist-secret"
+    },
+    hasToken: true,
+    manifest: { version: "1.6.1", version_name: "1.6.1" },
+    browser: { name: "Chrome", version: "131.0", userAgent: "test-agent" },
+    now: now
+  });
+  var text = JSON.stringify(diag);
+  ok("诊断快照已导出", typeof OJ.diagnosticsSnapshot === "function", typeof OJ.diagnosticsSnapshot);
+  ok("诊断包含扩展与浏览器", diag.extension.version === "1.6.1" &&
+    diag.browser.name === "Chrome" && diag.browser.userAgent === "test-agent", diag);
+  ok("诊断显示胶囊关闭", diag.settings.showPill === false, diag.settings);
+  ok("诊断只标记账号是否配置", diag.settings.accountConfigured.codeforces === true &&
+    !Object.prototype.hasOwnProperty.call(diag.settings, "cfHandle"), diag.settings);
+  ok("诊断统计各平台 AC", diag.counts.acByPlatform.codeforces === 1 &&
+    diag.counts.acByPlatform.luogu === 1 && diag.counts.acByPlatform.atcoder === 0, diag.counts);
+  ok("诊断统计计时状态", diag.counts.statusCounts.running === 1 &&
+    diag.counts.timers === 1, diag.counts);
+  ok("诊断计时器不含题目", diag.timers.length === 1 &&
+    diag.timers[0].platform === "codeforces" && diag.timers[0].status === "running" &&
+    !Object.prototype.hasOwnProperty.call(diag.timers[0], "title") &&
+    !Object.prototype.hasOwnProperty.call(diag.timers[0], "key"), diag.timers);
+  ok("诊断包含同步错误", diag.errors.some(function (e) { return e.source === "sync"; }), diag.errors);
+  ok("诊断错误隐藏链接", text.indexOf("https://") < 0 && text.indexOf("gist-secret") < 0, text);
+  ok("诊断不含账号与题目", text.indexOf("secret-handle") < 0 &&
+    text.indexOf("Secret Title") < 0 && text.indexOf("Secret History") < 0 &&
+    text.indexOf("secret.example") < 0, text);
+  ok("诊断不含 Gist 字段", !Object.prototype.hasOwnProperty.call(diag.sync, "gistId") &&
+    !Object.prototype.hasOwnProperty.call(diag.sync, "gistUrl"), diag.sync);
 }
 
 async function testCurrentAndTabClose() {
@@ -1872,6 +1935,7 @@ async function testTickSkipsClosedCurrent() {
   await testActions();
   await testDefaultAutoStartOff();
   await testAutoStartOff();
+  await testDiagnosticsSnapshot();
   await testCurrentAndTabClose();
   await testActiveTabSync();
   await testWriteChannels();

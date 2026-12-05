@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用说明
+    url: https://github.com/qingzhixing/oj-timer#readme
+    about: 安装、使用与常见问题
+  - name: 下载最新版本
+    url: https://github.com/qingzhixing/oj-timer/releases/latest
+    about: 获取最新正式版与预发布版
+  - name: 隐私说明
+    url: https://github.com/qingzhixing/oj-timer/blob/main/docs/privacy.html
+    about: 数据只保存在本地

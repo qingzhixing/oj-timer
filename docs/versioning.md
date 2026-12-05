@@ -206,8 +206,9 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.2-rc.1` 已发布（提交 `6fbc9af`，prerelease），只含 `oj-timer-1.5.2-chrome.zip`（2166526 B）、`oj-timer-1.5.2-firefox.zip`（2166653 B）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47503792805 与 Release run 47503798058 均成功，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
 - `v1.6.0-rc.1` 已发布（提交 `9b1c746`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2171197 B，sha256 `dcc11f5f…`）、`oj-timer-1.6.0-firefox.zip`（2171326 B，sha256 `fa5e0f31…`）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47511069244 与 Release run 47511074971 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.1` 曾误发（提交 `8c506cc`，prerelease，2026-12-05，资产 0 下载），Release 与 tag 已撤回；`1.6.0` 正式版尚未发布，新功能应继续走 `1.6.0-rc.N`。
+- `v1.6.0-rc.2` 已发布（提交 `86e65f4`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2172729 B，sha256 `6348a5c6…`）、`oj-timer-1.6.0-firefox.zip`（2172858 B，sha256 `cb665f33…`）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47514074005 与 Release run 47514079887 均成功，下载后 `sha256sum -c` 通过。
 - 当前 `main` 清单 `1.6.0` / `version_name` `1.6.0-rc.2`，`version.json` 仍指向 `v1.5.2`；这是「跨设备同步」的 MINOR 候选 RC，正式版 `v1.6.0` 待实测后发布。`v1.6.0-rc.1` 已发布，`-rc.2` 加入进行中计时器同步并去掉设置同步。
-- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能先开新的 MINOR `-rc.1`。
+- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR `-rc.1`。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 
 ## 9. 相关

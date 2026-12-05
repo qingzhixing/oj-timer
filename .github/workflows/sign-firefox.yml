@@ -10,6 +10,10 @@ on:
         description: 最多等待审核多少秒（0 表示只查一次）
         required: false
         default: "0"
+      submit:
+        description: 先重新提交 Release 里的未签名 Firefox 包（发布时签名被跳过才需要）
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,10 +28,34 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        if: inputs.submit
+        with:
+          node-version: "22"
+
+      - name: 下载 Release 里的未签名 Firefox 包
+        if: inputs.submit
+        run: |
+          mkdir -p build/unsigned
+          gh release download "${{ inputs.tag }}" -D build/unsigned -p "*-firefox.zip" --clobber
+          ls -l build/unsigned
+
+      - name: 安装 web-ext
+        if: inputs.submit
+        run: npm install --prefix build/web-ext --no-save --no-package-lock --no-audit --no-fund web-ext@8
+
+      - name: 重新提交 AMO 签名
+        if: inputs.submit
+        run: |
+          WEB_EXT_MODULE_DIR=build/web-ext node .github/scripts/amo-sign.mjs build/unsigned/oj-timer-*-firefox.zip build/signed 0
+          ls -l build/signed || true
 
       - name: 查询 AMO 并把签名包附加到 Release
         run: python .github/scripts/amo_attach_xpi.py "${{ inputs.tag }}" "${{ inputs.wait_seconds }}"

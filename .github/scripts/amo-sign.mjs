@@ -22,8 +22,8 @@ if (!xpiPath) {
 const manifest = JSON.parse(readFileSync("manifest.firefox.json", "utf8"));
 const addonId = manifest.browser_specific_settings.gecko.id;
 const manifestVersion = manifest.version;
-const apiKey = process.env.AMO_JWT_ISSUER;
-const apiSecret = process.env.AMO_JWT_SECRET;
+const apiKey = process.env.AMO_JWT_ISSUER || process.env.WEB_EXT_API_KEY;
+const apiSecret = process.env.AMO_JWT_SECRET || process.env.WEB_EXT_API_SECRET;
 
 if (!apiKey || !apiSecret) {
   console.log("::warning::AMO_JWT_ISSUER / AMO_JWT_SECRET 未配置，跳过签名");

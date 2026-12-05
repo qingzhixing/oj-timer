@@ -846,6 +846,56 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runUpdateTest() {
+    function fail(message) { document.title = "UPDATE_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var button = d.getElementById("checkUpdate");
+      var status = d.getElementById("updateStatus");
+      if (!button || button.textContent.trim() !== "检查更新") return fail("no button");
+      if (!status || !status.hidden) return fail("status not hidden");
+      var calls = [];
+      w.fetch = function (url) {
+        calls.push(url);
+        return Promise.resolve({
+          ok: true,
+          json: function () {
+            return Promise.resolve({
+              tag_name: "v9.9.9",
+              published_at: "2026-12-06T10:00:00Z",
+              html_url: "https://github.com/qingzhixing/oj-timer/releases/tag/v9.9.9"
+            });
+          }
+        });
+      };
+      button.click();
+      setTimeout(function () {
+        try {
+          if (calls.length !== 1) return fail("calls=" + calls.length);
+          if (status.hidden) return fail("status hidden after success");
+          if (status.textContent.indexOf("发现新版本 v9.9.9") < 0) return fail("text=" + status.textContent);
+          var link = status.querySelector(".inlineLink");
+          if (!link || link.textContent.trim() !== "查看更新") return fail("no update link");
+          if (button.disabled) return fail("button still disabled");
+          w.fetch = function () { return Promise.reject(new TypeError("network down")); };
+          button.click();
+          setTimeout(function () {
+            try {
+              if (status.textContent.indexOf("检查失败") < 0) return fail("fail text=" + status.textContent);
+              var retry = status.querySelector(".inlineLink");
+              if (!retry || retry.textContent.trim() !== "打开 Releases") return fail("no releases link");
+              if (button.disabled) return fail("button disabled after failure");
+              document.title = "UPDATE_PASS newer=1 failure=1";
+            } catch (err) { fail("async2 " + err.message); }
+          }, 140);
+        } catch (err) { fail("async " + err.message); }
+      }, 140);
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -878,6 +928,7 @@
       if (params.get("dropbackuptest") === "1") setTimeout(runBackupDropTest, 300);
       if (params.get("actiontest") === "1") setTimeout(runActionConfirmTest, 300);
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
+      if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {
         setTimeout(function () {

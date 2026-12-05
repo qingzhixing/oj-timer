@@ -4,6 +4,9 @@
 
   var ext = OJ.ext;
   var REPO_URL = "https://github.com/qingzhixing/oj-timer";
+  var API_LATEST = "https://api.github.com/repos/qingzhixing/oj-timer/releases/latest";
+  var API_ORIGIN = "https://api.github.com/*";
+  var RELEASES_URL = REPO_URL + "/releases/latest";
   var state = {
     timers: {},
     history: [],
@@ -1381,6 +1384,74 @@
     });
   }
 
+  /* 手动检查更新：只发一次 GitHub 请求；网络/CORS 失败时才按需申请可选权限并重试一次。 */
+  function setUpdateStatus(text, action) {
+    var el = $("updateStatus");
+    if (!el) return;
+    el.textContent = "";
+    el.hidden = false;
+    el.appendChild(document.createTextNode(text));
+    if (action) {
+      var link = document.createElement("button");
+      link.type = "button";
+      link.className = "inlineLink";
+      link.textContent = action.label;
+      link.addEventListener("click", function () { ext.tabs.create({ url: action.url }); });
+      el.appendChild(document.createTextNode(" "));
+      el.appendChild(link);
+    }
+  }
+
+  function fetchLatestRelease(retried) {
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    return fetch(API_LATEST, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).catch(function (err) {
+      var network = err && err.name === "TypeError";
+      if (!retried && network && ext.permissions && ext.permissions.request) {
+        return Promise.resolve(ext.permissions.request({ origins: [API_ORIGIN] })).then(function (granted) {
+          if (!granted) throw err;
+          return fetchLatestRelease(true);
+        });
+      }
+      throw err;
+    }).then(function (out) {
+      if (timer) clearTimeout(timer);
+      return out;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function checkUpdate() {
+    var btn = $("checkUpdate");
+    if (!btn || btn.disabled) return;
+    var info;
+    try { info = OJ.versionInfo(ext.runtime.getManifest()); } catch (e) { info = { version: "", name: "" }; }
+    btn.disabled = true;
+    setUpdateStatus("检查中…", null);
+    fetchLatestRelease(false).then(function (data) {
+      var tag = data && typeof data.tag_name === "string" ? data.tag_name : "";
+      if (!tag) throw new Error("bad release");
+      var published = data && typeof data.published_at === "string" ? data.published_at : "";
+      var url = data && typeof data.html_url === "string" ? data.html_url : "";
+      if (url.indexOf(REPO_URL + "/releases/") !== 0) url = RELEASES_URL;
+      var result = OJ.updateCheckStatus(info.version, info.name, tag, published);
+      if (result.kind === "invalid") throw new Error("bad version");
+      setUpdateStatus(result.text, result.newer ? { label: "查看更新", url: url } : null);
+    }).catch(function () {
+      setUpdateStatus("检查失败，请稍后重试", { label: "打开 Releases", url: RELEASES_URL });
+    }).then(function () {
+      btn.disabled = false;
+    });
+  }
+
   function bind() {
     var handles = document.querySelectorAll("[data-handle]");
     for (var hi = 0; hi < handles.length; hi++) {
@@ -1451,6 +1522,7 @@
     $("openRepo").addEventListener("click", function () {
       ext.tabs.create({ url: REPO_URL });
     });
+    $("checkUpdate").addEventListener("click", checkUpdate);
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
       if (!$("timeEditor").hidden) { closeTimeEditor(false); return; }

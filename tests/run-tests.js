@@ -853,6 +853,25 @@ async function testOrderAndVersion() {
     fallback);
   var stableName = OJ.versionInfo({ version: "1.2.0", version_name: "release-1.2.0" });
   ok("release 前缀不误判测试版", stableName.isTest === false, stableName);
+
+  section("检查更新：版本比较与文案");
+  ok("v 前缀与缺段视为 0", OJ.compareVersions("v1.5", "1.5.0") === 0);
+  ok("补丁升级", OJ.compareVersions("1.5.0", "v1.5.1") === -1);
+  ok("次要升级", OJ.compareVersions("1.5.9", "v1.6.0") === -1);
+  ok("主要升级", OJ.compareVersions("1.9.9", "v2.0.0") === -1);
+  ok("四段比较", OJ.compareVersions("1.5.0.2", "1.5.0.1") === 1);
+  ok("非法版本", OJ.compareVersions("abc", "1.5.0") === null);
+  var updNew = OJ.updateCheckStatus("1.4.1", "1.4.1", "v1.5.0", "2026-12-06T10:00:00Z");
+  ok("最新正式版更新", updNew.kind === "newer" && updNew.newer === true, updNew);
+  ok("日期", updNew.text.indexOf("2026-12-06") >= 0, updNew.text);
+  var updSame = OJ.updateCheckStatus("1.5.0", "1.5.0", "v1.5.0", "");
+  ok("已是最新", updSame.text === "已是最新（v1.5.0）" && updSame.newer === false, updSame);
+  var updRc = OJ.updateCheckStatus("1.5.0", "1.5.0-rc.1", "v1.5.0", "");
+  ok("RC 遇上正式版", updRc.kind === "test-equal" && updRc.newer === true, updRc);
+  var updAhead = OJ.updateCheckStatus("1.6.0", "1.6.0-rc.1", "v1.5.0", "");
+  ok("RC 领先正式版", updAhead.kind === "ahead" && updAhead.newer === false, updAhead);
+  var updBad = OJ.updateCheckStatus("1.5.0", "1.5.0", "latest", "");
+  ok("非法 tag", updBad.kind === "invalid", updBad);
 }
 
 async function testActions() {

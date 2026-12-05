@@ -166,6 +166,48 @@ var OJ = (function () {
     };
   }
 
+  /* 版本比较：只比较最多四段数字，忽略前导 v 与 -rc.N 等后缀。 */
+  function parseVersionParts(value) {
+    var m = String(value == null ? "" : value).trim().match(/^[vV]?(\d+(?:\.\d+){0,3})/);
+    if (!m) return null;
+    var parts = m[1].split(".").map(function (n) { return Number(n); });
+    while (parts.length < 4) parts.push(0);
+    return { parts: parts, text: m[1] };
+  }
+
+  function compareVersions(a, b) {
+    var pa = parseVersionParts(a);
+    var pb = parseVersionParts(b);
+    if (!pa || !pb) return null;
+    for (var i = 0; i < 4; i++) {
+      if (pa.parts[i] !== pb.parts[i]) return pa.parts[i] < pb.parts[i] ? -1 : 1;
+    }
+    return 0;
+  }
+
+  /* 把「当前版本 vs 最新 Release」变成一段可直接展示的结果。 */
+  function updateCheckStatus(currentVersion, currentName, latestTag, publishedAt) {
+    var latest = parseVersionParts(latestTag);
+    var cmp = compareVersions(currentVersion, latestTag);
+    if (!latest || cmp === null) {
+      return { kind: "invalid", text: "检查结果无法识别", newer: false };
+    }
+    var date = /^\d{4}-\d{2}-\d{2}/.test(String(publishedAt || "")) ? String(publishedAt).slice(0, 10) : "";
+    var name = String(currentName || currentVersion || "");
+    var isTest = versionInfo({ version_name: name }).isTest;
+    var tag = "v" + latest.text;
+    if (cmp < 0) {
+      return { kind: "newer", text: "发现新版本 " + tag + (date ? "（" + date + "）" : ""), newer: true };
+    }
+    if (cmp > 0) {
+      return { kind: "ahead", text: "当前版本比最新正式版新（最新正式版 " + tag + "）", newer: false };
+    }
+    if (isTest) {
+      return { kind: "test-equal", text: "正式版 " + tag + " 已发布，当前是测试版", newer: true };
+    }
+    return { kind: "current", text: "已是最新（" + tag + "）", newer: false };
+  }
+
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
    * @param {string} rawUrl
    * @returns {"codeforces"|"atcoder"|"luogu"|"leetcode"|"nowcoder"|"acwing"|null} */
@@ -1403,6 +1445,8 @@ var OJ = (function () {
     platformOrder: platformOrder,
     enabledPlatformIds: enabledPlatformIds,
     versionInfo: versionInfo,
+    compareVersions: compareVersions,
+    updateCheckStatus: updateCheckStatus,
     activeTimers: activeTimers,
     platformSummary: platformSummary,
     autoStartFor: autoStartFor,

@@ -193,3 +193,7 @@ git commit -m "chore: 开始 v1.5.0-rc.1"
 ## 发布（需用户确认）
 
 本地验证通过后，打 annotated tag `v1.5.0-rc.1` 并推送；RC 按新规则不签名，Release 只含两个 zip 与 SHA256SUMS。正式版 `v1.5.0` 在用户确认后另发，届时提交 AMO 签名。
+
+## 实现修订（2026-12-05）
+
+原计划用 GitHub API + 可选权限兜底，因未登录限流 403/429 改为静态文件：`popup.js` 的 `VERSION_FILES` 读 `main` 的 `version.json`（备用 jsDelivr），删除 `optional_host_permissions`，新增仓库根 `version.json`；正式版发布前更新该文件，`release.yml` 对正式版校验。Task 2/3 的 API 描述按此修订执行。

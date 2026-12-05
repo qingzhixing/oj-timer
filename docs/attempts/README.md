@@ -12,6 +12,7 @@
 - 改当前题目标题区前，先读 [title-band.md](title-band.md)。
 - 改版本号、打标签、发布前，先读 [语义化版本](../versioning.md) 和 [release-and-git.md](release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 配置前，先读 [firefox-signing.md](firefox-signing.md)。
+- 改更新检查或 GitHub API 访问前，先读 [update-check-403.md](update-check-403.md)。
 
 ## 关键术语
 
@@ -35,6 +36,7 @@
 | [title-band.md](title-band.md) | 标题带不要再做凸起；和计时器同用凹面，用紫色侧栏与字号建立层级。 |
 | [release-and-git.md](release-and-git.md) | 同尺寸改版本号可能被 Git 当成没变；暂存后必须核对 diff。 |
 | [firefox-signing.md](firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
+| [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
 
 ## 收录规则
 

@@ -145,7 +145,7 @@
         <tr><td>您填写的 OJ 用户名 / UID、平台开关、计时选项</td><td>查询对应平台的提交结果，恢复您的设置</td><td>本地保存；查询时只发给对应 OJ（AtCoder 为 kenkoooo.com API）</td></tr>
         <tr><td>剪贴板写入</td><td>仅在您点击“复制”导出时写入备份 JSON</td><td>否</td></tr>
         <tr><td>通知</td><td>检测到 AC 时在本机弹出系统通知</td><td>否</td></tr>
-        <tr><td>“检查更新”请求</td><td>手动查看是否有新版本</td><td>只访问 api.github.com 的公开 Release 信息；发送 IP 与浏览器 UA，不发送本地数据，结果不保存</td></tr>
+        <tr><td>“检查更新”请求</td><td>手动查看是否有新版本</td><td>只访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；发送 IP 与浏览器 UA，不发送本地数据，结果不保存</td></tr>
       </tbody>
     </table>
     <p class="note"><b>Firefox 数据收集声明：</b>Firefox 版在安装时声明收集“个人身份信息”和“浏览活动”。这是因为查询提交记录时，扩展会把您填写的 OJ 用户名/UID 以及当前题目或比赛编号发送给对应的 OJ（AtCoder 使用公开的 kenkoooo.com API），仅用于判断是否 AC；不发送给开发者，也不发送给上述站点之外的第三方，不用于广告或分析。</p>
@@ -162,7 +162,7 @@
     <ul>
       <li>扩展没有开发者服务器，不发送遥测、崩溃报告、使用统计或广告标识。</li>
       <li>为了检测 AC，扩展会使用您浏览器中对应 OJ 的登录状态，向该 OJ 站点请求提交记录；请求只发往您正在使用的平台（AtCoder 还会使用其公开的 kenkoooo.com API）。这是提供功能所必需的，不构成向开发者共享数据。</li>
-      <li>只有在您点击“检查更新”时，扩展才会访问 api.github.com 获取公开的 Release 信息；请求只包含 IP 与浏览器 UA，不发送计时、记录或设置，结果只在界面展示，不保存。</li>
+      <li>只有在您点击“检查更新”时，扩展才会访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；请求只包含 IP 与浏览器 UA，不发送计时、记录或设置，结果只在界面展示，不保存。</li>
       <li>扩展不会把数据出售、出租或共享给数据经纪商、广告商或其他第三方。</li>
       <li>扩展不加载远程代码；所有 JavaScript 都随扩展包一起分发。</li>
     </ul>
@@ -204,7 +204,7 @@
         <li><b>Optional OJ handle/UID and settings:</b> used to query submission results on the corresponding platform and to restore your preferences. They stay in local storage and are sent only to that platform's public submission API when checking submissions (AtCoder uses kenkoooo.com).</li>
         <li><b>Clipboard:</b> written only when you click Copy export. The extension reads clipboard contents only when you deliberately paste a backup into the import box.</li>
         <li><b>Notifications:</b> generated locally when an AC is detected.</li>
-        <li><b>Update check:</b> when you click Check for updates, the extension requests public release metadata from api.github.com. Only your IP address and browser user agent are sent; timer, records, and settings are not, and the result is not stored.</li>
+        <li><b>Update check:</b> when you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; timer, records, and settings are not, and the result is not stored.</li>
       </ul>
 
       <h3>Storage and retention</h3>
@@ -212,7 +212,7 @@
 
       <h3>Transmission and sharing</h3>
       <p>There is no developer server, telemetry, crash reporting, or advertising. To detect AC, the extension uses your existing browser session to request submission data from the OJ site you are already using (AtCoder also uses its public kenkoooo.com API). The extension does not sell, rent, or share data with data brokers, advertisers, or other third parties, and it does not execute remote code.</p>
-      <p>When you click Check for updates, the extension requests public release metadata from api.github.com. Only your IP address and browser user agent are sent; no local data is included, and the result is not stored.</p>
+      <p>When you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; no local data is included, and the result is not stored.</p>
       <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information and browsing activity. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results. The data is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics.</p>
 
       <h3>Permissions</h3>
@@ -222,7 +222,6 @@
         <li><code>notifications</code> — show a local notification when an AC is detected.</li>
         <li><code>clipboardWrite</code> — write a backup JSON to the clipboard when you click Copy export.</li>
         <li>Host permissions — read problem pages and submission status on the six supported OJ sites only.</li>
-        <li>Optional <code>https://api.github.com/*</code> — requested only if a Check for updates request is blocked by the browser; used solely to read public release metadata.</li>
       </ul>
 
       <h3>Your choices</h3>

@@ -37,7 +37,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - No developer backend, telemetry, advertising, or analytics.
 - Timers, AC records, and settings stay in local browser storage and are not synced across devices.
 - Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
-- Only when you click Check for updates does the extension request public release metadata from api.github.com; only your IP address and browser user agent are sent, no timer or settings data, and the result is not stored.
+- Only when you click Check for updates does the extension read a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback); only your IP address and browser user agent are sent, no timer or settings data, and the result is not stored.
 - The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party.
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
 - The clipboard is written only when you click Copy export. Pasted content is received only when you deliberately paste into the import box.
@@ -71,7 +71,6 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | Nowcoder host permission | Recognize problems, show the pill, and read submission status on Nowcoder. |
 | AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |
 | `https://kenkoooo.com/*` | Read AtCoder's public submission API for AC detection. |
-| `https://api.github.com/*` (optional) | Requested only if a Check for updates request is blocked by the browser; reads public release metadata. |
 
 ## Remote code
 

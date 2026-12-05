@@ -28,14 +28,14 @@ OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题�
 - **拖入导入**：把 JSON 文件拖进弹窗，或直接粘贴内容；计时数据按题目和开始时间合并，开始时间相同保留本地，不同则导入为新计时，运行中的计时转为暂停。
 - **页面胶囊**：在题目页右下角提供暂停/继续、检测、完成、重置、清空五个快捷操作。
 - **跨浏览器**：Chrome / Edge 102+ 与 Firefox 140+ 使用同一套源码。
-- **手动检查更新**：设置页可查询 GitHub 最新正式版；只展示结果并给出 Releases 链接，不自动下载或安装。
+- **手动检查更新**：设置页可查询最新正式版（读取仓库里的 version.json）；只展示结果并给出 Releases 链接，不自动下载或安装。
 
 ### 数据与隐私
 
 - 不运营开发者后端，不收集遥测、广告或分析数据。
 - 计时器、AC 记录和设置只保存在本机浏览器存储中，不跨设备同步。
 - 查询提交记录时只访问你正在使用的 OJ 站点（AtCoder 使用公开的 kenkoooo.com API）；不读取账号密码。
-- 只有你点击「检查更新」时才访问 api.github.com 获取公开的 Release 信息；只发送 IP 与浏览器 UA，不发送计时、记录或设置，结果不保存。
+- 只有你点击「检查更新」时才读取 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；只发送 IP 与浏览器 UA，不发送计时、记录或设置，结果不保存。
 - Firefox 版会声明收集「个人身份信息」和「浏览活动」：查询提交记录时只把 OJ 用户名/UID 与题目/比赛编号发给对应的 OJ（AtCoder 为 kenkoooo.com API），不发给开发者或其他第三方。
 - 注：Firefox 的「浏览活动」分类比 Chrome 的「网页浏览历史」更宽，包含受支持题目页的访问；扩展仍不收集完整浏览历史。
 - 剪贴板只在你点击“复制”导出时写入；只有你主动粘贴到导入框时才会接收粘贴内容。
@@ -69,7 +69,6 @@ OJ Timer 是 MIT 许可的开源项目，源码与更新日志见 GitHub。遇�
 | `https://ac.nowcoder.com/*` | 在牛客题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://www.acwing.com/*`、`https://acwing.com/*` | 在 AcWing 题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://kenkoooo.com/*` | 读取 AtCoder 公开的提交结果 API，用于 AC 检测。 |
-| `https://api.github.com/*`（可选） | 仅在「检查更新」请求被浏览器拦截时按需申请，用于读取公开的 Release 信息。 |
 
 ## 远程代码
 

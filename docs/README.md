@@ -14,6 +14,7 @@
 | [标题带](attempts/title-band.md) | 标题带和计时器同为凹面，不要再做凸起。 |
 | [发布与 Git](attempts/release-and-git.md) | 同尺寸版本号可能被 Git 忽略；暂存后必须核对 diff。 |
 | [Firefox 签名](attempts/firefox-signing.md) | 签名只能走 AMO；同一版本号不能二次上传。 |
+| [检查更新](attempts/update-check-403.md) | GitHub API 会 403/429；改读 main 的 version.json。 |
 
 ## 开发规范
 

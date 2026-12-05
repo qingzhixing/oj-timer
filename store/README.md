@@ -115,6 +115,7 @@ python scripts/package.py
 - [ ] Chrome 包 manifest 是 `manifest.json`；Firefox 包 manifest 是 `manifest.firefox.json` 且重命名为 `manifest.json`
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
 - [ ] 版本号、截图版本号、商店文案一致
+- [ ] 正式版：`main` 的 `version.json` 已改为本次版本；RC 不校验
 - [ ] 上架成功后再把 README 的“尚未上架”改成商店链接
 
 ## 当前状态

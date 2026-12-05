@@ -38,6 +38,17 @@ jobs:
           echo "tag=$tag base=$base manifest=$ver"
           test "$base" = "$ver" || { echo "::error::tag $tag（版本基 $base）与清单版本 $ver 不一致；RC tag 只允许 vX.Y.Z-rc.N 形式，打 tag 前请先同步两个清单的 version"; exit 1; }
 
+      - name: 正式版 version.json 必须与清单一致（RC 跳过）
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == *-rc.* ]]; then
+            echo "::notice::RC 不校验 version.json：RC 不签名，正式版打 tag 前再改"
+            exit 0
+          fi
+          ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
+          vj=$(python -c "import json;print(json.load(open('version.json'))['version'])")
+          echo "manifest=$ver version.json=$vj"
+          test "$ver" = "$vj" || { echo "::error::version.json 是 $vj，与清单 $ver 不一致；正式版打 tag 前先把 version.json 改成 $ver 并推送 main"; exit 1; }
+
       - name: 打包
         run: python scripts/package.py
 

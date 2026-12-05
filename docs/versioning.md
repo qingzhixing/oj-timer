@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.5.0-rc.1`，这是「手动检查更新」MINOR 版本线的候选版：设置页可手动查询 GitHub 最新正式版，不自动检查、不自动下载。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前 `main` 是 `1.5.0-rc.1`，这是「手动检查更新」MINOR 版本线的候选版：设置页可手动查询 GitHub 最新正式版（读 `main` 分支的 `version.json`，不调用 GitHub API），不自动检查、不自动下载。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -160,7 +160,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 ## 6. 发布检查清单
 
 1. **定版本**：按第 3 节判断 MAJOR/MINOR/PATCH；先写目标核心版本，再开 `-rc.1`。
-2. **改所有版本面**：按第 5 节逐项改；两个清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。
+2. **改所有版本面**：按第 5 节逐项改；两个清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
 3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :manifest.firefox.json` 确认暂存内容，不要只看 `git status`。
 4. **跑验证**：
    ```bash
@@ -176,7 +176,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
    git tag -a v1.3.2-rc.2 -m "v1.3.2-rc.2"
    git push github v1.3.2-rc.2
    ```
-8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本。
+8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本；正式版另确认 `main` 的 `version.json` 已指向该版本。
 9. **补文档**：发布后在 `docs/attempts/release-and-git.md` 的标签历史和版本历史里各补一条，再提交一次文档。
 
 ## 7. 发布说明怎么写

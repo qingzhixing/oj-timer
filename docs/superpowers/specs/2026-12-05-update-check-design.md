@@ -100,3 +100,12 @@
 ## 回滚
 
 删除按钮与处理函数、移除两个清单里的 `optional_host_permissions`，即回到现状；不涉及数据迁移。
+
+## 实现修订（2026-12-05）：改用静态 version.json
+
+原设计调用 GitHub API。实测未登录 API 会 403/429（60 次/小时/IP），且 `github.com` 在用户网络下不可达，因此不再调用 API：
+
+- 主源 `https://raw.githubusercontent.com/qingzhixing/oj-timer/main/version.json`，网络错误 / 超时 / 403 / 429 / 5xx 时备用 `https://cdn.jsdelivr.net/gh/qingzhixing/oj-timer@main/version.json`。
+- 格式：`{ "version": "1.4.1", "published_at": "2026-12-05", "html_url": "https://github.com/qingzhixing/oj-timer/releases/tag/v1.4.1" }`。
+- 删除两个清单的 `optional_host_permissions` 与 `permissions.request` 兜底；失败提示按 `http-403`、`timeout`、`network` 等分类。
+- 发布正式版前必须更新 `version.json` 并推送 `main`；`release.yml` 校验清单与 `version.json` 一致（RC 跳过）。

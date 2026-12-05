@@ -31,6 +31,7 @@
 
 - node tests/run-tests.js 覆盖：历史合并去重、创建 secret gist 且请求体不含 Token、已有 Gist 先拉后合并、远端设置覆盖、本地设置时间戳为 0 时采用远端、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、断开清除 Token。
 - 当前全量测试 pass=346 fail=0。
+- 已随 `v1.6.0-rc.1` 发布（2026-12-05，prerelease），Release run 47511074971 成功；正式版 `1.6.0` 等实测后再发。
 - Gist 内容与文件大小受 GitHub 限制；3000 条记录接近上限，若 GitHub 返回 422，界面会显示错误，本地记录不会丢失。
 
 ## 下次不要

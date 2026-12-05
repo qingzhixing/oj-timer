@@ -30,7 +30,7 @@
 - 如果 `git diff --cached` 为空：先 `touch` 两个清单和 `version.json` 再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
 - 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
 - `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。
-- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）→ `v1.5.0-rc.1`（`cbdb7a5`）→ `v1.5.0`（`80bd28a`）→ `v1.5.1-rc.1`（`f8c05ac`）→ `v1.5.1-rc.2`（`4ab1caf`）→ `v1.5.1-rc.3`（`a600990`）→ `v1.5.1`（`f08a7be`）→ `v1.5.2-rc.1`（`6fbc9af`）→ `v1.5.2`（`a6629e9`）。当前 `main` 清单是 `1.6.0` / `1.6.0-rc.1`（Gist 同步候选，待发布）。
+- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）→ `v1.5.0-rc.1`（`cbdb7a5`）→ `v1.5.0`（`80bd28a`）→ `v1.5.1-rc.1`（`f8c05ac`）→ `v1.5.1-rc.2`（`4ab1caf`）→ `v1.5.1-rc.3`（`a600990`）→ `v1.5.1`（`f08a7be`）→ `v1.5.2-rc.1`（`6fbc9af`）→ `v1.5.2`（`a6629e9`）→ `v1.6.0-rc.1`（`9b1c746`）。当前 `main` 清单是 `1.6.0` / `1.6.0-rc.1`（Gist 同步，RC 已发布，待正式版）。
 
 ## 验证
 
@@ -51,4 +51,4 @@
 
 - 版本规则：[语义化版本](../versioning.md)
 - 发布 workflow：[.github/workflows/release.yml](../../.github/workflows/release.yml)
-- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）、`v1.3.1-rc.6`（`cb53e15`）、`v1.3.1`（`05009c0`）、`v1.3.2-rc.2`（`2e90fd4`）、`v1.3.2`（`894bd3c`）、`v1.3.3`（`d21bb0a`）、`v1.4.0-rc.1`（`07546a5`）、`v1.4.1`（`d3fa28d`）、`v1.5.0-rc.1`（`cbdb7a5`）、`v1.5.0`（`80bd28a`）、`v1.5.1-rc.1`（`f8c05ac`）、`v1.5.1-rc.2`（`4ab1caf`）、`v1.5.1-rc.3`（`a600990`）、`v1.5.1`（`f08a7be`）、`v1.5.2-rc.1`（`6fbc9af`）、`v1.5.2`（`a6629e9`）；[最新 Release](https://github.com/qingzhixing/oj-timer/releases/latest)
+- 版本历史：`v1.3.0`（`3478fbb`）、`v1.3.1-rc.4`（`3830007`）、`v1.3.1-rc.5`（`456606b`）、`v1.3.1-rc.6`（`cb53e15`）、`v1.3.1`（`05009c0`）、`v1.3.2-rc.2`（`2e90fd4`）、`v1.3.2`（`894bd3c`）、`v1.3.3`（`d21bb0a`）、`v1.4.0-rc.1`（`07546a5`）、`v1.4.1`（`d3fa28d`）、`v1.5.0-rc.1`（`cbdb7a5`）、`v1.5.0`（`80bd28a`）、`v1.5.1-rc.1`（`f8c05ac`）、`v1.5.1-rc.2`（`4ab1caf`）、`v1.5.1-rc.3`（`a600990`）、`v1.5.1`（`f08a7be`）、`v1.5.2-rc.1`（`6fbc9af`）、`v1.5.2`（`a6629e9`）、`v1.6.0-rc.1`（`9b1c746`）；[最新 Release](https://github.com/qingzhixing/oj-timer/releases/latest)

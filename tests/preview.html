@@ -154,7 +154,21 @@
       ? { gistId: "gist123", gistUrl: "https://gist.github.com/gist123", lastSyncAt: Date.now() - 60000, lastError: "" }
       : { gistId: "", gistUrl: "", lastSyncAt: 0, lastError: "" };
   }
+  if (params.get("syncstatustest") === "1") {
+    SAMPLE.hasToken = true;
+    SAMPLE.sync = {
+      gistId: "gist123", gistUrl: "https://gist.github.com/gist123",
+      lastSyncAt: Date.now() - 60000, lastError: "",
+      lastSummary: "新增 2 个进行中的计时器 · 清理 1 个已结束的计时器 · 共 3 个进行中"
+    };
+  }
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
+  if (params.get("tabtest") === "1") {
+    SAMPLE.settings.enabledPlatforms = {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: true, nowcoder: true, acwing: true
+    };
+  }
   if (params.get("off") === "1") {
     SAMPLE.settings.enabledPlatforms = {
       codeforces: false, atcoder: false, luogu: false,
@@ -953,6 +967,33 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runSyncStatusTest() {
+    function fail(message) { document.title = "SYNC_STATUS_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var status = d.getElementById("syncStatus");
+      if (!status) return fail("no status");
+      function check(label) {
+        var text = status.textContent;
+        if (text.indexOf("上次同步：") < 0) return fail(label + " text=" + text);
+        if (text.indexOf("新增 2 个进行中的计时器") < 0) return fail(label + " summary missing");
+        if (text.indexOf("共 3 个进行中") < 0) return fail(label + " count missing");
+        return true;
+      }
+      setTimeout(function () {
+        if (!check("initial")) return;
+        w.__fireStorageChange();
+        setTimeout(function () {
+          if (!check("after render")) return;
+          document.title = "SYNC_STATUS_PASS text=" + status.textContent;
+        }, 160);
+      }, 140);
+    } catch (err) { fail(err.message); }
+  }
+
   function runUpdateTest() {
     function fail(message) { document.title = "UPDATE_FAIL " + message; }
     try {
@@ -1257,6 +1298,7 @@
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
+      if (params.get("syncstatustest") === "1") setTimeout(runSyncStatusTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);

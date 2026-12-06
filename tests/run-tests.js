@@ -1661,6 +1661,25 @@ async function testBackupImportExport() {
     store.history.some(function (h) { return h.key === "cf:new"; }), store);
 }
 
+function testSyncResultSummary() {
+  section("跨设备同步：结果摘要");
+  var summary = typeof OJ.syncResultSummary === "function" ? OJ.syncResultSummary({
+    created: true,
+    timersAdded: 1, timersUpdated: 2, timersRemoved: 3,
+    historyAdded: 4, historyCount: 5, timerCount: 6
+  }) : "";
+  ok("同步摘要包含新增、更新与清理",
+    summary.indexOf("已创建 Gist") >= 0 &&
+    summary.indexOf("新增 1 个进行中的计时器") >= 0 &&
+    summary.indexOf("更新 2 个进行中的计时器") >= 0 &&
+    summary.indexOf("清理 3 个已结束的计时器") >= 0, summary);
+  ok("同步摘要包含最终数量", summary.indexOf("共 6 个进行中") >= 0 &&
+    summary.indexOf("共 5 条 AC") >= 0, summary);
+  ok("同步摘要空结果标记为已是最新",
+    typeof OJ.syncResultSummary === "function" && OJ.syncResultSummary({}) === "已是最新",
+    typeof OJ.syncResultSummary === "function" ? OJ.syncResultSummary({}) : "missing");
+}
+
 async function testGistSync() {
   section("跨设备同步：合并历史、进行中计时器与 Gist 手动同步");
 
@@ -1756,6 +1775,10 @@ async function testGistSync() {
   ok("首次同步创建 secret gist",
     created.ok === true && created.created === true && store.sync.gistId === "gist-new" &&
     store.syncToken === "tok" && store.sync.lastError === "" && created.timerCount === 2, created);
+  ok("首次同步把摘要写入本地状态",
+    /已创建 Gist/.test(created.lastSummary || "") &&
+    /共 2 个进行中/.test(store.sync.lastSummary || ""),
+    { result: created.lastSummary, sync: store.sync.lastSummary });
   var status1 = await send({ type: OJ.Msg.SYNC_STATUS });
   ok("同步状态：保存 Token 后返回 hasToken", status1.ok === true && status1.hasToken === true, status1);
   var postCall = calls.filter(function (c) { return c.method === "POST"; })[0];
@@ -1779,6 +1802,11 @@ async function testGistSync() {
     synced.timersAdded === 1 && synced.timersUpdated === 1 &&
     synced.timersSkipped === 1 && synced.timersInvalid === 1 &&
     synced.timerCount === 3, synced);
+  ok("同步把结果摘要写入本地状态",
+    /新增 1 个进行中的计时器/.test(synced.lastSummary || "") &&
+    /共 3 个进行中/.test(store.sync.lastSummary || "") &&
+    synced.lastSummary === store.sync.lastSummary,
+    { result: synced.lastSummary, sync: store.sync.lastSummary });
   ok("远端当前题目在本地无活动题时接管",
     synced.currentApplied === true && store.ui.current && store.ui.current.key === "cf:1N", store.ui.current);
   ok("本地运行中与 AC 计时器保持不变",
@@ -1821,6 +1849,7 @@ async function testGistSync() {
   ok("断开同步清除本机 Token 与 gist",
     disconnected.ok === true && store.syncToken === "" && store.sync.gistId === "",
     { sync: store.sync, token: store.syncToken });
+  ok("断开同步清除本机摘要", store.sync.lastSummary === "", store.sync.lastSummary);
   var status2 = await send({ type: OJ.Msg.SYNC_STATUS });
   ok("同步状态：断开后无本机 Token", status2.ok === true && status2.hasToken === false, status2);
   delete routes["https://api.github.com/gists"];
@@ -2011,6 +2040,7 @@ async function testTickSkipsClosedCurrent() {
   await testWriteChannels();
   await testTimeEditing();
   await testBackupImportExport();
+  testSyncResultSummary();
   await testGistSync();
   await testSyncDropsTimerAcceptedElsewhere();
   await testDeletedHistorySync();

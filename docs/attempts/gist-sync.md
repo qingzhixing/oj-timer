@@ -30,6 +30,7 @@
 - PATCH 失败返回 partial: true：本地已经完成合并，但提示“已合并本地，但上传失败”，不撤销本地结果。
 - Token 存在 chrome.storage.local 的独立键 syncToken，不属于 settings，不写入备份，也不写入 Gist。界面用 password 输入框；断开时清除 Token 和 Gist 绑定。
 - 请求带 Authorization: Bearer、X-GitHub-Api-Version: 2022-11-28 和 15 秒超时；非 2xx 把 HTTP 状态映射为 http-<status>，401 提示 Token 无效或权限不足。
+- 同步成功后把结果摘要存到 `sync.lastSummary`（只含数量，最多 400 字，仅本机）；设置页重绘或重开 popup 仍显示“上次同步：时间 · 摘要”，断开时清空。
 - 两个 manifest 的 host_permissions 都加 https://api.github.com/*；不点“同步”不会发起任何 GitHub API 请求。
 
 ## 验证

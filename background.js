@@ -494,19 +494,23 @@ async function createGist(token) {
   }
   if (!gist || !gist.id) return syncFailure(syncError("GitHub 没有返回 Gist ID", "format"));
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
+  var now = Date.now();
+  var result = {
+    ok: true, created: true, gistId: gist.id, gistUrl: gist.html_url || "",
+    lastSyncAt: now, historyCount: payload.history.length, remoteCount: 0,
+    historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
+    timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0, timersRemoved: 0,
+    timerCount: payload.timers.length, currentApplied: false
+  };
+  result.lastSummary = OJ.syncResultSummary(result);
   await withStore(function (st) {
     st.sync.gistId = gist.id;
     st.sync.gistUrl = gist.html_url || "";
-    st.sync.lastSyncAt = Date.now();
+    st.sync.lastSyncAt = now;
     st.sync.lastError = "";
+    st.sync.lastSummary = result.lastSummary;
   });
-  return {
-    ok: true, created: true, gistId: gist.id, gistUrl: gist.html_url || "",
-    lastSyncAt: Date.now(), historyCount: payload.history.length, remoteCount: 0,
-    historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
-    timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0,
-    timerCount: payload.timers.length, currentApplied: false
-  };
+  return result;
 }
 
 async function syncExistingGist(token, gistId) {
@@ -580,13 +584,19 @@ async function syncExistingGist(token, gistId) {
   }
 
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
+  var now = Date.now();
+  var result = Object.assign({
+    ok: true, created: false, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
+  }, merged.stats);
+  result.lastSummary = OJ.syncResultSummary(result);
   await withStore(function (s) {
     s.sync.gistId = gistId;
     s.sync.gistUrl = gist.html_url || s.sync.gistUrl;
-    s.sync.lastSyncAt = Date.now();
+    s.sync.lastSyncAt = now;
     s.sync.lastError = "";
+    s.sync.lastSummary = result.lastSummary;
   });
-  return Object.assign({ ok: true, created: false, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: Date.now() }, merged.stats);
+  return result;
 }
 
 async function runGistSync(input) {
@@ -605,6 +615,7 @@ async function disconnectGist() {
     s.sync.gistUrl = "";
     s.sync.lastSyncAt = 0;
     s.sync.lastError = "";
+    s.sync.lastSummary = "";
   });
   await clearSyncToken();
   return { ok: true };

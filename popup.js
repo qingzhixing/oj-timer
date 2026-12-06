@@ -787,7 +787,8 @@
     updateSyncOpenButton();
     if (!syncBusy) {
       if (sy.lastError) showSyncStatus("上次同步失败：" + sy.lastError, "error");
-      else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt));
+      else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt) +
+        (sy.lastSummary ? " · " + sy.lastSummary : ""));
       else showSyncStatus("尚未同步");
     }
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
@@ -1340,20 +1341,10 @@
         return load().then(function () { showSyncStatus(msg, "error"); });
       }
       if (tokenEl) tokenEl.value = "";
-      var parts = [];
-      if (res.created) parts.push("已创建 Gist");
-      if (res.timersAdded) parts.push("新增 " + res.timersAdded + " 个进行中的计时器");
-      if (res.timersUpdated) parts.push("更新 " + res.timersUpdated + " 个进行中的计时器");
-      if (res.timersInvalid) parts.push("跳过 " + res.timersInvalid + " 个损坏计时器");
-      if (res.currentApplied) parts.push("已切换到远端当前题目");
-      if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条 AC");
-      if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条 AC");
-      if (res.historyDeleted) parts.push("删除 " + res.historyDeleted + " 条 AC");
-      if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
-      if (!parts.length) parts.push("已是最新");
-      if (res.timerCount != null) parts.push("共 " + res.timerCount + " 个进行中");
-      if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条 AC");
-      return load().then(function () { showSyncStatus(parts.join(" · "), "ok"); });
+      return load().then(function () {
+        showSyncStatus("上次同步：" + formatSyncTime(state.sync.lastSyncAt) +
+          (state.sync.lastSummary ? " · " + state.sync.lastSummary : ""), "ok");
+      });
     }).catch(function (err) {
       syncBusy = false;
       $("syncRun").disabled = false;

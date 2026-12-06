@@ -37,7 +37,8 @@ var OJ = (function () {
     gistId: "",
     gistUrl: "",
     lastSyncAt: 0,
-    lastError: ""
+    lastError: "",
+    lastSummary: ""
   };
 
   /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
@@ -91,7 +92,8 @@ var OJ = (function () {
       gistId: backupText(src.gistId, 100).trim(),
       gistUrl: backupText(src.gistUrl, 300).trim(),
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
-      lastError: backupText(src.lastError, 300).trim()
+      lastError: backupText(src.lastError, 300).trim(),
+      lastSummary: backupText(src.lastSummary, 400).trim()
     };
   }
 
@@ -1720,6 +1722,26 @@ var OJ = (function () {
     };
   }
 
+  /** 把一次同步的统计压成一行本地摘要；只含数量，不含题目或账号信息。 */
+  function syncResultSummary(res) {
+    res = res && typeof res === "object" ? res : {};
+    var parts = [];
+    if (res.created) parts.push("已创建 Gist");
+    if (res.timersAdded) parts.push("新增 " + res.timersAdded + " 个进行中的计时器");
+    if (res.timersUpdated) parts.push("更新 " + res.timersUpdated + " 个进行中的计时器");
+    if (res.timersRemoved) parts.push("清理 " + res.timersRemoved + " 个已结束的计时器");
+    if (res.timersInvalid) parts.push("跳过 " + res.timersInvalid + " 个损坏计时器");
+    if (res.currentApplied) parts.push("已切换到远端当前题目");
+    if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条 AC");
+    if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条 AC");
+    if (res.historyDeleted) parts.push("删除 " + res.historyDeleted + " 条 AC");
+    if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
+    if (!parts.length) parts.push("已是最新");
+    if (res.timerCount != null) parts.push("共 " + res.timerCount + " 个进行中");
+    if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条 AC");
+    return parts.join(" · ");
+  }
+
   /** 远端历史里出现 AC 后，删除在 AC 之前开始、已被另一台设备结束的本地活动计时器；
    *  AC 之后才开始的是新一次尝试，保留。 */
   function reconcileSyncTimersWithHistory(timers, history) {
@@ -1948,6 +1970,7 @@ var OJ = (function () {
     mergeSyncHistory: mergeSyncHistory,
     syncTimerSnapshot: syncTimerSnapshot,
     mergeSyncTimers: mergeSyncTimers,
+    syncResultSummary: syncResultSummary,
     reconcileSyncTimersWithHistory: reconcileSyncTimersWithHistory,
     readState: readState,
     timerBackupSnapshot: timerBackupSnapshot,

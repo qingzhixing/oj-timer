@@ -56,7 +56,7 @@
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
       font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
     }
-    .pill.paused .time { color: #fcfcfc; }
+    .pill.paused .time { color: #5f6274; text-shadow: none; }
     .pill.ac .time { color: #f0e6ff; }
     .pill.ac { border-color: var(--accent); }
     .pill.ac .screen { border-color: var(--accent); }

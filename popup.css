@@ -674,6 +674,8 @@ textarea {
   text-shadow: 0 2px 0 #3e3e3f;
 }
 
+.nowClock[data-status="paused"] { text-shadow: none; }
+
 .nowState {
   text-align: center;
   font-size: 11px;
@@ -945,6 +947,7 @@ textarea {
 .item .sub,
 .item .hint { color: #d5d6df; font-weight: 600; text-shadow: none; }
 .item .dur { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
+.item .dur[data-status="paused"] { text-shadow: none; }
 
 /* ---------- 焦点与动效 ---------- */
 :focus-visible {

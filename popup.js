@@ -387,6 +387,7 @@
   }
 
   function durationColor(status) {
+    if (status === "paused") return "#5f6274";
     return status === "ac" ? "#f0e6ff" : "#fcfcfc";
   }
 
@@ -487,6 +488,7 @@
   function durationEl(ms, status) {
     var dur = document.createElement("div");
     dur.className = "dur";
+    dur.dataset.status = status;
     setTime(dur, OJ.fmtDuration(ms), durationColor(status));
     dur.addEventListener("click", function (event) { event.stopPropagation(); });
     return dur;
@@ -631,6 +633,7 @@
 
     var status = t ? t.status : "idle";
     var nowEl = $("nowClock");
+    nowEl.dataset.status = status;
     setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     var openEl = $("nowOpen");
     if (openEl) openEl.hidden = !cur.url;

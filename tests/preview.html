@@ -136,6 +136,18 @@
     idleTimer.accumulatedMs = 0;
     idleTimer.pausedBy = null;
   }
+  if (params.get("pausedtest") === "1") {
+    var pausedTimer = SAMPLE.timers["cf:1900A"];
+    pausedTimer.status = "paused";
+    pausedTimer.startedAt = null;
+    pausedTimer.accumulatedMs = 23 * 60000;
+    pausedTimer.pausedBy = "user";
+    var runningTimer = SAMPLE.timers["lg:P1001"];
+    runningTimer.status = "running";
+    runningTimer.startedAt = Date.now() - 8 * 60000;
+    runningTimer.accumulatedMs = 0;
+    runningTimer.pausedBy = null;
+  }
   if (params.get("synctest")) {
     SAMPLE.hasToken = params.get("synctest") === "1";
     SAMPLE.sync = SAMPLE.hasToken
@@ -1075,6 +1087,34 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runPausedColorTest() {
+    function fail(message) { document.title = "PAUSE_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var clock = d.getElementById("nowClock");
+      var state = d.getElementById("nowState");
+      if (!clock || !state) return fail("clock/state missing");
+      if (state.dataset.status !== "paused") return fail("status=" + state.dataset.status);
+      var pausedClock = w.getComputedStyle(clock).color;
+      var pausedDurEl = d.querySelector('.item[data-status="paused"] .dur');
+      var runningDurEl = d.querySelector('.item[data-status="running"] .dur');
+      if (!pausedDurEl || !runningDurEl) return fail("rows missing");
+      var pausedDur = w.getComputedStyle(pausedDurEl).color;
+      var runningDur = w.getComputedStyle(runningDurEl).color;
+      var pausedShadow = w.getComputedStyle(clock).textShadow;
+      var pausedDurShadow = w.getComputedStyle(pausedDurEl).textShadow;
+      var runningDurShadow = w.getComputedStyle(runningDurEl).textShadow;
+      if (pausedClock !== "rgb(95, 98, 116)") return fail("clock=" + pausedClock);
+      if (pausedDur !== pausedClock) return fail("dur=" + pausedDur);
+      if (runningDur === pausedClock) return fail("running=" + runningDur);
+      if (pausedShadow !== "none") return fail("clock shadow=" + pausedShadow);
+      if (pausedDurShadow !== "none") return fail("dur shadow=" + pausedDurShadow);
+      if (runningDurShadow === "none") return fail("running shadow missing");
+      document.title = "PAUSE_PASS clock=" + pausedClock + " running=" + runningDur + " shadow=none";
+    } catch (err) { fail(err.message); }
+  }
+
   function runPillSettingTest() {
     function fail(message) { document.title = "PILL_FAIL " + message; }
     try {
@@ -1222,6 +1262,7 @@
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
       if (params.get("statstest") === "filter") setTimeout(runStatsFilterTest, 300);
       if (params.get("statstest") === "off") setTimeout(runStatsEmptyTest, 300);
+      if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {

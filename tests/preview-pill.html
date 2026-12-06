@@ -29,6 +29,7 @@
 
 <script src="../common.js"></script>
 <script>
+  var params = new URLSearchParams(location.search);
 
   /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
   function markup(state, time, toast, confirm) {
@@ -62,6 +63,36 @@
     mount("h3", "ac", "41:37", false);
     mount("h4", "ac", "41:37", true);
     mount("h5", "running", "23:05", false, true);
+    if (params.get("paustest") === "1") setTimeout(function () {
+      try {
+        var time = function (id) {
+          return getComputedStyle(document.getElementById(id).shadowRoot.querySelector(".time")).color;
+        };
+        var shadow = function (id) {
+          return getComputedStyle(document.getElementById(id).shadowRoot.querySelector(".time")).textShadow;
+        };
+        var running = time("h1");
+        var paused = time("h2");
+        var ac = time("h3");
+        var runningShadow = shadow("h1");
+        var pausedShadow = shadow("h2");
+        if (pausedShadow !== "none") {
+          document.title = "PILL_PAUSE_FAIL shadow=" + pausedShadow;
+        } else if (runningShadow === "none") {
+          document.title = "PILL_PAUSE_FAIL running shadow missing";
+        } else if (paused !== "rgb(95, 98, 116)") {
+          document.title = "PILL_PAUSE_FAIL paused=" + paused;
+        } else if (paused === running) {
+          document.title = "PILL_PAUSE_FAIL running=" + running;
+        } else if (paused === ac) {
+          document.title = "PILL_PAUSE_FAIL ac=" + ac;
+        } else {
+          document.title = "PILL_PAUSE_PASS paused=" + paused + " running=" + running + " ac=" + ac;
+        }
+      } catch (err) {
+        document.title = "PILL_PAUSE_FAIL " + err.message;
+      }
+    }, 80);
   }).catch(function (e) {
     document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
   });

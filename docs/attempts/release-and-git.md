@@ -36,9 +36,9 @@
 
 - `git diff --cached --check` 无空白错误；`git diff --cached --stat` 的文件数符合预期。
 - `git show :manifest.json` 与 `git show :manifest.firefox.json` 的 `version` / `version_name` 一致且等于 tag 基版本。
-- `node tests/run-tests.js` 全部通过；`python scripts/package.py` 生成两个 zip；Release workflow 成功。
+- `node tests/run-tests.js` 全部通过；`python scripts/package.py` 生成两个 zip；Release workflow 成功。RC 发布后核对 Release 页面是 prerelease、三个资产（chrome zip、firefox zip、`SHA256SUMS.txt`）都存在即可，不必每次都下载 zip 复算哈希；正式版、或打包脚本/清单有改动时，再下载并 `sha256sum -c`、核对包内 manifest。
 - 默认关闭全部 OJ 后，商店平台截图必须给 preview 传 `only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing`，否则截到的是空状态；`store/build_assets.py` 已固定该参数。
-- Windows MSYS 没有 `unzip` 时，用 `python -c` + `zipfile` 读取 zip 内 manifest，不要跳过包内版本核对。
+- 需要核对包内容时，Windows MSYS 没有 `unzip`，用 `python -c` + `zipfile` 读取 zip 内 manifest，不要只凭文件名判断版本。
 
 ## 下次不要
 

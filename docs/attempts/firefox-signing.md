@@ -1,7 +1,7 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名）
-> 最后核对：2026-12-05
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，Release 先发 zip，待补签名）
+> 最后核对：2026-12-06
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
@@ -85,6 +85,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 - 已验证（v1.5.2 补签名，2026-12-05）：手动提交 run 47506831212 创建 AMO 1.5.2（version id `6812513`，status `unreviewed`）；审核通过后 attach run 47506937018 下载 `oj-timer-1.5.2-firefox.xpi`（2191574 B，sha256 `7fbc963e…`）并重算 `SHA256SUMS.txt`。xpi 80 entries，含 5 个 `META-INF/` 签名条目，`version` 与 `version_name` 都是 1.5.2；三个资产 `sha256sum -c` 全 OK。
 - 已验证（v1.6.0，2026-12-05）：Release run 47523605489 成功（5m44s，非 prerelease），「AMO 签名（unlisted，仅正式版）」自动通过并附 `oj-timer-1.6.0-firefox.xpi`（2199639 B，sha256 `3025fd5c…`）；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.6.0，下载后 `sha256sum -c` 三个产物全 OK。
 - 已验证（v1.6.1，2026-12-05）：Release run 47528662332 成功（4m49s，非 prerelease），「AMO 签名（unlisted，仅正式版）」自动通过并附 `oj-timer-1.6.1-firefox.xpi`（2199722 B，sha256 `1a7500b0…`）；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.6.1，下载后 `sha256sum -c` 三个产物全 OK。
+- 待审核（v1.7.0，2026-12-06）：Release run 47629094686 成功（30m28s，非 prerelease），「AMO 签名（unlisted，仅正式版）」等待人工审核超时，按设计只发布两个 zip 与 `SHA256SUMS.txt`、无 xpi；AMO version id `6816163`（approval URL `https://addons.mozilla.org/en-US/developers/addon/9ff86a33a14a4d6ca905/versions/6816163`，status 待审）。审核通过后运行 `sign-firefox.yml`，输入 `tag=v1.7.0` 补挂 xpi。
 - 未验证：正式版 Firefox 实际点击安装（本机没有浏览器环境）。
 
 ## 下次不要

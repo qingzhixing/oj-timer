@@ -115,7 +115,7 @@ def screenshot(kind: str, label: str, headline: str, items, popup: Image.Image,
     draw.text((74, 196), headline, font=font(FONT_BOLD, 58), fill=INK, spacing=12)
     draw.rectangle([78, 360, 154, 366], fill=PURPLE)
     bullets(draw, 80, 406, items, font(FONT_REG, 23), 50)
-    draw.text((80, 714), "v1.6.1", font=font(FONT_UI_BOLD, 15), fill=MUTED)
+    draw.text((80, 714), "v1.7.0-rc.2", font=font(FONT_UI_BOLD, 15), fill=MUTED)
     draw.text((80, 740), "数据只存在本地  ·  无账号  ·  无遥测", font=font(FONT_REG, 15), fill="#8f8a9f")
     paste_popup(canvas, popup, 760, popup_y, popup_h)
     canvas.convert("RGB").save(out, optimize=True)
@@ -139,7 +139,7 @@ def promo_small(icon: Image.Image, out: Path):
         x, y = 22 + col * 133, 198 + row * 30
         d.rectangle([x, y, x + 124, y + 24], fill=CARD, outline="#3b3b4a")
         d.text((x + 8, y + 5), name, font=font(FONT_UI if name.isascii() else FONT_REG, 10), fill=MUTED)
-    d.text((22, 260), "v1.6.1  ·  本地存储", font=font(FONT_REG, 9), fill="#7f7a8f")
+    d.text((22, 260), "v1.7.0-rc.2  ·  本地存储", font=font(FONT_REG, 9), fill="#7f7a8f")
     canvas.convert("RGB").save(out, optimize=True)
     print("wrote", out, canvas.size)
 
@@ -158,7 +158,7 @@ def promo_large(icon: Image.Image, popup: Image.Image, out: Path):
     d.rectangle([80, 388, 150, 394], fill=PURPLE)
     bullets(d, 82, 410, ["六大 OJ 自动识别", "后台暂停，回来继续", "AC 后自动写入记录"],
             font(FONT_REG, 20), 36)
-    d.text((80, 526), "数据只存在本地  ·  无账号  ·  v1.6.1", font=font(FONT_REG, 12), fill="#8f8a9f")
+    d.text((80, 526), "数据只存在本地  ·  无账号  ·  v1.7.0-rc.2", font=font(FONT_REG, 12), fill="#8f8a9f")
     paste_popup(canvas, popup, 960, 30, 500)
     canvas.convert("RGB").save(out, optimize=True)
     print("wrote", out, canvas.size)
@@ -187,8 +187,8 @@ def find_chrome() -> str:
     raise SystemExit("Chrome not found")
 
 
-def capture(view: str, scrolltitle: str | None, tmp: Path, name: str) -> Image.Image:
-    query = f"doc=1&view={view}"
+def capture(view: str, scrolltitle: str | None, tmp: Path, name: str, extra: str = "") -> Image.Image:
+    query = f"doc=1&view={view}" + extra
     if scrolltitle:
         query += "&scrolltitle=" + urllib.parse.quote(scrolltitle)
     url = PREVIEW.as_uri() + "?" + query
@@ -219,7 +219,8 @@ def main():
             settings = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-settings2.png"))
         else:
             now = capture("now", None, tmp, "now")
-            plat = capture("platform", None, tmp, "platform")
+            plat = capture("platform", None, tmp, "platform",
+                           "&only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing")
             settings = capture("settings", "计时与记录", tmp, "settings")
         screenshot("now", "FOCUS TIMER", "打开题目\n一键开始计时",
                    ["六大 OJ 自动识别", "手动开始，按平台可开自动计时", "后台自动暂停，AC 自动记录"],

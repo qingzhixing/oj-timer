@@ -1826,6 +1826,59 @@ async function testGistSync() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testSyncDropsTimerAcceptedElsewhere() {
+  section("跨设备同步：远端 AC 后清理本地旧计时器");
+  var stale = {
+    key: "cf:1A", platform: "codeforces", pid: "1A", title: "A", url: "",
+    status: "running", startedAt: 1000, accumulatedMs: 0,
+    createdAt: 1000, updatedAt: 1000, attempts: 1
+  };
+  var retry = {
+    key: "cf:1B", platform: "codeforces", pid: "1B", title: "B", url: "",
+    status: "running", startedAt: 3000, accumulatedMs: 0,
+    createdAt: 3000, updatedAt: 3000, attempts: 1
+  };
+  var remoteHistory = [
+    { key: "cf:1A", platform: "codeforces", pid: "1A", title: "A", durationMs: 2000, acAt: 2000, updatedAt: 2000 },
+    { key: "cf:1B", platform: "codeforces", pid: "1B", title: "B", durationMs: 2000, acAt: 2000, updatedAt: 2000 },
+    { key: "cf:1C", platform: "codeforces", pid: "1C", title: "C", durationMs: 2000, acAt: 2000, updatedAt: 2000 }
+  ];
+  var remoteStale = {
+    key: "cf:1C", platform: "codeforces", pid: "1C", title: "C",
+    status: "paused", elapsedMs: 1500, createdAt: 1000, updatedAt: 1000
+  };
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 2, current: "",
+    timers: [remoteStale], history: remoteHistory, deletedHistory: []
+  };
+  store = {
+    settings: {}, history: [], timers: { "cf:1A": stale, "cf:1B": retry },
+    ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok", deletedHistory: []
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("远端 AC 清理 AC 之前开始的本地计时器",
+    !store.timers["cf:1A"] && store.history.some(function (h) { return h.key === "cf:1A"; }),
+    store.timers);
+  ok("远端 AC 不清理 AC 之后重新开始的计时器",
+    store.timers["cf:1B"] && store.timers["cf:1B"].status === "running", store.timers);
+  ok("远端残留的旧计时器同样被清理",
+    !store.timers["cf:1C"], store.timers);
+  ok("同步统计报告清理数量与最终活动计时器数",
+    synced.timersRemoved === 2 && synced.timerCount === 1, synced);
+  delete routes["https://api.github.com/gists"];
+}
+
 async function testDeletedHistorySync() {
   section("跨设备同步：删除 AC 后不会被远端历史复活");
   var base = { platform: "codeforces", pid: "2000A", title: "Gone", url: "https://codeforces.com/problemset/problem/2000/A" };
@@ -1959,6 +2012,7 @@ async function testTickSkipsClosedCurrent() {
   await testTimeEditing();
   await testBackupImportExport();
   await testGistSync();
+  await testSyncDropsTimerAcceptedElsewhere();
   await testDeletedHistorySync();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();

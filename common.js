@@ -1720,6 +1720,41 @@ var OJ = (function () {
     };
   }
 
+  /** 远端历史里出现 AC 后，删除在 AC 之前开始、已被另一台设备结束的本地活动计时器；
+   *  AC 之后才开始的是新一次尝试，保留。 */
+  function reconcileSyncTimersWithHistory(timers, history) {
+    var out = {};
+    Object.keys(timers || {}).forEach(function (k) {
+      if (timers[k] && typeof timers[k] === "object") out[k] = timers[k];
+    });
+    var latest = Object.create(null);
+    (Array.isArray(history) ? history : []).forEach(function (h) {
+      if (!h || !h.key) return;
+      var at = Number(h.acAt);
+      if (!isFinite(at) || at <= 0) return;
+      if (!(h.key in latest) || at > latest[h.key]) latest[h.key] = at;
+    });
+    var removed = 0;
+    Object.keys(out).forEach(function (k) {
+      var t = out[k];
+      if (!t || !t.key || !isSyncTimerActive(t.status)) return;
+      var acAt = latest[t.key];
+      if (!acAt) return;
+      var began = Number(t.createdAt);
+      if (!isFinite(began) || began <= 0) began = Number(t.startedAt);
+      if (!isFinite(began) || began <= 0) began = 0;
+      if (began <= acAt) {
+        delete out[k];
+        removed++;
+      }
+    });
+    var count = 0;
+    Object.keys(out).forEach(function (k) {
+      if (isSyncTimerActive(out[k].status)) count++;
+    });
+    return { timers: out, removed: removed, count: count };
+  }
+
   /** 同一道题按开始时间（createdAt）判断：同一开始时间保留本地，不同开始时间作为另一次计时导入。 */
   function uniqueBackupTimerKey(baseKey, createdAt, outTimers) {
     var base = backupText(baseKey, 160) || "timer";
@@ -1913,6 +1948,7 @@ var OJ = (function () {
     mergeSyncHistory: mergeSyncHistory,
     syncTimerSnapshot: syncTimerSnapshot,
     mergeSyncTimers: mergeSyncTimers,
+    reconcileSyncTimersWithHistory: reconcileSyncTimersWithHistory,
     readState: readState,
     timerBackupSnapshot: timerBackupSnapshot,
     mergeTimerBackup: mergeTimerBackup,

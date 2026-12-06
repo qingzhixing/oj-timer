@@ -533,7 +533,8 @@ async function syncExistingGist(token, gistId) {
       s.history = historyMerge.history;
       s.deletedHistory = historyMerge.deletedHistory;
       var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now);
-      s.timers = timerMerge.timers;
+      var reconciled = OJ.reconcileSyncTimersWithHistory(timerMerge.timers, s.history);
+      s.timers = reconciled.timers;
       var currentApplied = false;
       var remoteCurrent = typeof remote.current === "string" ? remote.current : "";
       var cur = s.ui && s.ui.current;
@@ -559,7 +560,8 @@ async function syncExistingGist(token, gistId) {
           timersUpdated: timerMerge.updated,
           timersSkipped: timerMerge.skipped,
           timersInvalid: timerMerge.invalid,
-          timerCount: timerMerge.count,
+          timersRemoved: reconciled.removed,
+          timerCount: reconciled.count,
           currentApplied: currentApplied
         }
       };

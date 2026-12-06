@@ -1029,6 +1029,52 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runFocusRingTest() {
+    function fail(message) { document.title = "RING_FAIL " + message; return message; }
+    try {
+      var d = frame.contentDocument;
+      var rules = [];
+      for (var si = 0; si < d.styleSheets.length; si++) {
+        var list;
+        try { list = d.styleSheets[si].cssRules; } catch (e) { continue; }
+        for (var ri = 0; ri < list.length; ri++) {
+          if (list[ri].selectorText) rules.push(list[ri]);
+        }
+      }
+      // 无头浏览器里脚本 focus 不触发 :focus-visible，改为校验焦点规则本身。
+      function rule(selector) {
+        for (var i = 0; i < rules.length; i++) {
+          var list = rules[i].selectorText.split(",");
+          for (var j = 0; j < list.length; j++) {
+            if (list[j].trim() === selector) return rules[i];
+          }
+        }
+        return null;
+      }
+      function check(selector, label) {
+        var base = rule(selector);
+        if (!base) return fail("missing " + label);
+        if (base.style.outlineStyle !== "none") {
+          return fail(label + " outline=" + base.style.outlineStyle);
+        }
+        var ring = rule(selector + "::before");
+        if (!ring) return fail("missing " + label + " before");
+        if (ring.style.position !== "absolute") return fail(label + " position=" + ring.style.position);
+        if (ring.style.borderTopWidth !== "2px") return fail(label + " top=" + ring.style.borderTopWidth);
+        if (ring.style.borderLeftWidth !== "2px") return fail(label + " left=" + ring.style.borderLeftWidth);
+        if (ring.style.borderRightWidth !== "2px") return fail(label + " right=" + ring.style.borderRightWidth);
+        if (ring.style.borderBottomWidth !== "0px") return fail(label + " bottom=" + ring.style.borderBottomWidth);
+        if (ring.style.content === "none" || ring.style.content === "") return fail(label + " content=" + ring.style.content);
+        return null;
+      }
+      var tabError = check(".tabbar .tab:focus-visible", "tab");
+      if (tabError) return tabError;
+      var chipError = check(".pchip:focus-visible", "chip");
+      if (chipError) return chipError;
+      document.title = "RING_PASS tab=open chip=open";
+    } catch (err) { fail(err.message); }
+  }
+
   function runPillSettingTest() {
     function fail(message) { document.title = "PILL_FAIL " + message; }
     try {
@@ -1172,6 +1218,7 @@
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
+      if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
       if (params.get("statstest") === "filter") setTimeout(runStatsFilterTest, 300);
       if (params.get("statstest") === "off") setTimeout(runStatsEmptyTest, 300);

@@ -1,7 +1,7 @@
 # 语义化版本管理
 
 > 状态：已定
-> 最后核对：2026-12-05
+> 最后核对：2026-12-06
 > 依据：[语义化版本 2.0.0（中文版）](https://semver.org/lang/zh-CN/)
 > 交接入口：下一个对话在改版本号、打标签或发布前，先读本文和 [发布与 Git](attempts/release-and-git.md)。
 
@@ -209,12 +209,13 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.5.1-rc.3` 已发布（提交 `a600990`，prerelease），只含 `oj-timer-1.5.1-chrome.zip`（2166528 B）、`oj-timer-1.5.1-firefox.zip`（2166655 B）与 `SHA256SUMS.txt`（185 B），无 xpi；Release run 47500242793 与 CI run 47500238081 均成功，下载后 `sha256sum -c` 通过。
 - `v1.5.2-rc.1` 已发布（提交 `6fbc9af`，prerelease），只含 `oj-timer-1.5.2-chrome.zip`（2166526 B）、`oj-timer-1.5.2-firefox.zip`（2166653 B）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47503792805 与 Release run 47503798058 均成功，上传的 `SHA256SUMS.txt` 与两个 asset 的 sha256 digest 一致。
 - `v1.6.0-rc.1` 已发布（提交 `9b1c746`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2171197 B，sha256 `dcc11f5f…`）、`oj-timer-1.6.0-firefox.zip`（2171326 B，sha256 `fa5e0f31…`）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47511069244 与 Release run 47511074971 均成功，下载后 `sha256sum -c` 通过。
-- `v1.7.0-rc.1` 曾误发（提交 `8c506cc`，prerelease，2026-12-05，资产 0 下载），Release 与 tag 已撤回；`1.6.0` 正式版后来已发布。
+- `v1.7.0-rc.1` 曾误发（提交 `8c506cc`，prerelease，2026-12-05，资产 0 下载），Release 与 tag 已撤回；`1.6.0` 正式版后来已发布。因此 `1.7.0` 线从 `-rc.2` 起，不再复用 `-rc.1`。
 - `v1.6.0-rc.2` 已发布（提交 `86e65f4`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2172729 B，sha256 `6348a5c6…`）、`oj-timer-1.6.0-firefox.zip`（2172858 B，sha256 `cb665f33…`）与 `SHA256SUMS.txt`（185 B），无 xpi；CI run 47514074005 与 Release run 47514079887 均成功，下载后 `sha256sum -c` 通过。
 - `v1.6.0-rc.3` 已发布（提交 `e07b516`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2173863 B，sha256 `02c3cc26…`）、`oj-timer-1.6.0-firefox.zip`（2173992 B，sha256 `f8eeba82…`）与 `SHA256SUMS.txt`（185 B，sha256 `b6641e71…`），无 xpi；CI run 47515690086 与 Release run 47515742418 均成功，下载后 `sha256sum -c` 通过。
 - `v1.6.0-rc.4` 已发布（提交 `aab8ba9`，prerelease，2026-12-05），只含 `oj-timer-1.6.0-chrome.zip`（2174026 B，sha256 `c08ccfdf…`）、`oj-timer-1.6.0-firefox.zip`（2174155 B，sha256 `2614ec35…`）与 `SHA256SUMS.txt`（185 B，sha256 `a7c1c9d1…`），无 xpi；CI run 47522034651 与 Release run 47522093735 均成功，下载后 `sha256sum -c` 通过。
-- 当前 `main` 清单 `1.6.1` / `version_name` `1.6.1`，`version.json` 指向 `v1.6.1`；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。`v1.6.0-rc.1` 已发布，`-rc.2` 加入进行中计时器同步并去掉设置同步，`-rc.3` 修复删除记录被远端历史复活并改进同步输入框，`-rc.4` 把 Gist 打开按钮缩到与输入框等高、已保存的 Gist ID 只读且点击复制链接。
-- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR `-rc.1`。
+- `v1.7.0-rc.2` 已发布（提交 `2d4e9a8`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2175914 B，sha256 `1e3f7cbd…`）、`oj-timer-1.7.0-firefox.zip`（2176042 B，sha256 `2258a0dc…`）与 `SHA256SUMS.txt`（185 B，sha256 `b5ffb515…`），无 xpi；CI run 47595235476 与 Release run 47595309230 均成功，下载后 `sha256sum -c` 通过。
+- 当前 `main` 清单 `1.7.0` / `version_name` `1.7.0-rc.2`，`version.json` 仍指向 `v1.6.1`（RC 不校验）；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
+- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR。新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 误发撤回后，`1.7.0` 线从 `-rc.2` 起）。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 
 ## 9. 相关

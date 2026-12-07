@@ -10,8 +10,10 @@ var MIN_POLL_MS = 6000;            // 两次相邻检测的最小间隔
 /* AC 只认本轮计时开始之后提交的；不回看开始前的旧 AC。 */
 var STALE_MS = 6 * 60 * 60 * 1000; // 单题连续计时超过 6 小时自动暂停
 var HISTORY_LIMIT = 3000;
+var AUTO_SYNC_ALARM = "oj-sync";
 
 var storeLock = Promise.resolve();
+var autoSyncAlarmLock = Promise.resolve();
 
 function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 
@@ -296,10 +298,12 @@ async function removeHistory(key, acAt) {
 }
 
 async function saveSettings(patch) {
-  return withStore(function (s) {
+  var result = await withStore(function (s) {
     s.settings = OJ.mergeSettings(Object.assign({}, s.settings, patch || {}));
     return { ok: true, settings: clone(s.settings) };
   });
+  try { await ensureAutoSyncAlarm(false); } catch (e) { /* 设置保存不应因闹钟失败而失败 */ }
+  return result;
 }
 
 async function importTimerData(payload) {
@@ -328,13 +332,15 @@ async function importTimerData(payload) {
 }
 
 async function importSettings(raw) {
-  return withStore(function (s) {
+  var result = await withStore(function (s) {
     s.settings = OJ.sanitizeSettings(raw);
     return { ok: true, settings: clone(s.settings) };
   });
+  try { await ensureAutoSyncAlarm(false); } catch (e) { /* 设置导入不应因闹钟失败而失败 */ }
+  return result;
 }
 
-/* ---------------- Gist 跨设备同步（纯手动） ---------------- */
+/* ---------------- Gist 跨设备同步（手动与自动） ---------------- */
 
 var GIST_API = "https://api.github.com/gists";
 var GIST_TIMEOUT_MS = 15000;
@@ -616,6 +622,7 @@ async function disconnectGist() {
     s.sync.lastSyncAt = 0;
     s.sync.lastError = "";
     s.sync.lastSummary = "";
+    s.sync.nextSyncAt = 0;
   });
   await clearSyncToken();
   return { ok: true };
@@ -816,6 +823,40 @@ function notifyAC(t) {
   } catch (e) { /* 忽略 */ }
 }
 
+function ensureAutoSyncAlarm(reset) {
+  var run = autoSyncAlarmLock.then(function () { return ensureAutoSyncAlarmNow(reset); });
+  autoSyncAlarmLock = run.catch(function () {});
+  return run;
+}
+
+async function ensureAutoSyncAlarmNow(reset) {
+  var state = await readState();
+  var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
+  var alarm = await Promise.resolve(ext.alarms.get(AUTO_SYNC_ALARM)).catch(function () { return null; });
+
+  if (!minutes) {
+    if (alarm) await Promise.resolve(ext.alarms.clear(AUTO_SYNC_ALARM));
+    if (state.sync.nextSyncAt) {
+      await withStore(function (s) { s.sync.nextSyncAt = 0; });
+    }
+    return { ok: true, active: false, nextSyncAt: 0 };
+  }
+
+  var stale = !alarm || Number(alarm.periodInMinutes) !== minutes || !Number(alarm.scheduledTime);
+  if (reset || stale) {
+    var scheduledTime = Date.now() + minutes * 60000;
+    await Promise.resolve(ext.alarms.create(AUTO_SYNC_ALARM, { periodInMinutes: minutes }));
+    await withStore(function (s) { s.sync.nextSyncAt = scheduledTime; });
+    return { ok: true, active: true, nextSyncAt: scheduledTime };
+  }
+
+  var nextSyncAt = Number(alarm.scheduledTime) || 0;
+  if (nextSyncAt !== state.sync.nextSyncAt) {
+    await withStore(function (s) { s.sync.nextSyncAt = nextSyncAt; });
+  }
+  return { ok: true, active: true, nextSyncAt: nextSyncAt };
+}
+
 function ensureAlarm() {
   try {
     var p = ext.alarms.get("oj-poll");
@@ -864,11 +905,13 @@ if (ext.tabs && ext.tabs.onUpdated) {
 
 ext.runtime.onInstalled.addListener(function () {
   ensureAlarm();
+  ensureAutoSyncAlarm(false).catch(function () {});
   updateBadge();
 });
 
 ext.runtime.onStartup.addListener(function () {
   ensureAlarm();
+  ensureAutoSyncAlarm(false).catch(function () {});
 });
 
 if (ext.notifications && ext.notifications.onClicked) {
@@ -884,3 +927,4 @@ if (ext.notifications && ext.notifications.onClicked) {
 }
 
 ensureAlarm();
+ensureAutoSyncAlarm(false).catch(function () {});

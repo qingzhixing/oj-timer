@@ -37,6 +37,7 @@ var activeTab = null;
 var routes = {};
 var tabRelay = null;
 var notifications = [];
+var alarms = {};
 
 function deepCopy(v) {
   return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
@@ -71,8 +72,17 @@ var chrome = {
     onChanged: { addListener: function () {} }
   },
   alarms: {
-    get: function () { return Promise.resolve(null); },
-    create: function () {},
+    get: function (name) {
+      return Promise.resolve(alarms[name] ? deepCopy(alarms[name]) : null);
+    },
+    create: function (name, info) {
+      var period = Number(info && info.periodInMinutes) || 0;
+      alarms[name] = { name: name, periodInMinutes: period, scheduledTime: Date.now() + period * 60000 };
+    },
+    clear: function (name) {
+      delete alarms[name];
+      return Promise.resolve(true);
+    },
     onAlarm: { addListener: function (fn) { alarmListener = fn; } }
   },
   notifications: {
@@ -1867,6 +1877,43 @@ async function testGistSync() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testAutoSyncAlarm() {
+  section("自动同步闹钟");
+  alarms = {};
+  store = { settings: {}, history: [], timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+
+  var before = Date.now();
+  var saved = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { autoSyncMinutes: 15 } });
+  ok("保存 15 分钟设置成功", saved.ok === true && store.settings.autoSyncMinutes === 15, saved);
+  ok("创建 15 分钟自动同步闹钟",
+    alarms["oj-sync"] && alarms["oj-sync"].periodInMinutes === 15, alarms["oj-sync"]);
+  ok("安排约 15 分钟后的下次同步",
+    store.sync.nextSyncAt >= before + 14 * 60000 &&
+    store.sync.nextSyncAt <= Date.now() + 15 * 60000 + 5000, store.sync.nextSyncAt);
+
+  var scheduled = alarms["oj-sync"].scheduledTime;
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { autoSyncMinutes: 15 } });
+  ok("同周期重复保存不重置闹钟", alarms["oj-sync"].scheduledTime === scheduled, alarms["oj-sync"]);
+
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { autoSyncMinutes: 30 } });
+  ok("改间隔会重建闹钟", alarms["oj-sync"].periodInMinutes === 30 &&
+    alarms["oj-sync"].scheduledTime > scheduled, alarms["oj-sync"]);
+
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { autoSyncMinutes: 0 } });
+  ok("关闭自动同步会清除闹钟", !alarms["oj-sync"], alarms["oj-sync"]);
+  ok("关闭自动同步会清空下次时间", store.sync.nextSyncAt === 0, store.sync.nextSyncAt);
+
+  var imported = await send({ type: OJ.Msg.SETTINGS_IMPORT, settings: { autoSyncMinutes: 5 } });
+  ok("导入 5 分钟设置后创建闹钟", imported.ok === true &&
+    alarms["oj-sync"] && alarms["oj-sync"].periodInMinutes === 5, alarms["oj-sync"]);
+
+  store.sync.nextSyncAt = 123;
+  alarms["oj-sync"] = { name: "oj-sync", periodInMinutes: 5, scheduledTime: 456 };
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { autoSyncMinutes: 5 } });
+  ok("已有闹钟时用 scheduledTime 校准下次时间", store.sync.nextSyncAt === 456, store.sync.nextSyncAt);
+}
+
 async function testSyncDropsTimerAcceptedElsewhere() {
   section("跨设备同步：远端 AC 后清理本地旧计时器");
   var stale = {
@@ -2054,6 +2101,7 @@ async function testTickSkipsClosedCurrent() {
   await testBackupImportExport();
   testSyncResultSummary();
   await testGistSync();
+  await testAutoSyncAlarm();
   await testSyncDropsTimerAcceptedElsewhere();
   await testDeletedHistorySync();
   await testPollConcurrency();

@@ -1914,6 +1914,82 @@ async function testAutoSyncAlarm() {
   ok("已有闹钟时用 scheduledTime 校准下次时间", store.sync.nextSyncAt === 456, store.sync.nextSyncAt);
 }
 
+async function testAutoGistSync() {
+  section("自动同步执行");
+  alarms = {};
+  var calls = [];
+  var slowPatch = false;
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ url: url, method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return { id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify({ app: "OJ Timer", kind: "sync", version: 1, timers: [], history: [] }) } } };
+    }
+    if (method === "PATCH") {
+      if (slowPatch) return new Promise(function (resolve) { setTimeout(function () { resolve({ id: "g1" }); }, 20); });
+      return { id: "g1" };
+    }
+    return {};
+  };
+
+  store = { settings: { autoSyncMinutes: 15 }, history: [], timers: {}, ui: {},
+    sync: { gistId: "g1", gistUrl: "", lastSyncAt: 0, lastError: "keep", lastSummary: "", nextSyncAt: 0 },
+    syncToken: "" };
+  calls.length = 0;
+  var skippedToken = await alarmListener({ name: "oj-sync" });
+  ok("无 Token 时自动同步跳过", skippedToken && skippedToken.skipped === "no-token", skippedToken);
+  ok("无 Token 跳过不请求 GitHub", calls.length === 0, calls);
+  ok("无 Token 跳过不写 lastError", store.sync.lastError === "keep", store.sync.lastError);
+
+  store.sync.gistId = "";
+  calls.length = 0;
+  var skippedGist = await alarmListener({ name: "oj-sync" });
+  ok("无 Gist 时自动同步跳过", skippedGist && skippedGist.skipped === "no-gist", skippedGist);
+  ok("无 Gist 跳过不请求 GitHub", calls.length === 0, calls);
+
+  store.sync.gistId = "g1";
+  store.syncToken = "tok";
+  store.settings.autoSyncMinutes = 0;
+  calls.length = 0;
+  var disabled = await alarmListener({ name: "oj-sync" });
+  ok("关闭时自动同步跳过", disabled && disabled.skipped === "disabled", disabled);
+  ok("关闭时自动同步不请求 GitHub", calls.length === 0, calls);
+
+  store.settings.autoSyncMinutes = 15;
+  store.sync.nextSyncAt = 0;
+  calls.length = 0;
+  var auto = await alarmListener({ name: "oj-sync" });
+  ok("有 Token 和 Gist 时自动同步执行", auto && auto.ok === true, auto);
+  ok("自动同步 PATCH 回写", calls.some(function (c) { return c.method === "PATCH"; }), calls);
+  ok("自动同步更新 lastSyncAt", store.sync.lastSyncAt > 0, store.sync.lastSyncAt);
+  ok("自动同步刷新 nextSyncAt", store.sync.nextSyncAt > Date.now() + 14 * 60000, store.sync.nextSyncAt);
+  var patch = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  ok("PATCH 内容不含 nextSyncAt", patch && patch.body.indexOf("nextSyncAt") === -1, patch && patch.body);
+
+  store.syncToken = "tok";
+  store.sync.nextSyncAt = 1000;
+  store.settings.autoSyncMinutes = 15;
+  var manual = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("手动同步成功", manual && manual.ok === true, manual);
+  ok("手动同步重新安排下一次", store.sync.nextSyncAt > Date.now() + 14 * 60000, store.sync.nextSyncAt);
+  ok("手动同步刷新闹钟周期", alarms["oj-sync"] && alarms["oj-sync"].periodInMinutes === 15, alarms["oj-sync"]);
+
+  slowPatch = true;
+  calls.length = 0;
+  var first = send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  var second = send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  var pair = await Promise.all([first, second]);
+  var busy = pair.filter(function (r) { return r && r.code === "busy"; });
+  ok("并发同步只有一个执行", pair.filter(function (r) { return r && r.ok === true; }).length === 1, pair);
+  ok("并发同步另一个返回 busy", busy.length === 1 && /同步正在进行中/.test(busy[0].error), pair);
+  ok("并发 busy 不产生第二次 PATCH",
+    calls.filter(function (c) { return c.method === "PATCH"; }).length === 1, calls);
+  slowPatch = false;
+
+  delete routes["https://api.github.com/gists"];
+}
+
 async function testSyncDropsTimerAcceptedElsewhere() {
   section("跨设备同步：远端 AC 后清理本地旧计时器");
   var stale = {
@@ -2102,6 +2178,7 @@ async function testTickSkipsClosedCurrent() {
   testSyncResultSummary();
   await testGistSync();
   await testAutoSyncAlarm();
+  await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();
   await testDeletedHistorySync();
   await testPollConcurrency();

@@ -14,6 +14,7 @@ var AUTO_SYNC_ALARM = "oj-sync";
 
 var storeLock = Promise.resolve();
 var autoSyncAlarmLock = Promise.resolve();
+var syncInFlight = false;
 
 function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 
@@ -606,6 +607,19 @@ async function syncExistingGist(token, gistId) {
 }
 
 async function runGistSync(input) {
+  if (syncInFlight) {
+    return { ok: false, code: "busy", error: "同步正在进行中" };
+  }
+  syncInFlight = true;
+  try {
+    return await runGistSyncInner(input);
+  } finally {
+    syncInFlight = false;
+    try { await ensureAutoSyncAlarm(true); } catch (e) { /* 同步结果不应被闹钟错误覆盖 */ }
+  }
+}
+
+async function runGistSyncInner(input) {
   input = input || {};
   var token = String(input.token || "").trim();
   if (!token) token = await readSyncToken();
@@ -613,6 +627,22 @@ async function runGistSync(input) {
   var gistId = normalizeGistId(input.gistId);
   if (!gistId) return createGist(token);
   return syncExistingGist(token, gistId);
+}
+
+async function autoGistSync() {
+  var state = await readState();
+  var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
+  var skipped = "";
+  if (!minutes) skipped = "disabled";
+  else if (!state.sync.gistId) skipped = "no-gist";
+
+  var token = skipped ? "" : await readSyncToken();
+  if (!skipped && !token) skipped = "no-token";
+  if (skipped) {
+    try { await ensureAutoSyncAlarm(false); } catch (e) { /* 跳过时只校准计时 */ }
+    return { ok: false, skipped: skipped };
+  }
+  return runGistSync({ token: token, gistId: state.sync.gistId });
 }
 
 async function disconnectGist() {
@@ -881,6 +911,9 @@ ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 });
 
 ext.alarms.onAlarm.addListener(function (alarm) {
+  if (alarm && alarm.name === AUTO_SYNC_ALARM) {
+    return autoGistSync().catch(function () { return { ok: false }; });
+  }
   if (alarm && alarm.name === "oj-poll") tick(false);
 });
 

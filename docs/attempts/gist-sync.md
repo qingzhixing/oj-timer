@@ -1,6 +1,6 @@
 # Gist 跨设备同步
 
-> 一句话结论：只做手动同步，用用户自己的 secret Gist 存一个 JSON；同步 AC 记录与进行中的计时器，不同步设置；计时器到另一台设备统一以暂停状态恢复，Token 单独存在本机。
+> 一句话结论：默认手动同步，用用户自己的 secret Gist 存一个 JSON；设置页可选 5/15/30/60 分钟自动同步（默认关闭），只在已连接 Gist 且本机有 Token 时运行；同步 AC 记录与进行中的计时器，不同步设置；计时器到另一台设备统一以暂停状态恢复，Token 单独存在本机。
 
 ## 为什么做
 
@@ -12,11 +12,11 @@
 
 - **chrome.storage.sync**：配额小（总量约 100 KB），历史记录很快超限；而且同步由浏览器调度，无法做到“只在我点同步时联网”。
 - **开发者后端 / WebDAV**：需要账号、鉴权、冲突处理和运维，超出这个扩展的维护范围。
-- **自动后台同步**：用户明确要求纯手动；自动同步还会让“什么时候把数据写出本机”变得不可见，隐私说明更难写清楚。
+- **始终自动后台同步（无开关）**：最初否掉，用户明确要求纯手动；后来改为默认手动 + 可选间隔自动（5/15/30/60 分钟，默认关闭），不做用户无法关闭的全自动同步。自动同步仍只在本机有 Token 且已连接 Gist 时运行，跳过时不写错误，也不自动创建 Gist。
 
 ## 现行方案
 
-- 设置页“跨设备同步”：GitHub Token + Gist ID/链接，按钮“同步”“断开”。未连接时“断开”禁用；已连接且本机存有 Token 时，Token 输入框禁用并显示“已储存 Token 到本地”，换 Token 需先断开。Gist ID 输入框右侧有“打开”按钮，已连接时在新标签页打开对应 Gist 页面，未连接或没有 Gist ID 时禁用。
+- 设置页“跨设备同步”：GitHub Token + Gist ID/链接，按钮“同步”“断开”。未连接时“断开”禁用；已连接且本机存有 Token 时，Token 输入框禁用并显示“已储存 Token 到本地”，换 Token 需先断开。Gist ID 输入框右侧有“打开”按钮，已连接时在新标签页打开对应 Gist 页面，未连接或没有 Gist ID 时禁用。下方“自动同步”下拉框提供关闭/5/15/30/60 分钟；设置页状态行显示下次同步时间，未连接或无 Token 时显示可操作提示。
 - 首次没有 Gist ID 时 POST https://api.github.com/gists，public: false 创建 secret gist；响应里的 id 保存到 sync.gistId。
 - 已有 Gist 时先 GET，解析单文件 oj-timer-sync.json，与本地合并后再 PATCH。GET 404 直接报“Gist 不存在”，不静默新建；public: true 拒绝。
 - payload 字段：app = "OJ Timer"、kind = "sync"、version = 2、appVersion、exportedAt、current、timers、history、deletedHistory。不含 Token，也不含 settings/settingsUpdatedAt。JSON 以两空格缩进写入 Gist，便于人工查看。
@@ -31,20 +31,22 @@
 - Token 存在 chrome.storage.local 的独立键 syncToken，不属于 settings，不写入备份，也不写入 Gist。界面用 password 输入框；断开时清除 Token 和 Gist 绑定。
 - 请求带 Authorization: Bearer、X-GitHub-Api-Version: 2022-11-28 和 15 秒超时；非 2xx 把 HTTP 状态映射为 http-<status>，401 提示 Token 无效或权限不足。
 - 同步成功后把结果摘要存到 `sync.lastSummary`（只含数量，最多 400 字，仅本机）；设置页重绘或重开 popup 仍显示“上次同步：时间 · 摘要”，断开时清空。
-- 两个 manifest 的 host_permissions 都加 https://api.github.com/*；不点“同步”不会发起任何 GitHub API 请求。
+- 自动同步用独立的 `oj-sync` 闹钟，不与 `oj-poll` 混用；`autoSyncMinutes` 存 settings，`nextSyncAt` 只存本机 sync 状态，不进 Gist、设置备份或诊断。每次真正执行完（成功/partial/失败）都刷新下一次时间并重建闹钟；手动同步也走同一路径，因此会重新计时。并发同步返回 busy（“同步正在进行中”），busy 不刷新倒计时。
+- 两个 manifest 的 host_permissions 都加 https://api.github.com/*；未手动同步且未开启自动同步时不会发起任何 GitHub API 请求。
 
 ## 验证
 
-- node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token/settings、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token。
-- 当前全量测试 pass=391 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、断开按钮与 Gist 打开按钮。
+- node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token/settings、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token；自动同步闹钟与执行（无 Token/无 Gist/关闭时跳过、正常 PATCH、手动重置、并发 busy）。
+- 当前全量测试 pass=429 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、断开按钮、Gist 打开按钮与 `autosynctest=ready|notoken|nogist` 三种自动同步文案。
 - `v1.6.0-rc.2` 已发布（2026-12-05，prerelease，Release run 47514079887，CI run 47514074005）：在 `v1.6.0-rc.1` 的 Gist 同步上加入进行中的计时器、去掉设置同步、格式化 JSON。`v1.6.0-rc.3` 已发布（2026-12-05，prerelease，CI run 47515690086，Release run 47515742418）：修复删除记录被远端历史复活，并加入 Gist 打开按钮与禁用输入框样式。`v1.6.0-rc.4` 已发布（2026-12-05，prerelease，CI run 47522034651，Release run 47522093735）：Gist 打开按钮缩到与输入框等高，已保存的 Gist ID 锁定为只读、点击复制 Gist 链接，字段移出 Tab 序列。`v1.6.0` 已发布（2026-12-05，正式版，CI run 47523503054，Release run 47523605489，含已签名 xpi）：记录页提前到平台页之前，记录页 AC 统计改用平台全称。`v1.6.1` 已发布（2026-12-05，正式版，CI run 47528581143，Release run 47528662332，含已签名 xpi）：删除 AC 后同步不再误报新增，已锁定的 Gist ID 输入框增加悬停反馈。`v1.7.0-rc.2` 已发布（2026-12-06，prerelease，CI run 47595235476，Release run 47595309230，只含 zip 与 SHA256SUMS，无 xpi）：新增胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ。`v1.7.0-rc.3` 已发布（2026-12-06，prerelease，CI run 47618730576，Release run 47618799609，只含 zip 与 SHA256SUMS，无 xpi）：修复键盘焦点下顶部标签与平台标签的异常外轮廓。`v1.7.0-rc.4` 已发布（2026-12-06，prerelease，CI run 47624571403，Release run 47624709092，只含 zip 与 SHA256SUMS，无 xpi）：暂停计时改为灰色并取消文字阴影。`v1.7.0-rc.5` 已发布（2026-12-06，prerelease，CI run 47628118482，Release run 47628178857，只含 zip 与 SHA256SUMS，无 xpi）：同步 AC 后清理另一台设备的旧计时器，同步结果摘要常驻设置页。`v1.7.0` 已发布（2026-12-06，正式版，CI run 47629033975，Release run 47629094686，AMO 签名审核中，暂只含 zip 与 SHA256SUMS）：汇总 1.7.0 线的同步修复与界面改动。
+- `v1.8.0-rc.1` 已发布（2026-12-07，prerelease，CI run 47732133087，Release run 47732210405，只含 zip 与 SHA256SUMS，无 xpi）：新增 Gist 自动同步，可选 5/15/30/60 分钟间隔，默认关闭；设置页显示下次同步时间，手动同步会重新计时。
 - Gist 内容与文件大小受 GitHub 限制；3000 条记录加最多 1000 条墓碑接近上限，若 GitHub 返回 422，界面会显示错误，本地记录不会丢失。
 - 升级前已经删除的 AC 没有墓碑；第一次同步时远端旧历史仍可能把它带回一次，升级后再删一次即可，之后墓碑会阻止复发。
 
 ## 下次不要
 
 - 不要用 chrome.storage.sync 存 AC 历史；配额和同步时机都不合适。
-- 不要在后台自动同步，也不要把 Token 写进 settings、备份 JSON 或 Gist 文件。
+- 不要做无法关闭的后台自动同步；自动同步必须默认关闭、只在已连接 Gist 且本机有 Token 时运行，手动同步要重置间隔，跳过时不要写错误或自动创建 Gist。也不要把 Token 写进 settings、备份 JSON 或 Gist 文件。
 - 不要在指定 Gist 404 时自动新建；用户可能填错 ID，静默新建会掩盖错误。
 - 不要接受公开 Gist；记录里可能有 OJ 用户名。
 - 不要把远端计时器原样恢复成 running 或带上 tabId；跨设备自动继续计时会造成两端同时走表，统一转 paused 是刻意选择。

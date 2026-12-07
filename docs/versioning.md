@@ -1,7 +1,7 @@
 # 语义化版本管理
 
 > 状态：已定
-> 最后核对：2026-12-06
+> 最后核对：2026-12-07
 > 依据：[语义化版本 2.0.0（中文版）](https://semver.org/lang/zh-CN/)
 > 交接入口：下一个对话在改版本号、打标签或发布前，先读本文和 [发布与 Git](attempts/release-and-git.md)。
 
@@ -194,6 +194,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 ## 8. 当前状态
 
+- 当前候选：`v1.8.0-rc.1`，提交 `1c4698c`，标签与 GitHub Release 已发布（prerelease，2026-12-07）；`oj-timer-1.8.0-chrome.zip`（2177779 B，sha256 `fdc47b40…`）、`oj-timer-1.8.0-firefox.zip`（2177907 B，sha256 `3b756dfd…`）与 `SHA256SUMS.txt`（185 B，sha256 `e013a84e…`）已用 Release 资产元数据与 `SHA256SUMS.txt` 核对；CI run 47732133087 与 Release run 47732210405 均成功；无 xpi（RC 不签名），`version.json` 仍指向 `v1.7.0`。
 - 最新正式版：`v1.7.0`，提交 `0718ca5`，标签与 GitHub Release 已发布（非 prerelease）；`oj-timer-1.7.0-chrome.zip`（2176584 B，sha256 `26258fcc…`）、`oj-timer-1.7.0-firefox.zip`（2176713 B，sha256 `31d407c9…`）与 `SHA256SUMS.txt`（185 B，sha256 `5050b848…`）已用 Release 资产元数据核对，未重复下载复算；CI run 47629033975 与 Release run 47629094686（30m28s）均成功。AMO 首次提交在 30 分钟内未返回人工审核，Release 暂未附 xpi；审批页 https://addons.mozilla.org/en-US/developers/addon/9ff86a33a14a4d6ca905/versions/6816163 ，审核通过后运行 `.github/workflows/sign-firefox.yml` 补签名。
 - 上一个正式版：`v1.6.1`，提交 `4cf5c28`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.6.1-chrome.zip`（2174092 B，sha256 `4b9e4770…`）、`oj-timer-1.6.1-firefox.zip`（2174220 B，sha256 `1cf545b4…`）、`oj-timer-1.6.1-firefox.xpi`（AMO 签名，2199722 B，sha256 `1a7500b0…`）与 `SHA256SUMS.txt`（278 B）已 `sha256sum -c` 核对；CI run 47528581143 与 Release run 47528662332 均成功，AMO 签名在 Release run 内自动完成。这次按用户指定直接发正式版，没有 RC 标签。
 - 上一个正式版：`v1.6.0`，提交 `52e3b5e`，标签和 GitHub Release 已发布（非 prerelease）；`oj-timer-1.6.0-chrome.zip`（2174011 B，sha256 `78d5af26…`）、`oj-timer-1.6.0-firefox.zip`（2174140 B，sha256 `525a04ab…`）、`oj-timer-1.6.0-firefox.xpi`（AMO 签名，2199639 B，sha256 `3025fd5c…`）与 `SHA256SUMS.txt`（278 B）已 `sha256sum -c` 核对；CI run 47523503054 与 Release run 47523605489 均成功，AMO 签名在 Release run 内自动完成。
@@ -218,8 +219,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.7.0-rc.3` 已发布（提交 `8b183aa`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176004 B，sha256 `a0c42c76…`）、`oj-timer-1.7.0-firefox.zip`（2176133 B，sha256 `84897f68…`）与 `SHA256SUMS.txt`（185 B，sha256 `624c80a3…`），无 xpi；CI run 47618730576 与 Release run 47618799609 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.4` 已发布（提交 `008e56e`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176055 B，sha256 `7c2aff1d…`）、`oj-timer-1.7.0-firefox.zip`（2176183 B，sha256 `2b7af4ea…`）与 `SHA256SUMS.txt`（185 B，sha256 `b479a1c7…`），无 xpi；CI run 47624571403 与 Release run 47624709092 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.5` 已发布（提交 `36c93f2`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176594 B，sha256 `5f6a3781…`）、`oj-timer-1.7.0-firefox.zip`（2176722 B，sha256 `5452943b…`）与 `SHA256SUMS.txt`（185 B，sha256 `0412c055…`），无 xpi；CI run 47628118482 与 Release run 47628178857 均成功；按当前 RC 流程只核对 Release 元数据与三个资产。
-- 当前 `main` 清单 `1.7.0` / `version_name` `1.7.0`，`version.json` 指向 `v1.7.0`；`v1.7.0` 正式版已发布，汇总 `-rc.2` 到 `-rc.5` 的功能与修复；`v1.7.0-rc.4` 已发布，在 `-rc.3` 基础上把暂停计时改为灰色并取消文字阴影；`v1.7.0-rc.3` 已发布，在 `-rc.2` 基础上修复键盘焦点下顶部标签与平台标签的异常外轮廓；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
-- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前 patch 的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR。新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 误发撤回后，`1.7.0` 线从 `-rc.2` 起，正式版 `1.7.0` 已发布；后续修 Bug 从 `1.7.1-rc.N` 起，新功能从 `1.8.0-rc.1` 起）。
+- 当前 `main` 清单 `1.8.0` / `version_name` `1.8.0-rc.1`，`version.json` 仍指向 `v1.7.0`；`v1.8.0-rc.1` 已发布（2026-12-07），新增 Gist 自动同步（可选 5/15/30/60 分钟，默认关闭）与下次同步时间显示，手动同步会重新计时；`v1.7.0` 正式版已发布，汇总 `-rc.2` 到 `-rc.5` 的功能与修复；`v1.7.0-rc.4` 已发布，在 `-rc.3` 基础上把暂停计时改为灰色并取消文字阴影；`v1.7.0-rc.3` 已发布，在 `-rc.2` 基础上修复键盘焦点下顶部标签与平台标签的异常外轮廓；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
+- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前核心版本的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR。新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 误发撤回后，`1.7.0` 线从 `-rc.2` 起，正式版 `1.7.0` 已发布；`1.8.0-rc.1` 已发布，后续修复从 `1.8.0-rc.2` 起）。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 
 ## 9. 相关

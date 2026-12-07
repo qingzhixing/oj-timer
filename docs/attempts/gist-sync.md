@@ -16,7 +16,7 @@
 
 ## 现行方案
 
-- 设置页“跨设备同步”：GitHub Token + Gist ID/链接，按钮“同步”“断开”。未连接时“断开”禁用；已连接且本机存有 Token 时，Token 输入框禁用并显示“已储存 Token 到本地”，换 Token 需先断开。Gist ID 输入框右侧有“打开”按钮，已连接时在新标签页打开对应 Gist 页面，未连接或没有 Gist ID 时禁用。下方“自动同步”下拉框提供关闭/5/15/30/60 分钟；设置页状态行显示下次同步时间，未连接或无 Token 时显示可操作提示。
+- 设置页“跨设备同步”：GitHub Token + Gist ID/链接，按钮“同步”“断开”。未连接时“断开”禁用；已连接且本机存有 Token 时，Token 输入框禁用并显示“已储存 Token 到本地”，换 Token 需先断开。已绑定的 Gist ID 锁定为只读，点击可复制链接，悬停提亮；断开后可改。Gist ID 输入框右侧有“打开”按钮，已连接时在新标签页打开对应 Gist 页面，未连接或没有 Gist ID 时禁用。下方“自动同步”下拉框提供关闭/5/15/30/60 分钟；设置页状态行显示下次同步时间，未连接或无 Token 时显示可操作提示。
 - 首次没有 Gist ID 时 POST https://api.github.com/gists，public: false 创建 secret gist；响应里的 id 保存到 sync.gistId。
 - 已有 Gist 时先 GET，解析单文件 oj-timer-sync.json，与本地合并后再 PATCH。GET 404 直接报“Gist 不存在”，不静默新建；public: true 拒绝。
 - payload 字段：app = "OJ Timer"、kind = "sync"、version = 2、appVersion、exportedAt、current、timers、history、deletedHistory。不含 Token，也不含 settings/settingsUpdatedAt。JSON 以两空格缩进写入 Gist，便于人工查看。
@@ -30,16 +30,17 @@
 - PATCH 失败返回 partial: true：本地已经完成合并，但提示“已合并本地，但上传失败”，不撤销本地结果。
 - Token 存在 chrome.storage.local 的独立键 syncToken，不属于 settings，不写入备份，也不写入 Gist。界面用 password 输入框；断开时清除 Token 和 Gist 绑定。
 - 请求带 Authorization: Bearer、X-GitHub-Api-Version: 2022-11-28 和 15 秒超时；非 2xx 把 HTTP 状态映射为 http-<status>，401 提示 Token 无效或权限不足。
-- 同步成功后把结果摘要存到 `sync.lastSummary`（只含数量，最多 400 字，仅本机）；设置页重绘或重开 popup 仍显示“上次同步：时间 · 摘要”，断开时清空。
+- 同步成功后把结果摘要存到 `sync.lastSummary`（只含数量，最多 400 字，仅本机）；设置页重绘或重开 popup 仍分行显示“上次同步：时间”“同步信息：摘要”“下次同步：时间”，断开时清空。
 - 自动同步用独立的 `oj-sync` 闹钟，不与 `oj-poll` 混用；`autoSyncMinutes` 存 settings，`nextSyncAt` 只存本机 sync 状态，不进 Gist、设置备份或诊断。每次真正执行完（成功/partial/失败）都刷新下一次时间并重建闹钟；手动同步也走同一路径，因此会重新计时。并发同步返回 busy（“同步正在进行中”），busy 不刷新倒计时。
 - 两个 manifest 的 host_permissions 都加 https://api.github.com/*；未手动同步且未开启自动同步时不会发起任何 GitHub API 请求。
 
 ## 验证
 
 - node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token/settings、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token；自动同步闹钟与执行（无 Token/无 Gist/关闭时跳过、正常 PATCH、手动重置、并发 busy）。
-- 当前全量测试 pass=429 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、断开按钮、Gist 打开按钮与 `autosynctest=ready|notoken|nogist` 三种自动同步文案。
+- 当前全量测试 pass=429 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、Gist 只读样式与复制链接、断开按钮、Gist 打开按钮、三行同步状态，以及 `autosynctest=ready|notoken|nogist` 三种自动同步文案。
 - `v1.6.0-rc.2` 已发布（2026-12-05，prerelease，Release run 47514079887，CI run 47514074005）：在 `v1.6.0-rc.1` 的 Gist 同步上加入进行中的计时器、去掉设置同步、格式化 JSON。`v1.6.0-rc.3` 已发布（2026-12-05，prerelease，CI run 47515690086，Release run 47515742418）：修复删除记录被远端历史复活，并加入 Gist 打开按钮与禁用输入框样式。`v1.6.0-rc.4` 已发布（2026-12-05，prerelease，CI run 47522034651，Release run 47522093735）：Gist 打开按钮缩到与输入框等高，已保存的 Gist ID 锁定为只读、点击复制 Gist 链接，字段移出 Tab 序列。`v1.6.0` 已发布（2026-12-05，正式版，CI run 47523503054，Release run 47523605489，含已签名 xpi）：记录页提前到平台页之前，记录页 AC 统计改用平台全称。`v1.6.1` 已发布（2026-12-05，正式版，CI run 47528581143，Release run 47528662332，含已签名 xpi）：删除 AC 后同步不再误报新增，已锁定的 Gist ID 输入框增加悬停反馈。`v1.7.0-rc.2` 已发布（2026-12-06，prerelease，CI run 47595235476，Release run 47595309230，只含 zip 与 SHA256SUMS，无 xpi）：新增胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ。`v1.7.0-rc.3` 已发布（2026-12-06，prerelease，CI run 47618730576，Release run 47618799609，只含 zip 与 SHA256SUMS，无 xpi）：修复键盘焦点下顶部标签与平台标签的异常外轮廓。`v1.7.0-rc.4` 已发布（2026-12-06，prerelease，CI run 47624571403，Release run 47624709092，只含 zip 与 SHA256SUMS，无 xpi）：暂停计时改为灰色并取消文字阴影。`v1.7.0-rc.5` 已发布（2026-12-06，prerelease，CI run 47628118482，Release run 47628178857，只含 zip 与 SHA256SUMS，无 xpi）：同步 AC 后清理另一台设备的旧计时器，同步结果摘要常驻设置页。`v1.7.0` 已发布（2026-12-06，正式版，CI run 47629033975，Release run 47629094686，AMO 签名审核中，暂只含 zip 与 SHA256SUMS）：汇总 1.7.0 线的同步修复与界面改动。
 - `v1.8.0-rc.1` 已发布（2026-12-07，prerelease，CI run 47732133087，Release run 47732210405，只含 zip 与 SHA256SUMS，无 xpi）：新增 Gist 自动同步，可选 5/15/30/60 分钟间隔，默认关闭；设置页显示下次同步时间，手动同步会重新计时。
+- `v1.8.0-rc.2` 已发布（2026-12-07，prerelease，CI run 47816106944，Release run 47816323503，只含 zip 与 SHA256SUMS，无 xpi）：锁定已绑定的 Gist ID，保留悬停提亮与点击复制；同步状态拆成上次同步、同步信息、下次同步三行。
 - Gist 内容与文件大小受 GitHub 限制；3000 条记录加最多 1000 条墓碑接近上限，若 GitHub 返回 422，界面会显示错误，本地记录不会丢失。
 - 升级前已经删除的 AC 没有墓碑；第一次同步时远端旧历史仍可能把它带回一次，升级后再删一次即可，之后墓碑会阻止复发。
 

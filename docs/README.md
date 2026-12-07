@@ -21,7 +21,7 @@
 | [检查更新](attempts/update-check-403.md) | GitHub API 会 403/429；改读 main 的 version.json。 |
 | [洛谷/AtCoder/AcWing 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾。 |
 | [LeetCode 提交查询](attempts/leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
-| [Gist 跨设备同步](attempts/gist-sync.md) | 默认手动，可选按间隔自动同步；设置不同步，计时器暂停恢复；Token 不进备份/Gist。 |
+| [Gist 跨设备同步](attempts/gist-sync.md) | 默认手动，可选按间隔自动同步；已连接的 Gist ID 锁定，同步状态分行；设置不同步，计时器暂停恢复；Token 不进备份/Gist。 |
 
 ## 开发规范
 

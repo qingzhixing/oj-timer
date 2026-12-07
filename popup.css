@@ -817,13 +817,24 @@ textarea {
 .syncGistRow { display: flex; gap: 4px; align-items: flex-end; }
 .syncGistRow .field { flex: 1 1 auto; min-width: 0; }
 .syncGistRow .ic { flex: 0 0 auto; width: 29px; height: 29px; --ic-top: 5px; --ic-bottom: 9px; }
-#syncGist[readonly] { cursor: pointer; user-select: none; caret-color: transparent; }
-#syncGist[readonly]:hover {
-  background-color: #a4a9bd;
+#syncGist[readonly] {
+  color: #c3c6d4;
+  -webkit-text-fill-color: #c3c6d4;
+  caret-color: transparent;
+  background-color: #7f8499;
+  border-color: #b9bccb;
+  box-shadow: inset 0 4px 0 #5b5f76;
+  cursor: pointer;
+  user-select: none;
+}
+#syncGist[readonly]:hover,
+#syncGist[readonly]:focus {
+  background-color: #8f94a8;
   border-color: #fcfcfc;
   outline: 2px solid var(--edge);
   outline-offset: 0;
 }
+#syncStatus { white-space: pre-line; }
 
 /* ---------- OJ 入口开关与记录页统计 ---------- */
 .ojToggles {

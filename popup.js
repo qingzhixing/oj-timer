@@ -770,7 +770,7 @@
       if (document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
       gistInput.readOnly = connected;
       gistInput.tabIndex = connected ? -1 : 0;
-      gistInput.title = connected ? "已保存，点击复制 Gist 链接" : "";
+      gistInput.title = connected ? "已绑定，点击复制 Gist 链接" : "";
     }
     var tokenInput = $("syncToken");
     if (tokenInput) {
@@ -1304,23 +1304,23 @@
 
   function appendNextSync(text) {
     var hint = nextSyncHint();
-    return hint ? text + " · " + hint : text;
+    return hint ? text + "\n" + hint : text;
   }
 
   function renderSyncStatus(tone) {
     var sy = state.sync || OJ.SYNC_DEFAULTS;
-    var parts = [];
+    var lines = [];
     if (sy.lastError) {
-      parts.push("上次同步失败：" + sy.lastError);
+      lines.push("上次同步失败：" + sy.lastError);
     } else if (sy.lastSyncAt) {
-      parts.push("上次同步：" + formatSyncTime(sy.lastSyncAt));
-      if (sy.lastSummary) parts.push(sy.lastSummary);
+      lines.push("上次同步：" + formatSyncTime(sy.lastSyncAt));
+      if (sy.lastSummary) lines.push("同步信息：" + sy.lastSummary);
     } else {
-      parts.push("尚未同步");
+      lines.push("尚未同步");
     }
     var hint = nextSyncHint();
-    if (hint) parts.push(hint);
-    showSyncStatus(parts.join(" · "), tone);
+    if (hint) lines.push(hint);
+    showSyncStatus(lines.join("\n"), tone);
   }
 
   function showSyncStatus(text, tone) {

@@ -156,10 +156,12 @@
   }
   if (params.get("syncstatustest") === "1") {
     SAMPLE.hasToken = true;
+    SAMPLE.settings.autoSyncMinutes = 15;
     SAMPLE.sync = {
       gistId: "gist123", gistUrl: "https://gist.github.com/gist123",
       lastSyncAt: Date.now() - 60000, lastError: "",
-      lastSummary: "新增 2 个进行中的计时器 · 清理 1 个已结束的计时器 · 共 3 个进行中"
+      lastSummary: "新增 2 个进行中的计时器 · 清理 1 个已结束的计时器 · 共 3 个进行中",
+      nextSyncAt: Date.now() + 15 * 60000
     };
   }
   if (params.get("autosynctest")) {
@@ -929,6 +931,32 @@
         if (tokenStyle.backgroundColor !== "rgb(127, 132, 153)") {
           return fail("disabled bg=" + tokenStyle.backgroundColor);
         }
+        var gistStyle = w.getComputedStyle(gist);
+        if (gistStyle.backgroundColor !== tokenStyle.backgroundColor) {
+          return fail("gist bg=" + gistStyle.backgroundColor + " token=" + tokenStyle.backgroundColor);
+        }
+        if (gistStyle.color !== tokenStyle.color) {
+          return fail("gist color=" + gistStyle.color + " token=" + tokenStyle.color);
+        }
+        var hoverBg = "";
+        var sheets = d.styleSheets;
+        for (var si = 0; si < sheets.length; si++) {
+          var rules = sheets[si].cssRules || [];
+          for (var ri = 0; ri < rules.length; ri++) {
+            var rule = rules[ri];
+            if (rule.selectorText && rule.selectorText.indexOf("#syncGist[readonly]:hover") >= 0) {
+              hoverBg = rule.style.backgroundColor;
+            }
+          }
+        }
+        if (!hoverBg) return fail("missing gist hover background");
+        if (hoverBg === gistStyle.backgroundColor) return fail("hover not brighter");
+        var baseRgb = String(gistStyle.backgroundColor).replace(/[^0-9,]/g, "").split(",").map(Number);
+        var hoverRgb = String(hoverBg).replace(/[^0-9,]/g, "").split(",").map(Number);
+        if (baseRgb.length !== 3 || hoverRgb.length !== 3) return fail("hover parse=" + hoverBg);
+        var baseLum = baseRgb[0] + baseRgb[1] + baseRgb[2];
+        var hoverLum = hoverRgb[0] + hoverRgb[1] + hoverRgb[2];
+        if (hoverLum <= baseLum) return fail("hover lum=" + hoverLum + " base=" + baseLum);
         if (disconnect.disabled) return fail("disconnect disabled while connected");
         if (openGist.disabled) return fail("gist open disabled while connected");
         var opened = [];
@@ -991,7 +1019,11 @@
       if (!status) return fail("no status");
       function check(label) {
         var text = status.textContent;
-        if (text.indexOf("上次同步：") < 0) return fail(label + " text=" + text);
+        var lines = text.split("\n");
+        if (lines.length !== 3) return fail(label + " lines=" + JSON.stringify(lines));
+        if (lines[0].indexOf("上次同步：") !== 0) return fail(label + " line0=" + lines[0]);
+        if (lines[1].indexOf("同步信息：") !== 0) return fail(label + " line1=" + lines[1]);
+        if (lines[2].indexOf("下次同步：") !== 0) return fail(label + " line2=" + lines[2]);
         if (text.indexOf("新增 2 个进行中的计时器") < 0) return fail(label + " summary missing");
         if (text.indexOf("共 3 个进行中") < 0) return fail(label + " count missing");
         return true;

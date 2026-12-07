@@ -1065,6 +1065,15 @@ async function testDefaultAutoStartOff() {
   ok("旧设置补上显示胶囊", OJ.mergeSettings({}).showPill === true);
   ok("显式关闭显示胶囊", OJ.mergeSettings({ showPill: false }).showPill === false);
   ok("设置备份保留显示胶囊", OJ.sanitizeSettings({ showPill: false }).showPill === false);
+  ok("默认关闭自动同步", OJ.DEFAULT_SETTINGS.autoSyncMinutes === 0, OJ.DEFAULT_SETTINGS.autoSyncMinutes);
+  ok("默认没有安排下次同步", OJ.SYNC_DEFAULTS.nextSyncAt === 0, OJ.SYNC_DEFAULTS.nextSyncAt);
+  ok("自动同步间隔 15 保留", OJ.sanitizeSettings({ autoSyncMinutes: 15 }).autoSyncMinutes === 15);
+  ok("自动同步间隔非法值回落 0", OJ.sanitizeSettings({ autoSyncMinutes: 7 }).autoSyncMinutes === 0);
+  ok("自动同步间隔负数回落 0", OJ.sanitizeSettings({ autoSyncMinutes: -5 }).autoSyncMinutes === 0);
+  ok("自动同步间隔字符串 30 归一化", OJ.sanitizeSettings({ autoSyncMinutes: "30" }).autoSyncMinutes === 30);
+  ok("旧设置缺少自动同步字段时为 0", OJ.mergeSettings({}).autoSyncMinutes === 0);
+  ok("旧同步配置缺少下次时间为 0", OJ.mergeSyncConfig({}).nextSyncAt === 0);
+  ok("同步配置保留合法下次时间并取整", OJ.mergeSyncConfig({ nextSyncAt: 1234.9 }).nextSyncAt === 1234);
   store.settings = {};
   store.timers = {}; store.history = []; store.ui = {};
   var problem = { key: "cf:1901A", platform: "codeforces", pid: "1901A", contestId: 1901, index: "A",
@@ -1115,7 +1124,8 @@ async function testDiagnosticsSnapshot() {
       enabledPlatforms: { codeforces: true, luogu: true, atcoder: false },
       showPill: false,
       autoPauseMinutes: 5,
-      pollSeconds: 10
+      pollSeconds: 10,
+      autoSyncMinutes: 30
     },
     timers: {
       "cf:secret": {
@@ -1141,6 +1151,8 @@ async function testDiagnosticsSnapshot() {
   });
   var text = JSON.stringify(diag);
   ok("诊断快照已导出", typeof OJ.diagnosticsSnapshot === "function", typeof OJ.diagnosticsSnapshot);
+  ok("诊断包含自动同步间隔", diag.settings.autoSyncMinutes === 30, diag.settings.autoSyncMinutes);
+  ok("诊断不包含下次同步时间", text.indexOf("nextSyncAt") < 0, text);
   ok("诊断包含扩展与浏览器", diag.extension.version === "1.6.1" &&
     diag.browser.name === "Chrome" && diag.browser.userAgent === "test-agent", diag);
   ok("诊断显示胶囊关闭", diag.settings.showPill === false, diag.settings);

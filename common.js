@@ -5,6 +5,13 @@ var OJ = (function () {
 
   var ext = (typeof browser !== "undefined" && browser && browser.runtime) ? browser : chrome;
 
+  var AUTO_SYNC_OPTIONS = [0, 5, 15, 30, 60];
+
+  function normalizeAutoSyncMinutes(value) {
+    var n = Number(value);
+    return AUTO_SYNC_OPTIONS.indexOf(n) >= 0 ? n : 0;
+  }
+
   var DEFAULT_SETTINGS = {
     cfHandle: "",
     atcoderHandle: "",
@@ -24,7 +31,8 @@ var OJ = (function () {
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true,
-    showPill: true
+    showPill: true,
+    autoSyncMinutes: 0
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
@@ -38,7 +46,8 @@ var OJ = (function () {
     gistUrl: "",
     lastSyncAt: 0,
     lastError: "",
-    lastSummary: ""
+    lastSummary: "",
+    nextSyncAt: 0
   };
 
   /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
@@ -88,12 +97,14 @@ var OJ = (function () {
   function mergeSyncConfig(raw) {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     var lastSyncAt = backupNumber(src.lastSyncAt, 0);
+    var nextSyncAt = backupNumber(src.nextSyncAt, 0);
     return {
       gistId: backupText(src.gistId, 100).trim(),
       gistUrl: backupText(src.gistUrl, 300).trim(),
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
       lastError: backupText(src.lastError, 300).trim(),
-      lastSummary: backupText(src.lastSummary, 400).trim()
+      lastSummary: backupText(src.lastSummary, 400).trim(),
+      nextSyncAt: nextSyncAt > 0 ? Math.floor(nextSyncAt) : 0
     };
   }
 
@@ -283,6 +294,7 @@ var OJ = (function () {
       },
       settings: {
         showPill: s.showPill !== false,
+        autoSyncMinutes: normalizeAutoSyncMinutes(s.autoSyncMinutes),
         autoPauseMinutes: Number(s.autoPauseMinutes) || 0,
         pollSeconds: Number(s.pollSeconds) || 0,
         notify: s.notify !== false,
@@ -1271,6 +1283,7 @@ var OJ = (function () {
     s.platformOrder = normalizePlatformOrder(s.platformOrder);
     s.autoPauseMinutes = backupClamp(s.autoPauseMinutes, 0, 1440, 5);
     s.pollSeconds = backupClamp(s.pollSeconds, 5, 3600, 10);
+    s.autoSyncMinutes = normalizeAutoSyncMinutes(s.autoSyncMinutes);
     s.notify = !(s.notify === false || s.notify === 0 ||
       s.notify === "0" || s.notify === "false");
     return s;
@@ -1932,6 +1945,8 @@ var OJ = (function () {
 
   return {
     ext: ext,
+    AUTO_SYNC_OPTIONS: AUTO_SYNC_OPTIONS,
+    normalizeAutoSyncMinutes: normalizeAutoSyncMinutes,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     PLATFORMS: PLATFORMS,
     mergeSettings: mergeSettings,

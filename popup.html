@@ -135,6 +135,17 @@
               </label>
               <button class="ic" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" aria-label="在 GitHub 打开 Gist" disabled></button>
             </div>
+            <label class="field">
+              <span>自动同步</span>
+              <select id="autoSync">
+                <option value="0">关闭</option>
+                <option value="5">每 5 分钟</option>
+                <option value="15">每 15 分钟</option>
+                <option value="30">每 30 分钟</option>
+                <option value="60">每 60 分钟</option>
+              </select>
+            </label>
+            <p class="formNote">仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。</p>
             <div class="dataActions">
               <button class="btn" id="syncRun" type="button">同步</button>
               <button class="btn" id="syncDisconnect" type="button">断开</button>

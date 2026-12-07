@@ -162,6 +162,19 @@
       lastSummary: "新增 2 个进行中的计时器 · 清理 1 个已结束的计时器 · 共 3 个进行中"
     };
   }
+  if (params.get("autosynctest")) {
+    var autoMode = params.get("autosynctest");
+    SAMPLE.settings.autoSyncMinutes = 15;
+    SAMPLE.hasToken = autoMode !== "notoken";
+    SAMPLE.sync = {
+      gistId: autoMode === "nogist" ? "" : "gist123",
+      gistUrl: autoMode === "nogist" ? "" : "https://gist.github.com/gist123",
+      lastSyncAt: Date.now() - 60000,
+      lastError: "",
+      lastSummary: "新增 2 个进行中的计时器",
+      nextSyncAt: Date.now() + 15 * 60000
+    };
+  }
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("tabtest") === "1") {
     SAMPLE.settings.enabledPlatforms = {
@@ -994,6 +1007,41 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runAutoSyncTest() {
+    function fail(message) { document.title = "AUTO_SYNC_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var mode = params.get("autosynctest");
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var select = d.getElementById("autoSync");
+      if (!select) return fail("missing select");
+      if (select.value !== "15") return fail("value=" + select.value);
+      var values = Array.prototype.map.call(select.options, function (o) { return o.value; }).join(",");
+      if (values !== "0,5,15,30,60") return fail("options=" + values);
+      var status = d.getElementById("syncStatus");
+      if (!status) return fail("missing status");
+      setTimeout(function () {
+        if (mode === "notoken") {
+          if (status.textContent.indexOf("填写 Token 后生效") < 0) return fail("token text=" + status.textContent);
+        } else if (mode === "nogist") {
+          if (status.textContent.indexOf("连接 Gist 后生效") < 0) return fail("gist text=" + status.textContent);
+        } else {
+          if (status.textContent.indexOf("下次同步：") < 0) return fail("next missing=" + status.textContent);
+        }
+        select.value = "30";
+        select.dispatchEvent(new w.Event("change", { bubbles: true }));
+        setTimeout(function () {
+          if (w.__SAMPLE__.settings.autoSyncMinutes !== 30) {
+            return fail("saved=" + w.__SAMPLE__.settings.autoSyncMinutes);
+          }
+          document.title = "AUTO_SYNC_PASS mode=" + mode + " text=" + status.textContent;
+        }, 160);
+      }, 160);
+    } catch (err) { fail(err.message); }
+  }
+
   function runUpdateTest() {
     function fail(message) { document.title = "UPDATE_FAIL " + message; }
     try {
@@ -1299,6 +1347,7 @@
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
       if (params.get("syncstatustest") === "1") setTimeout(runSyncStatusTest, 300);
+      if (params.get("autosynctest")) setTimeout(runAutoSyncTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);

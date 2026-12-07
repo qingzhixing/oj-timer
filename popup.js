@@ -762,6 +762,7 @@
     $("showPill").checked = s.showPill !== false;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
+    $("autoSync").value = String(OJ.normalizeAutoSyncMinutes(s.autoSyncMinutes));
     var sy = state.sync || OJ.SYNC_DEFAULTS;
     var gistInput = $("syncGist");
     var connected = !!sy.gistId;
@@ -785,12 +786,7 @@
     var disconnect = $("syncDisconnect");
     if (disconnect) disconnect.disabled = syncBusy || !connected;
     updateSyncOpenButton();
-    if (!syncBusy) {
-      if (sy.lastError) showSyncStatus("上次同步失败：" + sy.lastError, "error");
-      else if (sy.lastSyncAt) showSyncStatus("上次同步：" + formatSyncTime(sy.lastSyncAt) +
-        (sy.lastSummary ? " · " + sy.lastSummary : ""));
-      else showSyncStatus("尚未同步");
-    }
+    if (!syncBusy) renderSyncStatus();
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var on = $("enabled-" + p);
       if (on) on.checked = OJ.platformEnabled(p, s);
@@ -1296,6 +1292,37 @@
     catch (e) { return ""; }
   }
 
+  function nextSyncHint() {
+    var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
+    if (!minutes) return "";
+    var sy = state.sync || OJ.SYNC_DEFAULTS;
+    if (!sy.gistId) return "自动同步：连接 Gist 后生效";
+    if (!state.hasToken) return "自动同步：填写 Token 后生效";
+    if (!sy.nextSyncAt || Number(sy.nextSyncAt) <= Date.now()) return "";
+    return "下次同步：" + formatSyncTime(sy.nextSyncAt);
+  }
+
+  function appendNextSync(text) {
+    var hint = nextSyncHint();
+    return hint ? text + " · " + hint : text;
+  }
+
+  function renderSyncStatus(tone) {
+    var sy = state.sync || OJ.SYNC_DEFAULTS;
+    var parts = [];
+    if (sy.lastError) {
+      parts.push("上次同步失败：" + sy.lastError);
+    } else if (sy.lastSyncAt) {
+      parts.push("上次同步：" + formatSyncTime(sy.lastSyncAt));
+      if (sy.lastSummary) parts.push(sy.lastSummary);
+    } else {
+      parts.push("尚未同步");
+    }
+    var hint = nextSyncHint();
+    if (hint) parts.push(hint);
+    showSyncStatus(parts.join(" · "), tone);
+  }
+
   function showSyncStatus(text, tone) {
     var el = $("syncStatus");
     if (!el) return;
@@ -1338,19 +1365,16 @@
       if (!res || !res.ok) {
         var msg = (res && res.error) || "同步失败";
         if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
-        return load().then(function () { showSyncStatus(msg, "error"); });
+        return load().then(function () { showSyncStatus(appendNextSync(msg), "error"); });
       }
       if (tokenEl) tokenEl.value = "";
-      return load().then(function () {
-        showSyncStatus("上次同步：" + formatSyncTime(state.sync.lastSyncAt) +
-          (state.sync.lastSummary ? " · " + state.sync.lastSummary : ""), "ok");
-      });
+      return load().then(function () { renderSyncStatus("ok"); });
     }).catch(function (err) {
       syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
       updateSyncOpenButton();
-      showSyncStatus("同步失败：" + ((err && err.message) || "未知错误"), "error");
+      showSyncStatus(appendNextSync("同步失败：" + ((err && err.message) || "未知错误")), "error");
     });
   }
 
@@ -1654,6 +1678,10 @@
     $("showPill").addEventListener("change", function () { saveSettings({ showPill: this.checked }); });
     $("notify").addEventListener("change", function () { saveSettings({ notify: this.checked }); });
     $("autoPause").addEventListener("change", function () { saveSettings({ autoPauseMinutes: Number(this.value) || 0 }); });
+    $("autoSync").addEventListener("change", function () {
+      var minutes = OJ.normalizeAutoSyncMinutes(this.value);
+      saveSettings({ autoSyncMinutes: minutes }).then(function () { return load(); });
+    });
 
     var autos = document.querySelectorAll("[data-auto]");
     for (var ai = 0; ai < autos.length; ai++) {

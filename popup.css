@@ -236,7 +236,7 @@ textarea {
 }
 
 .item:hover {
-  background: #a4a9bd;
+  background: #a9aec1;
   border-color: var(--rim);
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
@@ -268,7 +268,7 @@ textarea {
 .sub {
   margin-top: 1px;
   font-size: 10px;
-  color: #6d6d7b;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -375,7 +375,7 @@ textarea {
   display: block;
   margin-bottom: 3px;
   font-size: 11px;
-  color: #5f5f6d;
+  color: var(--muted);
 }
 
 .field input[type="text"],
@@ -529,7 +529,7 @@ textarea {
 .projectUrl {
   font-size: 9px;
   line-height: 1.4;
-  color: #5b5e72;
+  color: var(--muted);
   text-align: center;
   letter-spacing: .02em;
   word-break: break-all;
@@ -745,7 +745,7 @@ textarea {
 .ojPrefs .switch {
   gap: 6px;
   font-size: 10px;
-  color: #55535f;
+  color: var(--muted);
 }
 
 .ojHandle {
@@ -761,7 +761,7 @@ textarea {
   text-align: left;
   overflow: hidden;
   font-size: 10px;
-  color: #5f5f6d;
+  color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -783,7 +783,7 @@ textarea {
   -webkit-appearance: none;
   appearance: none;
 }
-.ojHandle input::placeholder { color: #cfd2df; }
+.ojHandle input::placeholder { color: #d5d6df; }
 
 .sectionHead {
   display: flex;
@@ -862,7 +862,7 @@ textarea {
   margin: -2px 0 0;
   font-size: 9px;
   line-height: 1.45;
-  color: #5b5e72;
+  color: var(--muted);
 }
 .ojStats {
   display: grid;
@@ -1230,7 +1230,7 @@ textarea {
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
 .field input::placeholder,
-.ojHandle input::placeholder { color: #d5d7e2; }
+.ojHandle input::placeholder { color: #d5d6df; }
 .field input[type=text]:focus,
 .field input[type=password]:focus,
 .field select:focus,
@@ -1314,7 +1314,7 @@ textarea {
   box-shadow: none;
 }
 .btn:hover:not(:disabled)::after {
-  background: #a4a9bd;
+  background: #a9aec1;
   border-color: #f2f2f2;
 }
 .btn:active:not(:disabled) {
@@ -1342,7 +1342,12 @@ textarea {
   background: #8d92a8;
   border-color: #b9bccb;
 }
-.btn.danger { color: #ffd2cc; }
+.btn.danger { color: #f2f2f2; text-shadow: 0 2px 0 #592020; }
+.btn.danger::before { background: #8f3636; border-color: #452c33; }
+.btn.danger::after { background: #c45151; border-color: #e38181; }
+.btn.danger:hover:not(:disabled)::after { background: #c45151; border-color: #f2f2f2; }
+.btn.danger:disabled::before { background: var(--button-side); border-color: #413f54; }
+.btn.danger:disabled::after { background: #8d92a8; border-color: #b9bccb; }
 
 .ic {
   width: 32px;
@@ -1360,7 +1365,7 @@ textarea {
   box-shadow: none;
 }
 .ic:hover::after {
-  background: #a4a9bd;
+  background: #a9aec1;
   border-color: #f2f2f2;
 }
 .ic:active {
@@ -1724,12 +1729,16 @@ textarea {
   font-size: 10px;
 }
 .item.hist .ops .histMore[aria-expanded="true"] {
-  color: #3f4152;
-  text-shadow: 0 1px 0 #f2f2f2;
+  color: #f2f2f2;
+  text-shadow: 0 1px 0 #3d2259;
+}
+.item.hist .ops .histMore[aria-expanded="true"]::before {
+  background: #61398a;
+  border-color: #382b4a;
 }
 .item.hist .ops .histMore[aria-expanded="true"]::after {
-  background: #bda9e0;
-  border-color: #f2f2f2;
+  background: var(--accent);
+  border-color: #b185db;
 }
 .histSub {
   display: flex;
@@ -1825,9 +1834,10 @@ textarea {
 }
 .statLabel {
   font-size: 9px;
+  font-weight: 600;
   line-height: 1.2;
-  color: #f2f2f2;
-  text-shadow: 0 1px 0 #4d4d67;
+  color: #d5d6df;
+  text-shadow: none;
 }
 .statValue {
   font: 600 15px/1.1 var(--font);
@@ -1846,9 +1856,9 @@ textarea {
   height: 86px;
   padding: 10px 2px 0;
   border-bottom: 2px solid var(--edge);
-  border-top: 2px solid #b6b7c2;
+  border-top: 2px solid #acafc3;
   background: #cbccd4;
-  box-shadow: inset 0 4px 0 #b3b4bf;
+  box-shadow: inset 0 4px 0 #acafc3;
 }
 .bar {
   position: relative;
@@ -1872,8 +1882,8 @@ textarea {
   right: 0;
   bottom: 0;
   display: block;
-  background: #3f8f94;
-  box-shadow: inset 0 2px 0 #6db3b7, inset 0 -2px 0 #2c6c70;
+  background: #3cd070;
+  box-shadow: inset 0 2px 0 #7bf29b, inset 0 -2px 0 #218544;
 }
 .barAxis {
   display: flex;
@@ -1917,7 +1927,12 @@ textarea {
   border: 2px solid var(--rim);
   box-shadow: inset 0 2px 0 var(--recess-shadow);
 }
-.distBar i { display: block; height: 100%; background: #3f8f94; }
+.distBar i {
+  display: block;
+  height: 100%;
+  background: #3cd070;
+  box-shadow: inset 0 1px 0 #7bf29b, inset 0 -1px 0 #218544;
+}
 .distNums {
   flex: none;
   font-size: 10px;
@@ -1931,7 +1946,7 @@ textarea {
 .ojAccounts { display: block; }
 .ojAccountRow {
   padding: 7px 0;
-  border-bottom: 1px solid #cfd0da;
+  border-bottom: 1px solid #dfdce6;
 }
 .ojAccountRow:last-child { border-bottom: 0; }
 .ojAccountHead {
@@ -1945,7 +1960,7 @@ textarea {
   flex: none;
   gap: 5px;
   font-size: 10px;
-  color: #55535f;
+  color: var(--muted);
 }
 .ojAccountRow .ojAuto input:disabled + span { color: #9a9bab; }
 .ojAccountBody {

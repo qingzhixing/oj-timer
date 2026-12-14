@@ -221,6 +221,17 @@
     copyRec.finishedAt = copyRec.acAt;
     SAMPLE.history.push(copyRec);
   }
+  if (params.get("statsrender") === "1") {
+    /* 同一道题 6 天前慢、2 天前快：7 天窗口内应出现一次 PB 刷新。 */
+    var slowRec = {};
+    var fastRec = SAMPLE.history[1];
+    for (var sk in fastRec) slowRec[sk] = fastRec[sk];
+    slowRec.durationMs = 1600000;
+    slowRec.duration = 1600000;
+    slowRec.acAt = Date.now() - 6 * 86400000;
+    slowRec.finishedAt = slowRec.acAt;
+    SAMPLE.history.push(slowRec);
+  }
   if (params.get("many") === "1") {
     var base = SAMPLE.history.slice();
     while (SAMPLE.history.length < 18) {
@@ -1377,6 +1388,52 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runStatsRenderTest() {
+    function fail(message) { document.title = "STATSRENDER_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="stats"]');
+      if (!tab) return fail("no tab");
+      tab.click();
+      setTimeout(function () {
+        try {
+          var bars = d.querySelectorAll("#statsBars .barRow .bar");
+          if (bars.length !== 7) return fail("bars=" + bars.length);
+          var head = d.querySelector("#statsBars .chartHead");
+          if (!head || head.textContent.indexOf("按天") < 0) return fail("head=" + (head && head.textContent));
+          if (d.querySelectorAll("#statsBars .barAxis span").length !== 2) return fail("axis");
+          var filled = 0;
+          for (var bi = 0; bi < bars.length; bi++) {
+            if (bars[bi].querySelector("b").textContent) filled++;
+          }
+          if (filled !== 4) return fail("filled=" + filled);
+          var distRows = d.querySelectorAll("#statsDist .distRow");
+          if (distRows.length !== 3) return fail("dist=" + distRows.length);
+          if (distRows[0].textContent.indexOf("2 次") < 0) return fail("top=" + distRows[0].textContent);
+          var pb = d.querySelectorAll("#statsPb .pbRow");
+          if (pb.length !== 1) return fail("pb=" + pb.length);
+          var delta = pb[0].querySelector(".pbDelta").textContent;
+          var want = w.OJ.fmtDuration(1600000) + " → " + w.OJ.fmtDuration(1250000);
+          if (delta !== want) return fail("delta=" + delta + " want=" + want);
+          if (!d.getElementById("statsRecent").hidden) return fail("recent shown for all");
+          var luogu = d.querySelector('#statsNav .pchip[data-platform="luogu"]');
+          if (!luogu) return fail("no luogu chip");
+          luogu.click();
+          setTimeout(function () {
+            try {
+              var rows = d.querySelectorAll("#statsRecent .statsRecentRow");
+              if (rows.length !== 1) return fail("recent=" + rows.length);
+              if (d.getElementById("statsDist").hidden !== true) return fail("dist not hidden");
+              if (d.getElementById("statsPb").hidden !== true) return fail("pb not hidden");
+              document.title = "STATSRENDER_PASS bars=4 dist=3 pb=1";
+            } catch (err) { fail(err.message); }
+          }, 140);
+        } catch (err) { fail(err.message); }
+      }, 160);
+    } catch (err) { fail(err.message); }
+  }
+
   function runFeedbackTest() {
     function fail(message) { document.title = "FEEDBACK_FAIL " + message; }
     try {
@@ -1457,6 +1514,7 @@
       if (params.get("expandtest") === "1") setTimeout(runHistoryExpandTest, 300);
       if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
       if (params.get("statsnum") === "1") setTimeout(runStatsNumbersTest, 300);
+      if (params.get("statsrender") === "1") setTimeout(runStatsRenderTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);

@@ -1347,6 +1347,15 @@
           if (!chips[0].classList.contains("active")) return fail("all not active");
           var since = d.getElementById("statsSince");
           if (!since || since.value !== "10080") return fail("since=" + (since && since.value));
+          since.focus();
+          var sinceFocus = w.getComputedStyle(since);
+          if (sinceFocus.outlineStyle !== "solid" || sinceFocus.outlineWidth !== "2px" ||
+              sinceFocus.outlineColor !== "rgb(65, 63, 84)") {
+            return fail("since focus outline=" + sinceFocus.outlineStyle + "/" + sinceFocus.outlineWidth + "/" + sinceFocus.outlineColor);
+          }
+          if (sinceFocus.borderTopColor !== "rgb(252, 252, 252)") {
+            return fail("since focus border=" + sinceFocus.borderTopColor);
+          }
           if (!d.getElementById("statAcs") || !d.getElementById("statMs") || !d.getElementById("statAvg")) {
             return fail("missing cells");
           }

@@ -1173,9 +1173,11 @@ textarea {
 }
 .field input::placeholder,
 .ojHandle input::placeholder { color: #d5d6df; }
+/* 下拉框与文本输入框：鼠标点击和键盘聚焦都必须显示黑框焦点，不能只用 outline:none 抹掉。 */
 .field input[type=text]:focus,
 .field input[type=password]:focus,
 .field select:focus,
+.statsSince select:focus,
 .ojHandle input:focus,
 .timeField:focus {
   border-color: #fcfcfc;

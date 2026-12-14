@@ -2157,6 +2157,36 @@ async function testTickSkipsClosedCurrent() {
 
 var STATS_T0 = new Date(2026, 11, 14, 12, 0, 0).getTime();
 
+function testStatsFor() {
+  var T0 = STATS_T0;
+  section("统计纯函数：聚合");
+  var stHist = [
+    { key: "cf:1A", platform: "codeforces", durationMs: 600000, acAt: T0 - 3600 * 1000 },
+    { key: "cf:2A", platform: "codeforces", durationMs: 1200000, acAt: T0 - 26 * 3600 * 1000 },
+    { key: "lg:1", platform: "luogu", durationMs: 300000, acAt: T0 - 24 * 3600 * 1000 }
+  ];
+  var st = OJ.statsFor(stHist, { platform: null, minutes: 10080, now: T0 });
+  ok("AC 次数 3", st.acs === 3, st.acs);
+  ok("独立题目 3", st.problems === 3, st.problems);
+  ok("总用时 2100000", st.totalMs === 2100000, st.totalMs);
+  ok("平均 700000", st.avgMs === 700000, st.avgMs);
+  ok("连续 2 天（今天 + 昨天）", st.streakDays === 2, st.streakDays);
+  ok("7 天 7 个桶", st.buckets.length === 7 && st.unit === "day", st.unit);
+  ok("末桶是今天 1 条、标签 12/14", st.buckets[6].count === 1 && st.buckets[6].label === "12/14", st.buckets[6]);
+  ok("前一桶是昨天 2 条", st.buckets[5].count === 2 && st.buckets[5].label === "12/13", st.buckets[5]);
+  ok("平台分布按次数降序", st.byPlatform[0].platform === "codeforces" && st.byPlatform[0].acs === 2, st.byPlatform);
+  var empty = OJ.statsFor([], { platform: null, minutes: 10080, now: T0 });
+  ok("空历史平均 0、连续 0", empty.acs === 0 && empty.avgMs === 0 && empty.streakDays === 0, empty);
+  var hourly = OJ.statsFor(stHist, { platform: null, minutes: 1440, now: T0 });
+  ok("24 小时 24 个桶、末桶标签 12时", hourly.buckets.length === 24 && hourly.buckets[23].label === "12时", hourly.buckets[23]);
+  ok("24 小时窗口内只有 1 条", hourly.acs === 1, hourly.acs);
+  var monthly = OJ.statsFor(stHist, { platform: null, minutes: 525600, now: T0 });
+  ok("1 年 12 个桶、末桶 12月", monthly.buckets.length === 12 && monthly.buckets[11].label === "12月", monthly.buckets[11]);
+  ok("非数字用时按 0 计入", OJ.statsFor([{ key: "x", platform: "luogu", durationMs: undefined, acAt: T0 - 1000 }], { platform: null, minutes: 10080, now: T0 }).totalMs === 0);
+  var onlyLuogu = OJ.statsFor(stHist, { platform: "luogu", minutes: 10080, now: T0 });
+  ok("平台过滤后只剩 1 条", onlyLuogu.acs === 1 && onlyLuogu.byPlatform.length === 1, onlyLuogu);
+}
+
 function testPbRefreshes() {
   var T0 = STATS_T0;
   section("统计纯函数：最近刷新的 PB");
@@ -2256,6 +2286,7 @@ function testStatsPure() {
   await testStatsPure();
   await testProblemHistory();
   await testPbRefreshes();
+  await testStatsFor();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

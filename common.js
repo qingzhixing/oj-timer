@@ -757,6 +757,115 @@ var OJ = (function () {
     return out;
   }
 
+  /* 本地时区的桶起点：小时整点、日零点、周一零点、月初零点。 */
+  function bucketStart(ms, unit) {
+    var d = new Date(ms);
+    if (unit === "hour") {
+      d.setMinutes(0, 0, 0);
+    } else if (unit === "week") {
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    } else if (unit === "month") {
+      d.setHours(0, 0, 0, 0);
+      d.setDate(1);
+    } else {
+      d.setHours(0, 0, 0, 0);
+    }
+    return d.getTime();
+  }
+
+  function shiftBucket(ms, unit, delta) {
+    var d = new Date(ms);
+    if (unit === "hour") d.setHours(d.getHours() + delta);
+    else if (unit === "week") d.setDate(d.getDate() + delta * 7);
+    else if (unit === "month") d.setMonth(d.getMonth() + delta);
+    else d.setDate(d.getDate() + delta);
+    return bucketStart(d.getTime(), unit);
+  }
+
+  function bucketLabel(ms, unit, nowMs) {
+    var d = new Date(ms);
+    if (unit === "hour") return pad2(d.getHours()) + "时";
+    if (unit === "month") {
+      if (d.getFullYear() === new Date(nowMs).getFullYear()) return (d.getMonth() + 1) + "月";
+      return String(d.getFullYear()).slice(-2) + "/" + (d.getMonth() + 1);
+    }
+    return (d.getMonth() + 1) + "/" + d.getDate();
+  }
+
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+
+  function streakDaysIn(history, opts) {
+    var rows = historyInWindow(history, { platform: opts.platform, minutes: null, now: opts.now });
+    var seen = {};
+    for (var i = 0; i < rows.length; i++) seen[dayKey(Number(rows[i].acAt))] = true;
+    var ref = new Date(opts.now);
+    ref.setHours(0, 0, 0, 0);
+    if (!seen[dayKey(ref.getTime())]) ref.setDate(ref.getDate() - 1);
+    var count = 0;
+    while (seen[dayKey(ref.getTime())]) {
+      count++;
+      ref.setDate(ref.getDate() - 1);
+    }
+    return count;
+  }
+
+  /* 统计页所需的全部数字：一次窗口过滤 + 一次分桶遍历。 */
+  function statsFor(history, opts) {
+    var options = opts || {};
+    var platform = options.platform == null || options.platform === "" ? null : String(options.platform);
+    var minutes = options.minutes == null ? null : Number(options.minutes);
+    var now = Number(options.now);
+    if (!isFinite(now)) now = Date.now();
+    var rows = historyInWindow(history, { platform: platform, minutes: minutes, now: now });
+    var totalMs = 0;
+    var perPlatform = {};
+    var plan = bucketPlan(minutes);
+    var index = {};
+    var starts = [];
+    var last = bucketStart(now, plan.unit);
+    starts[plan.count - 1] = last;
+    for (var s = plan.count - 2; s >= 0; s--) starts[s] = shiftBucket(starts[s + 1], plan.unit, -1);
+    var buckets = [];
+    for (var b = 0; b < plan.count; b++) {
+      var slot = { label: bucketLabel(starts[b], plan.unit, now), count: 0, ms: 0 };
+      buckets.push(slot);
+      index[starts[b]] = slot;
+    }
+    for (var i = 0; i < rows.length; i++) {
+      var h = rows[i];
+      var ms = Number(h.durationMs);
+      if (!isFinite(ms) || ms <= 0) ms = 0;
+      totalMs += ms;
+      var p = h.platform || "";
+      if (!perPlatform[p]) perPlatform[p] = { platform: p, acs: 0, ms: 0 };
+      perPlatform[p].acs++;
+      perPlatform[p].ms += ms;
+      var slot2 = index[bucketStart(Number(h.acAt), plan.unit)];
+      if (slot2) {
+        slot2.count++;
+        slot2.ms += ms;
+      }
+    }
+    var byPlatform = Object.keys(perPlatform).map(function (k) { return perPlatform[k]; });
+    byPlatform.sort(function (a, b2) {
+      return b2.acs - a.acs || b2.ms - a.ms;
+    });
+    return {
+      acs: rows.length,
+      problems: Object.keys(problemIndex(rows)).length,
+      totalMs: totalMs,
+      avgMs: rows.length ? Math.round(totalMs / rows.length) : 0,
+      streakDays: streakDaysIn(history, { platform: platform, now: now }),
+      unit: plan.unit,
+      buckets: buckets,
+      byPlatform: byPlatform
+    };
+  }
+
   function isoTime(ts) {
     try { return new Date(ts).toISOString(); } catch (e) { return ""; }
   }
@@ -2140,6 +2249,7 @@ var OJ = (function () {
     problemRecords: problemRecords,
     personalBest: personalBest,
     pbRefreshes: pbRefreshes,
+    statsFor: statsFor,
     isoTime: isoTime,
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,

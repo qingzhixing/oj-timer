@@ -84,7 +84,7 @@
     .ic.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
     .ic.danger svg { filter: drop-shadow(0 2px 0 #592020); }
     .ic.success::before { background: #1e6a31; border-color: #1b3424; }
-    .ic.success::after { background: #2e8b43; border-color: #7bd98f; }
+    .ic.success::after { background: #2e8b43; border-color: #55ad6b; }
     .ic.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
     .ic.success svg { filter: drop-shadow(0 2px 0 #173a22); }
     .ic:active { padding: 10px 0 6px; background: transparent; box-shadow: none; }
@@ -159,7 +159,7 @@
     .cbtn.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
     .cbtn.success { text-shadow: 0 2px 0 #173a22; }
     .cbtn.success::before { background: #1e6a31; border-color: #1b3424; }
-    .cbtn.success::after { background: #2e8b43; border-color: #7bd98f; }
+    .cbtn.success::after { background: #2e8b43; border-color: #55ad6b; }
     .cbtn.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
     .cbtn:active { padding: 7px 8px 5px; }
     .cbtn:active::before { top: 2px; }

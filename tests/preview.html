@@ -883,11 +883,13 @@
       var mark = row.querySelector('.ops .btn[data-action="markac"]');
       if (!mark || !mark.classList.contains("success")) return fail("mark tone");
       if (w.getComputedStyle(mark, "::after").backgroundColor !== "rgb(46, 139, 67)") return fail("mark color");
+      if (w.getComputedStyle(mark, "::after").borderTopColor !== "rgb(85, 173, 107)") return fail("mark bevel");
       mark.click();
       if (modal.hidden) return fail("mark modal hidden");
       if (d.getElementById("actionConfirmTitle").textContent.trim() !== "标记为 AC？") return fail("mark title");
       if (!yes.classList.contains("success") || yes.classList.contains("danger")) return fail("mark confirm tone");
       if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(46, 139, 67)") return fail("mark confirm color");
+      if (w.getComputedStyle(yes, "::after").borderTopColor !== "rgb(85, 173, 107)") return fail("mark confirm bevel");
       d.getElementById("actionConfirmNo").click();
       if (!modal.hidden) return fail("mark cancel");
 

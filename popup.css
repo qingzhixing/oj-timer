@@ -1294,7 +1294,7 @@ textarea {
 .btn.danger:disabled::after { background: #8d92a8; border-color: #b9bccb; }
 .btn.success { color: #f2f2f2; text-shadow: 0 2px 0 #173a22; }
 .btn.success::before { background: #1e6a31; border-color: #1b3424; }
-.btn.success::after { background: #2e8b43; border-color: #7bd98f; }
+.btn.success::after { background: #2e8b43; border-color: #55ad6b; }
 .btn.success:hover:not(:disabled)::after { background: #2e8b43; border-color: #f2f2f2; }
 .btn.success:disabled { opacity: 1; cursor: default; color: #c6c9d6; padding-top: calc(var(--btn-top) + var(--press)); padding-bottom: calc(var(--btn-bottom) - var(--press)); text-shadow: 0 1px 0 #4d4d67; }
 .btn.success:disabled::before { top: 4px; background: var(--button-side); border-color: #413f54; }

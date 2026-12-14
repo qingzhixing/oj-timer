@@ -87,11 +87,12 @@
         var markBg = getComputedStyle(btns[2], "::after").backgroundColor;
         var resetBg = getComputedStyle(btns[3], "::after").backgroundColor;
         var clearBg = getComputedStyle(btns[4], "::after").backgroundColor;
+        var markEdge = getComputedStyle(btns[2], "::after").borderTopColor;
         if (!btns[2].classList.contains("success") || !btns[3].classList.contains("danger") ||
             !btns[4].classList.contains("danger")) {
           document.title = "PILL_TONE_FAIL classes=" + btns[2].className + "/" + btns[3].className + "/" + btns[4].className;
-        } else if (markBg !== "rgb(46, 139, 67)" || resetBg !== "rgb(196, 81, 81)" || clearBg !== "rgb(196, 81, 81)") {
-          document.title = "PILL_TONE_FAIL colors=" + markBg + "/" + resetBg + "/" + clearBg;
+        } else if (markBg !== "rgb(46, 139, 67)" || resetBg !== "rgb(196, 81, 81)" || clearBg !== "rgb(196, 81, 81)" || markEdge !== "rgb(85, 173, 107)") {
+          document.title = "PILL_TONE_FAIL colors=" + markBg + "/" + resetBg + "/" + clearBg + " edge=" + markEdge;
         } else {
           var idle = document.getElementById("h0").shadowRoot.querySelectorAll(".actions .ic");
           var disabledBg = getComputedStyle(idle[2], "::after").backgroundColor;

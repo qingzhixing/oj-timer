@@ -31,14 +31,14 @@
 - 渲染入口：[popup.js:430](../../popup.js#L430) 的 `renderActionBar`；按钮工厂在 [popup.js:394](../../popup.js#L394) 的 `runTimerSpec` / `actionButton`。
 - 按下几何：[popup.css:1196-1277](../../popup.css#L1196-L1277)。`--press: 4px`；`:active` 和 `:disabled` 都执行 `padding-top: base + press`、`padding-bottom: base - press`，并同步 `::before` / `::after` 的 inset。
 - 行级覆盖只改变量：`.item:not(.hist) .ops .btn` 设 5/2/9，`.item.hist .ops .ic` 设 5/9，`.nowTitleRow .nowOpen` 设 5/9。
-- 语义色：`reset` 与 `remove` 是危险动作（`danger: true`），`markac` 是成功动作（`success: true`）；`common.js` 的 `actionMeta()` 同时输出 `danger`/`success`，`actionTone()` 返回 `"danger"`/`"success"`/`""`。popup 的 `.btn.danger` 为红（顶面 `#c45151`）、`.btn.success` 为绿（顶面 `#2e8b43`）；胶囊的 `.ic.danger`/`.ic.success` 与确认按钮 `.cbtn.danger`/`.cbtn.success` 使用同一组颜色，禁用态统一为灰色。确认框（`openActionConfirm`、`openNowConfirm`、胶囊 `openConfirm`）的确认按钮随动作切换红/绿；历史删除图标为 `danger`。
+- 语义色：`reset` 与 `remove` 是危险动作（`danger: true`），`markac` 是成功动作（`success: true`）；`common.js` 的 `actionMeta()` 同时输出 `danger`/`success`，`actionTone()` 返回 `"danger"`/`"success"`/`""`。popup 的 `.btn.danger` 为红（顶面 `#c45151`、包边 `#e38181`）、`.btn.success` 为绿（顶面 `#2e8b43`、包边 `#55ad6b`，包边不要再用更亮的 `#7bd98f`）；胶囊的 `.ic.danger`/`.ic.success` 与确认按钮 `.cbtn.danger`/`.cbtn.success` 使用同一组颜色，禁用态统一为灰色。确认框（`openActionConfirm`、`openNowConfirm`、胶囊 `openConfirm`）的确认按钮随动作切换红/绿；历史删除图标为 `danger`。
 
 ## 验证
 
 - `tests/run-tests.js:255-290`：五槽顺序、AC 首格 redo、reset 文案不随状态变化、无 timer/idle/running/paused 的 disabled 矩阵。
 - `tests/preview.html:537-562`：`?idle=1&view=platform&click=pchip-luogu&presstest=1` 应输出 `PRESS_PASS enabled=5px disabled=9px text=4.0`。
 - `?idle=1&rowtest=1` 应输出 `ROW_PASS idle=5/3 running=5/0 time=00:00`；`?reset=1&nowtest=1` 应输出 paused、slots=5、disabled=0。
-- 语义色验证：`tests/preview.html?actiontest=1` 检查重置/清空/删除红、完成绿与确认按钮随动作变色；`tests/preview-pill.html?tonetest=1` 检查胶囊完成绿、重置/清空红、禁用灰与确认红。
+- 语义色验证：`tests/preview.html?actiontest=1` 检查重置/清空/删除红、完成绿与确认按钮随动作变色；`tests/preview-pill.html?tonetest=1` 检查胶囊完成绿、重置/清空红、禁用灰与确认红；两处都会校验完成按钮顶面包边为 `rgb(85, 173, 107)`。
 
 ## 下次不要
 

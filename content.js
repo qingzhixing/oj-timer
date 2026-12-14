@@ -202,7 +202,7 @@
     '    <button class="ic" id="btnMark" type="button" title="手动标记 AC"></button>',
     '    <button class="ic" id="btnReset" type="button" title="重置计时"></button>',
     '    <button class="ic" id="btnClear" type="button" title="取消本次计时"></button>',
-    '    <button class="ic" id="btnRecords" type="button" title="本题记录"></button>',
+    '    <button class="ic" id="btnRecords" type="button" title="本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records"></button>',
     '  </span>',
     '  </div>',
     '  <div class="toast" id="toast"></div>',
@@ -213,7 +213,7 @@
     '      <button class="cbtn" id="confirmNo" type="button">取消</button>',
     '    </div>',
     '  </div>',
-    '  <div class="recordsPanel" id="records" hidden>',
+    '  <div class="recordsPanel" id="records" role="region" aria-label="本题记录" hidden>',
     '    <div class="recordsHead" id="recordsHead"></div>',
     '    <div class="recordsList" id="recordsList"></div>',
     '  </div>',
@@ -384,6 +384,8 @@
   function toggleRecords(open) {
     if (!els.records) return;
     panelOpen = open === undefined ? !panelOpen : !!open;
+    /* 开合状态同步给辅助技术（spec 无障碍：胶囊按钮与面板有 aria-label / aria-expanded）。 */
+    if (els.btnRecords) els.btnRecords.setAttribute("aria-expanded", panelOpen ? "true" : "false");
     if (!panelOpen) {
       els.records.hidden = true;
       els.records.classList.remove("up");

@@ -42,7 +42,7 @@
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
     /* 本题记录按钮不进 actionSpecs：它不控制计时，只在预览里补第 6 格。 */
-    actions += '<button class="ic" id="btnRecords" type="button" title="本题记录">' +
+    actions += '<button class="ic" id="btnRecords" type="button" title="本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records">' +
       OJ.Icons.action("list") + '</button>';
     return '<div class="pill ' + state + '">' +
       '<div class="pillFace">' +
@@ -53,7 +53,7 @@
       '</div>' +
       (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
       (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
-      (records ? '<div class="recordsPanel">' +
+      (records ? '<div class="recordsPanel" id="records" role="region" aria-label="本题记录">' +
         '<div class="recordsHead">' +
           '<div class="recordsTitle">C - Sort</div>' +
           '<div class="recordsMeta">AtCoder · abc350_c</div>' +

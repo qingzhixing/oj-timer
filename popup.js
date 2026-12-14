@@ -390,7 +390,7 @@
 
   function durationColor(status) {
     if (status === "paused") return "#5f6274";
-    return status === "ac" ? "#f0e6ff" : "#fcfcfc";
+    return status === "ac" ? "#ffffff" : "#fcfcfc";
   }
 
   function textBtn(label, title, handler, danger) {
@@ -599,6 +599,9 @@
     var dur = durationEl(h.durationMs, "ac");
     if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
       dur.classList.add("isPb");
+      /* durationEl 会写内联颜色，PB 绿色也要走内联才能盖住。 */
+      dur.style.color = "#7bf29b";
+      dur.style.textShadow = "none";
       dur.title = "本题历史最快";
     }
     row.appendChild(dur);

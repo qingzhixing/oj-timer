@@ -26,19 +26,24 @@
 <div class="host" id="h4"></div>
 <div class="label">confirm</div>
 <div class="host" id="h5"></div>
+<div class="label">records</div>
+<div class="host" id="h6"></div>
 
 <script src="../common.js"></script>
 <script>
   var params = new URLSearchParams(location.search);
 
   /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
-  function markup(state, time, toast, confirm) {
+  function markup(state, time, toast, confirm, records) {
     var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
       return '<button class="ic" type="button" title="' + spec.title + '"' +
         (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
+    /* 本题记录按钮不进 actionSpecs：它不控制计时，只在预览里补第 6 格。 */
+    actions += '<button class="ic" id="btnRecords" type="button" title="本题记录">' +
+      OJ.Icons.action("list") + '</button>';
     return '<div class="pill ' + state + '">' +
       '<div class="pillFace">' +
       '<span class="screen">' +
@@ -48,14 +53,27 @@
       '</div>' +
       (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
       (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
+      (records ? '<div class="recordsPanel">' +
+        '<div class="recordsHead">' +
+          '<div class="recordsTitle">C - Sort</div>' +
+          '<div class="recordsMeta">AtCoder · abc350_c</div>' +
+          '<div class="recordsBest">3 次 AC · PB 12:34</div>' +
+        '</div>' +
+        '<div class="recordsList">' +
+          '<div class="recordsRow pb"><span class="recordsWhen">3 天前</span><span class="recordsDur">12:34</span><span class="recordsPb">PB</span></div>' +
+          '<div class="recordsRow"><span class="recordsWhen">8 天前</span><span class="recordsDur">15:02</span></div>' +
+          '<div class="recordsRow"><span class="recordsWhen">1 个月前</span><span class="recordsDur">21:47</span></div>' +
+          '<div class="recordsEmpty">还有 2 条更早记录</div>' +
+        '</div>' +
+      '</div>' : '') +
       '</div>';
   }
 
   fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
     var css = src.split("var CSS = \`")[1].split("\`;")[0];
-    function mount(id, state, time, toast, confirm) {
+    function mount(id, state, time, toast, confirm, records) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });
-      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm);
+      root.innerHTML = "<style>" + css + "</style>" + markup(state, time, toast, confirm, records);
     }
     mount("h0", "idle", "00:00", false);
     mount("h1", "running", "23:05", false);
@@ -63,6 +81,7 @@
     mount("h3", "ac", "41:37", false);
     mount("h4", "ac", "41:37", true);
     mount("h5", "running", "23:05", false, true);
+    mount("h6", "running", "23:05", false, false, true);
     if (params.get("paustest") === "1") setTimeout(function () {
       try {
         var time = function (id) {

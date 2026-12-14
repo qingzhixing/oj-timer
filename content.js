@@ -33,8 +33,8 @@
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
       position: relative;
-      /* 固定五格宽（32*5 + 3*4 + 16px 内衬与边框）：任何状态都保留五个按钮，状态切换时胶囊不跳宽。 */
-      width: 188px; max-width: 300px; padding: 0 0 4px;
+      /* 固定六格宽（32*6 + 3*5 + 16px 内衬与边框）：任何状态都保留六个按钮，状态切换时胶囊不跳宽。 */
+      width: 223px; max-width: 320px; padding: 0 0 4px;
       background: var(--side); border: var(--frame-strong);
       color: var(--edge); user-select: none; -webkit-user-select: none;
       cursor: grab;
@@ -148,6 +148,47 @@
     .cbtn:active::before { top: 2px; }
     .cbtn:active::after { inset: 4px 2px 2px; }
     .cbtn:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+    /* 同题记录面板：绝对定位，不参与 host 尺寸，拖动钳制仍按胶囊本身计算。 */
+    .recordsPanel {
+      position: absolute; right: 0; bottom: calc(100% + 6px);
+      width: 260px; max-height: 220px; overflow: auto;
+      display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px;
+      background: transparent; border: 0; box-shadow: none; isolation: isolate;
+      color: #3f4152; font-size: 11px; line-height: 1.35;
+      cursor: default; user-select: text; -webkit-user-select: text;
+    }
+    .recordsPanel[hidden] { display: none; }
+    .recordsPanel.up { top: calc(100% + 6px); bottom: auto; }
+    .recordsPanel::before {
+      content: ""; position: absolute; inset: 0;
+      background: #878fa5; border: 2px solid #413f54;
+      z-index: -2; pointer-events: none;
+    }
+    .recordsPanel::after {
+      content: ""; position: absolute; inset: 2px 2px 6px;
+      background: #cbccd4; border: 2px solid #f2f2f2;
+      z-index: -1; pointer-events: none;
+    }
+    .recordsHead { display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px; border-bottom: 2px solid #b3b4bf; }
+    .recordsTitle {
+      font-size: 11px; font-weight: 700; color: #2f3040;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .recordsMeta { font-size: 9px; color: #5b5e72; font-variant-numeric: tabular-nums; }
+    .recordsBest { font-size: 10px; font-weight: 600; color: #2c6c70; }
+    .recordsList { display: flex; flex-direction: column; gap: 2px; }
+    .recordsRow { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
+    .recordsWhen {
+      flex: 1 1 auto; min-width: 0; font-size: 10px; color: #5b5e72;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .recordsDur { flex: none; font-size: 10px; font-weight: 600; color: #2f3040; }
+    .recordsRow.pb .recordsDur { color: #2c6c70; }
+    .recordsPb {
+      flex: none; padding: 0 3px; font-size: 8px; font-weight: 700;
+      color: #fff; background: #3f9a4b;
+    }
+    .recordsEmpty { font-size: 10px; color: #5b5e72; }
     @media (prefers-reduced-motion: reduce) {
       .toast { transition: none; }
     }
@@ -165,6 +206,7 @@
     '    <button class="ic" id="btnMark" type="button" title="手动标记 AC"></button>',
     '    <button class="ic" id="btnReset" type="button" title="重置计时"></button>',
     '    <button class="ic" id="btnClear" type="button" title="取消本次计时"></button>',
+    '    <button class="ic" id="btnRecords" type="button" title="本题记录"></button>',
     '  </span>',
     '  </div>',
     '  <div class="toast" id="toast"></div>',
@@ -175,6 +217,10 @@
     '      <button class="cbtn" id="confirmNo" type="button">取消</button>',
     '    </div>',
     '  </div>',
+    '  <div class="recordsPanel" id="records" hidden>',
+    '    <div class="recordsHead" id="recordsHead"></div>',
+    '    <div class="recordsList" id="recordsList"></div>',
+    '  </div>',
     '</div>'
   ].join("");
 
@@ -184,6 +230,7 @@
   var rootEl = null;
   var els = {};
   var dragging = null;
+  var panelOpen = false;
   var hiddenTimeout = null;
   var toastTimer = null;
   var lastPollAt = 0;
@@ -274,11 +321,27 @@
     els.confirmYes = rootEl.getElementById("confirmYes");
     els.confirmNo = rootEl.getElementById("confirmNo");
     els.toast = rootEl.getElementById("toast");
+    els.btnRecords = rootEl.getElementById("btnRecords");
+    els.records = rootEl.getElementById("records");
+    els.recordsHead = rootEl.getElementById("recordsHead");
+    els.recordsList = rootEl.getElementById("recordsList");
 
     if (ui && ui.pos && typeof ui.pos.left === "number" && typeof ui.pos.top === "number") {
       setHostPos(ui.pos.left, ui.pos.top);
     }
+    panelOpen = false;
     els.pill.addEventListener("pointerdown", onPointerDown);
+    els.btnRecords.innerHTML = OJ.Icons.action("list");
+    els.btnRecords.addEventListener("click", function () { toggleRecords(); });
+    rootEl.addEventListener("pointerdown", function (e) {
+      if (!panelOpen) return;
+      var t = e.target;
+      if (t && t.closest && (t.closest(".recordsPanel") || t.closest("#btnRecords"))) return;
+      toggleRecords(false);
+    }, true);
+    window.addEventListener("keydown", function (e) {
+      if (panelOpen && e.key === "Escape") toggleRecords(false);
+    });
     els.btnCheck.addEventListener("click", onCheck);
     els.btnToggle.addEventListener("click", onToggle);
     els.btnReset.addEventListener("click", onReset);
@@ -291,6 +354,8 @@
 
   function onPointerDown(e) {
     if (e.button !== 0) return;
+    /* 面板上的按下不拖动胶囊，也不把它当作「点外部」。 */
+    if (e.target && e.target.closest && e.target.closest(".recordsPanel")) return;
     if (e.target.closest("button")) return;
     var rect = host.getBoundingClientRect();
     dragging = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, left: rect.left, top: rect.top };
@@ -318,6 +383,98 @@
     window.removeEventListener("pointerup", onPointerUp, true);
     if (dragging && dragging.left != null) persistUI({ left: dragging.left, top: dragging.top });
     dragging = null;
+  }
+
+  function toggleRecords(open) {
+    if (!els.records) return;
+    panelOpen = open === undefined ? !panelOpen : !!open;
+    if (!panelOpen) {
+      els.records.hidden = true;
+      els.records.classList.remove("up");
+      els.recordsHead.textContent = "";
+      els.recordsList.textContent = "";
+      els.records.style.left = "";
+      els.records.style.right = "0";
+      return;
+    }
+    els.records.hidden = false;
+    els.recordsHead.textContent = "";
+    els.recordsList.textContent = "";
+    OJ.readState().then(function (s) {
+      if (panelOpen) renderRecords(s);
+    }).catch(function () { /* 忽略 */ });
+  }
+
+  /* 面板绝对定位在胶囊外：宽度固定，按胶囊矩形左右钳制，上方放不下就翻到下方。 */
+  function placeRecords() {
+    var panel = els.records;
+    if (!panel || panel.hidden || !host) return;
+    panel.classList.remove("up");
+    var hostRect = host.getBoundingClientRect();
+    var panelH = panel.offsetHeight || 200;
+    if (hostRect.top - panelH - 12 < 4) panel.classList.add("up");
+    panel.style.right = "auto";
+    panel.style.left = "0px";
+    var rect = panel.getBoundingClientRect();
+    var w = rect.width || 260;
+    var left = Math.max(4, Math.min(window.innerWidth - w - 4, hostRect.right - w));
+    panel.style.left = (left - hostRect.left - 2) + "px";
+  }
+
+  function recordRow(rec, isPb) {
+    var row = document.createElement("div");
+    row.className = "recordsRow" + (isPb ? " pb" : "");
+    var when = document.createElement("span");
+    when.className = "recordsWhen";
+    when.textContent = OJ.fmtRel(rec.acAt);
+    var dur = document.createElement("span");
+    dur.className = "recordsDur";
+    dur.textContent = OJ.fmtDuration(rec.durationMs);
+    row.appendChild(when);
+    row.appendChild(dur);
+    if (isPb) {
+      var tag = document.createElement("span");
+      tag.className = "recordsPb";
+      tag.textContent = "PB";
+      row.appendChild(tag);
+    }
+    return row;
+  }
+
+  function renderRecords(state) {
+    if (!els.records || !els.recordsHead || !els.recordsList) return;
+    var recs = OJ.problemRecords((state && state.history) || [], problem.key);
+    var title = document.createElement("div");
+    title.className = "recordsTitle";
+    title.textContent = (recs[0] && recs[0].title) || problem.title || problem.pid || "本题";
+    els.recordsHead.appendChild(title);
+    var meta = document.createElement("div");
+    meta.className = "recordsMeta";
+    meta.textContent = ((OJ.PLATFORMS[problem.platform] || {}).name || problem.platform) + " · " + (problem.pid || "");
+    els.recordsHead.appendChild(meta);
+    if (!recs.length) {
+      var empty = document.createElement("div");
+      empty.className = "recordsEmpty";
+      empty.textContent = "还没有 AC 记录";
+      els.recordsList.appendChild(empty);
+      placeRecords();
+      return;
+    }
+    var best = OJ.personalBest(recs);
+    var bestText = document.createElement("div");
+    bestText.className = "recordsBest";
+    bestText.textContent = recs.length + " 次 AC · PB " + (best ? OJ.fmtDuration(best.durationMs) : "–");
+    els.recordsHead.appendChild(bestText);
+    recs.slice(0, 5).forEach(function (rec) {
+      els.recordsList.appendChild(recordRow(rec, best && best.acAt === rec.acAt));
+    });
+    if (recs.length > 5) {
+      var more = document.createElement("div");
+      more.className = "recordsEmpty";
+      more.textContent = "还有 " + (recs.length - 5) + " 条更早记录";
+      els.recordsList.appendChild(more);
+    }
+    placeRecords();
   }
 
   function onToggle() {
@@ -639,6 +796,9 @@
       if (changes.timers) {
         var timers = changes.timers.newValue || {};
         applyTimer(timers[problem.key] || null);
+      }
+      if (changes.history && panelOpen) {
+        OJ.readState().then(function (s) { if (panelOpen) renderRecords(s); }).catch(function () { /* 忽略 */ });
       }
     });
   }

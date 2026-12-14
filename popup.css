@@ -958,7 +958,7 @@ textarea {
 .item .title { color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f; }
 .item .sub,
 .item .hint { color: #d5d6df; font-weight: 600; text-shadow: none; }
-.item .dur { color: #ffffff; text-shadow: 0 2px 0 #3e3e3f; }
+.item .dur { color: var(--hi); text-shadow: 0 2px 0 #3e3e3f; }
 .item .dur[data-status="paused"] { text-shadow: none; }
 
 /* ---------- 焦点与动效 ---------- */
@@ -1721,9 +1721,9 @@ textarea {
   color: var(--danger);
   text-shadow: none;
 }
-/* 记录页：PB 标记（同题多次 AC 时，最快一条的用时数字用绿色显示，不写字）。 */
+/* 记录页：PB 标记（同题多次 AC 时，最快一条的用时数字用调色盘绿 --ok 显示，不写字）。 */
 .item.hist .dur.isPb {
-  color: #7bf29b;
+  color: var(--ok);
   text-shadow: none;
 }
 /* ---------- 统计页 ---------- */

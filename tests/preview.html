@@ -1380,7 +1380,7 @@
           var got = pbDurs[0].textContent.trim();
           if (got !== want) return fail("pb dur=" + got + " want=" + want);
           var col = pbDurs[0].ownerDocument.defaultView.getComputedStyle(pbDurs[0]).color;
-          if (col !== "rgb(123, 242, 155)") return fail("pb color=" + col);
+          if (col !== "rgb(47, 107, 63)") return fail("pb color=" + col);
           document.title = "HISTPB_PASS items=4 pb=1";
         } catch (err) { fail(err.message); }
       }, 140);

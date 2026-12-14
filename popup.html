@@ -82,15 +82,17 @@
               </select>
             </label>
           </div>
-          <div class="statsGrid" id="statsGrid">
-            <div class="statCell"><span class="statLabel">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
-            <div class="statCell"><span class="statLabel">总用时</span><span class="statValue" id="statMs">–</span></div>
-            <div class="statCell"><span class="statLabel">平均用时</span><span class="statValue" id="statAvg">–</span></div>
+          <div class="statsScroll" id="statsScroll">
+            <div class="statsGrid" id="statsGrid">
+              <div class="statCell"><span class="statLabel">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
+              <div class="statCell"><span class="statLabel">总用时</span><span class="statValue" id="statMs">–</span></div>
+              <div class="statCell"><span class="statLabel">平均用时</span><span class="statValue" id="statAvg">–</span></div>
+            </div>
+            <p class="statsSub" id="statsSub"></p>
+            <div class="statsChart" id="statsBars"></div>
+            <div class="statsDist" id="statsDist"></div>
+            <div class="statsRecent" id="statsRecent"></div>
           </div>
-          <p class="statsSub" id="statsSub"></p>
-          <div class="statsChart" id="statsBars"></div>
-          <div class="statsDist" id="statsDist"></div>
-          <div class="statsRecent" id="statsRecent"></div>
         </section>
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">

@@ -33,8 +33,8 @@
     /* 侧面直接用背景色带画在 padding-box 内：宽度严格等于内框，不会像绝对定位伪元素那样溢出。 */
     .pill {
       position: relative;
-      /* 固定六格宽（32*6 + 3*5 + 16px 内衬与边框）：任何状态都保留六个按钮，状态切换时胶囊不跳宽。 */
-      width: 223px; max-width: 320px; padding: 0 0 4px;
+      /* 固定五格宽（32*5 + 3*4 + 16px 内衬与边框）：任何状态都保留五个按钮，状态切换时胶囊不跳宽。 */
+      width: 188px; max-width: 300px; padding: 0 0 4px;
       background: var(--side); border: var(--frame-strong);
       color: var(--edge); user-select: none; -webkit-user-select: none;
       cursor: grab;
@@ -46,11 +46,12 @@
     }
     .pill:active { cursor: grabbing; }
     .screen {
-      /* 时间独占第一行，按钮排到第二行，避免胶囊横向过长。 */
+      /* 时间独占第一行，按钮排到第二行，避免胶囊横向过长；点击时间打开本题记录。 */
       display: grid; place-items: center; width: 100%; min-width: 96px; height: 32px;
       padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
-      box-shadow: var(--bevel-sunken);
+      box-shadow: var(--bevel-sunken); cursor: pointer;
     }
+    .screen:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
     .time {
       display: block; color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f;
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
@@ -148,10 +149,10 @@
     .cbtn:active::before { top: 2px; }
     .cbtn:active::after { inset: 4px 2px 2px; }
     .cbtn:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
-    /* 同题记录面板：绝对定位，不参与 host 尺寸，拖动钳制仍按胶囊本身计算。 */
+    /* 同题记录面板：绝对定位，与胶囊外框等宽（188px）且右缘对齐，不参与 host 尺寸，拖动钳制仍按胶囊本身计算。 */
     .recordsPanel {
-      position: absolute; right: 0; bottom: calc(100% + 6px);
-      width: 260px; max-height: 220px; overflow: auto;
+      position: absolute; right: -2px; bottom: calc(100% + 6px);
+      width: 188px; max-height: 220px; overflow: auto;
       display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px;
       background: transparent; border: 0; box-shadow: none; isolation: isolate;
       color: #3f4152; font-size: 11px; line-height: 1.35;
@@ -183,7 +184,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .recordsDur { flex: none; font-size: 10px; font-weight: 600; color: #2f3040; }
-    .recordsRow.pb .recordsDur { color: #1f7a38; }
+    .recordsRow.pb .recordsDur { color: #1f7a38; font-weight: 700; }
     .recordsEmpty { font-size: 10px; color: #5b5e72; }
     @media (prefers-reduced-motion: reduce) {
       .toast { transition: none; }
@@ -193,7 +194,7 @@
   var HTML = [
     '<div class="pill running" id="pill">',
     '  <div class="pillFace">',
-    '  <span class="screen">',
+    '  <span class="screen" id="screen" role="button" tabindex="0" title="查看本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records">',
     '    <span class="time" id="time">--:--</span>',
     '  </span>',
     '  <span class="actions">',
@@ -202,7 +203,6 @@
     '    <button class="ic" id="btnMark" type="button" title="手动标记 AC"></button>',
     '    <button class="ic" id="btnReset" type="button" title="重置计时"></button>',
     '    <button class="ic" id="btnClear" type="button" title="取消本次计时"></button>',
-    '    <button class="ic" id="btnRecords" type="button" title="本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records"></button>',
     '  </span>',
     '  </div>',
     '  <div class="toast" id="toast"></div>',
@@ -307,6 +307,7 @@
 
     els.pill = rootEl.getElementById("pill");
     els.time = rootEl.getElementById("time");
+    els.screen = rootEl.getElementById("screen");
     els.btnCheck = rootEl.getElementById("btnCheck");
     els.btnToggle = rootEl.getElementById("btnToggle");
     els.btnReset = rootEl.getElementById("btnReset");
@@ -317,7 +318,6 @@
     els.confirmYes = rootEl.getElementById("confirmYes");
     els.confirmNo = rootEl.getElementById("confirmNo");
     els.toast = rootEl.getElementById("toast");
-    els.btnRecords = rootEl.getElementById("btnRecords");
     els.records = rootEl.getElementById("records");
     els.recordsHead = rootEl.getElementById("recordsHead");
     els.recordsList = rootEl.getElementById("recordsList");
@@ -327,12 +327,17 @@
     }
     panelOpen = false;
     els.pill.addEventListener("pointerdown", onPointerDown);
-    els.btnRecords.innerHTML = OJ.Icons.action("list");
-    els.btnRecords.addEventListener("click", function () { toggleRecords(); });
+    if (els.screen) {
+      els.screen.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        toggleRecords();
+      });
+    }
     rootEl.addEventListener("pointerdown", function (e) {
       if (!panelOpen) return;
       var t = e.target;
-      if (t && t.closest && (t.closest(".recordsPanel") || t.closest("#btnRecords"))) return;
+      if (t && t.closest && (t.closest(".recordsPanel") || t.closest("#screen"))) return;
       toggleRecords(false);
     }, true);
     window.addEventListener("keydown", function (e) {
@@ -354,8 +359,11 @@
     if (e.target && e.target.closest && e.target.closest(".recordsPanel")) return;
     if (e.target.closest("button")) return;
     var rect = host.getBoundingClientRect();
-    dragging = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, left: rect.left, top: rect.top };
-    setHostPos(rect.left, rect.top);
+    var onScreen = !!(e.target && e.target.closest && e.target.closest("#screen"));
+    dragging = {
+      dx: e.clientX - rect.left, dy: e.clientY - rect.top, left: rect.left, top: rect.top,
+      startX: e.clientX, startY: e.clientY, moved: false, screen: onScreen
+    };
     window.addEventListener("pointermove", onPointerMove, true);
     window.addEventListener("pointerup", onPointerUp, true);
     e.preventDefault();
@@ -363,6 +371,11 @@
 
   function onPointerMove(e) {
     if (!dragging) return;
+    if (!dragging.moved) {
+      if (Math.abs(e.clientX - dragging.startX) <= 3 && Math.abs(e.clientY - dragging.startY) <= 3) return;
+      dragging.moved = true;
+      setHostPos(dragging.left, dragging.top);
+    }
     var x = e.clientX - dragging.dx;
     var y = e.clientY - dragging.dy;
     var w = host.offsetWidth || 180;
@@ -377,22 +390,24 @@
   function onPointerUp() {
     window.removeEventListener("pointermove", onPointerMove, true);
     window.removeEventListener("pointerup", onPointerUp, true);
-    if (dragging && dragging.left != null) persistUI({ left: dragging.left, top: dragging.top });
+    var wasClick = !!(dragging && !dragging.moved && dragging.screen);
+    if (dragging && dragging.moved) persistUI({ left: dragging.left, top: dragging.top });
     dragging = null;
+    if (wasClick) toggleRecords();
   }
 
   function toggleRecords(open) {
     if (!els.records) return;
     panelOpen = open === undefined ? !panelOpen : !!open;
     /* 开合状态同步给辅助技术（spec 无障碍：胶囊按钮与面板有 aria-label / aria-expanded）。 */
-    if (els.btnRecords) els.btnRecords.setAttribute("aria-expanded", panelOpen ? "true" : "false");
+    if (els.screen) els.screen.setAttribute("aria-expanded", panelOpen ? "true" : "false");
     if (!panelOpen) {
       els.records.hidden = true;
       els.records.classList.remove("up");
       els.recordsHead.textContent = "";
       els.recordsList.textContent = "";
       els.records.style.left = "";
-      els.records.style.right = "0";
+      els.records.style.right = "-2px";
       return;
     }
     els.records.hidden = false;
@@ -414,7 +429,7 @@
     panel.style.right = "auto";
     panel.style.left = "0px";
     var rect = panel.getBoundingClientRect();
-    var w = rect.width || 260;
+    var w = rect.width || 188;
     var left = Math.max(4, Math.min(window.innerWidth - w - 4, hostRect.right - w));
     panel.style.left = (left - hostRect.left - 2) + "px";
   }

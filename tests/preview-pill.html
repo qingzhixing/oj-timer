@@ -41,12 +41,9 @@
         (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
-    /* 本题记录按钮不进 actionSpecs：它不控制计时，只在预览里补第 6 格。 */
-    actions += '<button class="ic" id="btnRecords" type="button" title="本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records">' +
-      OJ.Icons.action("list") + '</button>';
     return '<div class="pill ' + state + '">' +
       '<div class="pillFace">' +
-      '<span class="screen">' +
+      '<span class="screen" id="screen" role="button" tabindex="0" title="查看本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records">' +
         '<span class="time">' + time + '</span>' +
       '</span>' +
       '<span class="actions">' + actions + '</span>' +

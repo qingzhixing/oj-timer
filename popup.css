@@ -1660,20 +1660,34 @@ textarea {
   color: var(--danger);
   text-shadow: none;
 }
-/* 记录页：PB 标记（同题多次 AC 时，最快一条的用时数字用调色盘绿 --ok 显示，不写字）。 */
+/* 记录页：PB 标记（同题多次 AC 时，最快一条的用时数字用调色盘绿 --ok 加粗显示，不写字、不加阴影）。 */
 .item.hist .dur.isPb {
   color: var(--ok);
-  text-shadow: 0 2px 0 #3e3e3f;
+  font-weight: 700;
+  text-shadow: none;
 }
 /* ---------- 统计页 ---------- */
+/* 统计页：二级标签条固定在内容区上方，滚动条只出现在下方内容区，不挤占平台芯片的宽度。 */
+#viewStats {
+  overflow: hidden;
+  padding-right: 0;
+}
+.statsScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 3px 0 0;
+  overflow-y: auto;
+}
 .statsBar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin: 0 0 2px;
+  gap: 5px;
+  margin: 0;
   padding: 2px 0 3px;
   background: #cbccd4;
   border-bottom: 2px solid var(--edge);

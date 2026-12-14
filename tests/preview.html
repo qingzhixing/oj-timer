@@ -1326,6 +1326,7 @@
     function fail(message) { document.title = "STATSVIEW_FAIL " + message; }
     try {
       var d = frame.contentDocument;
+      var w = frame.contentWindow;
       var tab = d.querySelector('.tab[data-view="stats"]');
       if (!tab) return fail("no tab");
       tab.click();
@@ -1335,6 +1336,11 @@
         try {
           if (!view.classList.contains("active")) return fail("not active");
           var nav = d.getElementById("statsNav");
+          var scroller = d.getElementById("statsScroll");
+          if (!scroller) return fail("no stats scroll");
+          if (nav.closest(".statsScroll")) return fail("chips inside scroll");
+          if (w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
+          if (nav.dataset.chipCount !== "7") return fail("chip count=" + nav.dataset.chipCount);
           var chips = nav.querySelectorAll(".pchip[data-platform]");
           if (chips.length !== 7) return fail("chips=" + chips.length);
           if (chips[0].getAttribute("data-platform") !== "all") return fail("first chip");
@@ -1379,8 +1385,10 @@
           var want = w.OJ.fmtDuration(754000);
           var got = pbDurs[0].textContent.trim();
           if (got !== want) return fail("pb dur=" + got + " want=" + want);
-          var col = pbDurs[0].ownerDocument.defaultView.getComputedStyle(pbDurs[0]).color;
-          if (col !== "rgb(47, 168, 76)") return fail("pb color=" + col);
+          var pbStyle = pbDurs[0].ownerDocument.defaultView.getComputedStyle(pbDurs[0]);
+          if (pbStyle.color !== "rgb(47, 168, 76)") return fail("pb color=" + pbStyle.color);
+          if (pbStyle.fontWeight !== "700") return fail("pb weight=" + pbStyle.fontWeight);
+          if (pbStyle.textShadow !== "none") return fail("pb shadow=" + pbStyle.textShadow);
           document.title = "HISTPB_PASS items=4 pb=1";
         } catch (err) { fail(err.message); }
       }, 140);

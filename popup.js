@@ -601,7 +601,6 @@
       dur.classList.add("isPb");
       /* durationEl 会写内联颜色，PB 绿色也要走内联才能盖住；绿色取调色盘 --ok。 */
       dur.style.color = "var(--ok)";
-      dur.style.textShadow = "0 2px 0 #3e3e3f";
       dur.title = "本题历史最快";
     }
     row.appendChild(dur);
@@ -1114,6 +1113,8 @@
       currentView = name;
       var activeView = document.querySelector('.view[data-view="' + name + '"]');
       if (activeView) activeView.scrollTop = 0;
+      var activeScroll = activeView && activeView.querySelector(".statsScroll");
+      if (activeScroll) activeScroll.scrollTop = 0;
     }
   }
 

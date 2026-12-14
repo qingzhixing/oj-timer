@@ -24,7 +24,6 @@
         <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目"></button>
         <button class="tab" type="button" role="tab" data-view="history" data-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC"></button>
         <button class="tab" type="button" role="tab" data-view="stats" data-label="统计" aria-selected="false" aria-controls="viewStats" aria-label="统计" title="统计"></button>
-        <button class="tab" type="button" role="tab" data-view="platform" data-label="平台" aria-selected="false" aria-controls="viewPlatform" aria-label="平台账号" title="平台账号"></button>
         <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置"></button>
       </nav>
 
@@ -61,12 +60,6 @@
           </div>
         </section>
 
-        <section class="view" id="viewPlatform" data-view="platform" role="tabpanel" hidden>
-          <div class="platformNav" id="platformNav" role="tablist" aria-label="平台切换"></div>
-          <div class="platformPanes" id="platformPanes">
-            <div class="platformEmpty empty" id="platformEmpty" hidden>暂时还没有开启的 OJ<br><span>到「设置」中开启需要的平台</span></div>
-          </div>
-        </section>
 
         <section class="view" id="viewStats" data-view="stats" role="tabpanel" hidden>
           <div class="viewHead">
@@ -119,7 +112,9 @@
           <div class="form" id="settingsCard">
             <div class="formTitle">OJ 入口</div>
             <div class="ojToggles" id="ojToggles"></div>
-            <p class="formNote">关闭后该 OJ 会从「平台」页隐藏，并停止自动计时；已有记录保留。</p>
+            <p class="formNote">关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留。</p>
+            <div class="formTitle">平台账号</div>
+            <div class="ojAccounts" id="ojAccounts"></div>
             <div class="formTitle">计时与通知</div>
             <label class="field inline">
               <span>切到后台自动暂停</span>

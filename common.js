@@ -984,11 +984,10 @@ var OJ = (function () {
       ' aria-hidden="true">' + body + "</svg>";
   }
 
-  /* 侧栏三个功能页也使用同样的彩色贴片语言：彩色内面 + 白色图案，
-     与三个 OJ 芯片并排时风格一致；不再加内层细黑框。 */
+  /* 侧栏四个功能页也使用同样的彩色贴片语言：彩色内面 + 白色图案，
+     与 OJ 芯片并排时风格一致；不再加内层细黑框。 */
   var NAV_CHIP = {
     now: { color: "#8a5cc4", path: "M6 2h12v2H6zM4 4h2v2H4zM2 6h2v12H2zM4 18h2v2H4zM6 20h12v2H6zM18 18h2v2h-2zM20 6h2v12h-2zM18 4h2v2h-2zM11 6h2v6h-2zM12 11h5v2h-5z" },
-    platform: { color: "#3f86c5", path: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z" },
     history: { color: "#3f9a4b", rows: [
       ".........",
       "........#",
@@ -1000,7 +999,7 @@ var OJ = (function () {
       "..###....",
       "........."
     ] },
-    stats: { color: "#3f8f94", path: "M22 21H2V3h2v16h2v-9h4v9h2V6h4v13h2v-5h4z" },
+    stats: { color: "#3f8f94", path: "M22 21H2V3h2v16h2v-9h4v9h2v-9h4v13h2v-5h4z" },
     settings: { color: "#a06a24", path: "M18 22H13V24H11V22H6V20H18V22ZM4 22H2V20H4V22ZM22 22H20V20H22V22ZM6 20H4V18H6V20ZM20 20H18V18H20V20ZM4 18H2V13H0V11H2V6H4V18ZM8 18H6V16H8V18ZM22 11H24V13H22V18H20V13H16V16H8V8H16V11H20V6H22V11ZM10 10V14H14V10H10ZM8 8H6V6H8V8ZM6 6H4V4H6V6ZM20 6H18V4H20V6ZM4 4H2V2H4V4ZM13 2H18V4H6V2H11V0H13V2ZM22 4H20V2H22V4Z" }
   };
 

@@ -25,7 +25,6 @@
   var saveTimer = null;
   var toastTimer = null;
   var currentView = "now";
-  var currentPlatform = "codeforces";
   var expandedRow = null;
   var statsPlatform = "all";
   var statsSince = 10080;
@@ -743,56 +742,7 @@
     if (confirmKind && (!t || status === "ac" || status === "idle")) closeConfirm();
   }
 
-  function renderPlatform(p) {
-    var active = OJ.activeTimers(state.timers).filter(function (t) { return t.platform === p; });
-    var hist = state.history.filter(function (h) { return h.platform === p; }).slice(0, 20);
 
-    var list = $("ojActive-" + p);
-    list.textContent = "";
-    $("ojActiveHint-" + p).textContent = active.length ? active.length + " 个" : "";
-    if (!active.length) list.appendChild(emptyBox("这个平台还没有计时器"));
-    else active.forEach(function (t) { list.appendChild(activeRow(t)); });
-
-    var hlist = $("ojHist-" + p);
-    hlist.textContent = "";
-    var total = state.history.filter(function (h) { return h.platform === p; }).length;
-    $("ojHistHint-" + p).textContent = total ? total + " 条" : "";
-    if (!hist.length) hlist.appendChild(emptyBox("还没有 AC 记录"));
-    else hist.forEach(function (h) { hlist.appendChild(histRow(h)); });
-  }
-
-  function renderPlatforms() {
-    Object.keys(OJ.PLATFORMS).forEach(renderPlatform);
-  }
-
-  /* 设置里的 OJ 开关只影响入口与自动计时，已有记录/计时数据保留。 */
-  function syncPlatformVisibility() {
-    var ids = OJ.enabledPlatformIds(state.settings);
-    var any = ids.length > 0;
-    Object.keys(OJ.PLATFORMS).forEach(function (p) {
-      var on = ids.indexOf(p) >= 0;
-      var chip = $("pchip-" + p);
-      if (chip) chip.hidden = !on;
-      var pane = $("platformPane-" + p);
-      if (pane && !on) pane.hidden = true;
-    });
-    var nav = $("platformNav");
-    if (nav) nav.hidden = !any;
-    var empty = $("platformEmpty");
-    if (empty) empty.hidden = any;
-    if (!any) {
-      currentPlatform = null;
-      var box = $("platformPanes");
-      if (box) box.scrollTop = 0;
-      return;
-    }
-    if (ids.indexOf(currentPlatform) < 0) {
-      currentPlatform = ids[0];
-      showPlatform(currentPlatform);
-    } else if (!document.querySelector(".pchip.active")) {
-      showPlatform(currentPlatform);
-    }
-  }
 
   function renderHistory() {
     var idx = OJ.problemIndex(state.history);
@@ -862,6 +812,7 @@
       chip.setAttribute("data-platform", p);
       chip.setAttribute("aria-selected", p === statsPlatform ? "true" : "false");
       chip.tabIndex = p === statsPlatform ? 0 : -1;
+      chip.id = "pchip-" + p;
       if (p === "all") {
         chip.setAttribute("aria-label", "全部平台");
         chip.title = "全部平台";
@@ -869,12 +820,17 @@
       } else {
         var meta = OJ.PLATFORMS[p];
         chip.setAttribute("aria-label", meta.name);
-        chip.title = meta.name;
+        chip.title = meta.name + " · 拖动排序";
+        chip.draggable = true;
         chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
       }
-      chip.addEventListener("click", function () { setStatsPlatform(p); });
+      chip.addEventListener("click", function () {
+        if (Date.now() - chipDragAt < 250) return;
+        setStatsPlatform(p);
+      });
       nav.appendChild(chip);
     });
+    bindChipDrag(nav);
     if (document.activeElement !== select) {
       select.value = statsSince === null ? "all" : String(statsSince);
     }
@@ -1106,9 +1062,6 @@
     pendingRender = false;
     live = [];
     renderNow();
-    renderPlatforms();
-    applyPlatformOrder();
-    syncPlatformVisibility();
     renderHistory();
     renderStats();
     renderSettings();
@@ -1142,26 +1095,8 @@
     return out;
   }
 
-  /* 平台页内部只切换平台面板，顶部“平台”标签始终保持激活。 */
-  function showPlatform(p) {
-    if (!OJ.PLATFORMS[p] || !OJ.platformEnabled(p, state.settings)) return;
-    currentPlatform = p;
-    var chips = document.querySelectorAll(".pchip[data-platform]");
-    for (var i = 0; i < chips.length; i++) {
-      var on = chips[i].getAttribute("data-platform") === p;
-      chips[i].classList.toggle("active", on);
-      chips[i].setAttribute("aria-selected", on ? "true" : "false");
-      chips[i].tabIndex = on ? 0 : -1;
-    }
-    var panes = document.querySelectorAll(".platformPane[data-platform]");
-    for (var j = 0; j < panes.length; j++) {
-      panes[j].hidden = panes[j].getAttribute("data-platform") !== p;
-    }
-    var box = $("platformPanes");
-    if (box) box.scrollTop = 0;
-  }
-
-  /* 平台芯片的拖动排序：拖动时即时插入，松手后持久化；取消则恢复原位。 */
+  /* 统计页平台芯片的拖动排序：拖动时即时插入，松手后持久化；取消则恢复原位。
+     “全部”始终在首位，不可拖动，也不能被插到它左侧。 */
   function chipFromEvent(event, nav) {
     var el = event.target;
     while (el && el !== nav) {
@@ -1171,54 +1106,35 @@
     return null;
   }
 
+  function chipByPlatform(p) {
+    return document.querySelector('#statsNav .pchip[data-platform="' + p + '"]');
+  }
+
   function currentChipOrder() {
-    var nav = $("platformNav");
+    var nav = $("statsNav");
     if (!nav) return [];
     return Array.prototype.map.call(nav.querySelectorAll(".pchip[data-platform]"), function (el) {
       return el.getAttribute("data-platform");
-    });
+    }).filter(function (p) { return p !== "all"; });
   }
 
-  function applyPaneOrder(order) {
-    var panes = $("platformPanes");
-    if (!panes) return;
-    var current = Array.prototype.map.call(panes.querySelectorAll(".platformPane[data-platform]"), function (el) {
-      return el.getAttribute("data-platform");
-    });
-    if (current.join(",") === order.join(",")) return;
+  function applyChipOrder(order) {
+    var nav = $("statsNav");
+    if (!nav || !order) return;
+    var all = nav.querySelector('.pchip[data-platform="all"]');
     order.forEach(function (p) {
-      var pane = $("platformPane-" + p);
-      if (pane && pane.parentNode === panes) panes.appendChild(pane);
+      var chip = chipByPlatform(p);
+      if (chip && chip !== all) nav.appendChild(chip);
     });
-  }
-
-  function applyPlatformOrder() {
-    if (dragPlatform) return;
-    var nav = $("platformNav");
-    var panes = $("platformPanes");
-    if (!nav || !panes) return;
-    var order = OJ.platformOrder(state.settings);
-    if (currentChipOrder().join(",") !== order.join(",")) {
-      order.forEach(function (p) {
-        var chip = $("pchip-" + p);
-        if (chip && chip.parentNode === nav) nav.appendChild(chip);
-      });
-    }
-    applyPaneOrder(order);
+    if (all) nav.insertBefore(all, nav.firstChild);
   }
 
   function restoreChipOrder(order) {
-    var nav = $("platformNav");
-    if (!nav || !order) return;
-    order.forEach(function (p) {
-      var chip = $("pchip-" + p);
-      if (chip && chip.parentNode === nav) nav.appendChild(chip);
-    });
-    applyPaneOrder(order);
+    applyChipOrder(order);
   }
 
-  function endPlatformDrag() {
-    var chip = dragPlatform ? $("pchip-" + dragPlatform) : null;
+  function endChipDrag() {
+    var chip = dragPlatform ? chipByPlatform(dragPlatform) : null;
     if (chip) chip.classList.remove("dragging");
     dragPlatform = null;
     dragStartOrder = null;
@@ -1229,16 +1145,15 @@
     var order = currentChipOrder();
     if (!order.length) return;
     state.settings.platformOrder = order;
-    applyPaneOrder(order);
     saveSettings({ platformOrder: order });
   }
 
-  function bindPlatformDrag(nav) {
+  function bindChipDrag(nav) {
     if (!nav || nav.getAttribute("data-drag-bound") === "1") return;
     nav.setAttribute("data-drag-bound", "1");
     nav.addEventListener("dragstart", function (event) {
       var chip = chipFromEvent(event, nav);
-      if (!chip) { event.preventDefault(); return; }
+      if (!chip || chip.getAttribute("data-platform") === "all") { event.preventDefault(); return; }
       dragPlatform = chip.getAttribute("data-platform");
       dragStartOrder = currentChipOrder();
       dragDropped = false;
@@ -1254,8 +1169,13 @@
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
       var chip = chipFromEvent(event, nav);
-      var dragged = $("pchip-" + dragPlatform);
-      if (!chip || !dragged || chip === dragged) return;
+      var dragged = chipByPlatform(dragPlatform);
+      if (!dragged) return;
+      if (chip && chip.getAttribute("data-platform") === "all") {
+        nav.insertBefore(dragged, chip.nextSibling);
+        return;
+      }
+      if (!chip || chip === dragged) return;
       var rect = chip.getBoundingClientRect();
       var after = event.clientX > rect.left + rect.width / 2;
       nav.insertBefore(dragged, after ? chip.nextSibling : chip);
@@ -1265,12 +1185,12 @@
       event.preventDefault();
       dragDropped = true;
       saveChipOrder();
-      endPlatformDrag();
+      endChipDrag();
     });
     nav.addEventListener("dragend", function () {
       if (!dragPlatform) return;
       if (!dragDropped) restoreChipOrder(dragStartOrder);
-      endPlatformDrag();
+      endChipDrag();
     });
   }
 
@@ -1296,7 +1216,6 @@
       var activeView = document.querySelector('.view[data-view="' + name + '"]');
       if (activeView) activeView.scrollTop = 0;
     }
-    if (name === "platform") showPlatform(currentPlatform);
   }
 
   function setupTabs() {
@@ -1344,7 +1263,7 @@
       var meta = OJ.PLATFORMS[p];
       var label = document.createElement("label");
       label.className = "switch ojToggle";
-      label.title = "在平台页显示 " + meta.name;
+      label.title = "在统计页显示 " + meta.name;
       var input = document.createElement("input");
       input.type = "checkbox";
       input.id = "enabled-" + p;
@@ -1359,72 +1278,57 @@
     });
   }
 
-  function buildPlatformViews() {
-    var nav = $("platformNav");
-    var panes = $("platformPanes");
+  function buildOjAccounts() {
+    var box = $("ojAccounts");
+
     OJ.platformOrder(state.settings).forEach(function (p) {
       var meta = OJ.PLATFORMS[p];
-      var chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "pchip";
-      chip.dataset.platform = p;
-      chip.id = "pchip-" + p;
-      chip.setAttribute("role", "tab");
-      chip.setAttribute("aria-controls", "platformPane-" + p);
-      chip.setAttribute("aria-label", meta.name);
-      chip.title = meta.name + " · 拖动排序";
-      chip.draggable = true;
-      chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
-      chip.addEventListener("click", function () {
-        if (Date.now() - chipDragAt < 250) return;
-        showPlatform(p);
-      });
-      chip.addEventListener("keydown", function (event) {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
-        event.preventDefault();
-        var list = Array.prototype.filter.call(nav.querySelectorAll(".pchip[data-platform]"), function (el) {
-          return !el.hidden;
-        });
-        var at = Array.prototype.indexOf.call(list, chip);
-        if (at < 0) return;
-        var next;
-        if (event.key === "Home") next = 0;
-        else if (event.key === "End") next = list.length - 1;
-        else if (event.key === "ArrowRight") next = (at + 1) % list.length;
-        else next = (at - 1 + list.length) % list.length;
-        showPlatform(list[next].getAttribute("data-platform"));
-        list[next].focus();
-      });
-      nav.appendChild(chip);
-
-      var pane = document.createElement("div");
-      pane.className = "platformPane";
-      pane.dataset.platform = p;
-      pane.id = "platformPane-" + p;
-      pane.setAttribute("role", "tabpanel");
-      pane.setAttribute("aria-labelledby", "pchip-" + p);
-      pane.hidden = true;
-      pane.innerHTML =
-        (meta.manualOnly ? "" :
-          '<div class="ojAccount">' +
-            '<label class="ojHandle"><span>' + meta.accountLabel + '</span>' +
-              '<input id="handle-' + p + '" data-handle="' + p + '" type="text" autocomplete="off" spellcheck="false" placeholder="' + handlePlaceholder(p) + '">' +
-            '</label>' +
-          '</div>') +
-        (meta.hint ? '<p class="platformHint">' + meta.hint + '</p>' : '') +
-        '<div class="ojPrefs">' +
-          '<label class="switch"><input type="checkbox" id="auto-' + p + '" data-auto="' + p + '">' +
-            '<span>进入题目页时自动开始计时</span>' +
-          '</label>' +
-        '</div>' +
-        '<div class="sectionHead"><h3>正在解题</h3><span class="hint" id="ojActiveHint-' + p + '"></span></div>' +
-        '<div class="list" id="ojActive-' + p + '"></div>' +
-        '<div class="sectionHead"><h3>最近 AC</h3><span class="hint" id="ojHistHint-' + p + '"></span></div>' +
-        '<div class="list history" id="ojHist-' + p + '"></div>';
-      panes.appendChild(pane);
+      var row = document.createElement("div");
+      row.className = "ojAccountRow";
+      row.dataset.platform = p;
+      var head = document.createElement("div");
+      head.className = "ojAccountHead";
+      head.innerHTML = OJ.gemSvg(p);
+      var name = document.createElement("span");
+      name.className = "ojAccountName";
+      name.textContent = meta.name;
+      head.appendChild(name);
+      row.appendChild(head);
+      if (!meta.manualOnly) {
+        var label = document.createElement("label");
+        label.className = "ojHandle";
+        var caption = document.createElement("span");
+        caption.textContent = meta.accountLabel;
+        var input = document.createElement("input");
+        input.type = "text";
+        input.id = "handle-" + p;
+        input.setAttribute("data-handle", p);
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.placeholder = handlePlaceholder(p);
+        label.appendChild(caption);
+        label.appendChild(input);
+        row.appendChild(label);
+      }
+      var auto = document.createElement("label");
+      auto.className = "switch ojAuto";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = "auto-" + p;
+      cb.setAttribute("data-auto", p);
+      var cbText = document.createElement("span");
+      cbText.textContent = "进入题目页时自动开始计时";
+      auto.appendChild(cb);
+      auto.appendChild(cbText);
+      row.appendChild(auto);
+      if (meta.hint) {
+        var hint = document.createElement("p");
+        hint.className = "formNote ojAccountHint";
+        hint.textContent = meta.hint;
+        row.appendChild(hint);
+      }
+      box.appendChild(row);
     });
-    bindPlatformDrag(nav);
-    showPlatform(currentPlatform);
   }
 
   function flash(text) {
@@ -2003,7 +1907,7 @@
           var map = Object.assign({}, state.settings.enabledPlatforms);
           map[p] = el.checked;
           state.settings.enabledPlatforms = map;
-          syncPlatformVisibility();
+          renderStats();
           saveSettings({ enabledPlatforms: map });
         });
       })(enabled[ei]);
@@ -2068,7 +1972,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     buildOjToggles();
     bindTimeEditor();
-    buildPlatformViews();
+    buildOjAccounts();
     var logo = $("brandLogo");
     if (logo) logo.innerHTML = OJ.Icons.tile("hourglass", 24);
     var gems = document.querySelectorAll("[data-gem]");

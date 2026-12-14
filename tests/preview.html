@@ -243,16 +243,29 @@
       SAMPLE.history.push(copy);
     }
   }
+  function chipOrderOf(nav) {
+    return Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"))
+      .filter(function (c) { return c.getAttribute("data-platform") !== "all"; })
+      .map(function (c) { return c.getAttribute("data-platform"); });
+  }
   function runDragTest() {
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var nav = d.getElementById("platformNav");
+      var statsTab = d.querySelector('.tab[data-view="stats"]');
+      if (statsTab) statsTab.click();
+      var nav = d.getElementById("statsNav");
       var chips = Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"));
-      if (chips.length !== 6) { document.title = "DRAG_FAIL count=" + chips.length; return; }
-      var before = chips.map(function (c) { return c.getAttribute("data-platform"); }).join(",");
-      var first = chips[0];
-      var last = chips[5];
+      if (chips.length !== 7) { document.title = "DRAG_FAIL count=" + chips.length; return; }
+      if (chips[0].getAttribute("data-platform") !== "all") {
+        document.title = "DRAG_FAIL all=" + chips[0].getAttribute("data-platform"); return;
+      }
+      var before = chipOrderOf(nav).join(",");
+      if (before.split(",").length !== 6) { document.title = "DRAG_FAIL real=" + before; return; }
+      var real = chips.slice(1);
+      var first = real[0];
+      var last = real[real.length - 1];
+      var dragged = first.getAttribute("data-platform");
       var dt = new w.DataTransfer();
       var r1 = first.getBoundingClientRect();
       first.dispatchEvent(new w.DragEvent("dragstart", {
@@ -269,11 +282,12 @@
         clientX: r2.right - 2, clientY: r2.top + 2
       }));
       nav.dispatchEvent(new w.DragEvent("dragend", { bubbles: true, dataTransfer: dt }));
-      var after = Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"))
-        .map(function (c) { return c.getAttribute("data-platform"); }).join(",");
+      var afterList = chipOrderOf(nav);
+      var after = afterList.join(",");
       var stored = (w.__SAMPLE__.settings.platformOrder || []).join(",");
-      var ok = after !== before && after === stored && after.split(",")[0] === "atcoder" &&
-        after.split(",")[5] !== "codeforces";
+      var allFirst = nav.querySelector('.pchip[data-platform="all"]') === nav.firstElementChild;
+      var ok = after !== before && after === stored && allFirst &&
+        afterList[afterList.length - 1] === dragged;
       document.title = ok ? "DRAG_PASS " + after : "DRAG_FAIL after=" + after + " stored=" + stored;
     } catch (err) {
       document.title = "DRAG_FAIL " + err.message;
@@ -1154,7 +1168,7 @@
         return !el.hidden;
       });
       var order = tabs.map(function (el) { return el.getAttribute("data-view"); }).join(",");
-      if (order !== "now,history,stats,platform,settings") return fail("order=" + order);
+      if (order !== "now,history,stats,settings") return fail("order=" + order);
       var active = d.querySelector(".tab.active");
       if (!active || active.getAttribute("data-view") !== "now") {
         return fail("active=" + (active && active.getAttribute("data-view")));
@@ -1515,6 +1529,7 @@
       if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
       if (params.get("statsnum") === "1") setTimeout(runStatsNumbersTest, 300);
       if (params.get("statsrender") === "1") setTimeout(runStatsRenderTest, 300);
+      if (params.get("dragtest") === "1") setTimeout(runDragTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
@@ -1542,8 +1557,6 @@
           if (params.get("scroll") === "bottom") {
             var view = d.querySelector(".view:not([hidden])");
             if (view) view.scrollTop = view.scrollHeight;
-            var panes = d.querySelector(".platformPanes");
-            if (panes) panes.scrollTop = panes.scrollHeight;
           }
           fit();
         }, 80);

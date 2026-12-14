@@ -356,7 +356,6 @@ textarea {
 ::-webkit-scrollbar-corner { background: #cbccd4; }
 @supports not selector(::-webkit-scrollbar) {
   .view,
-  .platformPanes,
   .timeRail {
     scrollbar-width: auto;
     scrollbar-color: #cbccd4 #878fa5;
@@ -1190,30 +1189,6 @@ textarea {
   opacity: 0.55;
   cursor: grabbing;
 }
-#viewPlatform { gap: 0; overflow: hidden; }
-.platformPanes {
-  flex: 1 1 auto;
-  min-height: 0;
-  /* 内衬 2px 给焦点外框留出绘制空间，顶部总留白仍为 10px。 */
-  padding: 2px 2px 0;
-  border-top: 8px solid transparent;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-.platformPane {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.platformPane[hidden] { display: none; }
-.platformHint {
-  margin: 0;
-  padding: 0 2px;
-  font-size: 9px;
-  line-height: 1.45;
-  color: #5b5e72;
-}
 
 /* ---------- 顶面内容区 ---------- */
 .terminal {
@@ -1978,3 +1953,39 @@ textarea {
 }
 .pbWhen { flex: none; font-size: 9px; color: var(--muted); white-space: nowrap; }
 .statsRecentRow { margin-top: 2px; }
+
+/* ---------- 设置页：平台账号 ---------- */
+.ojAccounts { display: flex; flex-direction: column; }
+.ojAccountRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border-bottom: 1px solid #cfd0da;
+}
+.ojAccountRow:last-child { border-bottom: 0; }
+.ojAccountHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+  flex: none;
+}
+.ojAccountHead svg { width: 14px; height: 14px; display: block; }
+.ojAccountName { font-size: 10px; font-weight: 600; color: #3f4152; }
+.ojAccountRow .ojHandle { flex: 1 1 90px; }
+.ojAccountRow .ojHandle > span { width: 52px; }
+.ojAccountRow .ojAuto {
+  margin-left: auto;
+  gap: 5px;
+  font-size: 10px;
+  color: #55535f;
+}
+.ojAccountHint {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 9px;
+  line-height: 1.45;
+  color: #6b6d7c;
+}

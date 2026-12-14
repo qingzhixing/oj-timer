@@ -2153,6 +2153,29 @@ async function testTickSkipsClosedCurrent() {
   delete routes["https://codeforces.com"];
 }
 
+/* ---------------- 统计纯函数 ---------------- */
+
+var STATS_T0 = new Date(2026, 11, 14, 12, 0, 0).getTime();
+
+function testStatsPure() {
+  var T0 = STATS_T0;
+  section("统计纯函数：分桶与时间窗");
+  ok("24 小时 = 24 个小时桶", JSON.stringify(OJ.bucketPlan(1440)) === JSON.stringify({ unit: "hour", count: 24 }), OJ.bucketPlan(1440));
+  ok("7 天 = 7 个日桶", JSON.stringify(OJ.bucketPlan(10080)) === JSON.stringify({ unit: "day", count: 7 }), OJ.bucketPlan(10080));
+  ok("3 个月 = 13 个周桶", JSON.stringify(OJ.bucketPlan(129600)) === JSON.stringify({ unit: "week", count: 13 }), OJ.bucketPlan(129600));
+  ok("半年 = 26 个周桶", JSON.stringify(OJ.bucketPlan(262800)) === JSON.stringify({ unit: "week", count: 26 }), OJ.bucketPlan(262800));
+  ok("1 年 = 12 个月桶", JSON.stringify(OJ.bucketPlan(525600)) === JSON.stringify({ unit: "month", count: 12 }), OJ.bucketPlan(525600));
+  ok("全部 = 24 个月桶", JSON.stringify(OJ.bucketPlan(null)) === JSON.stringify({ unit: "month", count: 24 }), OJ.bucketPlan(null));
+  var winHist = [
+    { key: "cf:1A", platform: "codeforces", durationMs: 600000, acAt: T0 - 3600 * 1000 },
+    { key: "lg:2", platform: "luogu", durationMs: 600000, acAt: T0 - 8 * 24 * 3600 * 1000 },
+    { key: "lg:3", platform: "luogu", durationMs: 600000, acAt: T0 + 1000 }
+  ];
+  ok("7 天内只命中 1 条（8 天前与未来记录都排除）", OJ.historyInWindow(winHist, { minutes: 10080, now: T0 }).length === 1, OJ.historyInWindow(winHist, { minutes: 10080, now: T0 }).length);
+  ok("平台过滤只剩 luogu 1 条", OJ.historyInWindow(winHist, { platform: "luogu", minutes: null, now: T0 }).length === 1, OJ.historyInWindow(winHist, { platform: "luogu", minutes: null, now: T0 }).length);
+  ok("全部窗口仍不含未来记录", OJ.historyInWindow(winHist, { minutes: null, now: T0 }).length === 2, OJ.historyInWindow(winHist, { minutes: null, now: T0 }).length);
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -2183,6 +2206,7 @@ async function testTickSkipsClosedCurrent() {
   await testDeletedHistorySync();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
+  await testStatsPure();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

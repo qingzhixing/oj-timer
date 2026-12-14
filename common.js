@@ -594,6 +594,53 @@ var OJ = (function () {
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
 
+  /* ---------------- 统计纯函数 ---------------- */
+
+  /* 时间窗（分钟）到分桶单位的固定映射：[minutes, unit, count]。 */
+  var BUCKET_PLANS = [
+    [1440, "hour", 24],
+    [4320, "day", 3],
+    [10080, "day", 7],
+    [20160, "day", 14],
+    [43200, "day", 30],
+    [129600, "week", 13],
+    [262800, "week", 26],
+    [525600, "month", 12]
+  ];
+
+  /* minutes 为 null 表示「全部」；未知值按最近档位兜底。 */
+  function bucketPlan(minutes) {
+    if (minutes == null) return { unit: "month", count: 24 };
+    var m = Number(minutes);
+    if (!isFinite(m) || m <= 0) return { unit: "day", count: 7 };
+    for (var i = 0; i < BUCKET_PLANS.length; i++) {
+      if (m <= BUCKET_PLANS[i][0]) return { unit: BUCKET_PLANS[i][1], count: BUCKET_PLANS[i][2] };
+    }
+    return { unit: "month", count: 24 };
+  }
+
+  /* 时间窗内的 AC 记录；minutes 为 null 时只做平台过滤与「不晚于 now」上界。 */
+  function historyInWindow(history, opts) {
+    var options = opts || {};
+    var platform = options.platform == null || options.platform === "" ? null : String(options.platform);
+    var minutes = options.minutes == null ? null : Number(options.minutes);
+    var now = Number(options.now);
+    if (!isFinite(now)) now = Date.now();
+    var lower = (minutes == null || !isFinite(minutes)) ? null : now - minutes * 60000;
+    var rows = Array.isArray(history) ? history : [];
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var h = rows[i];
+      if (!h || typeof h !== "object") continue;
+      var at = Number(h.acAt);
+      if (!isFinite(at) || at > now) continue;
+      if (lower != null && at <= lower) continue;
+      if (platform && h.platform !== platform) continue;
+      out.push(h);
+    }
+    return out;
+  }
+
   function isoTime(ts) {
     try { return new Date(ts).toISOString(); } catch (e) { return ""; }
   }
@@ -1971,6 +2018,8 @@ var OJ = (function () {
     parseDuration: parseDuration,
     fmtDuration: fmtDuration,
     fmtRel: fmtRel,
+    bucketPlan: bucketPlan,
+    historyInWindow: historyInWindow,
     isoTime: isoTime,
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,

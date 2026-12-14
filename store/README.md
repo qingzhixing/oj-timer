@@ -93,6 +93,11 @@ python store/build_assets.py --skip-capture
 `C:/Users/qingzhixing/AppData/Local/Temp/oj-store-now.png`、
 `oj-store-platform.png`、`oj-store-settings2.png`，仅适合本机复现。
 
+> 1.9.0 起平台页已移除，截图 2 应换成统计页：脚本里的 `capture("platform", …)` 与产物名
+> `screenshot-2-platform-1280x800.png` 需要一起改成统计页（`view=stats`），并同步
+> 根 README、`listing-zh.md`、`listing-en.md` 里的说明。在 DSH 沙箱下 headless Chrome
+> 起不来（crashpad 报 `OpenProcess: 拒绝访问。 (0x5)`），生成素材请用普通 Windows 终端。
+
 ## 设计约束
 
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。

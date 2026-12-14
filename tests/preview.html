@@ -1360,8 +1360,8 @@
     } catch (err) { fail(err.message); }
   }
 
-  function runHistoryExpandTest() {
-    function fail(message) { document.title = "EXPAND_FAIL " + message; }
+  function runHistoryPbTest() {
+    function fail(message) { document.title = "HISTPB_FAIL " + message; }
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
@@ -1369,38 +1369,18 @@
       if (tab) tab.click();
       setTimeout(function () {
         try {
-          /* 同一题合并成一行：3 个不同题目各 1 行。 */
+          /* 每条 AC 一行：同题两条各占一行，最快的一条带 PB 标记。 */
           var items = d.querySelectorAll("#histList .item.hist");
-          if (items.length !== 3) return fail("items=" + items.length);
-          var more = d.querySelector("#histList .histMore");
-          if (!more) return fail("no more button");
-          if (more.textContent.trim() !== "2 次") return fail("text=" + more.textContent.trim());
-          if (more.className.indexOf("btn") < 0) return fail("not a btn");
-          if (more.getAttribute("aria-expanded") !== "false") return fail("pre expanded");
-          more.click();
-          setTimeout(function () {
-            try {
-              var panel = d.querySelector("#histList .histSub");
-              if (!panel) return fail("no panel");
-              var rows = panel.querySelectorAll(".histSubRow");
-              if (rows.length !== 2) return fail("rows=" + rows.length);
-              var tags = panel.querySelectorAll(".pbTag");
-              if (tags.length !== 1) return fail("pb tags=" + tags.length);
-              var pbRow = tags[0].parentNode;
-              var want = w.OJ.fmtDuration(754000);
-              var got = pbRow.querySelector(".dur").textContent.trim();
-              if (got !== want) return fail("pb dur=" + got + " want=" + want);
-              var open = d.querySelector("#histList .histMore");
-              if (open.getAttribute("aria-expanded") !== "true") return fail("not expanded");
-              open.click();
-              setTimeout(function () {
-                try {
-                  if (d.querySelector("#histList .histSub")) return fail("still open");
-                  document.title = "EXPAND_PASS rows=2 items=3";
-                } catch (err) { fail(err.message); }
-              }, 120);
-            } catch (err) { fail(err.message); }
-          }, 120);
+          if (items.length !== 4) return fail("items=" + items.length);
+          if (d.querySelector("#histList .histMore")) return fail("merged row still present");
+          var tags = d.querySelectorAll("#histList .pbTag");
+          if (tags.length !== 1) return fail("pb tags=" + tags.length);
+          var pbRow = tags[0].closest(".item.hist");
+          if (!pbRow) return fail("no pb row");
+          var want = w.OJ.fmtDuration(754000);
+          var got = pbRow.querySelector(".dur").textContent.trim();
+          if (got !== want) return fail("pb dur=" + got + " want=" + want);
+          document.title = "HISTPB_PASS items=4 pb=1";
         } catch (err) { fail(err.message); }
       }, 140);
     } catch (err) { fail(err.message); }
@@ -1523,7 +1503,7 @@
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
-      if (params.get("expandtest") === "1") setTimeout(runHistoryExpandTest, 300);
+      if (params.get("expandtest") === "1") setTimeout(runHistoryPbTest, 300);
       if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
       if (params.get("statsnum") === "1") setTimeout(runStatsNumbersTest, 300);
       if (params.get("statsrender") === "1") setTimeout(runStatsRenderTest, 300);

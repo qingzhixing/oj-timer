@@ -25,7 +25,6 @@
   var saveTimer = null;
   var toastTimer = null;
   var currentView = "now";
-  var expandedRow = null;
   var statsPlatform = "all";
   var statsSince = 10080;
   var statsBound = false;
@@ -590,11 +589,7 @@
     return row;
   }
 
-  function isExpanded(h) {
-    return !!h && expandedRow === h.key;
-  }
-
-  function histRow(h, idx) {
+  function histRow(h, pbMarks) {
     var row = problemRow("item hist", "ac", h.key, h.url);
     var platform = (OJ.PLATFORMS[h.platform] || {}).name || h.platform;
     var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? " · 手动标记" : "");
@@ -606,17 +601,12 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    var entry = idx && idx[h.key];
-    if (entry && entry.count > 1) {
-      var more = textBtn(entry.count + " 次", "同题已 AC " + entry.count + " 次", function () {
-        expandedRow = isExpanded(h) ? null : h.key;
-        renderHistory();
-      });
-      more.className = "btn histMore";
-      more.setAttribute("data-key", h.key);
-      more.setAttribute("aria-expanded", isExpanded(h) ? "true" : "false");
-      more.setAttribute("aria-label", "展开同题历史");
-      ops.appendChild(more);
+    if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
+      var pb = document.createElement("span");
+      pb.className = "pbTag";
+      pb.textContent = "PB";
+      pb.title = "本题历史最快";
+      ops.appendChild(pb);
     }
     var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
       beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
@@ -631,59 +621,6 @@
     }));
     row.appendChild(ops);
     return row;
-  }
-
-  /* 同题历史：该题最近 10 条，PB 一条带标记；编辑/删除后整页重绘。 */
-  function histSubRow(rec, isPB) {
-    var row = document.createElement("div");
-    row.className = "histSubRow";
-    row.setAttribute("data-ac-at", String(rec.acAt));
-    var when = document.createElement("span");
-    when.className = "histSubWhen";
-    when.textContent = OJ.fmtRel(rec.acAt, Date.now());
-    row.appendChild(when);
-    var spacer = document.createElement("span");
-    spacer.className = "histSubGap";
-    row.appendChild(spacer);
-    var dur = durationEl(rec.durationMs, "ac");
-    dur.title = "用时" + OJ.fmtDuration(rec.durationMs);
-    row.appendChild(dur);
-    if (isPB) {
-      var tag = document.createElement("span");
-      tag.className = "pbTag";
-      tag.textContent = "PB";
-      tag.title = "本题历史最快";
-      row.appendChild(tag);
-    }
-    var edit = iconBtn("edit", "编辑这条记录的用时", function () {
-      beginEditTime(dur, rec.durationMs, function (ms) { return saveHistoryElapsed(rec, ms); });
-    });
-    row.appendChild(edit);
-    row.appendChild(iconBtn("trash", "删除这条记录", function () {
-      send({ type: "removeHistory", key: rec.key, acAt: rec.acAt }).then(function (r) {
-        flash(r && r.ok ? "已删除记录" : "删除失败");
-        load();
-      });
-    }));
-    return row;
-  }
-
-  function histSubPanel(key) {
-    var box = document.createElement("div");
-    box.className = "histSub";
-    var records = OJ.problemRecords(state.history, key);
-    var best = OJ.personalBest(records);
-    var shown = records.slice(0, 10);
-    shown.forEach(function (rec) {
-      box.appendChild(histSubRow(rec, best === rec));
-    });
-    if (records.length > shown.length) {
-      var rest = document.createElement("p");
-      rest.className = "histSubMore";
-      rest.textContent = "还有 " + (records.length - shown.length) + " 条更早记录";
-      box.appendChild(rest);
-    }
-    return box;
   }
 
   function renderNow() {
@@ -732,7 +669,6 @@
 
   function renderHistory() {
     var idx = OJ.problemIndex(state.history);
-    if (expandedRow && !idx[expandedRow]) expandedRow = null;
 
     var active = OJ.activeTimers(state.timers);
     var activeList = $("activeList");
@@ -746,28 +682,25 @@
 
     var list = $("histList");
     list.textContent = "";
-    /* 同一题合并成一行，取该题最新一次 AC；次数由「N 次」按钮展开查看。 */
-    var hist = [];
-    var seen = {};
-    state.history.forEach(function (h) {
-      if (!h || seen[h.key]) return;
-      seen[h.key] = true;
-      if (hist.length < 40) hist.push(h);
-    });
-    var distinctCount = Object.keys(seen).length;
-    $("histHint").textContent = state.history.length
-      ? (distinctCount === state.history.length
-        ? state.history.length + " 条"
-        : distinctCount + " 题 · 共 " + state.history.length + " 条")
-      : "";
+    /* 每条 AC 一行；同题最快的一条带 PB 标记。 */
+    var hist = state.history.slice(0, 40);
+    $("histHint").textContent = state.history.length ? state.history.length + " 条" : "";
     if (!hist.length) {
       list.appendChild(emptyBox("还没有记录，先去 AC 一题吧"));
       return;
     }
+    var pbMarks = {};
+    var seenKeys = {};
     hist.forEach(function (h) {
-      list.appendChild(histRow(h, idx));
-      if (isExpanded(h)) list.appendChild(histSubPanel(h.key));
+      if (h && !seenKeys[h.key]) {
+        seenKeys[h.key] = true;
+        if (idx[h.key] && idx[h.key].count > 1) {
+          var best = OJ.personalBest(OJ.problemRecords(state.history, h.key));
+          if (best) pbMarks[h.key + "@" + best.acAt] = true;
+        }
+      }
     });
+    hist.forEach(function (h) { list.appendChild(histRow(h, pbMarks)); });
   }
 
   /* 统计页可选平台：全部 + 已启用平台（按设置里的平台顺序）。 */

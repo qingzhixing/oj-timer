@@ -2157,6 +2157,26 @@ async function testTickSkipsClosedCurrent() {
 
 var STATS_T0 = new Date(2026, 11, 14, 12, 0, 0).getTime();
 
+function testProblemHistory() {
+  var T0 = STATS_T0;
+  section("统计纯函数：同题索引与 PB");
+  var same = [
+    { key: "cf:1900A", title: "A", url: "u", platform: "codeforces", durationMs: 900000, acAt: T0 - 3 * 86400000 },
+    { key: "cf:1900A", title: "A", url: "u", platform: "codeforces", durationMs: 300000, acAt: T0 - 2 * 86400000 },
+    { key: "cf:1900A", title: "A", url: "u", platform: "codeforces", durationMs: 300000, acAt: T0 - 86400000 },
+    { key: "cf:1900A", title: "A", url: "u", platform: "codeforces", durationMs: undefined, acAt: T0 - 4000 }
+  ];
+  var idx = OJ.problemIndex(same);
+  ok("problemIndex 计数 4", idx["cf:1900A"] && idx["cf:1900A"].count === 4, idx["cf:1900A"]);
+  ok("problemIndex best 取最小用时", idx["cf:1900A"].best.acAt === T0 - 2 * 86400000, idx["cf:1900A"].best);
+  ok("problemIndex latest 取最新一条", idx["cf:1900A"].latest.acAt === T0 - 4000, idx["cf:1900A"].latest);
+  var recs = OJ.problemRecords(same, "cf:1900A");
+  ok("problemRecords 4 条且降序", recs.length === 4 && recs[0].acAt === T0 - 4000 && recs[3].acAt === T0 - 3 * 86400000, recs.map(function (r) { return r.acAt; }));
+  ok("并列 PB 取较早一次", OJ.personalBest(recs).acAt === T0 - 2 * 86400000, OJ.personalBest(recs));
+  ok("全部缺失用时返回 null", OJ.personalBest([{ key: "x", acAt: T0 }]) === null, OJ.personalBest([{ key: "x", acAt: T0 }]));
+  ok("未知 key 返回空数组", OJ.problemRecords(same, "cf:none").length === 0);
+}
+
 function testStatsPure() {
   var T0 = STATS_T0;
   section("统计纯函数：分桶与时间窗");
@@ -2207,6 +2227,7 @@ function testStatsPure() {
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
   await testStatsPure();
+  await testProblemHistory();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

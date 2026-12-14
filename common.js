@@ -641,6 +641,72 @@ var OJ = (function () {
     return out;
   }
 
+  /* 同题历史最优：只在用时为有限正数的记录里取最小，相同取更早一次。 */
+  function personalBest(records) {
+    var rows = Array.isArray(records) ? records : [];
+    var best = null;
+    var bestMs = 0;
+    var bestAt = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var h = rows[i];
+      if (!h || typeof h !== "object") continue;
+      var ms = Number(h.durationMs);
+      if (!isFinite(ms) || ms <= 0) continue;
+      var at = Number(h.acAt);
+      if (!isFinite(at)) at = 0;
+      if (!best || ms < bestMs || (ms === bestMs && at < bestAt)) {
+        best = h;
+        bestMs = ms;
+        bestAt = at;
+      }
+    }
+    return best;
+  }
+
+  /* 单次遍历得到每题的次数、最优与最新一条。 */
+  function problemIndex(history) {
+    var rows = Array.isArray(history) ? history : [];
+    var index = {};
+    for (var i = 0; i < rows.length; i++) {
+      var h = rows[i];
+      if (!h || typeof h !== "object" || !h.key) continue;
+      var at = Number(h.acAt);
+      if (!isFinite(at)) at = 0;
+      var entry = index[h.key];
+      if (!entry) entry = index[h.key] = { count: 0, best: null, latest: null };
+      entry.count++;
+      var ms = Number(h.durationMs);
+      if (isFinite(ms) && ms > 0) {
+        if (!entry.best) entry.best = h;
+        else {
+          var bestMs = Number(entry.best.durationMs);
+          var bestAt = Number(entry.best.acAt);
+          if (!isFinite(bestAt)) bestAt = 0;
+          if (ms < bestMs || (ms === bestMs && at < bestAt)) entry.best = h;
+        }
+      }
+      if (!entry.latest) entry.latest = h;
+      else {
+        var latestAt = Number(entry.latest.acAt);
+        if (!isFinite(latestAt)) latestAt = 0;
+        if (at > latestAt) entry.latest = h;
+      }
+    }
+    return index;
+  }
+
+  /* 同一题目的全部记录，按 acAt 降序。 */
+  function problemRecords(history, key) {
+    var rows = Array.isArray(history) ? history : [];
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var h = rows[i];
+      if (h && typeof h === "object" && h.key === key) out.push(h);
+    }
+    out.sort(function (a, b) { return (Number(b.acAt) || 0) - (Number(a.acAt) || 0); });
+    return out;
+  }
+
   function isoTime(ts) {
     try { return new Date(ts).toISOString(); } catch (e) { return ""; }
   }
@@ -2020,6 +2086,9 @@ var OJ = (function () {
     fmtRel: fmtRel,
     bucketPlan: bucketPlan,
     historyInWindow: historyInWindow,
+    problemIndex: problemIndex,
+    problemRecords: problemRecords,
+    personalBest: personalBest,
     isoTime: isoTime,
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,

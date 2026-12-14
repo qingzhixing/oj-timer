@@ -1143,7 +1143,7 @@
         return !el.hidden;
       });
       var order = tabs.map(function (el) { return el.getAttribute("data-view"); }).join(",");
-      if (order !== "now,history,platform,settings") return fail("order=" + order);
+      if (order !== "now,history,stats,platform,settings") return fail("order=" + order);
       var active = d.querySelector(".tab.active");
       if (!active || active.getAttribute("data-view") !== "now") {
         return fail("active=" + (active && active.getAttribute("data-view")));
@@ -1251,6 +1251,44 @@
           }, 160);
         } catch (err) { fail(err.message); }
       }, 120);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runStatsSkeletonTest() {
+    function fail(message) { document.title = "STATSVIEW_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var tab = d.querySelector('.tab[data-view="stats"]');
+      if (!tab) return fail("no tab");
+      tab.click();
+      var view = d.getElementById("viewStats");
+      if (!view) return fail("no view");
+      setTimeout(function () {
+        try {
+          if (!view.classList.contains("active")) return fail("not active");
+          var nav = d.getElementById("statsNav");
+          var chips = nav.querySelectorAll(".pchip[data-platform]");
+          if (chips.length !== 7) return fail("chips=" + chips.length);
+          if (chips[0].getAttribute("data-platform") !== "all") return fail("first chip");
+          if (!chips[0].classList.contains("active")) return fail("all not active");
+          var since = d.getElementById("statsSince");
+          if (!since || since.value !== "10080") return fail("since=" + (since && since.value));
+          if (!d.getElementById("statAcs") || !d.getElementById("statMs") || !d.getElementById("statAvg")) {
+            return fail("missing cells");
+          }
+          var luogu = nav.querySelector('.pchip[data-platform="luogu"]');
+          if (!luogu) return fail("no luogu chip");
+          luogu.click();
+          setTimeout(function () {
+            try {
+              var on = d.querySelector('#statsNav .pchip[data-platform="luogu"]');
+              if (!on || !on.classList.contains("active")) return fail("luogu not active");
+              if (d.getElementById("statsSince").value !== "10080") return fail("select reset");
+              document.title = "STATSVIEW_PASS chips=7";
+            } catch (err) { fail(err.message); }
+          }, 120);
+        } catch (err) { fail(err.message); }
+      }, 140);
     } catch (err) { fail(err.message); }
   }
 
@@ -1374,6 +1412,7 @@
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
       if (params.get("expandtest") === "1") setTimeout(runHistoryExpandTest, 300);
+      if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);

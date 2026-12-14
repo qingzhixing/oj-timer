@@ -27,6 +27,9 @@
   var currentView = "now";
   var currentPlatform = "codeforces";
   var expandedRow = null;
+  var statsPlatform = "all";
+  var statsSince = 10080;
+  var statsBound = false;
   var confirmKind = null;
   var actionPending = null;
   var actionReturnFocus = null;
@@ -819,6 +822,61 @@
     });
   }
 
+  function statsSinceParam() {
+    return statsSince === null ? null : Number(statsSince);
+  }
+
+  /* 统计页：平台芯片 + 时间范围 + 三格数字；图表与分布由后续步骤填充。 */
+  function renderStats() {
+    var nav = $("statsNav");
+    var select = $("statsSince");
+    if (!nav || !select) return;
+    var ids = OJ.enabledPlatformIds(state.settings);
+    if (statsPlatform !== "all" && ids.indexOf(statsPlatform) < 0) statsPlatform = "all";
+    nav.textContent = "";
+    ["all"].concat(ids).forEach(function (p) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "pchip" + (p === statsPlatform ? " active" : "");
+      chip.setAttribute("role", "tab");
+      chip.setAttribute("data-platform", p);
+      chip.setAttribute("aria-selected", p === statsPlatform ? "true" : "false");
+      if (p === "all") {
+        chip.setAttribute("aria-label", "全部平台");
+        chip.title = "全部平台";
+        chip.innerHTML = '<span class="pchipLabel">全部</span>';
+      } else {
+        var meta = OJ.PLATFORMS[p];
+        chip.setAttribute("aria-label", meta.name);
+        chip.title = meta.name;
+        chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
+      }
+      chip.addEventListener("click", function () {
+        if (statsPlatform === p) return;
+        statsPlatform = p;
+        renderStats();
+      });
+      nav.appendChild(chip);
+    });
+    if (document.activeElement !== select) {
+      select.value = statsSince === null ? "all" : String(statsSince);
+    }
+    if (!statsBound) {
+      statsBound = true;
+      select.addEventListener("change", function () {
+        var raw = select.value;
+        var n = Number(raw);
+        statsSince = raw === "all" || !isFinite(n) || n <= 0 ? null : n;
+        renderStats();
+      });
+    }
+    $("statAcs").textContent = "–";
+    $("statMs").textContent = "–";
+    $("statAvg").textContent = "–";
+    $("statsSub").textContent = "";
+    $("statsHint").textContent = "";
+  }
+
   function renderSettings() {
     var s = state.settings;
     $("showPill").checked = s.showPill !== false;
@@ -874,6 +932,7 @@
     applyPlatformOrder();
     syncPlatformVisibility();
     renderHistory();
+    renderStats();
     renderSettings();
     try {
       var info = OJ.versionInfo(ext.runtime.getManifest());

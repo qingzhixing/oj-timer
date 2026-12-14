@@ -23,6 +23,7 @@
       <nav class="tabbar" role="tablist" aria-label="面板切换">
         <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目"></button>
         <button class="tab" type="button" role="tab" data-view="history" data-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC"></button>
+        <button class="tab" type="button" role="tab" data-view="stats" data-label="统计" aria-selected="false" aria-controls="viewStats" aria-label="统计" title="统计"></button>
         <button class="tab" type="button" role="tab" data-view="platform" data-label="平台" aria-selected="false" aria-controls="viewPlatform" aria-label="平台账号" title="平台账号"></button>
         <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置"></button>
       </nav>
@@ -67,6 +68,38 @@
           </div>
         </section>
 
+        <section class="view" id="viewStats" data-view="stats" role="tabpanel" hidden>
+          <div class="viewHead">
+            <h2><span class="statusMark" aria-hidden="true"></span>统计</h2>
+            <span class="hint" id="statsHint"></span>
+          </div>
+          <div class="statsBar">
+            <div class="statsNav" id="statsNav" role="tablist" aria-label="统计平台切换"></div>
+            <label class="statsSince"><span>时间范围</span>
+              <select id="statsSince" aria-label="统计时间范围">
+                <option value="1440">24 小时</option>
+                <option value="4320">3 天</option>
+                <option value="10080" selected>7 天</option>
+                <option value="20160">14 天</option>
+                <option value="43200">30 天</option>
+                <option value="129600">3 个月</option>
+                <option value="262800">半年</option>
+                <option value="525600">1 年</option>
+                <option value="all">全部</option>
+              </select>
+            </label>
+          </div>
+          <div class="statsGrid" id="statsGrid">
+            <div class="statCell"><span class="statLabel">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
+            <div class="statCell"><span class="statLabel">总用时</span><span class="statValue" id="statMs">–</span></div>
+            <div class="statCell"><span class="statLabel">平均用时</span><span class="statValue" id="statAvg">–</span></div>
+          </div>
+          <p class="statsSub" id="statsSub"></p>
+          <div class="statsChart" id="statsBars"></div>
+          <div class="statsDist" id="statsDist"></div>
+          <div class="statsPb" id="statsPb"></div>
+          <div class="statsRecent" id="statsRecent"></div>
+        </section>
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
             <h2><span class="statusMark" aria-hidden="true"></span>记录</h2>

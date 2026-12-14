@@ -395,8 +395,9 @@
 
   function setActionTone(el, tone) {
     if (!el) return;
-    el.classList.toggle("danger", tone === "danger");
-    el.classList.toggle("success", tone === "success");
+    OJ.Timer.actionTones.forEach(function (name) {
+      el.classList.toggle(name, tone === name);
+    });
   }
 
   function textBtn(label, title, handler, tone) {
@@ -449,7 +450,7 @@
 
   function actionButton(spec, handler) {
     var title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
-    var tone = spec.danger ? "danger" : (spec.success ? "success" : "");
+    var tone = spec.tone || "";
     var btn = textBtn(spec.label, title, function () { handler(spec); }, tone);
     btn.disabled = !!spec.disabled;
     btn.setAttribute("data-action", spec.action || spec.type);
@@ -583,7 +584,7 @@
       live.push({ key: t.key, el: dur });
       var editTime = iconBtn("edit", "编辑这条计时的用时", function () {
         beginEditTime(dur, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
-      });
+      }, "blue");
       editTime.setAttribute("data-edit-active", t.key);
       durLine.appendChild(editTime);
     }
@@ -618,7 +619,7 @@
     ops.className = "ops";
     var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
       beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
-    });
+    }, "blue");
     editBtn.setAttribute("data-edit-history", h.key);
     ops.appendChild(editBtn);
     ops.appendChild(iconBtn("trash", "删除这条记录", function () {

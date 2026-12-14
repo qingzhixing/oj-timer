@@ -1208,6 +1208,13 @@ textarea {
 .btn,
 .ic {
   --press: 4px;
+  --tone-face: var(--button);
+  --tone-bevel: var(--button-hi);
+  --tone-side: var(--button-side);
+  --tone-edge: #413f54;
+  --tone-text: #fcfcfc;
+  --tone-shadow: #4d4d67;
+  --tone-hover: #a9aec1;
   position: relative;
   isolation: isolate;
   border: 0;
@@ -1221,8 +1228,8 @@ textarea {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--button-side);
-  border: 2px solid #413f54;
+  background: var(--tone-side);
+  border: 2px solid var(--tone-edge);
   z-index: -2;
   pointer-events: none;
 }
@@ -1231,8 +1238,8 @@ textarea {
   content: "";
   position: absolute;
   inset: 2px 2px 6px;
-  background: var(--button);
-  border: 2px solid var(--button-hi);
+  background: var(--tone-face);
+  border: 2px solid var(--tone-bevel);
   z-index: -1;
   pointer-events: none;
 }
@@ -1250,15 +1257,15 @@ textarea {
   margin-bottom: 0;
   font: inherit;
   font-size: 11px;
-  color: #fcfcfc;
-  text-shadow: 0 2px 0 #4d4d67;
+  color: var(--tone-text);
+  text-shadow: 0 2px 0 var(--tone-shadow);
 }
 .btn:hover:not(:disabled) {
   background: transparent;
   box-shadow: none;
 }
 .btn:hover:not(:disabled)::after {
-  background: #a9aec1;
+  background: var(--tone-hover);
   border-color: #f2f2f2;
 }
 .btn:active:not(:disabled) {
@@ -1269,8 +1276,7 @@ textarea {
 }
 .btn:active:not(:disabled)::before { top: 4px; }
 .btn:active:not(:disabled)::after { inset: 6px 2px 2px; }
-.btn:disabled,
-.btn.danger:disabled {
+.btn:disabled {
   opacity: 1;
   cursor: default;
   color: #c6c9d6;
@@ -1278,27 +1284,16 @@ textarea {
   padding-bottom: calc(var(--btn-bottom) - var(--press));
   text-shadow: 0 1px 0 #4d4d67;
 }
-.btn:disabled::before,
-.btn.danger:disabled::before { top: 4px; }
-.btn:disabled::after,
-.btn.danger:disabled::after {
+.btn:disabled::before {
+  top: 4px;
+  background: var(--button-side);
+  border-color: #413f54;
+}
+.btn:disabled::after {
   inset: 6px 2px 2px;
   background: #8d92a8;
   border-color: #b9bccb;
 }
-.btn.danger { color: #f2f2f2; text-shadow: 0 2px 0 #592020; }
-.btn.danger::before { background: #8f3636; border-color: #452c33; }
-.btn.danger::after { background: #c45151; border-color: #e38181; }
-.btn.danger:hover:not(:disabled)::after { background: #c45151; border-color: #f2f2f2; }
-.btn.danger:disabled::before { background: var(--button-side); border-color: #413f54; }
-.btn.danger:disabled::after { background: #8d92a8; border-color: #b9bccb; }
-.btn.success { color: #f2f2f2; text-shadow: 0 2px 0 #173a22; }
-.btn.success::before { background: #1e6a31; border-color: #1b3424; }
-.btn.success::after { background: #2e8b43; border-color: #55ad6b; }
-.btn.success:hover:not(:disabled)::after { background: #2e8b43; border-color: #f2f2f2; }
-.btn.success:disabled { opacity: 1; cursor: default; color: #c6c9d6; padding-top: calc(var(--btn-top) + var(--press)); padding-bottom: calc(var(--btn-bottom) - var(--press)); text-shadow: 0 1px 0 #4d4d67; }
-.btn.success:disabled::before { top: 4px; background: var(--button-side); border-color: #413f54; }
-.btn.success:disabled::after { inset: 6px 2px 2px; background: #8d92a8; border-color: #b9bccb; }
 
 .ic {
   width: 32px;
@@ -1309,14 +1304,14 @@ textarea {
   display: grid;
   place-items: center;
   margin-bottom: 0;
-  color: #fcfcfc;
+  color: var(--tone-text);
 }
 .ic:hover {
   background: transparent;
   box-shadow: none;
 }
 .ic:hover::after {
-  background: #a9aec1;
+  background: var(--tone-hover);
   border-color: #f2f2f2;
 }
 .ic:active {
@@ -1338,18 +1333,73 @@ textarea {
   display: block;
   width: 20px;
   height: 20px;
-  filter: drop-shadow(0 2px 0 #4d4d67);
+  filter: drop-shadow(0 2px 0 var(--tone-shadow));
 }
-.ic.danger { color: #f2f2f2; }
-.ic.danger::before { background: #8f3636; border-color: #452c33; }
-.ic.danger::after { background: #c45151; border-color: #e38181; }
-.ic.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
-.ic.danger svg { filter: drop-shadow(0 2px 0 #592020); }
-.ic.success { color: #f2f2f2; }
-.ic.success::before { background: #1e6a31; border-color: #1b3424; }
-.ic.success::after { background: #2e8b43; border-color: #7bd98f; }
-.ic.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
-.ic.success svg { filter: drop-shadow(0 2px 0 #173a22); }
+
+/* 语义色调：只声明变量；禁用态由上方通用规则压回中性灰。 */
+.btn.danger, .ic.danger {
+  --tone-face: #c45151;
+  --tone-bevel: #e38181;
+  --tone-side: #8f3636;
+  --tone-edge: #452c33;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #592020;
+  --tone-hover: #c45151;
+}
+.btn.success, .ic.success {
+  --tone-face: #2e8b43;
+  --tone-bevel: #55ad6b;
+  --tone-side: #1e6a31;
+  --tone-edge: #1b3424;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #173a22;
+  --tone-hover: #2e8b43;
+}
+.btn.blue, .ic.blue {
+  --tone-face: #3f7fb5;
+  --tone-bevel: #65a0d0;
+  --tone-side: #2b5a84;
+  --tone-edge: #283a4e;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #1b3550;
+  --tone-hover: #3f7fb5;
+}
+.btn.amber, .ic.amber {
+  --tone-face: #b06b18;
+  --tone-bevel: #cd8f3a;
+  --tone-side: #7f4c0f;
+  --tone-edge: #3d2f1e;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #4d2c08;
+  --tone-hover: #b06b18;
+}
+.btn.cyan, .ic.cyan {
+  --tone-face: #2a7f8e;
+  --tone-bevel: #4ea1ad;
+  --tone-side: #1e5a64;
+  --tone-edge: #1c3a40;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #12343a;
+  --tone-hover: #2a7f8e;
+}
+.btn.purple, .ic.purple {
+  --tone-face: var(--accent);
+  --tone-bevel: #b185db;
+  --tone-side: #5e3a8e;
+  --tone-edge: #382b4a;
+  --tone-text: #f2f2f2;
+  --tone-shadow: #3d2259;
+  --tone-hover: var(--accent);
+}
+.btn.yellow, .ic.yellow {
+  --tone-face: #d1aa2e;
+  --tone-bevel: #e8cb55;
+  --tone-side: #8a6c12;
+  --tone-edge: #3f3520;
+  --tone-text: #33270a;
+  --tone-shadow: #6b5514;
+  --tone-hover: #d1aa2e;
+}
 
 /* 激活标签的 2u 桥接插片由 ::after 绘制，见上方标签规则。 */
 
@@ -1381,7 +1431,7 @@ textarea {
 
 .btn:hover:not(:disabled)::after,
 .ic:hover::after {
-  background: #a9aec1;
+  background: var(--tone-hover);
   border-color: #f2f2f2;
 }
 
@@ -1686,8 +1736,9 @@ textarea {
   text-shadow: none;
 }
 /* ---------- 统计页 ---------- */
-/* 统计页：二级标签条固定在内容区上方，滚动条只出现在下方内容区，不挤占平台芯片的宽度。 */
+/* 统计页：二级标签固定在内容区上方，滚动条只出现在下方内容区，不挤占平台芯片的宽度；时间范围随内容一起滚动。 */
 #viewStats {
+  gap: 0;
   overflow: hidden;
   padding-right: 0;
 }
@@ -1697,20 +1748,11 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 6px 3px 0 0;
+  padding: 0 3px 0 0;
   overflow-y: auto;
 }
-.statsBar {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 0;
-  padding: 2px 0 3px;
-  background: #cbccd4;
-  border-bottom: 2px solid var(--edge);
-}
+/* 滚动区子项不参与 flex 收缩：柱状图按自然高度显示，避免日期轴溢出压住下方区块。 */
+.statsScroll > * { flex-shrink: 0; }
 /* 二级标签页与主标签同款：底部与内容连成一体；芯片少时放大。 */
 .statsNav {
   position: relative;
@@ -1721,6 +1763,7 @@ textarea {
   align-items: flex-end;
   gap: 2px;
   height: 48px;
+  margin-top: 5px;
   padding: 0 2px;
   border-bottom: 2px solid #413f54;
   box-shadow: 0 2px 0 var(--rim);
@@ -1734,6 +1777,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: 5px;
   padding: 0 2px;
   font-size: 10px;
   color: var(--muted);

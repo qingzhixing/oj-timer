@@ -37,7 +37,7 @@
   function markup(state, time, toast, confirm, records) {
     var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
-      var tone = spec.danger ? " danger" : (spec.success ? " success" : "");
+      var tone = spec.tone ? " " + spec.tone : "";
       return '<button class="ic' + tone + '" type="button" title="' + spec.title + '"' +
         (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
@@ -50,7 +50,7 @@
       '<span class="actions">' + actions + '</span>' +
       '</div>' +
       (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
-      (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn danger" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
+      (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn yellow" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
       (records ? '<div class="recordsPanel" id="records" role="region" aria-label="本题记录">' +
         '<div class="recordsHead">' +
           '<div class="recordsTitle">C - Sort</div>' +
@@ -82,32 +82,58 @@
     mount("h6", "running", "23:05", false, false, true);
     if (params.get("tonetest") === "1") setTimeout(function () {
       try {
-        var root = document.getElementById("h1").shadowRoot;
-        var btns = root.querySelectorAll(".actions .ic");
-        var markBg = getComputedStyle(btns[2], "::after").backgroundColor;
-        var resetBg = getComputedStyle(btns[3], "::after").backgroundColor;
-        var clearBg = getComputedStyle(btns[4], "::after").backgroundColor;
-        var markEdge = getComputedStyle(btns[2], "::after").borderTopColor;
-        if (!btns[2].classList.contains("success") || !btns[3].classList.contains("danger") ||
-            !btns[4].classList.contains("danger")) {
-          document.title = "PILL_TONE_FAIL classes=" + btns[2].className + "/" + btns[3].className + "/" + btns[4].className;
-        } else if (markBg !== "rgb(46, 139, 67)" || resetBg !== "rgb(196, 81, 81)" || clearBg !== "rgb(196, 81, 81)" || markEdge !== "rgb(85, 173, 107)") {
-          document.title = "PILL_TONE_FAIL colors=" + markBg + "/" + resetBg + "/" + clearBg + " edge=" + markEdge;
-        } else {
-          var idle = document.getElementById("h0").shadowRoot.querySelectorAll(".actions .ic");
-          var disabledBg = getComputedStyle(idle[2], "::after").backgroundColor;
-          if (!idle[2].disabled || disabledBg !== "rgb(141, 146, 168)") {
-            document.title = "PILL_TONE_FAIL disabled=" + idle[2].disabled + "/" + disabledBg;
-          } else {
-            var confirmYes = document.getElementById("h5").shadowRoot.querySelector(".confirmOps .cbtn");
-            var confirmBg = getComputedStyle(confirmYes, "::after").backgroundColor;
-            if (!confirmYes.classList.contains("danger") || confirmBg !== "rgb(196, 81, 81)") {
-              document.title = "PILL_TONE_FAIL confirm=" + confirmYes.className + "/" + confirmBg;
-            } else {
-              document.title = "PILL_TONE_PASS mark=" + markBg + " reset=" + resetBg + " clear=" + clearBg + " disabled=" + disabledBg;
-            }
+        function btn(id, i) {
+          return document.getElementById(id).shadowRoot.querySelectorAll(".actions .ic")[i];
+        }
+        function bg(el) { return getComputedStyle(el, "::after").backgroundColor; }
+        function edge(el) { return getComputedStyle(el, "::after").borderTopColor; }
+        function check(el, tone, color, bevel) {
+          if (!el) return "missing";
+          if (!el.classList.contains(tone)) return "class=" + el.className;
+          if (bg(el) !== color) return "bg=" + bg(el);
+          if (bevel && edge(el) !== bevel) return "edge=" + edge(el);
+          return "";
+        }
+        var checks = [
+          ["start", btn("h0", 0), "blue", "rgb(63, 127, 181)", "rgb(101, 160, 208)"],
+          ["pause", btn("h1", 0), "amber", "rgb(176, 107, 24)", "rgb(205, 143, 58)"],
+          ["check", btn("h1", 1), "cyan", "rgb(42, 127, 142)", "rgb(78, 161, 173)"],
+          ["markac", btn("h1", 2), "success", "rgb(46, 139, 67)", "rgb(85, 173, 107)"],
+          ["reset", btn("h1", 3), "yellow", "rgb(209, 170, 46)", "rgb(232, 203, 85)"],
+          ["clear", btn("h1", 4), "danger", "rgb(196, 81, 81)", "rgb(227, 129, 129)"],
+          ["resume", btn("h2", 0), "blue", "rgb(63, 127, 181)", "rgb(101, 160, 208)"],
+          ["redo", btn("h3", 0), "purple", "rgb(138, 92, 196)", "rgb(177, 133, 219)"]
+        ];
+        for (var i = 0; i < checks.length; i++) {
+          var err = check(checks[i][1], checks[i][2], checks[i][3], checks[i][4]);
+          if (err) {
+            document.title = "PILL_TONE_FAIL " + checks[i][0] + " " + err;
+            return;
           }
         }
+        var idle = document.getElementById("h0").shadowRoot.querySelectorAll(".actions .ic");
+        var disabledBg = getComputedStyle(idle[2], "::after").backgroundColor;
+        if (!idle[2].disabled || disabledBg !== "rgb(141, 146, 168)") {
+          document.title = "PILL_TONE_FAIL disabled=" + idle[2].disabled + "/" + disabledBg;
+          return;
+        }
+        if (getComputedStyle(idle[2], "::before").backgroundColor !== "rgb(135, 143, 165)" ||
+            getComputedStyle(idle[2], "::before").borderTopColor !== "rgb(65, 63, 84)") {
+          document.title = "PILL_TONE_FAIL disabled side=" + getComputedStyle(idle[2], "::before").backgroundColor +
+            "/" + getComputedStyle(idle[2], "::before").borderTopColor;
+          return;
+        }
+        var confirmYes = document.getElementById("h5").shadowRoot.querySelector(".confirmOps .cbtn");
+        var confirmBg = getComputedStyle(confirmYes, "::after").backgroundColor;
+        if (!confirmYes.classList.contains("yellow") || confirmBg !== "rgb(209, 170, 46)") {
+          document.title = "PILL_TONE_FAIL confirm=" + confirmYes.className + "/" + confirmBg;
+          return;
+        }
+        if (getComputedStyle(confirmYes).color !== "rgb(51, 39, 10)") {
+          document.title = "PILL_TONE_FAIL confirm text=" + getComputedStyle(confirmYes).color;
+          return;
+        }
+        document.title = "PILL_TONE_PASS start=blue pause=amber check=cyan mark=success reset=yellow clear=danger resume=blue redo=purple disabled=gray";
       } catch (err) { document.title = "PILL_TONE_FAIL " + err.message; }
     }, 80);
     if (params.get("paustest") === "1") setTimeout(function () {

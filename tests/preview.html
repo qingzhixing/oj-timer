@@ -861,10 +861,36 @@
       if (tab) tab.click();
       var row = d.querySelector('#activeList .item[data-key="cf:1900A"]');
       if (!row) return fail("missing row");
+      var pause = row.querySelector('.ops .btn[data-action="pause"]');
+      if (!pause || pause.disabled || !pause.classList.contains("amber")) return fail("pause tone");
+      if (w.getComputedStyle(pause, "::after").backgroundColor !== "rgb(176, 107, 24)") return fail("pause color");
+      if (w.getComputedStyle(pause, "::after").borderTopColor !== "rgb(205, 143, 58)") return fail("pause bevel");
+      var check = row.querySelector('.ops .btn[data-action="check"]');
+      if (!check || check.disabled || !check.classList.contains("cyan")) return fail("check tone");
+      if (w.getComputedStyle(check, "::after").backgroundColor !== "rgb(42, 127, 142)") return fail("check color");
+      if (w.getComputedStyle(check, "::after").borderTopColor !== "rgb(78, 161, 173)") return fail("check bevel");
+      var clear = row.querySelector('.ops .btn[data-action="remove"]');
+      if (!clear || clear.disabled || !clear.classList.contains("danger")) return fail("clear tone");
+      if (w.getComputedStyle(clear, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("clear color");
+      var pausedRow = d.querySelector('#activeList .item[data-key="lg:P1001"]');
+      if (!pausedRow) return fail("missing paused row");
+      var resume = pausedRow.querySelector('.ops .btn[data-action="resume"]');
+      if (!resume || resume.disabled || !resume.classList.contains("blue")) return fail("resume tone");
+      if (w.getComputedStyle(resume, "::after").backgroundColor !== "rgb(63, 127, 181)") return fail("resume color");
+      if (w.getComputedStyle(resume, "::after").borderTopColor !== "rgb(101, 160, 208)") return fail("resume bevel");
+      var editTime = row.querySelector('.ic[title="编辑这条计时的用时"]');
+      if (!editTime || !editTime.classList.contains("blue")) return fail("edit tone");
+      if (w.getComputedStyle(editTime).color !== "rgb(242, 242, 242)") return fail("edit text");
+      if (w.getComputedStyle(editTime, "::after").backgroundColor !== "rgb(63, 127, 181)") return fail("edit color");
+      if (w.getComputedStyle(editTime, "::after").borderTopColor !== "rgb(101, 160, 208)") return fail("edit bevel");
+      var editHist = d.querySelector('#histList .ic[title="编辑这条记录的用时"]');
+      if (!editHist || !editHist.classList.contains("blue")) return fail("history edit tone");
+      if (w.getComputedStyle(editHist).color !== "rgb(242, 242, 242)") return fail("history edit text");
       var reset = row.querySelector('.ops .btn[data-action="reset"]');
       if (!reset || reset.disabled) return fail("reset unavailable");
-      if (!reset.classList.contains("danger")) return fail("reset tone");
-      if (w.getComputedStyle(reset, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("reset color");
+      if (!reset.classList.contains("yellow")) return fail("reset tone");
+      if (w.getComputedStyle(reset, "::after").backgroundColor !== "rgb(209, 170, 46)") return fail("reset color");
+      if (w.getComputedStyle(reset, "::after").borderTopColor !== "rgb(232, 203, 85)") return fail("reset bevel");
       var trash = d.querySelector('#histList .ops .ic[title="删除这条记录"]');
       if (!trash || !trash.classList.contains("danger")) return fail("delete tone");
       if (w.getComputedStyle(trash, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("delete color");
@@ -875,8 +901,9 @@
       if (d.getElementById("actionConfirmText").textContent.indexOf("重置") < 0) return fail("text");
       var yes = d.getElementById("actionConfirmYes");
       if (d.activeElement !== yes) return fail("focus");
-      if (!yes.classList.contains("danger") || yes.classList.contains("success")) return fail("reset confirm tone");
-      if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("reset confirm color");
+      if (!yes.classList.contains("yellow") || yes.classList.contains("danger") || yes.classList.contains("success")) return fail("reset confirm tone");
+      if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(209, 170, 46)") return fail("reset confirm color");
+      if (w.getComputedStyle(yes, "::after").borderTopColor !== "rgb(232, 203, 85)") return fail("reset confirm bevel");
       d.getElementById("actionConfirmNo").click();
       if (!modal.hidden) return fail("cancel");
 
@@ -916,6 +943,23 @@
           document.title = "ACTION_PASS modal=visible focus=yes reset=1";
         } catch (err) { fail("async " + err.message); }
       }, 150);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runRedoToneTest() {
+    function fail(message) { document.title = "REDO_TONE_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="now"]');
+      if (tab) tab.click();
+      var btn = d.querySelector('#nowActions .btn[data-action="redo"]');
+      if (!btn) return fail("missing button");
+      if (btn.disabled) return fail("redo disabled");
+      if (!btn.classList.contains("purple")) return fail("class=" + btn.className);
+      if (w.getComputedStyle(btn, "::after").backgroundColor !== "rgb(138, 92, 196)") return fail("color");
+      if (w.getComputedStyle(btn, "::after").borderTopColor !== "rgb(177, 133, 219)") return fail("bevel");
+      document.title = "REDO_TONE_PASS purple=1";
     } catch (err) { fail(err.message); }
   }
 
@@ -1359,6 +1403,9 @@
           var scroller = d.getElementById("statsScroll");
           if (!scroller) return fail("no stats scroll");
           if (nav.closest(".statsScroll")) return fail("chips inside scroll");
+          if (d.querySelector(".statsBar")) return fail("stale statsBar");
+          var sinceInScroll = d.getElementById("statsSince");
+          if (!sinceInScroll || sinceInScroll.closest("#statsScroll") !== scroller) return fail("time range outside scroll");
           if (w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
           if (nav.dataset.chipCount !== "7") return fail("chip count=" + nav.dataset.chipCount);
           var chips = nav.querySelectorAll(".pchip[data-platform]");
@@ -1404,6 +1451,8 @@
       if (tab) tab.click();
       setTimeout(function () {
         try {
+          var histHint = d.querySelector("#viewHistory .viewHead .hint");
+          if (!histHint || histHint.textContent.indexOf("每条 AC 一行") < 0) return fail("head hint");
           /* 每条 AC 一行：同题两条各占一行，最快的一条用时用绿色标出。 */
           var items = d.querySelectorAll("#histList .item.hist");
           if (items.length !== 4) return fail("items=" + items.length);
@@ -1502,6 +1551,31 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runStatsLayoutTest() {
+    function fail(message) { document.title = "STATS_LAYOUT_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var chart = d.getElementById("statsBars");
+      if (!chart) return fail("no chart");
+      var axis = chart.querySelector(".barAxis");
+      if (!axis) return fail("no axis");
+      var chartBox = chart.getBoundingClientRect();
+      var axisBox = axis.getBoundingClientRect();
+      var next = chart.nextElementSibling;
+      while (next && w.getComputedStyle(next).display === "none") next = next.nextElementSibling;
+      if (!next) return fail("no next section");
+      var nextBox = next.getBoundingClientRect();
+      if (axisBox.bottom > chartBox.bottom + 0.5) {
+        return fail("axis overflow chart " + axisBox.bottom.toFixed(1) + ">" + chartBox.bottom.toFixed(1));
+      }
+      if (axisBox.bottom > nextBox.top + 0.5) {
+        return fail("axis overlaps next " + axisBox.bottom.toFixed(1) + ">" + nextBox.top.toFixed(1));
+      }
+      document.title = "STATS_LAYOUT_PASS axis=" + axisBox.bottom.toFixed(1) + " next=" + nextBox.top.toFixed(1);
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -1513,13 +1587,21 @@
           if (chip) chip.click();
         }
       }
+      var fixedFrameHeight = parseInt(params.get("frameh"), 10) || 0;
       var fit = function () {
         try {
-          frame.style.height = Math.min(d.body.scrollHeight, 660) + "px";
+          frame.style.height = (fixedFrameHeight > 0 ? fixedFrameHeight : Math.min(d.body.scrollHeight, 660)) + "px";
         } catch (err) {}
       };
       fit();
       setTimeout(fit, 120);
+      var statStop = params.get("statstop");
+      if (statStop !== null) setTimeout(function () {
+        try {
+          var statsScroll = d.getElementById("statsScroll");
+          if (statsScroll) statsScroll.scrollTop = parseInt(statStop, 10) || 0;
+        } catch (err) {}
+      }, 260);
       if (window.ResizeObserver) new ResizeObserver(fit).observe(d.body);
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 180);
       if (params.get("edittest") === "1") setTimeout(runEditTest, 240);
@@ -1533,6 +1615,7 @@
       if (params.get("backuptest") === "1") setTimeout(runBackupTest, 300);
       if (params.get("dropbackuptest") === "1") setTimeout(runBackupDropTest, 300);
       if (params.get("actiontest") === "1") setTimeout(runActionConfirmTest, 300);
+      if (params.get("redotest") === "1") setTimeout(runRedoToneTest, 300);
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
@@ -1545,6 +1628,7 @@
       if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
       if (params.get("statsnum") === "1") setTimeout(runStatsNumbersTest, 300);
       if (params.get("statsrender") === "1") setTimeout(runStatsRenderTest, 300);
+      if (params.get("statslayouttest") === "1") setTimeout(runStatsLayoutTest, 300);
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);

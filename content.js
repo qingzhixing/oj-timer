@@ -63,30 +63,29 @@
     .pill.ac .screen { border-color: var(--accent); }
     .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; width: 100%; }
     .ic {
+      --tone-face: var(--slot);
+      --tone-bevel: #adb0c4;
+      --tone-side: var(--side);
+      --tone-edge: var(--edge);
+      --tone-text: #fcfcfc;
+      --tone-shadow: #4d4d67;
+      --tone-hover: #a4a9bd;
       position: relative; isolation: isolate;
       width: 100%; height: 32px; padding: 6px 0 10px;
       border: 0; border-radius: 0; background: transparent; box-shadow: none;
-      color: #fcfcfc; cursor: pointer; display: grid; place-items: center; outline: none;
+      color: var(--tone-text); cursor: pointer; display: grid; place-items: center; outline: none;
     }
     .ic::before {
       content: ""; position: absolute; inset: 0;
-      background: var(--side); border: 2px solid var(--edge);
+      background: var(--tone-side); border: 2px solid var(--tone-edge);
       z-index: -2; pointer-events: none;
     }
     .ic::after {
       content: ""; position: absolute; inset: 2px 2px 6px;
-      background: var(--slot); border: 2px solid #adb0c4;
+      background: var(--tone-face); border: 2px solid var(--tone-bevel);
       z-index: -1; pointer-events: none;
     }
-    .ic:hover::after { background: #a4a9bd; border-color: #f2f2f2; }
-    .ic.danger::before { background: #8f3636; border-color: #452c33; }
-    .ic.danger::after { background: #c45151; border-color: #e38181; }
-    .ic.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
-    .ic.danger svg { filter: drop-shadow(0 2px 0 #592020); }
-    .ic.success::before { background: #1e6a31; border-color: #1b3424; }
-    .ic.success::after { background: #2e8b43; border-color: #55ad6b; }
-    .ic.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
-    .ic.success svg { filter: drop-shadow(0 2px 0 #173a22); }
+    .ic:hover::after { background: var(--tone-hover); border-color: #f2f2f2; }
     .ic:active { padding: 10px 0 6px; background: transparent; box-shadow: none; }
     .ic:active::before { top: 4px; }
     .ic:active::after { inset: 6px 2px 2px; }
@@ -95,14 +94,14 @@
       padding: 10px 0 6px; cursor: default; color: #c6c9d6;
       background: transparent; box-shadow: none;
     }
-    .ic:disabled::before { top: 4px; }
+    .ic:disabled::before { top: 4px; background: var(--side); border-color: var(--edge); }
     .ic:disabled::after { inset: 6px 2px 2px; background: #8d92a8; border-color: #b9bccb; }
     .ic:disabled svg { opacity: .9; filter: drop-shadow(0 1px 0 #5a5c72); }
     /* 键盘焦点保持深色外框，不改变立体结构。 */
     .ic:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
     .ic svg {
       position: relative; z-index: 1; display: block;
-      width: 20px; height: 20px; filter: drop-shadow(0 2px 0 #4d4d67);
+      width: 20px; height: 20px; filter: drop-shadow(0 2px 0 var(--tone-shadow));
     }
     .ic[hidden] { display: none; }
     .toast {
@@ -136,35 +135,64 @@
     .confirm[hidden] { display: none; }
     .confirmOps { display: flex; justify-content: flex-end; gap: 4px; margin-top: 5px; }
     .cbtn {
+      --tone-face: var(--slot);
+      --tone-bevel: #adb0c4;
+      --tone-side: var(--side);
+      --tone-edge: var(--edge);
+      --tone-text: #fcfcfc;
+      --tone-shadow: transparent;
+      --tone-hover: #a4a9bd;
       position: relative; isolation: isolate;
       height: 28px; padding: 5px 8px 7px;
       border: 0; border-radius: 0; background: transparent; box-shadow: none;
-      color: #fcfcfc; cursor: pointer; outline: none;
+      color: var(--tone-text); cursor: pointer; outline: none;
       font: 600 11px/1 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      text-shadow: 0 2px 0 var(--tone-shadow);
     }
     .cbtn::before {
       content: ""; position: absolute; inset: 0;
-      background: var(--side); border: 2px solid var(--edge);
+      background: var(--tone-side); border: 2px solid var(--tone-edge);
       z-index: -2; pointer-events: none;
     }
     .cbtn::after {
       content: ""; position: absolute; inset: 2px 2px 4px;
-      background: var(--slot); border: 2px solid #adb0c4;
+      background: var(--tone-face); border: 2px solid var(--tone-bevel);
       z-index: -1; pointer-events: none;
     }
-    .cbtn:hover::after { background: #a4a9bd; border-color: #f2f2f2; }
-    .cbtn.danger { text-shadow: 0 2px 0 #592020; }
-    .cbtn.danger::before { background: #8f3636; border-color: #452c33; }
-    .cbtn.danger::after { background: #c45151; border-color: #e38181; }
-    .cbtn.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
-    .cbtn.success { text-shadow: 0 2px 0 #173a22; }
-    .cbtn.success::before { background: #1e6a31; border-color: #1b3424; }
-    .cbtn.success::after { background: #2e8b43; border-color: #55ad6b; }
-    .cbtn.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
+    .cbtn:hover::after { background: var(--tone-hover); border-color: #f2f2f2; }
     .cbtn:active { padding: 7px 8px 5px; }
     .cbtn:active::before { top: 2px; }
     .cbtn:active::after { inset: 4px 2px 2px; }
     .cbtn:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+    /* 动作色调：只切换变量，禁用态由上面的 .ic:disabled 规则压回中性灰。 */
+    .ic.danger, .cbtn.danger {
+      --tone-face: #c45151; --tone-bevel: #e38181; --tone-side: #8f3636;
+      --tone-edge: #452c33; --tone-text: #f2f2f2; --tone-shadow: #592020; --tone-hover: #c45151;
+    }
+    .ic.success, .cbtn.success {
+      --tone-face: #2e8b43; --tone-bevel: #55ad6b; --tone-side: #1e6a31;
+      --tone-edge: #1b3424; --tone-text: #f2f2f2; --tone-shadow: #173a22; --tone-hover: #2e8b43;
+    }
+    .ic.blue, .cbtn.blue {
+      --tone-face: #3f7fb5; --tone-bevel: #65a0d0; --tone-side: #2b5a84;
+      --tone-edge: #283a4e; --tone-text: #f2f2f2; --tone-shadow: #1b3550; --tone-hover: #3f7fb5;
+    }
+    .ic.amber, .cbtn.amber {
+      --tone-face: #b06b18; --tone-bevel: #cd8f3a; --tone-side: #7f4c0f;
+      --tone-edge: #3d2f1e; --tone-text: #f2f2f2; --tone-shadow: #4d2c08; --tone-hover: #b06b18;
+    }
+    .ic.cyan, .cbtn.cyan {
+      --tone-face: #2a7f8e; --tone-bevel: #4ea1ad; --tone-side: #1e5a64;
+      --tone-edge: #1c3a40; --tone-text: #f2f2f2; --tone-shadow: #12343a; --tone-hover: #2a7f8e;
+    }
+    .ic.purple, .cbtn.purple {
+      --tone-face: var(--accent); --tone-bevel: #b185db; --tone-side: #5e3a8e;
+      --tone-edge: #382b4a; --tone-text: #f2f2f2; --tone-shadow: #3d2259; --tone-hover: var(--accent);
+    }
+    .ic.yellow, .cbtn.yellow {
+      --tone-face: #d1aa2e; --tone-bevel: #e8cb55; --tone-side: #8a6c12;
+      --tone-edge: #3f3520; --tone-text: #33270a; --tone-shadow: #6b5514; --tone-hover: #d1aa2e;
+    }
     /* 同题记录面板：绝对定位，与胶囊外框等宽（188px）且右缘对齐，不参与 host 尺寸，拖动钳制仍按胶囊本身计算。 */
     .recordsPanel {
       position: absolute; right: -2px; bottom: calc(100% + 6px);
@@ -520,15 +548,21 @@
     if (els.confirm) els.confirm.hidden = true;
   }
 
+  /* 动作与确认键共用动作色调；按白名单切换，避免残留上一色。 */
+  function applyTone(el, tone) {
+    if (!el) return;
+    OJ.Timer.actionTones.forEach(function (name) {
+      el.classList.toggle(name, tone === name);
+    });
+  }
+
   function openConfirm(kind) {
     if (!timer || !els.confirm) return;
     var confirm = OJ.Timer.confirmFor(kind);
     if (!confirm) return;
     pendingAction = kind;
     els.confirmText.textContent = confirm.title + " " + confirm.text;
-    var tone = OJ.Timer.actionTone(kind);
-    els.confirmYes.classList.toggle("danger", tone === "danger");
-    els.confirmYes.classList.toggle("success", tone === "success");
+    applyTone(els.confirmYes, OJ.Timer.actionTone(kind));
     els.confirm.hidden = false;
     els.toast.classList.remove("show");
   }
@@ -626,8 +660,7 @@
       if (!el) return;
       el.hidden = false;
       el.disabled = !!spec.disabled;
-      el.classList.toggle("danger", !!spec.danger);
-      el.classList.toggle("success", !!spec.success);
+      applyTone(el, spec.tone || "");
       el.innerHTML = OJ.Icons.action(spec.icon);
       el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
       el.setAttribute("aria-label", el.title);

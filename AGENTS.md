@@ -9,3 +9,4 @@
 - 项目本身没有构建步骤；日常验证不需要 npm install，只有 `release.yml` 的 AMO 签名步骤会临时安装 `web-ext@8`。验证命令：`node --check common.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
 - `scripts/package.py` 只用运行期文件白名单；`tests/`、`scripts/`、文档和 `dist/` 不进扩展包。
 - 界面控件焦点：下拉框与文本输入框（`select`、`input[type=text]`/`[type=password]`、`textarea`、`.timeField`）在鼠标点击或键盘聚焦时必须显示黑框焦点（`border-color:#fcfcfc; outline:2px solid #413f54; outline-offset:0; box-shadow: inset 0 4px 0 #696d88`），不能只写 `outline:none` 去掉默认焦点；详细规范见 `orthogonal-light-industrial-ui` 技能文档第 7 节。
+- 动作按钮语义色：开始/继续蓝、暂停琥珀、检测青、完成绿、重做紫、重置黄、清空/删除红，编辑用时的铅笔蓝底白图标；动作色由 `common.js` 的 `ACTION_META.tone` / `actionTone()` / `ACTION_TONES` 提供，popup 与胶囊只切 class 并读取同一组 `--tone-*` 变量，禁用态统一灰色；色值与验证见 [docs/attempts/action-bar.md](docs/attempts/action-bar.md)。

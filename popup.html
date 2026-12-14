@@ -66,8 +66,8 @@
             <h2><span class="statusMark" aria-hidden="true"></span>统计</h2>
             <span class="hint" id="statsHint"></span>
           </div>
-          <div class="statsBar">
-            <div class="statsNav" id="statsNav" role="tablist" aria-label="统计平台切换"></div>
+          <div class="statsNav" id="statsNav" role="tablist" aria-label="统计平台切换"></div>
+          <div class="statsScroll" id="statsScroll">
             <label class="statsSince"><span>时间范围</span>
               <select id="statsSince" aria-label="统计时间范围">
                 <option value="1440">24 小时</option>
@@ -81,8 +81,6 @@
                 <option value="all">全部</option>
               </select>
             </label>
-          </div>
-          <div class="statsScroll" id="statsScroll">
             <div class="statsGrid" id="statsGrid">
               <div class="statCell"><span class="statLabel">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
               <div class="statCell"><span class="statLabel">总用时</span><span class="statValue" id="statMs">–</span></div>
@@ -97,9 +95,9 @@
         <section class="view" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
             <h2><span class="statusMark" aria-hidden="true"></span>记录</h2>
-            <span class="hint">已 AC</span>
+            <span class="hint">每条 AC 一行 · 绿色为本题最快</span>
           </div>
-              <div class="sectionHead"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>
+          <div class="sectionHead"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>
           <div id="activeList" class="list history"></div>
           <div class="sectionHead"><h3>最近 AC</h3><span class="hint" id="histHint"></span></div>
           <div id="histList" class="list history"></div>

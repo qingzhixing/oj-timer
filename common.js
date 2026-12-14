@@ -1256,6 +1256,7 @@ var OJ = (function () {
    * @property {string} icon
    * @property {boolean} danger
    * @property {boolean} success
+   * @property {string} tone
    */
 
   var TIMER_STATUS = { IDLE: "idle", RUNNING: "running", PAUSED: "paused", AC: "ac" };
@@ -1398,15 +1399,18 @@ var OJ = (function () {
   }
 
   var ACTION_META = {
-    start: { type: "start", label: "开始", title: "开始计时", icon: "play" },
-    pause: { type: "action", label: "暂停", title: "暂停计时", icon: "pause" },
-    resume: { type: "action", label: "继续", title: "继续计时", icon: "play" },
-    check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search" },
-    markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check", success: true },
-    reset: { type: "action", label: "重置", title: "重置计时", icon: "reset", danger: true },
-    redo: { type: "action", label: "重做", title: "重做", icon: "redo" },
-    remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true }
+    start: { type: "start", label: "开始", title: "开始计时", icon: "play", tone: "blue" },
+    pause: { type: "action", label: "暂停", title: "暂停计时", icon: "pause", tone: "amber" },
+    resume: { type: "action", label: "继续", title: "继续计时", icon: "play", tone: "blue" },
+    check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search", tone: "cyan" },
+    markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check", success: true, tone: "success" },
+    reset: { type: "action", label: "重置", title: "重置计时", icon: "reset", tone: "yellow" },
+    redo: { type: "action", label: "重做", title: "重做", icon: "redo", tone: "purple" },
+    remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true, tone: "danger" }
   };
+
+  /* 渲染层按白名单切换 class；顺序与样式表里的 tone 定义保持一致。 */
+  var ACTION_TONES = ["danger", "success", "blue", "amber", "cyan", "purple", "yellow"];
 
   /** @param {string} action @returns {?ActionSpec} */
   function actionMeta(action) {
@@ -1418,16 +1422,18 @@ var OJ = (function () {
       label: base.label,
       title: base.title,
       icon: base.icon,
+      tone: actionTone(action),
       danger: !!base.danger,
       success: !!base.success
     };
     return out;
   }
 
-  /** 动作语义色调：danger 红、success 绿、其余为空。 @param {string} action @returns {string} */
+  /** 动作色调：开始/继续 blue、暂停 amber、检测 cyan、完成 success、重置 yellow、清空 danger、重做 purple。 @param {string} action @returns {string} */
   function actionTone(action) {
     var base = ACTION_META[action];
     if (!base) return "";
+    if (base.tone) return base.tone;
     if (base.danger) return "danger";
     if (base.success) return "success";
     return "";
@@ -2213,6 +2219,7 @@ var OJ = (function () {
     actionSpecs: timerSpecs,
     actionMeta: actionMeta,
     actionTone: actionTone,
+    actionTones: ACTION_TONES,
     statusText: timerStatusText,
     describePoll: describePoll,
     confirmFor: confirmFor

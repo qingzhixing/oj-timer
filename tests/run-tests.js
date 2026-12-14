@@ -302,7 +302,7 @@ async function testSharedContract() {
   ok("动作矩阵保持五槽顺序", specs.map(function (s) { return s.action; }).join(",") ===
     "pause,check,markac,reset,remove", specs.map(function (s) { return s.action; }).join(","));
   ok("动作元数据完整", specs.every(function (s) {
-    return s.label && s.title && s.icon && s.type && OJ.Icons.action(s.icon).indexOf("<svg") === 0;
+    return s.label && s.title && s.icon && s.type && s.tone && OJ.Icons.action(s.icon).indexOf("<svg") === 0;
   }), specs);
   ok("打开题目图标可用", OJ.Icons.action("open").indexOf("<svg") === 0);
 
@@ -312,15 +312,23 @@ async function testSharedContract() {
   ok("重置文案不随状态变化", resetAc && resetAc.label === "重置" && resetAc.icon === "reset", resetAc);
   var redo = OJ.Timer.actionMeta("redo", "ac");
   ok("重做动作只写重做", redo && redo.label === "重做" && redo.title === "重做" && redo.icon === "redo" && redo.type === "action", redo);
-  ok("重置是危险动作", reset && reset.danger === true, reset);
+  ok("重置使用黄色而非危险色", reset && reset.danger === false && reset.tone === "yellow", reset);
   var remove = OJ.Timer.actionMeta("remove", "running");
   ok("清空是危险动作", remove && remove.label === "清空" && remove.danger === true, remove);
   var markac = OJ.Timer.actionMeta("markac", "running");
   ok("完成是成功动作", markac && markac.success === true && markac.danger === false, markac);
-  ok("动作色调映射", OJ.Timer.actionTone("reset") === "danger" && OJ.Timer.actionTone("remove") === "danger" &&
-    OJ.Timer.actionTone("markac") === "success" && OJ.Timer.actionTone("check") === "", {
-    reset: OJ.Timer.actionTone("reset"), markac: OJ.Timer.actionTone("markac"), check: OJ.Timer.actionTone("check")
+  ok("动作色调映射",
+    OJ.Timer.actionTone("start") === "blue" && OJ.Timer.actionTone("resume") === "blue" &&
+    OJ.Timer.actionTone("pause") === "amber" && OJ.Timer.actionTone("check") === "cyan" &&
+    OJ.Timer.actionTone("markac") === "success" && OJ.Timer.actionTone("reset") === "yellow" &&
+    OJ.Timer.actionTone("remove") === "danger" && OJ.Timer.actionTone("redo") === "purple" &&
+    OJ.Timer.actionTone("nope") === "", {
+    start: OJ.Timer.actionTone("start"), resume: OJ.Timer.actionTone("resume"),
+    pause: OJ.Timer.actionTone("pause"), check: OJ.Timer.actionTone("check"),
+    markac: OJ.Timer.actionTone("markac"), reset: OJ.Timer.actionTone("reset"),
+    remove: OJ.Timer.actionTone("remove"), redo: OJ.Timer.actionTone("redo")
   });
+  ok("动作色调类白名单", OJ.Timer.actionTones.join(",") === "danger,success,blue,amber,cyan,purple,yellow", OJ.Timer.actionTones);
   ok("检测走 poll 消息", OJ.Timer.actionMeta("check", "running").type === "poll");
   ok("未知动作返回 null", OJ.Timer.actionMeta("nope", "running") === null);
 

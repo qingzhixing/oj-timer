@@ -822,25 +822,46 @@
     });
   }
 
-  function statsSinceParam() {
-    return statsSince === null ? null : Number(statsSince);
+  /* 统计页可选平台：全部 + 已启用平台（按设置里的平台顺序）。 */
+  function statsPlatformIds() {
+    return ["all"].concat(OJ.enabledPlatformIds(state.settings));
   }
 
-  /* 统计页：平台芯片 + 时间范围 + 三格数字；图表与分布由后续步骤填充。 */
+  function setStatsPlatform(p) {
+    statsPlatform = p;
+    renderStats();
+  }
+
+  function setStatsSince(v) {
+    var n = Number(v);
+    statsSince = v === "all" || !isFinite(n) || n <= 0 ? null : n;
+    renderStats();
+  }
+
+  function statistics() {
+    return OJ.statsFor(state.history, {
+      platform: statsPlatform === "all" ? null : statsPlatform,
+      minutes: statsSince === null ? null : Number(statsSince),
+      now: Date.now()
+    });
+  }
+
+  /* 统计页：平台芯片 + 时间范围 + 数字与小字行；图表与分布由后续步骤填充。 */
   function renderStats() {
     var nav = $("statsNav");
     var select = $("statsSince");
     if (!nav || !select) return;
-    var ids = OJ.enabledPlatformIds(state.settings);
-    if (statsPlatform !== "all" && ids.indexOf(statsPlatform) < 0) statsPlatform = "all";
+    var ids = statsPlatformIds();
+    if (ids.indexOf(statsPlatform) < 0) statsPlatform = "all";
     nav.textContent = "";
-    ["all"].concat(ids).forEach(function (p) {
+    ids.forEach(function (p) {
       var chip = document.createElement("button");
       chip.type = "button";
       chip.className = "pchip" + (p === statsPlatform ? " active" : "");
       chip.setAttribute("role", "tab");
       chip.setAttribute("data-platform", p);
       chip.setAttribute("aria-selected", p === statsPlatform ? "true" : "false");
+      chip.tabIndex = p === statsPlatform ? 0 : -1;
       if (p === "all") {
         chip.setAttribute("aria-label", "全部平台");
         chip.title = "全部平台";
@@ -851,11 +872,7 @@
         chip.title = meta.name;
         chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
       }
-      chip.addEventListener("click", function () {
-        if (statsPlatform === p) return;
-        statsPlatform = p;
-        renderStats();
-      });
+      chip.addEventListener("click", function () { setStatsPlatform(p); });
       nav.appendChild(chip);
     });
     if (document.activeElement !== select) {
@@ -863,18 +880,14 @@
     }
     if (!statsBound) {
       statsBound = true;
-      select.addEventListener("change", function () {
-        var raw = select.value;
-        var n = Number(raw);
-        statsSince = raw === "all" || !isFinite(n) || n <= 0 ? null : n;
-        renderStats();
-      });
+      select.addEventListener("change", function () { setStatsSince(select.value); });
     }
-    $("statAcs").textContent = "–";
-    $("statMs").textContent = "–";
-    $("statAvg").textContent = "–";
-    $("statsSub").textContent = "";
-    $("statsHint").textContent = "";
+    var st = statistics();
+    $("statAcs").textContent = String(st.acs);
+    $("statMs").textContent = OJ.fmtDuration(st.totalMs);
+    $("statAvg").textContent = st.acs ? OJ.fmtDuration(st.avgMs) : "–";
+    $("statsSub").textContent = "独立题目 " + st.problems + " · 当前连续 " + st.streakDays + " 天";
+    $("statsHint").textContent = "只统计已 AC 的记录，未通过或中途取消不计";
   }
 
   function renderSettings() {

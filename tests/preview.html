@@ -1254,6 +1254,49 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runStatsNumbersTest() {
+    function fail(message) { document.title = "STATSNUM_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="stats"]');
+      if (!tab) return fail("no tab");
+      tab.click();
+      setTimeout(function () {
+        try {
+          var since = d.getElementById("statsSince");
+          since.value = "all";
+          since.dispatchEvent(new w.Event("change", { bubbles: true }));
+          setTimeout(function () {
+            try {
+              var acs = d.getElementById("statAcs").textContent.trim();
+              if (!(Number(acs) >= 1)) return fail("acs=" + acs);
+              var avg = d.getElementById("statAvg").textContent;
+              if (/NaN|undefined/.test(avg)) return fail("avg=" + avg);
+              var sub = d.getElementById("statsSub").textContent;
+              if (!/独立题目.*连续/.test(sub)) return fail("sub=" + sub);
+              if (/NaN/.test(sub)) return fail("sub nan=" + sub);
+              var first = d.querySelector("#statsNav .pchip");
+              if (!first || first.getAttribute("data-platform") !== "all") return fail("first chip");
+              var luogu = d.querySelector('#statsNav .pchip[data-platform="luogu"]');
+              if (!luogu) return fail("no luogu chip");
+              luogu.click();
+              setTimeout(function () {
+                try {
+                  var on = d.querySelector('#statsNav .pchip[data-platform="luogu"]');
+                  if (on.getAttribute("aria-selected") !== "true") return fail("luogu not selected");
+                  var only = d.getElementById("statAcs").textContent.trim();
+                  if (only !== "1") return fail("luogu acs=" + only);
+                  document.title = "STATSNUM_PASS acs=" + acs + " luogu=1";
+                } catch (err) { fail(err.message); }
+              }, 120);
+            } catch (err) { fail(err.message); }
+          }, 140);
+        } catch (err) { fail(err.message); }
+      }, 140);
+    } catch (err) { fail(err.message); }
+  }
+
   function runStatsSkeletonTest() {
     function fail(message) { document.title = "STATSVIEW_FAIL " + message; }
     try {
@@ -1413,6 +1456,7 @@
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
       if (params.get("expandtest") === "1") setTimeout(runHistoryExpandTest, 300);
       if (params.get("statsview") === "1") setTimeout(runStatsSkeletonTest, 300);
+      if (params.get("statsnum") === "1") setTimeout(runStatsNumbersTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);

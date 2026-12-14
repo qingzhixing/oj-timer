@@ -26,6 +26,7 @@
   var toastTimer = null;
   var currentView = "now";
   var currentPlatform = "codeforces";
+  var expandedRow = null;
   var confirmKind = null;
   var actionPending = null;
   var actionReturnFocus = null;
@@ -587,7 +588,20 @@
     return row;
   }
 
-  function histRow(h) {
+  function isExpanded(h) {
+    return !!expandedRow && expandedRow.key === h.key && expandedRow.acAt === h.acAt;
+  }
+
+  function expandedRowValid() {
+    if (!expandedRow) return false;
+    var records = OJ.problemRecords(state.history, expandedRow.key);
+    for (var i = 0; i < records.length; i++) {
+      if (records[i].acAt === expandedRow.acAt) return true;
+    }
+    return false;
+  }
+
+  function histRow(h, idx) {
     var row = problemRow("item hist", "ac", h.key, h.url);
     var platform = (OJ.PLATFORMS[h.platform] || {}).name || h.platform;
     var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? " · 手动标记" : "");
@@ -599,6 +613,23 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
+    var entry = idx && idx[h.key];
+    if (entry && entry.count > 1) {
+      var more = document.createElement("button");
+      more.type = "button";
+      more.className = "ic histMore";
+      more.setAttribute("data-key", h.key);
+      more.setAttribute("aria-expanded", isExpanded(h) ? "true" : "false");
+      more.setAttribute("aria-label", "展开同题历史");
+      more.title = "同题已 AC " + entry.count + " 次";
+      more.textContent = entry.count + " 次";
+      more.addEventListener("click", function (event) {
+        event.stopPropagation();
+        expandedRow = isExpanded(h) ? null : { key: h.key, acAt: h.acAt };
+        renderHistory();
+      });
+      ops.appendChild(more);
+    }
     var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
       beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
     });
@@ -612,6 +643,59 @@
     }));
     row.appendChild(ops);
     return row;
+  }
+
+  /* 同题历史：该题最近 10 条，PB 一条带标记；编辑/删除后整页重绘。 */
+  function histSubRow(rec, isPB) {
+    var row = document.createElement("div");
+    row.className = "histSubRow";
+    row.setAttribute("data-ac-at", String(rec.acAt));
+    var when = document.createElement("span");
+    when.className = "histSubWhen";
+    when.textContent = OJ.fmtRel(rec.acAt, Date.now());
+    row.appendChild(when);
+    var spacer = document.createElement("span");
+    spacer.className = "histSubGap";
+    row.appendChild(spacer);
+    var dur = durationEl(rec.durationMs, "ac");
+    dur.title = "用时" + OJ.fmtDuration(rec.durationMs);
+    row.appendChild(dur);
+    if (isPB) {
+      var tag = document.createElement("span");
+      tag.className = "pbTag";
+      tag.textContent = "PB";
+      tag.title = "本题历史最快";
+      row.appendChild(tag);
+    }
+    var edit = iconBtn("edit", "编辑这条记录的用时", function () {
+      beginEditTime(dur, rec.durationMs, function (ms) { return saveHistoryElapsed(rec, ms); });
+    });
+    row.appendChild(edit);
+    row.appendChild(iconBtn("trash", "删除这条记录", function () {
+      send({ type: "removeHistory", key: rec.key, acAt: rec.acAt }).then(function (r) {
+        flash(r && r.ok ? "已删除记录" : "删除失败");
+        load();
+      });
+    }));
+    return row;
+  }
+
+  function histSubPanel(key) {
+    var box = document.createElement("div");
+    box.className = "histSub";
+    var records = OJ.problemRecords(state.history, key);
+    var best = OJ.personalBest(records);
+    var shown = records.slice(0, 10);
+    shown.forEach(function (rec) {
+      box.appendChild(histSubRow(rec, best === rec));
+    });
+    if (records.length > shown.length) {
+      var rest = document.createElement("p");
+      rest.className = "histSubMore";
+      rest.textContent = "还有 " + (records.length - shown.length) + " 条更早记录";
+      box.appendChild(rest);
+    }
+    return box;
   }
 
   function renderNow() {
@@ -708,33 +792,8 @@
   }
 
   function renderHistory() {
-    var stats = OJ.platformSummary(state.history);
-    var box = $("ojStats");
-    if (box) {
-      box.textContent = "";
-      var statsIds = OJ.enabledPlatformIds(state.settings);
-      if (!statsIds.length) {
-        box.appendChild(emptyBox("还没有启用任何 OJ，去设置里打开一个吧"));
-      }
-      statsIds.forEach(function (p) {
-        var meta = OJ.PLATFORMS[p];
-        var n = stats[p] || { ac: 0 };
-        var cell = document.createElement("div");
-        cell.className = "ojStat";
-        cell.title = meta.name + "：已 AC " + n.ac;
-        cell.setAttribute("aria-label", cell.title);
-        var name = document.createElement("span");
-        name.className = "ojStatName";
-        name.innerHTML = OJ.gemSvg(p);
-        name.appendChild(document.createTextNode(meta.name));
-        var nums = document.createElement("span");
-        nums.className = "ojStatNums";
-        nums.innerHTML = "<b>" + n.ac + "</b>";
-        cell.appendChild(name);
-        cell.appendChild(nums);
-        box.appendChild(cell);
-      });
-    }
+    var idx = OJ.problemIndex(state.history);
+    if (!expandedRowValid()) expandedRow = null;
 
     var active = OJ.activeTimers(state.timers);
     var activeList = $("activeList");
@@ -754,7 +813,10 @@
       list.appendChild(emptyBox("还没有记录，先去 AC 一题吧"));
       return;
     }
-    hist.forEach(function (h) { list.appendChild(histRow(h)); });
+    hist.forEach(function (h) {
+      list.appendChild(histRow(h, idx));
+      if (isExpanded(h)) list.appendChild(histSubPanel(h.key));
+    });
   }
 
   function renderSettings() {

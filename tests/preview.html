@@ -211,6 +211,16 @@
       acAt: acTimer.acAt, finishedAt: acTimer.acAt
     });
   }
+  if (params.get("expandtest") === "1") {
+    var srcRec = SAMPLE.history[0];
+    var copyRec = {};
+    for (var rk in srcRec) copyRec[rk] = srcRec[rk];
+    copyRec.durationMs = 900000;
+    copyRec.duration = 900000;
+    copyRec.acAt = Date.now() - 5 * 86400000;
+    copyRec.finishedAt = copyRec.acAt;
+    SAMPLE.history.push(copyRec);
+  }
   if (params.get("many") === "1") {
     var base = SAMPLE.history.slice();
     while (SAMPLE.history.length < 18) {
@@ -1143,22 +1153,7 @@
       if (!moved || moved.getAttribute("data-view") !== "history") {
         return fail("arrow=" + (moved && moved.getAttribute("data-view")));
       }
-      var names = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatName"), function (el) {
-        return el.textContent.trim();
-      });
-      var expected = Object.keys(w.OJ.PLATFORMS).map(function (p) { return w.OJ.PLATFORMS[p].name; });
-      if (names.join("|") !== expected.join("|")) {
-        return fail("names=" + names.join(",") + " want=" + expected.join(","));
-      }
-      var nums = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatNums"), function (el) {
-        return el.textContent.trim();
-      });
-      if (nums.join(",") !== "1,1,1,0,0,0") return fail("nums=" + nums.join(","));
-      var cell = d.querySelector("#ojStats .ojStat");
-      if (!cell || cell.getAttribute("aria-label") !== "Codeforces：已 AC 1") {
-        return fail("label=" + (cell && cell.getAttribute("aria-label")));
-      }
-      document.title = "TAB_PASS order=" + order + " names=" + names.join(",");
+      document.title = "TAB_PASS order=" + order;
     } catch (err) { fail(err.message); }
   }
 
@@ -1259,48 +1254,43 @@
     } catch (err) { fail(err.message); }
   }
 
-  function runStatsFilterTest() {
-    function fail(message) { document.title = "STATS_FAIL " + message; }
+  function runHistoryExpandTest() {
+    function fail(message) { document.title = "EXPAND_FAIL " + message; }
     try {
       var d = frame.contentDocument;
+      var w = frame.contentWindow;
       var tab = d.querySelector('.tab[data-view="history"]');
       if (tab) tab.click();
       setTimeout(function () {
         try {
-          var names = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatName"), function (el) {
-            return el.textContent.trim();
-          });
-          if (names.join("|") !== "Codeforces|洛谷") return fail("names=" + names.join(","));
-          var nums = Array.prototype.map.call(d.querySelectorAll("#ojStats .ojStatNums"), function (el) {
-            return el.textContent.trim();
-          });
-          if (nums.join(",") !== "1,1") return fail("nums=" + nums.join(","));
-          var cell = d.querySelector("#ojStats .ojStat");
-          if (!cell || cell.getAttribute("aria-label") !== "Codeforces：已 AC 1") {
-            return fail("label=" + (cell && cell.getAttribute("aria-label")));
-          }
-          document.title = "STATS_PASS names=" + names.join(",") + " nums=" + nums.join(",");
-        } catch (err) { fail(err.message); }
-      }, 140);
-    } catch (err) { fail(err.message); }
-  }
-
-  function runStatsEmptyTest() {
-    function fail(message) { document.title = "STATS_EMPTY_FAIL " + message; }
-    try {
-      var d = frame.contentDocument;
-      var tab = d.querySelector('.tab[data-view="history"]');
-      if (tab) tab.click();
-      setTimeout(function () {
-        try {
-          var empty = d.querySelector("#ojStats .empty");
-          if (!empty) return fail("no empty");
-          if (empty.textContent.trim() !== "还没有启用任何 OJ，去设置里打开一个吧") {
-            return fail("text=" + empty.textContent.trim());
-          }
-          var col = frame.contentWindow.getComputedStyle(empty).gridColumn;
-          if (col.indexOf("-1") < 0) return fail("grid-column=" + col);
-          document.title = "STATS_EMPTY_PASS";
+          var more = d.querySelector("#histList .histMore");
+          if (!more) return fail("no more button");
+          if (more.textContent.trim() !== "2 次") return fail("text=" + more.textContent.trim());
+          if (more.getAttribute("aria-expanded") !== "false") return fail("pre expanded");
+          more.click();
+          setTimeout(function () {
+            try {
+              var panel = d.querySelector("#histList .histSub");
+              if (!panel) return fail("no panel");
+              var rows = panel.querySelectorAll(".histSubRow");
+              if (rows.length !== 2) return fail("rows=" + rows.length);
+              var tags = panel.querySelectorAll(".pbTag");
+              if (tags.length !== 1) return fail("pb tags=" + tags.length);
+              var pbRow = tags[0].parentNode;
+              var want = w.OJ.fmtDuration(754000);
+              var got = pbRow.querySelector(".dur").textContent.trim();
+              if (got !== want) return fail("pb dur=" + got + " want=" + want);
+              var open = d.querySelector("#histList .histMore");
+              if (open.getAttribute("aria-expanded") !== "true") return fail("not expanded");
+              open.click();
+              setTimeout(function () {
+                try {
+                  if (d.querySelector("#histList .histSub")) return fail("still open");
+                  document.title = "EXPAND_PASS rows=2";
+                } catch (err) { fail(err.message); }
+              }, 120);
+            } catch (err) { fail(err.message); }
+          }, 120);
         } catch (err) { fail(err.message); }
       }, 140);
     } catch (err) { fail(err.message); }
@@ -1383,8 +1373,7 @@
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
-      if (params.get("statstest") === "filter") setTimeout(runStatsFilterTest, 300);
-      if (params.get("statstest") === "off") setTimeout(runStatsEmptyTest, 300);
+      if (params.get("expandtest") === "1") setTimeout(runHistoryExpandTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);

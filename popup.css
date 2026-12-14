@@ -1736,3 +1736,51 @@ textarea {
   color: var(--danger);
   text-shadow: none;
 }
+/* ---------- 记录页：同题历史展开 ---------- */
+.histMore {
+  width: auto;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  font: 600 9px/1 var(--font);
+  color: var(--txt);
+  background: var(--button);
+  border: var(--frame);
+  box-shadow: var(--bevel-raised);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.histMore:active { box-shadow: var(--bevel-pressed); }
+.histMore[aria-expanded="true"] {
+  color: #fcfcfc;
+  background: var(--accent);
+  box-shadow: var(--bevel-pressed);
+}
+.histSub {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0 0 6px 16px;
+  padding: 5px 7px;
+  background: var(--slot);
+  border: var(--frame);
+  box-shadow: var(--bevel-sunken);
+}
+.histSubRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
+  font-size: 10px;
+  color: var(--txt);
+}
+.histSubWhen { color: var(--muted); white-space: nowrap; }
+.histSubGap { flex: 1 1 auto; }
+.pbTag {
+  padding: 0 3px;
+  font: 600 9px/14px var(--font);
+  color: #fcfcfc;
+  background: var(--ok);
+  text-shadow: none;
+}
+.histSubMore { margin: 1px 0 0; font-size: 9px; color: var(--muted); }

@@ -222,7 +222,7 @@
     SAMPLE.history.push(copyRec);
   }
   if (params.get("statsrender") === "1") {
-    /* 同一道题 6 天前慢、2 天前快：7 天窗口内应出现一次 PB 刷新。 */
+    /* 同一道题 6 天前 1600000ms、2 天前 1250000ms：平台分布里 codeforces 应为 2 次。 */
     var slowRec = {};
     var fastRec = SAMPLE.history[1];
     for (var sk in fastRec) slowRec[sk] = fastRec[sk];
@@ -1369,9 +1369,13 @@
       if (tab) tab.click();
       setTimeout(function () {
         try {
+          /* 同一题合并成一行：3 个不同题目各 1 行。 */
+          var items = d.querySelectorAll("#histList .item.hist");
+          if (items.length !== 3) return fail("items=" + items.length);
           var more = d.querySelector("#histList .histMore");
           if (!more) return fail("no more button");
           if (more.textContent.trim() !== "2 次") return fail("text=" + more.textContent.trim());
+          if (more.className.indexOf("btn") < 0) return fail("not a btn");
           if (more.getAttribute("aria-expanded") !== "false") return fail("pre expanded");
           more.click();
           setTimeout(function () {
@@ -1392,7 +1396,7 @@
               setTimeout(function () {
                 try {
                   if (d.querySelector("#histList .histSub")) return fail("still open");
-                  document.title = "EXPAND_PASS rows=2";
+                  document.title = "EXPAND_PASS rows=2 items=3";
                 } catch (err) { fail(err.message); }
               }, 120);
             } catch (err) { fail(err.message); }
@@ -1425,11 +1429,6 @@
           var distRows = d.querySelectorAll("#statsDist .distRow");
           if (distRows.length !== 3) return fail("dist=" + distRows.length);
           if (distRows[0].textContent.indexOf("2 次") < 0) return fail("top=" + distRows[0].textContent);
-          var pb = d.querySelectorAll("#statsPb .pbRow");
-          if (pb.length !== 1) return fail("pb=" + pb.length);
-          var delta = pb[0].querySelector(".pbDelta").textContent;
-          var want = w.OJ.fmtDuration(1600000) + " → " + w.OJ.fmtDuration(1250000);
-          if (delta !== want) return fail("delta=" + delta + " want=" + want);
           if (!d.getElementById("statsRecent").hidden) return fail("recent shown for all");
           var luogu = d.querySelector('#statsNav .pchip[data-platform="luogu"]');
           if (!luogu) return fail("no luogu chip");
@@ -1439,8 +1438,7 @@
               var rows = d.querySelectorAll("#statsRecent .statsRecentRow");
               if (rows.length !== 1) return fail("recent=" + rows.length);
               if (d.getElementById("statsDist").hidden !== true) return fail("dist not hidden");
-              if (d.getElementById("statsPb").hidden !== true) return fail("pb not hidden");
-              document.title = "STATSRENDER_PASS bars=4 dist=3 pb=1";
+              document.title = "STATSRENDER_PASS bars=4 dist=3";
             } catch (err) { fail(err.message); }
           }, 140);
         } catch (err) { fail(err.message); }

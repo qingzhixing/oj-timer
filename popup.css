@@ -1714,24 +1714,22 @@ textarea {
   text-shadow: none;
 }
 /* ---------- 记录页：同题历史展开 ---------- */
-.histMore {
-  width: auto;
-  min-width: 22px;
-  height: 18px;
-  padding: 0 4px;
-  font: 600 9px/1 var(--font);
-  color: var(--txt);
-  background: var(--button);
-  border: var(--frame);
-  box-shadow: var(--bevel-raised);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
+/* 「N 次」直接复用 .btn 的双层斜面，只压小尺寸。 */
+.item.hist .ops .histMore {
+  flex: none;
+  height: 30px;
+  --btn-top: 5px;
+  --btn-side: 6px;
+  --btn-bottom: 9px;
+  font-size: 10px;
 }
-.histMore:active { box-shadow: var(--bevel-pressed); }
-.histMore[aria-expanded="true"] {
-  color: #fcfcfc;
-  background: var(--accent);
-  box-shadow: var(--bevel-pressed);
+.item.hist .ops .histMore[aria-expanded="true"] {
+  color: #3f4152;
+  text-shadow: 0 1px 0 #f2f2f2;
+}
+.item.hist .ops .histMore[aria-expanded="true"]::after {
+  background: #bda9e0;
+  border-color: #f2f2f2;
 }
 .histSub {
   display: flex;
@@ -1774,26 +1772,21 @@ textarea {
   background: #cbccd4;
   border-bottom: 2px solid var(--edge);
 }
+/* 二级标签页与主标签同款：底部与内容连成一体；芯片少时放大。 */
 .statsNav {
+  position: relative;
+  z-index: 2;
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
   gap: 2px;
+  height: 48px;
   padding: 0 2px;
-}
-.statsNav .pchip {
-  flex: 0 0 auto;
-  min-width: 40px;
-  max-width: none;
-  height: 32px;
-  margin-top: 0;
-  padding: 2px 5px;
   border-bottom: 2px solid #413f54;
+  box-shadow: 0 2px 0 var(--rim);
 }
-.statsNav .pchip.active {
-  height: 32px;
-  margin-top: 0;
-}
-.statsNav .pchip.active::after { display: none; }
+.statsNav .pchip { max-width: 96px; }
 .statsSince {
   display: flex;
   align-items: center;
@@ -1842,7 +1835,7 @@ textarea {
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 0 #3e3e3f;
 }
-.statsSub { margin: 0 2px; font-size: 9px; line-height: 1.4; color: var(--muted); }
+.statsSub { margin: 0 2px; font-size: 10px; line-height: 1.4; color: #5f6274; }
 .statsChart { min-height: 96px; }
 /* 分桶柱状图：柱高按窗口最大值归一，柱顶数字只在有 AC 时出现。 */
 .chartHead { margin: 4px 2px 0; font-size: 9px; color: var(--muted); }
@@ -1867,10 +1860,10 @@ textarea {
   position: absolute;
   left: 0;
   right: 0;
-  top: -9px;
+  top: -10px;
   text-align: center;
-  font: 600 8px/1 var(--font);
-  color: var(--muted);
+  font: 600 9px/1 var(--font);
+  color: #5f6274;
   font-variant-numeric: tabular-nums;
 }
 .bar i {
@@ -1885,17 +1878,17 @@ textarea {
 .barAxis {
   display: flex;
   justify-content: space-between;
-  padding: 1px 2px 0;
-  font-size: 8px;
-  color: var(--muted);
+  padding: 2px 2px 0;
+  font-size: 9px;
+  color: #5f6274;
   font-variant-numeric: tabular-nums;
 }
 .statsHead {
-  margin: 7px 2px 2px;
-  font: 600 9px/1.3 var(--font);
+  margin: 12px 2px 3px;
+  font: 600 10px/1.3 var(--font);
   letter-spacing: .06em;
-  color: #f2f2f2;
-  text-shadow: 0 1px 0 #4d4d67;
+  color: #3f4152;
+  text-shadow: none;
 }
 /* 平台分布：条宽按窗口内 AC 次数归一。 */
 .distRow {
@@ -1927,66 +1920,43 @@ textarea {
 .distBar i { display: block; height: 100%; background: #3f8f94; }
 .distNums {
   flex: none;
-  font-size: 9px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-/* 最近刷新 PB：一行一道题，右侧是「旧 → 新」。 */
-.pbRow {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  min-height: 17px;
-  padding: 1px 2px;
   font-size: 10px;
-  color: var(--txt);
-}
-.pbTitle {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pbDelta {
-  flex: none;
-  color: #7fd6c0;
+  color: #5f6274;
   font-variant-numeric: tabular-nums;
 }
-.pbWhen { flex: none; font-size: 9px; color: var(--muted); white-space: nowrap; }
 .statsRecentRow { margin-top: 2px; }
 
-/* ---------- 设置页：平台账号 ---------- */
-.ojAccounts { display: flex; flex-direction: column; }
+/* ---------- 设置页：平台账号 ----------
+   行 1：图标 + 平台名 + 自动计时开关；行 2：账号输入；行 3：提示。 */
+.ojAccounts { display: block; }
 .ojAccountRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 0;
+  padding: 7px 0;
   border-bottom: 1px solid #cfd0da;
 }
 .ojAccountRow:last-child { border-bottom: 0; }
 .ojAccountHead {
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: 92px;
-  flex: none;
+  gap: 5px;
 }
 .ojAccountHead svg { width: 14px; height: 14px; display: block; }
-.ojAccountName { font-size: 10px; font-weight: 600; color: #3f4152; }
-.ojAccountRow .ojHandle { flex: 1 1 90px; }
-.ojAccountRow .ojHandle > span { width: 52px; }
+.ojAccountName { flex: 1 1 auto; font-size: 10px; font-weight: 600; color: #3f4152; }
 .ojAccountRow .ojAuto {
-  margin-left: auto;
+  flex: none;
   gap: 5px;
   font-size: 10px;
   color: #55535f;
 }
+.ojAccountRow .ojAuto input:disabled + span { color: #9a9bab; }
+.ojAccountBody {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+.ojAccountBody .ojHandle { flex: 1 1 auto; }
 .ojAccountHint {
-  flex-basis: 100%;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: 9px;
   line-height: 1.45;
   color: #6b6d7c;

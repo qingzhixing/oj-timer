@@ -591,16 +591,7 @@
   }
 
   function isExpanded(h) {
-    return !!expandedRow && expandedRow.key === h.key && expandedRow.acAt === h.acAt;
-  }
-
-  function expandedRowValid() {
-    if (!expandedRow) return false;
-    var records = OJ.problemRecords(state.history, expandedRow.key);
-    for (var i = 0; i < records.length; i++) {
-      if (records[i].acAt === expandedRow.acAt) return true;
-    }
-    return false;
+    return !!h && expandedRow === h.key;
   }
 
   function histRow(h, idx) {
@@ -617,19 +608,14 @@
     ops.className = "ops";
     var entry = idx && idx[h.key];
     if (entry && entry.count > 1) {
-      var more = document.createElement("button");
-      more.type = "button";
-      more.className = "ic histMore";
+      var more = textBtn(entry.count + " 次", "同题已 AC " + entry.count + " 次", function () {
+        expandedRow = isExpanded(h) ? null : h.key;
+        renderHistory();
+      });
+      more.className = "btn histMore";
       more.setAttribute("data-key", h.key);
       more.setAttribute("aria-expanded", isExpanded(h) ? "true" : "false");
       more.setAttribute("aria-label", "展开同题历史");
-      more.title = "同题已 AC " + entry.count + " 次";
-      more.textContent = entry.count + " 次";
-      more.addEventListener("click", function (event) {
-        event.stopPropagation();
-        expandedRow = isExpanded(h) ? null : { key: h.key, acAt: h.acAt };
-        renderHistory();
-      });
       ops.appendChild(more);
     }
     var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
@@ -746,7 +732,7 @@
 
   function renderHistory() {
     var idx = OJ.problemIndex(state.history);
-    if (!expandedRowValid()) expandedRow = null;
+    if (expandedRow && !idx[expandedRow]) expandedRow = null;
 
     var active = OJ.activeTimers(state.timers);
     var activeList = $("activeList");
@@ -760,8 +746,20 @@
 
     var list = $("histList");
     list.textContent = "";
-    var hist = state.history.slice(0, 40);
-    $("histHint").textContent = state.history.length ? state.history.length + " 条" : "";
+    /* 同一题合并成一行，取该题最新一次 AC；次数由「N 次」按钮展开查看。 */
+    var hist = [];
+    var seen = {};
+    state.history.forEach(function (h) {
+      if (!h || seen[h.key]) return;
+      seen[h.key] = true;
+      if (hist.length < 40) hist.push(h);
+    });
+    var distinctCount = Object.keys(seen).length;
+    $("histHint").textContent = state.history.length
+      ? (distinctCount === state.history.length
+        ? state.history.length + " 条"
+        : distinctCount + " 题 · 共 " + state.history.length + " 条")
+      : "";
     if (!hist.length) {
       list.appendChild(emptyBox("还没有记录，先去 AC 一题吧"));
       return;
@@ -848,7 +846,6 @@
     $("statsHint").textContent = "只统计已 AC 的记录，未通过或中途取消不计";
     renderStatsBars(st, minutes);
     renderStatsDist(st);
-    renderStatsPb(now, minutes);
     renderStatsRecent(now, minutes);
   }
 
@@ -942,40 +939,6 @@
     });
   }
 
-  /* 窗口内刷新过的 PB，最多 5 条；并列取最早一次。 */
-  function renderStatsPb(now, minutes) {
-    var box = $("statsPb");
-    if (!box) return;
-    box.textContent = "";
-    if (statsPlatform !== "all") { box.hidden = true; return; }
-    box.hidden = false;
-    box.appendChild(statsSection("最近刷新 PB"));
-    var since = minutes ? now - minutes * 60000 : 0;
-    var list = OJ.pbRefreshes(state.history, { since: since, now: now }).slice(0, 5);
-    if (!list.length) {
-      box.appendChild(emptyBox("这个时间窗内还没有刷新 PB"));
-      return;
-    }
-    list.forEach(function (r) {
-      var line = document.createElement("div");
-      line.className = "pbRow";
-      line.dataset.key = r.key;
-      line.title = r.title;
-      var title = document.createElement("span");
-      title.className = "pbTitle";
-      title.textContent = r.title || r.key;
-      line.appendChild(title);
-      var delta = document.createElement("span");
-      delta.className = "pbDelta";
-      delta.textContent = OJ.fmtDuration(r.from) + " → " + OJ.fmtDuration(r.to);
-      line.appendChild(delta);
-      var when = document.createElement("span");
-      when.className = "pbWhen";
-      when.textContent = OJ.fmtRel(r.at, now);
-      line.appendChild(when);
-      box.appendChild(line);
-    });
-  }
 
   /* 单平台时补一份「最近 AC」，复用记录页的行样式但不带编辑/删除。 */
   function statsRecentRow(rec) {
@@ -1287,6 +1250,7 @@
       var row = document.createElement("div");
       row.className = "ojAccountRow";
       row.dataset.platform = p;
+      /* 行 1：图标 + 平台名 + 自动计时开关；手动平台禁用开关。 */
       var head = document.createElement("div");
       head.className = "ojAccountHead";
       head.innerHTML = OJ.gemSvg(p);
@@ -1294,8 +1258,28 @@
       name.className = "ojAccountName";
       name.textContent = meta.name;
       head.appendChild(name);
+      var auto = document.createElement("label");
+      auto.className = "switch ojAuto";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = "auto-" + p;
+      cb.setAttribute("data-auto", p);
+      var cbText = document.createElement("span");
+      cbText.textContent = "自动计时";
+      auto.appendChild(cb);
+      auto.appendChild(cbText);
+      if (meta.manualOnly) {
+        cb.disabled = true;
+        auto.title = "该平台只支持手动开始与手动标记";
+      } else {
+        auto.title = "进入题目页时自动开始计时";
+      }
+      head.appendChild(auto);
       row.appendChild(head);
+      /* 行 2：账号输入。 */
       if (!meta.manualOnly) {
+        var body = document.createElement("div");
+        body.className = "ojAccountBody";
         var label = document.createElement("label");
         label.className = "ojHandle";
         var caption = document.createElement("span");
@@ -1309,19 +1293,9 @@
         input.placeholder = handlePlaceholder(p);
         label.appendChild(caption);
         label.appendChild(input);
-        row.appendChild(label);
+        body.appendChild(label);
+        row.appendChild(body);
       }
-      var auto = document.createElement("label");
-      auto.className = "switch ojAuto";
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.id = "auto-" + p;
-      cb.setAttribute("data-auto", p);
-      var cbText = document.createElement("span");
-      cbText.textContent = "进入题目页时自动开始计时";
-      auto.appendChild(cb);
-      auto.appendChild(cbText);
-      row.appendChild(auto);
       if (meta.hint) {
         var hint = document.createElement("p");
         hint.className = "formNote ojAccountHint";

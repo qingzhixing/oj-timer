@@ -2191,32 +2191,6 @@ function testStatsFor() {
   ok("平台过滤后只剩 1 条", onlyLuogu.acs === 1 && onlyLuogu.byPlatform.length === 1, onlyLuogu);
 }
 
-function testPbRefreshes() {
-  var T0 = STATS_T0;
-  section("统计纯函数：最近刷新的 PB");
-  var pbHist = [
-    { key: "cf:1A", title: "A", url: "u1", platform: "codeforces", durationMs: 600000, acAt: T0 - 5 * 86400000 },
-    { key: "cf:1A", title: "A", url: "u1", platform: "codeforces", durationMs: 400000, acAt: T0 - 86400000 },
-    { key: "lg:9", title: "B", url: "u2", platform: "luogu", durationMs: 500000, acAt: T0 - 2 * 86400000 }
-  ];
-  var pbr = OJ.pbRefreshes(pbHist, { since: T0 - 3 * 86400000, now: T0 });
-  ok("只有一次刷新", pbr.length === 1, pbr);
-  ok("刷新记录字段", pbr[0].key === "cf:1A" && pbr[0].from === 600000 && pbr[0].to === 400000 && pbr[0].at === T0 - 86400000, pbr[0]);
-  ok("窗口外的刷新不列", OJ.pbRefreshes(pbHist, { since: T0 - 43200000, now: T0 }).length === 0);
-  ok("2 天窗口仍然包含这次刷新", OJ.pbRefreshes(pbHist, { since: T0 - 2 * 86400000, now: T0 }).length === 1);
-  ok("首条记录不算刷新", OJ.pbRefreshes([pbHist[2]], { since: T0 - 3 * 86400000, now: T0 }).length === 0);
-  ok("并列不算刷新", OJ.pbRefreshes([pbHist[0], { key: "cf:1A", durationMs: 600000, acAt: T0 - 1000 }], { since: T0 - 3 * 86400000, now: T0 }).length === 0);
-  ok("结果按刷新时间降序", (function () {
-    var h = [
-      { key: "a", durationMs: 900, acAt: T0 - 90000000 },
-      { key: "a", durationMs: 800, acAt: T0 - 80000000 },
-      { key: "b", durationMs: 900, acAt: T0 - 70000000 },
-      { key: "b", durationMs: 100, acAt: T0 - 60000000 }
-    ];
-    var r = OJ.pbRefreshes(h, { since: 0, now: T0 });
-    return r.length === 2 && r[0].key === "b" && r[1].key === "a";
-  })());
-}
 
 function testProblemHistory() {
   var T0 = STATS_T0;
@@ -2301,7 +2275,6 @@ function testCapacity() {
   await testTickSkipsClosedCurrent();
   await testStatsPure();
   await testProblemHistory();
-  await testPbRefreshes();
   await testStatsFor();
   testCapacity();
 

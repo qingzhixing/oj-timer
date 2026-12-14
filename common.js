@@ -747,56 +747,6 @@ var OJ = (function () {
     return out;
   }
 
-  /* 时间窗内刷新过的 PB：按题分组、按 acAt 升序扫，严格变快才算刷新。 */
-  function pbRefreshes(history, opts) {
-    var options = opts || {};
-    var since = Number(options.since);
-    if (!isFinite(since)) since = 0;
-    var now = Number(options.now);
-    if (!isFinite(now)) now = Date.now();
-    var rows = Array.isArray(history) ? history : [];
-    var groups = {};
-    var i;
-    for (i = 0; i < rows.length; i++) {
-      var h = rows[i];
-      if (!h || typeof h !== "object" || !h.key) continue;
-      if (!groups[h.key]) groups[h.key] = [];
-      groups[h.key].push(h);
-    }
-    var out = [];
-    Object.keys(groups).forEach(function (key) {
-      var list = groups[key].slice().sort(function (a, b) {
-        return (Number(a.acAt) || 0) - (Number(b.acAt) || 0);
-      });
-      var bestMs = 0;
-      var hasBest = false;
-      for (var j = 0; j < list.length; j++) {
-        var rec = list[j];
-        var ms = Number(rec.durationMs);
-        if (!isFinite(ms) || ms <= 0) continue;
-        var at = Number(rec.acAt);
-        if (!isFinite(at)) at = 0;
-        if (!hasBest) { bestMs = ms; hasBest = true; continue; }
-        if (ms < bestMs) {
-          if (at >= since && at <= now) {
-            out.push({
-              key: key,
-              title: rec.title || "",
-              url: rec.url || "",
-              platform: rec.platform || "",
-              from: bestMs,
-              to: ms,
-              at: at
-            });
-          }
-          bestMs = ms;
-        }
-      }
-    });
-    out.sort(function (a, b) { return b.at - a.at; });
-    return out;
-  }
-
   /* 本地时区的桶起点：小时整点、日零点、周一零点、月初零点。 */
   function bucketStart(ms, unit) {
     var d = new Date(ms);
@@ -2289,7 +2239,6 @@ var OJ = (function () {
     problemIndex: problemIndex,
     problemRecords: problemRecords,
     personalBest: personalBest,
-    pbRefreshes: pbRefreshes,
     statsFor: statsFor,
     isoTime: isoTime,
     cleanText: cleanText,

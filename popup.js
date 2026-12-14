@@ -390,7 +390,7 @@
 
   function durationColor(status) {
     if (status === "paused") return "#5f6274";
-    return status === "ac" ? "#ffffff" : "#fcfcfc";
+    return "var(--hi)";
   }
 
   function textBtn(label, title, handler, danger) {
@@ -599,9 +599,9 @@
     var dur = durationEl(h.durationMs, "ac");
     if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
       dur.classList.add("isPb");
-      /* durationEl 会写内联颜色，PB 绿色也要走内联才能盖住。 */
-      dur.style.color = "#7bf29b";
-      dur.style.textShadow = "none";
+      /* durationEl 会写内联颜色，PB 绿色也要走内联才能盖住；绿色取调色盘 --ok。 */
+      dur.style.color = "var(--ok)";
+      dur.style.textShadow = "0 2px 0 #3e3e3f";
       dur.title = "本题历史最快";
     }
     row.appendChild(dur);
@@ -734,6 +734,7 @@
     if (!nav || !select) return;
     var ids = statsPlatformIds();
     if (ids.indexOf(statsPlatform) < 0) statsPlatform = "all";
+    nav.dataset.chipCount = String(ids.length);
     nav.textContent = "";
     ids.forEach(function (p) {
       var chip = document.createElement("button");
@@ -747,7 +748,8 @@
       if (p === "all") {
         chip.setAttribute("aria-label", "全部平台");
         chip.title = "全部平台";
-        chip.innerHTML = '<span class="pchipLabel">全部</span>';
+        /* 与其他平台芯片同语言：灰屏 OJ 贴片 + 文字，避免只剩一位文字方块。 */
+        chip.innerHTML = OJ.gemSvg("other") + '<span class="pchipLabel">全部</span>';
       } else {
         var meta = OJ.PLATFORMS[p];
         chip.setAttribute("aria-label", meta.name);

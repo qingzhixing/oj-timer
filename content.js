@@ -175,7 +175,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .recordsMeta { font-size: 9px; color: #5b5e72; font-variant-numeric: tabular-nums; }
-    .recordsBest { font-size: 10px; font-weight: 600; color: #2c6c70; }
+    .recordsBest { font-size: 10px; font-weight: 600; color: #1f7a38; }
     .recordsList { display: flex; flex-direction: column; gap: 2px; }
     .recordsRow { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
     .recordsWhen {
@@ -183,11 +183,7 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .recordsDur { flex: none; font-size: 10px; font-weight: 600; color: #2f3040; }
-    .recordsRow.pb .recordsDur { color: #2c6c70; }
-    .recordsPb {
-      flex: none; padding: 0 3px; font-size: 8px; font-weight: 700;
-      color: #fff; background: #3f9a4b;
-    }
+    .recordsRow.pb .recordsDur { color: #1f7a38; }
     .recordsEmpty { font-size: 10px; color: #5b5e72; }
     @media (prefers-reduced-motion: reduce) {
       .toast { transition: none; }
@@ -432,12 +428,6 @@
     dur.textContent = OJ.fmtDuration(rec.durationMs);
     row.appendChild(when);
     row.appendChild(dur);
-    if (isPb) {
-      var tag = document.createElement("span");
-      tag.className = "recordsPb";
-      tag.textContent = "PB";
-      row.appendChild(tag);
-    }
     return row;
   }
 
@@ -463,7 +453,7 @@
     var best = OJ.personalBest(recs);
     var bestText = document.createElement("div");
     bestText.className = "recordsBest";
-    bestText.textContent = recs.length + " 次 AC · PB " + (best ? OJ.fmtDuration(best.durationMs) : "–");
+    bestText.textContent = recs.length + " 次 AC · 最快 " + (best ? OJ.fmtDuration(best.durationMs) : "–");
     els.recordsHead.appendChild(bestText);
     recs.slice(0, 5).forEach(function (rec) {
       els.recordsList.appendChild(recordRow(rec, best && best.acAt === rec.acAt));

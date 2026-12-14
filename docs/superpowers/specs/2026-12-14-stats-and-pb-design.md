@@ -1,0 +1,210 @@
+# 统计页与同题记录设计
+
+- 日期：2026-12-14（修订 3：容量策略定为「本机全留、Gist 最近 3000 条 + 提醒」）
+- 状态：待用户批准
+- 参与者：用户（qingzhixing）、lead
+
+## 背景
+
+现在弹窗只有四个页签：当前 / 记录 / 平台 / 设置。「记录」页是各 OJ 已 AC 数 + 正在解题 + 最近 40 条 AC 流水；没有时间维度统计，也没有按题聚合。「平台」页很少被使用。
+
+用户想要：在弹窗内查看最近练得怎么样的统计；同一题的历史记录能在弹窗里看到、也能在胶囊里点按钮展开；在两者之上提供 personal best。
+
+## 目标
+
+1. 把「记录」拆成「记录」（流水）与「统计」（汇总）两个页签，导航保持 4 个：当前 / 记录 / 统计 / 设置。
+2. 「统计」支持全部平台合计与逐平台查看，时间窗 24 小时、3 天、7 天、14 天、30 天、3 个月、半年、1 年、全部。
+3. 记录行可展开同题的全部 AC；胶囊新增一个按钮展开同题记录。
+4. 每题 PB = 该题所有 AC 事件里用时最短的一次，在展开列表与胶囊中展示。
+5. 平台页撤掉，其「该平台最近 AC」并入统计的平台视图；正在解题仍只在记录页。
+
+## 非目标
+
+- 不记录未 AC 的尝试（WA / TLE / 取消 / 重置），历史仍只存 AC 事件。
+- 不改计时、AC 检测、同步协议与存储结构；统计全部由现有 `history` 现算，零迁移。
+- 不引入图表库或 canvas；柱状图用 div + CSS。
+- 不做统计页的服务端/跨设备偏好同步。
+- 不改变芯片拖拽排序的行为，只把它从平台页搬到统计页（「全部」芯片固定首位、不参与拖拽；其余沿用现有 `platformOrder` 持久化通路）。
+
+## 术语
+
+- **AC 事件**：`state.history` 里的一条记录 `{key, platform, pid, title, url, durationMs, acAt, updatedAt, manual}`。
+- **同题记录**：同一 `key` 的全部 AC 事件。
+- **PB**：同题记录中 `durationMs` 最小的一次。
+- **时间窗**：统计页当前选中的时间范围，默认 7 天。
+- **当前连续**：按当前平台选择的全量历史，截至今天（或昨天）连续有 AC 的天数。
+
+## 方案
+
+考虑过三条路：
+
+- **A. 汇总压在记录页顶部**：改动最小，但记录页会变长，统计只能做一行数字。
+- **B. 新增独立统计页签，平台页保留**：空间充足，但导航变 5 个，356px 下挤。
+- **C.（采纳）拆「记录/统计」，平台页并入统计**：用户提出；导航仍是 4 个，统计有独立空间，平台页的内容不会丢。
+
+选 C 的原因：同时满足「不新开页面」和「统计要有地方」，并顺手清掉使用率低的平台页。代价是失去「按平台看正在解题」与芯片拖拽排序，前者记录页已带平台名，后者用户已同意撤页。
+
+## 信息架构
+
+### 记录页
+
+- 正在解题（沿用 `activeList`）。
+- 最近 AC（沿用 `histList`，40 条）：一行仍代表一次 AC。同题多余 1 条时行尾显示「N 次」，点击展开该题全部 AC（时间倒序）；展开区每条可编辑用时、可删除，PB 一条带徽标。只有 1 条时不显示「N 次」也不可展开。
+- 移除 `#ojStats` 网格（移入统计页）。
+
+### 统计页
+
+顶部控件条（`.statsBar`，`position: sticky; top: 0`，在 `.view` 滚动容器内固定；背景不透明，下方内容滚过时不透字）：
+
+1. 平台：`#statsNav` 内「全部」芯片（固定首位、不可拖拽）+ 已启用平台芯片，顺序取 `platformOrder`，可拖拽改序并即时持久化（复用现有芯片拖拽与 `saveChipOrder` 通路）；样式复用现有 `.pchip`。
+2. 时间窗：下拉选择 `24 小时 / 3 天 / 7 天 / 14 天 / 30 天 / 3 个月 / 半年 / 1 年 / 全部`，默认 `7 天`。
+
+内容：
+
+- 三格数字：AC 次数 / 总用时 / 平均每次 AC。
+- 一行小字：独立题目 N · 当前连续 N 天。
+- 柱状图（分桶见下），每根柱 `title` 显示日期与次数；全零时显示空态文案。
+- 仅「全部平台」：平台分布条（窗口内 AC 次数降序）+「最近刷新 PB」（最多 5 条，旧最佳 → 新最佳）。
+- 仅选中某平台：该平台的数字与柱状图 + 该平台最近 20 条 AC（复用记录页行组件）；无记录时显示空态。
+
+统计页选择状态（平台、时间窗）只存内存，默认「全部平台 + 7 天」，每次打开弹窗重置；不写入 `ui`/`settings`。
+
+### 胶囊
+
+- 动作栏加第 6 个按钮 `#btnRecords`（图标新增，风格与 `OJ.Icons` 一致），五种计时状态下都可用。
+- **该按钮不进入共享契约 `OJ.Timer.actionSpecs`**（契约是五槽计时动作矩阵，测试 `tests/run-tests.js` 的「共享计时契约」用例按槽断言）。`tests/preview-pill.html` 由 `actionSpecs` 生成按钮，需在生成后手工补一个同 id 的按钮，保证预览与真实胶囊一致。
+- 数据来源：点击时调用 `OJ.readState()` 取 `history`（content script 现已只在 `watchJudgePage` 里读一次，不常驻 `history`）。
+- 面板打开期间 `history` 变化要重绘：给现有 `storage.onChanged` 监听器（content.js:632-643，目前只处理 `settings`/`timers`）补 `changes.history` 分支，面板开着就重读并重绘。
+- 面板用 `position: absolute` 挂在 host 内（absolute 子元素不参与 `host.offsetWidth/offsetHeight`，避免拖拽钳制被撑大）：默认在胶囊上方 `bottom: calc(100% + 6px)`，上方空间不足时翻到下方；宽度约 260px，左右按 `pill.getBoundingClientRect()` 钳制在视口内。
+- `onPointerDown`（content.js:292-301）除 `button` 外还要排除面板区域（`e.target.closest(".recordsPanel")`），否则在面板文字上拖动会连带胶囊。
+- 内容：题名（单行截断）、平台 · pid、`N 次 AC`、`PB 12:04`、最近 5 条（日期、用时、PB 徽标）。
+- 关闭：再点按钮、点面板外、Esc。无记录时显示「还没有 AC 记录」。
+
+## 统计口径
+
+- **AC 次数**：窗口内记录条数。
+- **独立题目**：窗口内按 `key` 去重后的数量。
+- **总用时**：窗口内 `durationMs` 之和；非数字或负数按 0 计（缺失值只可能来自旧数据/同步/导入，`pushHistory` 调用点已用 `dur != null` 拦截）。
+- **平均每次 AC**：总用时 ÷ AC 次数；AC 次数为 0 时显示 `--`。
+- **当前连续**：取当前平台选择的全量历史（不受时间窗影响）。今天有 AC 则从今天往前数；否则昨天有则从昨天往前数；都没有则 0。按本地自然日。
+- **平台分布**：仅全部平台视图；窗口内各平台 AC 次数，条宽按本窗口内最大平台归一。
+- **刷新 PB**：对每道在窗口内出现过 AC 的题，按 `acAt` 升序跑全量历史最优；若某条记录严格小于它之前的全量历史最优，记一次刷新，展示 `旧最佳 → 新最佳`，按 `acAt` 降序取前 5。窗口前没有任何该题记录时，窗口内第一条不算刷新。
+- **并列 PB**：用时相同取最早一条带徽标，其余不标。
+
+### 时间窗、分桶与标签
+
+窗口 = `[now - minutes*60000, now]`；「全部」`minutes = null`，取最早记录到 now（数字按全量，柱状图最多最近 24 个月）。分桶按本地时区，**末桶对齐到当前小时/天/周/月**，首尾桶可能不满：
+
+| 时间窗 | 单位 | 根数 | 末桶 | 标签 |
+|---|---|---|---|---|
+| 24 小时 | 小时 | 24 | 当前小时 | `14时` |
+| 3 天 | 天 | 3 | 今天 | `12/8` |
+| 7 天 | 天 | 7 | 今天 | `12/8` |
+| 14 天 | 天 | 14 | 今天 | `12/8` |
+| 30 天 | 天 | 30 | 今天 | `12/8` |
+| 3 个月 | 周（周一起） | 13 | 本周 | `12/8`（周起始日） |
+| 半年 | 周（周一起） | 26 | 本周 | `12/8` |
+| 1 年 | 月 | 12 | 本月 | `12月`，跨年用 `25/12` |
+| 全部 | 月 | ≤24 | 本月 | 同上 |
+
+按月/周/日分桶为日历桶（不是滑动桶），所以数字窗口与柱状图覆盖的边界可能略有差异，接受并在文档层面注明。
+
+## 历史容量
+
+- `state.history` 上限 `HISTORY_LIMIT = 3000`（background.js:12），超出时 `pushHistory` 直接把数组截到 3000（background.js:119），**最早的记录被静默丢弃，没有墓碑，也不会进 `deletedHistory`**；同步侧同样按 3000 条（`SYNC_HISTORY_LIMIT`）上传。
+- 影响：丢弃后「全部 / 1 年」等窗口的 AC 次数、总用时、连续天数会随之缩水；若被丢的那条恰好是某题最快记录，该题 PB 也会回退。
+- **硬约束**：GitHub Gist API 每个文件最多返回 1MB（超了 `truncated=true`，现有代码 background.js:434 会直接报「Gist 文件过大」）。按 30% 余量，同步文件预算约 700KB。
+- **实测**（3000 条、含 20 个计时器与 200 条墓碑、UTF-8 字节）：现在 `JSON.stringify(payload, null, 2)` 是 953KB，已占 1MB 的 95%——标题稍长就会同步失败，这是现有隐患。预算 700KB 下各编码的容量：紧凑瘦身对象 ≈ 3600 条；列式数组 ≈ 5100 条；gzip+base64 ≈ 2.6 万条。
+- **已定策略（用户 2026-12-14 拍板）**：本机全留、云端口径独立。
+  - 本机：`HISTORY_LIMIT` 不再固定 3000，改由 `storage.local.QUOTA_BYTES` 的 70% 推导（Chrome 10MB → 约 7MB，≈3.8 万条），**本机永不主动丢弃**；只有真的写不进去（配额耗尽）才按原规则截断，并且必须提示。
+  - Gist：只上传**最近 3000 条**（直接复用现有 `SYNC_HISTORY_LIMIT`），文件按紧凑 JSON 序列化，把 953KB 压到约 580KB，远低于 1MB。
+  - Gist 文件体积逼近预算（≥ 80%，约 560KB）时，在设置页同步区显示一行提醒：云端只存最近的记录，建议改用别的同步方式（见下面「后续」）。达到 100% 时提示升级为强提示但不阻断同步。
+  - 换设备恢复时只能拿回最近 3000 条，更早的靠本机导出——这一点写进设置页说明。
+- 本次**不改**同步格式版本号（仍是 v2），因为裁剪只影响条数、不影响结构；旧版本读到 3000 条以内的文件照常工作。
+
+## 后续（本次不做，已记录）
+
+- **GitHub 仓库同步**：用整个仓库而不是单个 Gist 文件做同步通道，绕开单文件 1MB 限制。届时在设置页提供「云端存储方式」选项（Gist / 仓库 / 未来的其他后端）。
+- 顺序：先完成统计页 + 同题历史 + PB（本文档范围），再做仓库同步与云端存储选择。
+
+## 空态
+
+- AC = 0：三格数字显示 `0` / `0:00` / `--`，柱状图区显示「这个时间窗内还没有 AC」。
+- 平台分布为空：整块隐藏。
+- 最近刷新 PB 为空：「暂无刷新」。
+- 同题只有 1 条：不显示「N 次」、不可展开。
+- 胶囊无同题记录：「还没有 AC 记录」。
+
+## PB
+
+- PB = 同题记录中用时最小的一次；并列取较早一次。
+- 不区分手动标记（用户明确不需要）；PB 相关的新界面不显示「手动」。
+- 删除或编辑记录后 PB 自动重算，不新增存储字段。
+
+## 代码结构
+
+`common.js`（纯函数，挂 `OJ` 导出，供 popup / content / tests 共用，**全部显式传 now，禁止内部取 Date.now()**）：
+
+- `bucketPlan(minutes)` → `{unit: "hour"|"day"|"week"|"month", count}`，按上文分桶表固定映射（`1440→hour×24`、`4320/10080/20160/43200→day×3/7/14/30`、`129600/262800→week×13/26`、`525600→month×12`、`null→month×24`）。
+- `historyInWindow(history, {platform, minutes, now})` → 过滤后的记录。
+- `problemIndex(history)` → `{"cf:1900A": {count, best, latest}}`。
+- `problemRecords(history, key)` → 按 `acAt` 降序。
+- `personalBest(records)` → 记录或 null。
+- `pbRefreshes(history, {since, now})` → `[{key, title, url, from, to, at}]`。
+- `statsFor(history, {platform, minutes, now})` → `{acs, problems, totalMs, avgMs, streakDays, buckets: [{label, count, ms}], byPlatform}`。
+
+`popup.js`：
+
+- 删除：`renderPlatform`、`renderPlatforms`、`showPlatform`、`syncPlatformVisibility`、`applyPaneOrder`、`applyPlatformOrder`、`currentPlatform`。
+- 迁移：`chipFromEvent`、`currentChipOrder`、`saveChipOrder`、`restoreChipOrder`、`endPlatformDrag`、`bindPlatformDrag` 与拖拽状态（`dragPlatform` / `dragDropped` / `dragStartOrder` / `chipDragAt`）改为作用于 `#statsNav`，跳过「全部」芯片；拖到最左时插到「全部」之后。
+- `render()` 改为 `renderNow(); renderHistory(); renderStats(); renderSettings();`。
+- `showView` 删除 `if (name === "platform") showPlatform(...)` 分支。
+- 新增 `renderStats()`、柱状图、平台芯片（点击切 `statsPlatform`）、时间窗 `<select>`、同题展开（`histRow` 增加「N 次」按钮与 `aria-expanded`）。
+
+`popup.html` / `popup.css`：
+
+- 删除导航按钮 `data-view="platform"`（popup.html:26）与 `#viewPlatform` 整段（popup.html:63-68）。
+- 新增 `#viewStats`（平台芯片容器、时间窗下拉、三格数字、柱状图、分布、刷新 PB、平台最近 AC）。
+- 新增统计相关样式与 sticky 控件条。
+- 设置页说明文案（popup.html:90）由「关闭后该 OJ 会从「平台」页隐藏…」改为「关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留」。
+
+`common.js` 其他：
+
+- `NAV_CHIP` 增加 `stats` 图标：用 better-icons 技能挑一个图表/统计类 24×24 图形，再按现有像素风改成单色 `path`；删除 `NAV_CHIP.platform`（成死条目），并检查 `tests/run-tests.js` 是否有导航图标数量的断言需同步。
+- 本机上限改为按配额推导（导出 `OJ.localHistoryLimit()` 一类的纯函数，入参 quotaBytes / 单条平均字节），background.js 的截断逻辑改为调用它；界面不再显示「历史已满 3000 条」，改为只在真的逼近本机配额时提示。
+- Gist 侧新增 `OJ.gistHistoryBudget` 相关常量与体积估算，供设置页提示使用。
+- `#viewStats` 的 tab 需 `aria-controls="viewStats"`。
+
+`content.js`：
+
+- `HTML` 加 `#btnRecords`；`buildUI` 绑定点击与面板 DOM；新增面板与 `position: absolute` 定位/翻转逻辑；`storage.onChanged` 增补 `changes.history`。
+
+`tests/run-tests.js`：为纯函数补用例（空历史、边界恰好落在窗口两端、同题多条、并列 PB、streak 今天/昨天/断档、各时间窗桶数与末桶标签），全部传固定 `now`。
+
+`tests/preview.html`：SAMPLE 补同题多条与跨天数据；平台页检查（229-253）换成统计页检查（默认视图、切时间窗、展开同题、PB 徽标）；历史页检查（295-326）同步去掉 `#ojStats`。
+
+`tests/preview-pill.html`：由 `actionSpecs` 生成的按钮后手工补 `#btnRecords`；新增一个「面板展开」示例块。
+
+## 验收
+
+- `node --check common.js background.js content.js popup.js` 通过。
+- `node tests/run-tests.js` 全绿（含新增用例）。
+- `python scripts/package.py` 能出包。
+- `tests/preview.html`：统计页在 7 天 / 30 天 / 全部间切换正常；注意 iframe 高 660px，**真实弹窗只有 600px**（popup.css:44），高度验收要以 600px 为准另看。
+- `tests/preview-pill.html`：6 个按钮在 5 种状态下不换行、不溢出；面板在视口顶部/底部时自动翻转且不出界；在面板上拖动不会移动胶囊。
+- 边界：history 为空、1 条、同题 5 条、`durationMs` 缺失、跨本地午夜、全部窗口超过 24 个月。
+- 无障碍：平台芯片与时间窗有可读标签；展开行 `aria-expanded`；胶囊按钮 `aria-label`。
+- 本机记录超过 1 万条后统计与同题历史仍正常渲染，且不被截断；Gist 上传文件体积 < 700KB 时无提醒，构造接近预算的样本时设置页出现提醒。
+- 拖拽芯片改序后重开弹窗顺序保持，且「全部」始终在首位。
+
+## 风险与取舍
+
+- 撤平台页会失去「按平台看正在解题」与芯片拖拽排序；用户已确认接受。
+- 「全部」超过 24 个月时柱状图截断，文案说明「最近 24 个月」。
+- 平台/时间窗控件 sticky 在 600px 高的弹窗内会占用顶部空间，图表区域相应变短。
+- 第 6 个胶囊按钮会加宽胶囊，可能触发换行，需要复查两行布局与拖拽边界。
+- 芯片拖拽迁到统计页后，要保证「全部」芯片不被拖动、也不会被插到平台芯片右边。
+
+## 版本
+
+按 `AGENTS.md`，新功能走 `1.9.0-rc.N`。本次只实现与自测，不改版本号；发布前统一 bump 版本面。

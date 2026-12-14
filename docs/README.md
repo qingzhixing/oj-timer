@@ -27,6 +27,11 @@
 
 - [语义化版本管理](versioning.md)：MAJOR/MINOR/PATCH 的判断、预发布与正式版、版本面清单、发布检查表。改版本号或打标签前先读。
 
+## 待开发（已记录，暂缓）
+
+- **GitHub 仓库同步**：用仓库代替单个 Gist 文件，绕开 Gist 单文件 1MB 的 API 上限。等 [统计与 PB 设计](superpowers/specs/2026-12-14-stats-and-pb-design.md) 落地后再做。
+- **云端存储方式可选**：设置页提供「Gist / 仓库」等通道选项，与上一条一起做。
+
 ## 截图
 
 - [screenshot-popup.png](screenshot-popup.png)：当前题目页，396×520；根 README 已改用 `store/assets` 的商店展示图。

@@ -9,7 +9,7 @@ var ext = OJ.ext;
 var MIN_POLL_MS = 6000;            // 两次相邻检测的最小间隔
 /* AC 只认本轮计时开始之后提交的；不回看开始前的旧 AC。 */
 var STALE_MS = 6 * 60 * 60 * 1000; // 单题连续计时超过 6 小时自动暂停
-var HISTORY_LIMIT = 3000;
+/* 本机历史条数上限由 storage.local 配额推导，见 OJ.localHistoryLimit。 */
 var AUTO_SYNC_ALARM = "oj-sync";
 
 var storeLock = Promise.resolve();
@@ -101,6 +101,11 @@ async function syncActiveTab() {
   }
 }
 
+/* storage.local 的配额（Chrome 为 10MB）；Firefox 不提供该字段时按缺省值处理。 */
+function localQuotaBytes() {
+  try { return ext.storage.local.QUOTA_BYTES; } catch (e) { return undefined; }
+}
+
 function pushHistory(state, t, durationMs, acAt) {
   state.deletedHistory = (state.deletedHistory || []).filter(function (d) {
     return !(d.key === t.key && Number(d.acAt) === Number(acAt));
@@ -116,7 +121,13 @@ function pushHistory(state, t, durationMs, acAt) {
     updatedAt: acAt,
     manual: !!t.manualAc
   });
-  if (state.history.length > HISTORY_LIMIT) state.history.length = HISTORY_LIMIT;
+  var limit = OJ.localHistoryLimit(localQuotaBytes());
+  if (state.history.length > limit) {
+    /* 只有配额真的满了才截断；标记给设置页提示，避免静默丢记录。 */
+    state.history.length = limit;
+    state.ui = state.ui || {};
+    state.ui.historyFull = true;
+  }
 }
 
 /* ---------------- 消息入口 ---------------- */
@@ -466,7 +477,7 @@ function buildSyncPayload(s) {
     exportedAt: OJ.isoTime(now),
     current: timers.current,
     timers: timers.timers,
-    history: normalized.history,
+    history: normalized.history.slice(0, OJ.SYNC_HISTORY_LIMIT),
     deletedHistory: normalized.deletedHistory
   };
 }
@@ -482,13 +493,20 @@ async function syncFailure(err) {
 
 function gistFiles(payload) {
   var files = {};
-  files[OJ.SYNC_FILE] = { content: JSON.stringify(payload, null, 2) };
+  files[OJ.SYNC_FILE] = { content: JSON.stringify(payload) };
   return files;
+}
+
+/* 上传前估算 Gist 体积，供设置页提示；只记录档位，不阻断同步。 */
+function gistBudgetOf(payload) {
+  var bytes = OJ.gistPayloadBytes(payload);
+  return { bytes: bytes, state: OJ.gistBudgetState(bytes, OJ.GIST_BUDGET_BYTES) };
 }
 
 async function createGist(token) {
   var s = await readState();
   var payload = buildSyncPayload(s);
+  var budget = gistBudgetOf(payload);
   var gist;
   try {
     gist = await gistRequest("POST", "", token, {
@@ -516,6 +534,9 @@ async function createGist(token) {
     st.sync.lastSyncAt = now;
     st.sync.lastError = "";
     st.sync.lastSummary = result.lastSummary;
+    st.ui = st.ui || {};
+    st.ui.gistBytes = budget.bytes;
+    st.ui.gistBudget = budget.state;
   });
   return result;
 }
@@ -537,6 +558,7 @@ async function syncExistingGist(token, gistId) {
   try { remote = parseGistPayload(gist); } catch (e) { return syncFailure(e); }
 
   var merged;
+  var mergedBudget = null;
   try {
     merged = await withStore(function (s) {
       var now = Date.now();
@@ -581,6 +603,8 @@ async function syncExistingGist(token, gistId) {
     return syncFailure(e);
   }
 
+  mergedBudget = gistBudgetOf(merged.payload);
+
   try {
     await gistRequest("PATCH", "/" + encodeURIComponent(gistId), token, { files: gistFiles(merged.payload) });
   } catch (e) {
@@ -602,6 +626,9 @@ async function syncExistingGist(token, gistId) {
     s.sync.lastSyncAt = now;
     s.sync.lastError = "";
     s.sync.lastSummary = result.lastSummary;
+    s.ui = s.ui || {};
+    s.ui.gistBytes = mergedBudget ? mergedBudget.bytes : 0;
+    s.ui.gistBudget = mergedBudget ? mergedBudget.state : "ok";
   });
   return result;
 }

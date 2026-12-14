@@ -1809,9 +1809,13 @@ async function testGistSync() {
     posted && posted.public === false && postCall.body.indexOf("tok") === -1 &&
     posted.files["oj-timer-sync.json"], posted && posted.public);
   var postedContent = posted && posted.files["oj-timer-sync.json"].content;
-  ok("创建内容为格式化 JSON 且不含设置字段",
-    postedContent.indexOf("\n") !== -1 && postedContent.indexOf('"settings"') === -1 &&
+  ok("创建内容为紧凑 JSON 且不含设置字段",
+    postedContent.indexOf("\n") === -1 && postedContent.indexOf('"settings"') === -1 &&
     postedContent.indexOf('"timers"') !== -1, postedContent && postedContent.slice(0, 60));
+  ok("上传的 AC 记录不超过同步上限",
+    JSON.parse(postedContent).history.length <= OJ.SYNC_HISTORY_LIMIT, JSON.parse(postedContent).history.length);
+  ok("上传后记录 Gist 体积档位",
+    store.ui.gistBudget === "ok" && store.ui.gistBytes > 0, store.ui);
 
   calls.length = 0;
   gistMode = "ok";
@@ -1844,8 +1848,8 @@ async function testGistSync() {
   var patchedContent = patched && patched.files["oj-timer-sync.json"].content;
   ok("PATCH 内容包含合并后的历史与计时器",
     patchedContent.indexOf("cf:1B") !== -1 && patchedContent.indexOf("cf:1N") !== -1, patched && patchedContent.slice(0, 80));
-  ok("PATCH 内容为格式化 JSON 且不含设置字段",
-    patchedContent.indexOf("\n") !== -1 && patchedContent.indexOf('"settings"') === -1, patchedContent);
+  ok("PATCH 内容为紧凑 JSON 且不含设置字段",
+    patchedContent.indexOf("\n") === -1 && patchedContent.indexOf('"settings"') === -1, patchedContent);
 
   gistMode = "401";
   var denied = await send({ type: OJ.Msg.SYNC_RUN, token: "bad", gistId: "g1" });
@@ -2253,6 +2257,18 @@ function testStatsPure() {
   ok("全部窗口仍不含未来记录", OJ.historyInWindow(winHist, { minutes: null, now: T0 }).length === 2, OJ.historyInWindow(winHist, { minutes: null, now: T0 }).length);
 }
 
+
+function testCapacity() {
+  section("容量策略");
+  ok("10MB 配额推出 36700 条", OJ.localHistoryLimit(10 * 1024 * 1024) === 36700, OJ.localHistoryLimit(10 * 1024 * 1024));
+  ok("配额缺失按 10MB", OJ.localHistoryLimit(undefined) === 36700, OJ.localHistoryLimit(undefined));
+  ok("5MB 配额按比例缩小", OJ.localHistoryLimit(5 * 1024 * 1024) === Math.floor(5 * 1024 * 1024 * 0.7 / 200), OJ.localHistoryLimit(5 * 1024 * 1024));
+  ok("80% 触发提醒", OJ.gistBudgetState(560000, 700000) === "warn");
+  ok("100% 强提示", OJ.gistBudgetState(700000, 700000) === "full");
+  ok("超出预算仍是 full", OJ.gistBudgetState(900000, 700000) === "full");
+  ok("远低于预算正常", OJ.gistBudgetState(100000, 700000) === "ok");
+  ok("UTF-8 字节数与 Buffer 一致", OJ.gistPayloadBytes({ t: "题-abc", n: 12 }) === Buffer.byteLength(JSON.stringify({ t: "题-abc", n: 12 }), "utf8"));
+}
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -2287,6 +2303,7 @@ function testStatsPure() {
   await testProblemHistory();
   await testPbRefreshes();
   await testStatsFor();
+  testCapacity();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

@@ -142,7 +142,8 @@
               <button class="btn" id="copyTimers" type="button">复制计时数据</button>
               <button class="btn" id="importTimers" type="button">导入计时数据</button>
             </div>
-            <p class="formNote">包含计时器与最近 3000 条 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
+            <p class="formNote">包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
+            <p class="formNote" id="historyFullNote" hidden></p>
             <div class="formTitle">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button">导出设置</button>
@@ -177,7 +178,8 @@
               <button class="btn" id="syncRun" type="button">同步</button>
               <button class="btn" id="syncDisconnect" type="button">断开</button>
             </div>
-            <p class="formNote">只同步 AC 记录和进行中的计时器；设置不会同步。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
+            <p class="formNote">只同步 AC 记录和进行中的计时器；设置不会同步。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
+            <p class="formNote" id="gistBudgetNote" hidden></p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
             <div class="formTitle">反馈与诊断</div>
             <div class="dataActions">

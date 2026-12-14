@@ -60,7 +60,47 @@ var OJ = (function () {
     sync: SYNC_DEFAULTS
   };
 
-  /** 读取所有界面需要的完整快照，并补齐默认值。
+    /* 历史容量：本机按 storage.local 配额的 70% 存，单条按 200 字节估算；
+     Gist 单文件上限 1MB，上传前留 30% 余量触发提醒。 */
+  var LOCAL_QUOTA_FALLBACK = 10 * 1024 * 1024;
+  var LOCAL_QUOTA_RATIO = 0.7;
+  var LOCAL_BYTES_PER_RECORD = 200;
+  var GIST_BUDGET_BYTES = 700 * 1024;
+
+  /** 由 storage.local 配额推导本机历史条数上限；配额不可读时按 Chrome 默认 10MB。 */
+  function localHistoryLimit(quotaBytes) {
+    var quota = Number(quotaBytes);
+    if (!isFinite(quota) || quota <= 0) quota = LOCAL_QUOTA_FALLBACK;
+    return Math.floor(quota * LOCAL_QUOTA_RATIO / LOCAL_BYTES_PER_RECORD);
+  }
+
+  /** 序列化后的 UTF-8 字节数，用来判断 Gist 单文件是否接近 1MB 上限。 */
+  function gistPayloadBytes(payload) {
+    var text;
+    try { text = JSON.stringify(payload) || ""; } catch (e) { return 0; }
+    if (typeof TextEncoder === "function") return new TextEncoder().encode(text).length;
+    var bytes = 0;
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      if (code < 0x80) bytes += 1;
+      else if (code < 0x800) bytes += 2;
+      else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i++; }
+      else bytes += 3;
+    }
+    return bytes;
+  }
+
+  /** Gist 体积档位：达到 80% 预算提醒换同步方式，达到 100% 强提示但不阻断。 */
+  function gistBudgetState(bytes, limit) {
+    var size = Number(bytes);
+    if (!isFinite(size) || size < 0) size = 0;
+    var cap = Number(limit);
+    if (!isFinite(cap) || cap <= 0) cap = GIST_BUDGET_BYTES;
+    if (size >= cap) return "full";
+    if (size >= cap * 0.8) return "warn";
+    return "ok";
+  }
+/** 读取所有界面需要的完整快照，并补齐默认值。
    * @returns {Promise<{timers:Object, history:Array, settings:Object, ui:Object, sync:Object}>} */
   function readState() {
     return ext.storage.local.get(STATE_DEFAULTS).then(function (raw) {
@@ -2261,6 +2301,10 @@ var OJ = (function () {
     SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
     SYNC_TIMER_LIMIT: SYNC_TIMER_LIMIT,
     SYNC_DELETED_LIMIT: SYNC_DELETED_LIMIT,
+    GIST_BUDGET_BYTES: GIST_BUDGET_BYTES,
+    localHistoryLimit: localHistoryLimit,
+    gistPayloadBytes: gistPayloadBytes,
+    gistBudgetState: gistBudgetState,
     mergeSyncConfig: mergeSyncConfig,
     mergeSyncHistory: mergeSyncHistory,
     syncTimerSnapshot: syncTimerSnapshot,

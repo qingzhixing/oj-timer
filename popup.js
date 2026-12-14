@@ -1041,6 +1041,7 @@
     if (disconnect) disconnect.disabled = syncBusy || !connected;
     updateSyncOpenButton();
     if (!syncBusy) renderSyncStatus();
+    renderStorageNotes();
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var on = $("enabled-" + p);
       if (on) on.checked = OJ.platformEnabled(p, s);
@@ -1526,6 +1527,35 @@
     showSyncStatus(lines.join("\n"), tone);
   }
 
+  function renderStorageNotes() {
+    var ui = state.ui || {};
+    var historyNote = $("historyFullNote");
+    if (historyNote) {
+      var full = ui.historyFull === true;
+      historyNote.hidden = !full;
+      historyNote.textContent = full
+        ? "本机 AC 记录已达浏览器存储配额上限，最早的记录被丢弃；建议先导出备份再清理旧记录。"
+        : "";
+      if (full) historyNote.setAttribute("data-tone", "warn");
+      else historyNote.removeAttribute("data-tone");
+    }
+    var gistNote = $("gistBudgetNote");
+    if (gistNote) {
+      var level = ui.gistBudget;
+      var text = "";
+      if (level === "full") {
+        text = "云端 Gist 已接近 1 MB 上限：云端只保留最近 " + OJ.SYNC_HISTORY_LIMIT +
+          " 条记录，请先导出备份，并考虑换用 GitHub 仓库同步。";
+      } else if (level === "warn") {
+        text = "云端 Gist 已用掉八成体积预算：只同步最近 " + OJ.SYNC_HISTORY_LIMIT +
+          " 条 AC 记录，建议换用 GitHub 仓库同步。";
+      }
+      gistNote.hidden = !text;
+      gistNote.textContent = text;
+      if (text) gistNote.setAttribute("data-tone", level === "full" ? "error" : "warn");
+      else gistNote.removeAttribute("data-tone");
+    }
+  }
   function showSyncStatus(text, tone) {
     var el = $("syncStatus");
     if (!el) return;

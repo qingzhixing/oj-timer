@@ -856,6 +856,8 @@ textarea {
   white-space: nowrap;
 }
 .ojToggleName svg { width: 14px; height: 14px; flex: none; }
+.formNote[data-tone="warn"] { color: #8a5a00; }
+.formNote[data-tone="error"] { color: var(--danger); }
 .formNote {
   margin: -2px 0 0;
   font-size: 9px;

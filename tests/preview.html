@@ -1369,16 +1369,15 @@
       if (tab) tab.click();
       setTimeout(function () {
         try {
-          /* 每条 AC 一行：同题两条各占一行，最快的一条带 PB 标记。 */
+          /* 每条 AC 一行：同题两条各占一行，最快的一条用时用绿色标出。 */
           var items = d.querySelectorAll("#histList .item.hist");
           if (items.length !== 4) return fail("items=" + items.length);
           if (d.querySelector("#histList .histMore")) return fail("merged row still present");
-          var tags = d.querySelectorAll("#histList .pbTag");
-          if (tags.length !== 1) return fail("pb tags=" + tags.length);
-          var pbRow = tags[0].closest(".item.hist");
-          if (!pbRow) return fail("no pb row");
+          if (d.querySelectorAll("#histList .pbTag").length) return fail("text badge still present");
+          var pbDurs = d.querySelectorAll("#histList .item.hist .dur.isPb");
+          if (pbDurs.length !== 1) return fail("pb durs=" + pbDurs.length);
           var want = w.OJ.fmtDuration(754000);
-          var got = pbRow.querySelector(".dur").textContent.trim();
+          var got = pbDurs[0].textContent.trim();
           if (got !== want) return fail("pb dur=" + got + " want=" + want);
           document.title = "HISTPB_PASS items=4 pb=1";
         } catch (err) { fail(err.message); }

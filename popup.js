@@ -597,17 +597,14 @@
       h.pid + (h.title ? " · " + h.title : ""), sub));
 
     var dur = durationEl(h.durationMs, "ac");
+    if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
+      dur.classList.add("isPb");
+      dur.title = "本题历史最快";
+    }
     row.appendChild(dur);
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
-      var pb = document.createElement("span");
-      pb.className = "pbTag";
-      pb.textContent = "PB";
-      pb.title = "本题历史最快";
-      ops.appendChild(pb);
-    }
     var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
       beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
     });

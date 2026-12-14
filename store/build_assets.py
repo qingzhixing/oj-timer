@@ -215,19 +215,19 @@ def main():
     try:
         if args.skip_capture:
             now = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-now.png"))
-            plat = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-platform.png"))
+            stats = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-stats.png"))
             settings = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-settings2.png"))
         else:
             now = capture("now", None, tmp, "now")
-            plat = capture("platform", None, tmp, "platform",
-                           "&only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing")
+            stats = capture("stats", None, tmp, "stats",
+                            "&only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing")
             settings = capture("settings", "计时与记录", tmp, "settings")
         screenshot("now", "FOCUS TIMER", "打开题目\n一键开始计时",
                    ["六大 OJ 自动识别", "手动开始，按平台可开自动计时", "后台自动暂停，AC 自动记录"],
                    now, 600, 74, ASSETS / "screenshot-1-now-1280x800.png")
-        screenshot("platform", "ALL PLATFORMS", "一个面板\n管理所有 OJ",
-                   ["六个平台，一键切换", "正在解题与最近 AC 同屏", "重置 / 标记 AC 前先确认"],
-                   plat, 600, 74, ASSETS / "screenshot-2-platform-1280x800.png")
+        screenshot("stats", "YOUR STATS", "解题统计\n一目了然",
+                   ["按平台或全部汇总 AC 数与用时", "柱状图看每天节奏，分布看平台占比", "时间范围从 24 小时到全部"],
+                   stats, 600, 74, ASSETS / "screenshot-2-stats-1280x800.png")
         screenshot("settings", "BACKUP & SETTINGS", "计时与设置\n分开备份",
                    ["下载或复制计时数据", "拖入 JSON 合并导入", "设置单独备份，覆盖前确认"],
                    settings, 600, 74, ASSETS / "screenshot-3-backup-1280x800.png")
@@ -237,7 +237,7 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
     expected = {
         "screenshot-1-now-1280x800.png": (1280, 800),
-        "screenshot-2-platform-1280x800.png": (1280, 800),
+        "screenshot-2-stats-1280x800.png": (1280, 800),
         "screenshot-3-backup-1280x800.png": (1280, 800),
         "promo-small-440x280.png": (440, 280),
         "promo-large-1400x560.png": (1400, 560),

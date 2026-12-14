@@ -8,7 +8,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `assets/screenshot-1-now-1280x800.png` | 当前题目与自动计时 |
-| `assets/screenshot-2-platform-1280x800.png` | 平台、正在解题与最近 AC |
+| `assets/screenshot-2-stats-1280x800.png` | 统计、每日节奏与平台分布 |
 | `assets/screenshot-3-backup-1280x800.png` | 计时数据与设置分开备份 |
 | `assets/promo-small-440x280.png` | Chrome / Edge 小型宣传图 |
 | `assets/promo-large-1400x560.png` | Edge 大型宣传图（可选） |
@@ -79,7 +79,7 @@
 python store/build_assets.py
 ```
 
-脚本会用 headless Chrome 打开 `tests/preview.html?doc=1`，截取当前、平台、
+脚本会用 headless Chrome 打开 `tests/preview.html?doc=1`，截取当前、统计、
 设置（滚动到“计时与记录”）三个视图，再合成 1280x800 画布。必须安装 Chrome；
 Pillow 与 numpy 已在本机 Python 环境中可用。
 
@@ -91,12 +91,7 @@ python store/build_assets.py --skip-capture
 
 `--skip-capture` 会读取
 `C:/Users/qingzhixing/AppData/Local/Temp/oj-store-now.png`、
-`oj-store-platform.png`、`oj-store-settings2.png`，仅适合本机复现。
-
-> 1.9.0 起平台页已移除，截图 2 应换成统计页：脚本里的 `capture("platform", …)` 与产物名
-> `screenshot-2-platform-1280x800.png` 需要一起改成统计页（`view=stats`），并同步
-> 根 README、`listing-zh.md`、`listing-en.md` 里的说明。在 DSH 沙箱下 headless Chrome
-> 起不来（crashpad 报 `OpenProcess: 拒绝访问。 (0x5)`），生成素材请用普通 Windows 终端。
+`oj-store-stats.png`、`oj-store-settings2.png`，仅适合本机复现。
 
 ## 设计约束
 

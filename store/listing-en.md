@@ -24,7 +24,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Automatic timing** — recognizes the current problem and times it on demand; auto-start is opt-in per platform and off by default.
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
-- **Platforms and history** — see active timers and recent AC records per OJ; edit elapsed time or delete records one at a time.
+- **History and stats** — History shows active timers and recent AC records; edit elapsed time or delete records one at a time. Stats summarizes AC count, time, daily rhythm, and platform breakdown by OJ or overall.
 - **Timer data backup** — export unfinished timers together with the latest 3000 AC records; download the JSON or copy it straight to the clipboard.
 - **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
 - **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.
@@ -106,7 +106,7 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 1. Install the extension and open https://codeforces.com/problemset/problem/1900/A .
 2. An in-page pill should appear and the timer should start. Click the OJ Timer toolbar icon to see the current problem and large timer.
 3. Test Pause / Resume. Clicking Reset must open a confirmation dialog; after confirming, the timer resets to zero and stays paused.
-4. The Platforms tab accepts a Codeforces handle. AC detection requires that account to have public submissions. No test account is required for basic timing.
+4. In Settings, the Platform accounts section accepts a Codeforces handle. AC detection requires that account to have public submissions. No test account is required for basic timing.
 5. In Settings, Export Timer Data or Export Settings downloads a JSON file; Copy Timer Data or Copy Settings writes it to the clipboard and it can be pasted into the import box. Import Timer Data also accepts a dragged JSON file.
 6. Everything runs locally; no server or test account is required.
 
@@ -115,7 +115,7 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 Upload in this order from `store/assets/`:
 
 1. `screenshot-1-now-1280x800.png` — current problem and automatic timer
-2. `screenshot-2-platform-1280x800.png` — platforms, active timers, recent AC
+2. `screenshot-2-stats-1280x800.png` — stats, daily rhythm, and platform breakdown
 3. `screenshot-3-backup-1280x800.png` — separate timer-data and settings backups
 4. `promo-small-440x280.png` — small promo tile
 5. `promo-large-1400x560.png` — large promo tile (Edge, optional)

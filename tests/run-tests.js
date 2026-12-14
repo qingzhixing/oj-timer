@@ -312,8 +312,15 @@ async function testSharedContract() {
   ok("重置文案不随状态变化", resetAc && resetAc.label === "重置" && resetAc.icon === "reset", resetAc);
   var redo = OJ.Timer.actionMeta("redo", "ac");
   ok("重做动作只写重做", redo && redo.label === "重做" && redo.title === "重做" && redo.icon === "redo" && redo.type === "action", redo);
+  ok("重置是危险动作", reset && reset.danger === true, reset);
   var remove = OJ.Timer.actionMeta("remove", "running");
   ok("清空是危险动作", remove && remove.label === "清空" && remove.danger === true, remove);
+  var markac = OJ.Timer.actionMeta("markac", "running");
+  ok("完成是成功动作", markac && markac.success === true && markac.danger === false, markac);
+  ok("动作色调映射", OJ.Timer.actionTone("reset") === "danger" && OJ.Timer.actionTone("remove") === "danger" &&
+    OJ.Timer.actionTone("markac") === "success" && OJ.Timer.actionTone("check") === "", {
+    reset: OJ.Timer.actionTone("reset"), markac: OJ.Timer.actionTone("markac"), check: OJ.Timer.actionTone("check")
+  });
   ok("检测走 poll 消息", OJ.Timer.actionMeta("check", "running").type === "poll");
   ok("未知动作返回 null", OJ.Timer.actionMeta("nope", "running") === null);
 

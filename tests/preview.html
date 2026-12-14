@@ -863,6 +863,11 @@
       if (!row) return fail("missing row");
       var reset = row.querySelector('.ops .btn[data-action="reset"]');
       if (!reset || reset.disabled) return fail("reset unavailable");
+      if (!reset.classList.contains("danger")) return fail("reset tone");
+      if (w.getComputedStyle(reset, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("reset color");
+      var trash = d.querySelector('#histList .ops .ic[title="删除这条记录"]');
+      if (!trash || !trash.classList.contains("danger")) return fail("delete tone");
+      if (w.getComputedStyle(trash, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("delete color");
       reset.click();
       var modal = d.getElementById("actionConfirm");
       if (!modal || modal.hidden) return fail("modal hidden");
@@ -870,8 +875,21 @@
       if (d.getElementById("actionConfirmText").textContent.indexOf("重置") < 0) return fail("text");
       var yes = d.getElementById("actionConfirmYes");
       if (d.activeElement !== yes) return fail("focus");
+      if (!yes.classList.contains("danger") || yes.classList.contains("success")) return fail("reset confirm tone");
+      if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("reset confirm color");
       d.getElementById("actionConfirmNo").click();
       if (!modal.hidden) return fail("cancel");
+
+      var mark = row.querySelector('.ops .btn[data-action="markac"]');
+      if (!mark || !mark.classList.contains("success")) return fail("mark tone");
+      if (w.getComputedStyle(mark, "::after").backgroundColor !== "rgb(46, 139, 67)") return fail("mark color");
+      mark.click();
+      if (modal.hidden) return fail("mark modal hidden");
+      if (d.getElementById("actionConfirmTitle").textContent.trim() !== "标记为 AC？") return fail("mark title");
+      if (!yes.classList.contains("success") || yes.classList.contains("danger")) return fail("mark confirm tone");
+      if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(46, 139, 67)") return fail("mark confirm color");
+      d.getElementById("actionConfirmNo").click();
+      if (!modal.hidden) return fail("mark cancel");
 
       reset = d.querySelector('#activeList .item[data-key="cf:1900A"] .ops .btn[data-action="reset"]');
       if (!reset) return fail("missing after cancel");
@@ -1395,7 +1413,7 @@
           var got = pbDurs[0].textContent.trim();
           if (got !== want) return fail("pb dur=" + got + " want=" + want);
           var pbStyle = pbDurs[0].ownerDocument.defaultView.getComputedStyle(pbDurs[0]);
-          if (pbStyle.color !== "rgb(47, 168, 76)") return fail("pb color=" + pbStyle.color);
+          if (pbStyle.color !== "rgb(31, 122, 56)") return fail("pb color=" + pbStyle.color);
           if (pbStyle.fontWeight !== "700") return fail("pb weight=" + pbStyle.fontWeight);
           if (pbStyle.textShadow !== "none") return fail("pb shadow=" + pbStyle.textShadow);
           document.title = "HISTPB_PASS items=4 pb=1";

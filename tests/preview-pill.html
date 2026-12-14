@@ -37,7 +37,8 @@
   function markup(state, time, toast, confirm, records) {
     var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
-      return '<button class="ic" type="button" title="' + spec.title + '"' +
+      var tone = spec.danger ? " danger" : (spec.success ? " success" : "");
+      return '<button class="ic' + tone + '" type="button" title="' + spec.title + '"' +
         (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
@@ -49,7 +50,7 @@
       '<span class="actions">' + actions + '</span>' +
       '</div>' +
       (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
-      (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
+      (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn danger" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
       (records ? '<div class="recordsPanel" id="records" role="region" aria-label="本题记录">' +
         '<div class="recordsHead">' +
           '<div class="recordsTitle">C - Sort</div>' +
@@ -79,6 +80,35 @@
     mount("h4", "ac", "41:37", true);
     mount("h5", "running", "23:05", false, true);
     mount("h6", "running", "23:05", false, false, true);
+    if (params.get("tonetest") === "1") setTimeout(function () {
+      try {
+        var root = document.getElementById("h1").shadowRoot;
+        var btns = root.querySelectorAll(".actions .ic");
+        var markBg = getComputedStyle(btns[2], "::after").backgroundColor;
+        var resetBg = getComputedStyle(btns[3], "::after").backgroundColor;
+        var clearBg = getComputedStyle(btns[4], "::after").backgroundColor;
+        if (!btns[2].classList.contains("success") || !btns[3].classList.contains("danger") ||
+            !btns[4].classList.contains("danger")) {
+          document.title = "PILL_TONE_FAIL classes=" + btns[2].className + "/" + btns[3].className + "/" + btns[4].className;
+        } else if (markBg !== "rgb(46, 139, 67)" || resetBg !== "rgb(196, 81, 81)" || clearBg !== "rgb(196, 81, 81)") {
+          document.title = "PILL_TONE_FAIL colors=" + markBg + "/" + resetBg + "/" + clearBg;
+        } else {
+          var idle = document.getElementById("h0").shadowRoot.querySelectorAll(".actions .ic");
+          var disabledBg = getComputedStyle(idle[2], "::after").backgroundColor;
+          if (!idle[2].disabled || disabledBg !== "rgb(141, 146, 168)") {
+            document.title = "PILL_TONE_FAIL disabled=" + idle[2].disabled + "/" + disabledBg;
+          } else {
+            var confirmYes = document.getElementById("h5").shadowRoot.querySelector(".confirmOps .cbtn");
+            var confirmBg = getComputedStyle(confirmYes, "::after").backgroundColor;
+            if (!confirmYes.classList.contains("danger") || confirmBg !== "rgb(196, 81, 81)") {
+              document.title = "PILL_TONE_FAIL confirm=" + confirmYes.className + "/" + confirmBg;
+            } else {
+              document.title = "PILL_TONE_PASS mark=" + markBg + " reset=" + resetBg + " clear=" + clearBg + " disabled=" + disabledBg;
+            }
+          }
+        }
+      } catch (err) { document.title = "PILL_TONE_FAIL " + err.message; }
+    }, 80);
     if (params.get("paustest") === "1") setTimeout(function () {
       try {
         var time = function (id) {

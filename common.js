@@ -1255,6 +1255,7 @@ var OJ = (function () {
    * @property {string} title
    * @property {string} icon
    * @property {boolean} danger
+   * @property {boolean} success
    */
 
   var TIMER_STATUS = { IDLE: "idle", RUNNING: "running", PAUSED: "paused", AC: "ac" };
@@ -1401,8 +1402,8 @@ var OJ = (function () {
     pause: { type: "action", label: "暂停", title: "暂停计时", icon: "pause" },
     resume: { type: "action", label: "继续", title: "继续计时", icon: "play" },
     check: { type: "poll", label: "检测", title: "检测是否 AC", icon: "search" },
-    markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check" },
-    reset: { type: "action", label: "重置", title: "重置计时", icon: "reset" },
+    markac: { type: "action", label: "完成", title: "手动标记为 AC", icon: "check", success: true },
+    reset: { type: "action", label: "重置", title: "重置计时", icon: "reset", danger: true },
     redo: { type: "action", label: "重做", title: "重做", icon: "redo" },
     remove: { type: "action", label: "清空", title: "取消本次计时", icon: "trash", danger: true }
   };
@@ -1417,9 +1418,19 @@ var OJ = (function () {
       label: base.label,
       title: base.title,
       icon: base.icon,
-      danger: !!base.danger
+      danger: !!base.danger,
+      success: !!base.success
     };
     return out;
+  }
+
+  /** 动作语义色调：danger 红、success 绿、其余为空。 @param {string} action @returns {string} */
+  function actionTone(action) {
+    var base = ACTION_META[action];
+    if (!base) return "";
+    if (base.danger) return "danger";
+    if (base.success) return "success";
+    return "";
   }
 
   /** 五槽固定动作矩阵；当前状态不可用的动作只标 disabled，不隐藏也不换位。
@@ -2201,6 +2212,7 @@ var OJ = (function () {
     duration: timerDuration,
     actionSpecs: timerSpecs,
     actionMeta: actionMeta,
+    actionTone: actionTone,
     statusText: timerStatusText,
     describePoll: describePoll,
     confirmFor: confirmFor

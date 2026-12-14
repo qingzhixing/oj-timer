@@ -72,10 +72,10 @@
     }).catch(function () { /* 忽略 */ });
   }
 
-  function iconBtn(kind, label, handler) {
+  function iconBtn(kind, label, handler, tone) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "ic";
+    b.className = "ic" + (tone ? " " + tone : "");
     b.title = label;
     b.setAttribute("aria-label", label);
     b.innerHTML = OJ.Icons.action(kind);
@@ -393,10 +393,16 @@
     return "var(--hi)";
   }
 
-  function textBtn(label, title, handler, danger) {
+  function setActionTone(el, tone) {
+    if (!el) return;
+    el.classList.toggle("danger", tone === "danger");
+    el.classList.toggle("success", tone === "success");
+  }
+
+  function textBtn(label, title, handler, tone) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "btn" + (danger ? " danger" : "");
+    b.className = "btn" + (tone ? " " + tone : "");
     b.textContent = label;
     b.title = title;
     b.addEventListener("click", function (event) {
@@ -443,7 +449,8 @@
 
   function actionButton(spec, handler) {
     var title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
-    var btn = textBtn(spec.label, title, function () { handler(spec); }, spec.danger);
+    var tone = spec.danger ? "danger" : (spec.success ? "success" : "");
+    var btn = textBtn(spec.label, title, function () { handler(spec); }, tone);
     btn.disabled = !!spec.disabled;
     btn.setAttribute("data-action", spec.action || spec.type);
     return btn;
@@ -501,6 +508,7 @@
     if (!confirm) return;
     confirmKind = action;
     $("nowConfirmText").textContent = confirm.title + " " + confirm.text;
+    setActionTone($("nowConfirmYes"), OJ.Timer.actionTone(action));
     $("nowConfirm").hidden = false;
     $("nowConfirmYes").focus();
   }
@@ -539,6 +547,7 @@
     actionReturnFocus = document.activeElement;
     $("actionConfirmTitle").textContent = confirm.title || "确认操作";
     $("actionConfirmText").textContent = confirm.text;
+    setActionTone($("actionConfirmYes"), OJ.Timer.actionTone(spec.action));
     $("actionConfirm").hidden = false;
     $("actionConfirmYes").focus();
   }
@@ -617,7 +626,7 @@
         flash(r && r.ok ? "已删除记录" : "删除失败");
         load();
       });
-    }));
+    }, "danger"));
     row.appendChild(ops);
     return row;
   }

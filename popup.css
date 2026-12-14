@@ -29,7 +29,7 @@
   --button-side: #878fa5;
   --accent: #8a5cc4;
   --accent-dk: #5e3a8e;
-  --ok: #2fa84c;
+  --ok: #1f7a38;
   --warn: #8a5a1f;
   --danger: #8f2f2a;
   --font: "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
@@ -1292,6 +1292,13 @@ textarea {
 .btn.danger:hover:not(:disabled)::after { background: #c45151; border-color: #f2f2f2; }
 .btn.danger:disabled::before { background: var(--button-side); border-color: #413f54; }
 .btn.danger:disabled::after { background: #8d92a8; border-color: #b9bccb; }
+.btn.success { color: #f2f2f2; text-shadow: 0 2px 0 #173a22; }
+.btn.success::before { background: #1e6a31; border-color: #1b3424; }
+.btn.success::after { background: #2e8b43; border-color: #7bd98f; }
+.btn.success:hover:not(:disabled)::after { background: #2e8b43; border-color: #f2f2f2; }
+.btn.success:disabled { opacity: 1; cursor: default; color: #c6c9d6; padding-top: calc(var(--btn-top) + var(--press)); padding-bottom: calc(var(--btn-bottom) - var(--press)); text-shadow: 0 1px 0 #4d4d67; }
+.btn.success:disabled::before { top: 4px; background: var(--button-side); border-color: #413f54; }
+.btn.success:disabled::after { inset: 6px 2px 2px; background: #8d92a8; border-color: #b9bccb; }
 
 .ic {
   width: 32px;
@@ -1333,6 +1340,16 @@ textarea {
   height: 20px;
   filter: drop-shadow(0 2px 0 #4d4d67);
 }
+.ic.danger { color: #f2f2f2; }
+.ic.danger::before { background: #8f3636; border-color: #452c33; }
+.ic.danger::after { background: #c45151; border-color: #e38181; }
+.ic.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
+.ic.danger svg { filter: drop-shadow(0 2px 0 #592020); }
+.ic.success { color: #f2f2f2; }
+.ic.success::before { background: #1e6a31; border-color: #1b3424; }
+.ic.success::after { background: #2e8b43; border-color: #7bd98f; }
+.ic.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
+.ic.success svg { filter: drop-shadow(0 2px 0 #173a22); }
 
 /* 激活标签的 2u 桥接插片由 ::after 绘制，见上方标签规则。 */
 

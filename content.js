@@ -79,6 +79,14 @@
       z-index: -1; pointer-events: none;
     }
     .ic:hover::after { background: #a4a9bd; border-color: #f2f2f2; }
+    .ic.danger::before { background: #8f3636; border-color: #452c33; }
+    .ic.danger::after { background: #c45151; border-color: #e38181; }
+    .ic.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
+    .ic.danger svg { filter: drop-shadow(0 2px 0 #592020); }
+    .ic.success::before { background: #1e6a31; border-color: #1b3424; }
+    .ic.success::after { background: #2e8b43; border-color: #7bd98f; }
+    .ic.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
+    .ic.success svg { filter: drop-shadow(0 2px 0 #173a22); }
     .ic:active { padding: 10px 0 6px; background: transparent; box-shadow: none; }
     .ic:active::before { top: 4px; }
     .ic:active::after { inset: 6px 2px 2px; }
@@ -145,6 +153,14 @@
       z-index: -1; pointer-events: none;
     }
     .cbtn:hover::after { background: #a4a9bd; border-color: #f2f2f2; }
+    .cbtn.danger { text-shadow: 0 2px 0 #592020; }
+    .cbtn.danger::before { background: #8f3636; border-color: #452c33; }
+    .cbtn.danger::after { background: #c45151; border-color: #e38181; }
+    .cbtn.danger:hover::after { background: #c45151; border-color: #f2f2f2; }
+    .cbtn.success { text-shadow: 0 2px 0 #173a22; }
+    .cbtn.success::before { background: #1e6a31; border-color: #1b3424; }
+    .cbtn.success::after { background: #2e8b43; border-color: #7bd98f; }
+    .cbtn.success:hover::after { background: #2e8b43; border-color: #f2f2f2; }
     .cbtn:active { padding: 7px 8px 5px; }
     .cbtn:active::before { top: 2px; }
     .cbtn:active::after { inset: 4px 2px 2px; }
@@ -510,6 +526,9 @@
     if (!confirm) return;
     pendingAction = kind;
     els.confirmText.textContent = confirm.title + " " + confirm.text;
+    var tone = OJ.Timer.actionTone(kind);
+    els.confirmYes.classList.toggle("danger", tone === "danger");
+    els.confirmYes.classList.toggle("success", tone === "success");
     els.confirm.hidden = false;
     els.toast.classList.remove("show");
   }
@@ -607,6 +626,8 @@
       if (!el) return;
       el.hidden = false;
       el.disabled = !!spec.disabled;
+      el.classList.toggle("danger", !!spec.danger);
+      el.classList.toggle("success", !!spec.success);
       el.innerHTML = OJ.Icons.action(spec.icon);
       el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
       el.setAttribute("aria-label", el.title);

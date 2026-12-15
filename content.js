@@ -51,7 +51,7 @@
       padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
       box-shadow: var(--bevel-sunken); cursor: pointer;
     }
-    .screen:hover { outline: 2px solid var(--hi); outline-offset: 2px; }
+    .screen:hover { outline: 2px solid var(--edge); outline-offset: 2px; }
     .screen:active { outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var(--bevel-pressed); }
     .screen:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
     .time {

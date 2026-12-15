@@ -1185,7 +1185,7 @@ textarea {
   outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }
-/* 下拉框与文本输入框 hover：只提亮边框并加白色外描边，不改几何；禁用/只读不生效，聚焦时仍走上面的黑框。 */
+/* 下拉框与文本输入框 hover：只提亮边框并加黑色外描边，不改几何；禁用/只读不生效，聚焦时仍走上面的黑框。 */
 .field input[type=text]:hover:not(:disabled):not([readonly]):not(:focus),
 .field input[type=password]:hover:not(:disabled):not([readonly]):not(:focus),
 .field select:hover:not(:disabled):not(:focus),
@@ -1194,7 +1194,7 @@ textarea {
 .timeField:hover:not(:disabled):not([readonly]):not(:focus),
 .backupText:hover:not(:disabled):not([readonly]):not(:focus) {
   border-color: #fcfcfc;
-  outline: 2px solid var(--hi);
+  outline: 2px solid var(--edge);
   outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow);
 }

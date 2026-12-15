@@ -2267,13 +2267,15 @@ function testUiCssContracts() {
   ok("黄按钮文字白色、阴影深棕",
     /\.btn\.yellow, \.ic\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(popupCss) &&
     /\.ic\.yellow, \.cbtn\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(contentJs));
-  ok("输入框与下拉框统一 hover 白描边",
+  var hoverRule = popupCss.match(/\.field input\[type=text\]:hover[\s\S]*?\n\}/);
+  ok("输入框与下拉框统一 hover 黑描边",
     /\.field input\[type=text\]:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
     /\.field select:hover:not\(:disabled\):not\(:focus\)/.test(popupCss) &&
     /\.backupText:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
-    /outline: 2px solid var\(--hi\);/.test(popupCss));
-  ok("胶囊时间有 hover 与按下描边",
-    /\.screen:hover \{ outline: 2px solid var\(--hi\); outline-offset: 2px; \}/.test(contentJs) &&
+    hoverRule && /outline: 2px solid var\(--edge\);/.test(hoverRule[0]) &&
+    !/var\(--hi\)/.test(hoverRule[0]));
+  ok("胶囊时间有 hover 与按下黑描边",
+    /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 2px; \}/.test(contentJs) &&
     /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs));
   ok("平台账号行 2px 分割线且不裁掉最后一行",
     /\.ojAccountRow \{[^}]*border-bottom: 2px solid var\(--lo\);/.test(popupCss) &&

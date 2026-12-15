@@ -120,6 +120,9 @@
   var scrollTitle = params.get("scrolltitle");
   if (params.get("doc") === "1") document.body.classList.add("doc");
   var wanted = params.get("view");
+  /* 统计已并入记录页：旧的 view=stats 仍可用，映射为记录页的统计模式。 */
+  if (wanted === "stats") { params.set("mode", "stats"); wanted = "history"; }
+  if (!wanted && params.get("mode")) wanted = "history";
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
   if (params.get("reset") === "1" && SAMPLE.timers["cf:1900A"]) {
@@ -248,12 +251,19 @@
       .filter(function (c) { return c.getAttribute("data-platform") !== "all"; })
       .map(function (c) { return c.getAttribute("data-platform"); });
   }
+  /* 记录/统计已合并：按方案 1 先切到记录页，再点页内的「统计」或「明细」开关。 */
+  function openHistoryMode(mode) {
+    var d = frame.contentDocument;
+    var tab = d.querySelector('.tab[data-view="history"]');
+    if (tab) tab.click();
+    var btn = d.querySelector('#recordMode .modeBtn[data-history-mode="' + (mode === "stats" ? "stats" : "detail") + '"]');
+    if (btn) btn.click();
+  }
   function runDragTest() {
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var statsTab = d.querySelector('.tab[data-view="stats"]');
-      if (statsTab) statsTab.click();
+      openHistoryMode("stats");
       var nav = d.getElementById("statsNav");
       var chips = Array.prototype.slice.call(nav.querySelectorAll(".pchip[data-platform]"));
       if (chips.length !== 7) { document.title = "DRAG_FAIL count=" + chips.length; return; }
@@ -1237,7 +1247,7 @@
         return !el.hidden;
       });
       var order = tabs.map(function (el) { return el.getAttribute("data-view"); }).join(",");
-      if (order !== "now,history,stats,settings") return fail("order=" + order);
+      if (order !== "now,history,settings") return fail("order=" + order);
       var active = d.querySelector(".tab.active");
       if (!active || active.getAttribute("data-view") !== "now") {
         return fail("active=" + (active && active.getAttribute("data-view")));
@@ -1353,9 +1363,7 @@
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var tab = d.querySelector('.tab[data-view="stats"]');
-      if (!tab) return fail("no tab");
-      tab.click();
+      openHistoryMode("stats");
       setTimeout(function () {
         try {
           var since = d.getElementById("statsSince");
@@ -1396,14 +1404,20 @@
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var tab = d.querySelector('.tab[data-view="stats"]');
-      if (!tab) return fail("no tab");
-      tab.click();
-      var view = d.getElementById("viewStats");
-      if (!view) return fail("no view");
+      openHistoryMode("stats");
+      var view = d.getElementById("viewHistory");
+      if (!view) return fail("no history view");
       setTimeout(function () {
         try {
           if (!view.classList.contains("active")) return fail("not active");
+          if (!view.classList.contains("mode-stats")) return fail("not stats mode");
+          var statsBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="stats"]');
+          if (!statsBtn || !statsBtn.classList.contains("active") || statsBtn.getAttribute("aria-pressed") !== "true") return fail("stats toggle off");
+          var hint = d.getElementById("historyHint");
+          if (!hint || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("hint=" + (hint && hint.textContent));
+          if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
+          var activeList = d.getElementById("activeList");
+          if (activeList && w.getComputedStyle(activeList).display !== "none") return fail("detail shown in stats");
           var nav = d.getElementById("statsNav");
           var scroller = d.getElementById("statsScroll");
           if (!scroller) return fail("no stats scroll");
@@ -1483,9 +1497,7 @@
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var tab = d.querySelector('.tab[data-view="stats"]');
-      if (!tab) return fail("no tab");
-      tab.click();
+      openHistoryMode("stats");
       setTimeout(function () {
         try {
           var bars = d.querySelectorAll("#statsBars .barRow .bar");
@@ -1561,6 +1573,7 @@
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
+      openHistoryMode("stats");
       var chart = d.getElementById("statsBars");
       if (!chart) return fail("no chart");
       var axis = chart.querySelector(".barAxis");
@@ -1578,6 +1591,67 @@
         return fail("axis overlaps next " + axisBox.bottom.toFixed(1) + ">" + nextBox.top.toFixed(1));
       }
       document.title = "STATS_LAYOUT_PASS axis=" + axisBox.bottom.toFixed(1) + " next=" + nextBox.top.toFixed(1);
+    } catch (err) { fail(err.message); }
+  }
+
+  function runRecordModeTest() {
+    function fail(message) { document.title = "RECORDMODE_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tabs = Array.prototype.filter.call(d.querySelectorAll(".tab[data-view]"), function (el) {
+        return !el.hidden;
+      });
+      var order = tabs.map(function (el) { return el.getAttribute("data-view"); }).join(",");
+      if (order !== "now,history,settings") return fail("tabs=" + order);
+      if (d.querySelector('.tab[data-view="stats"]')) return fail("stale stats tab");
+      if (d.getElementById("viewStats")) return fail("stale viewStats");
+      var tab = d.querySelector('.tab[data-view="history"]');
+      if (!tab) return fail("no history tab");
+      tab.click();
+      var view = d.getElementById("viewHistory");
+      if (!view || !view.classList.contains("active")) return fail("history not active");
+      if (!view.classList.contains("mode-detail")) return fail("not default detail");
+      var hint = d.getElementById("historyHint");
+      if (!hint || hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint=" + (hint && hint.textContent));
+      var statsNav = d.getElementById("statsNav");
+      if (!statsNav || w.getComputedStyle(statsNav).display !== "none") return fail("stats shown in detail");
+      var activeList = d.getElementById("activeList");
+      if (!activeList || w.getComputedStyle(activeList).display === "none") return fail("active list hidden in detail");
+      var statsBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="stats"]');
+      var detailBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="detail"]');
+      if (!statsBtn || !detailBtn) return fail("missing mode buttons");
+      if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle off");
+      statsBtn.click();
+      setTimeout(function () {
+        try {
+          if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
+          if (!statsBtn.classList.contains("active") || statsBtn.getAttribute("aria-pressed") !== "true") return fail("stats toggle off");
+          if (detailBtn.getAttribute("aria-pressed") !== "false") return fail("detail toggle still on");
+          if (!hint.textContent || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("stats hint=" + hint.textContent);
+          if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
+          if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
+          if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
+          if (statsNav.closest(".statsScroll")) return fail("chips inside scroll");
+          if (!d.querySelector('#statsNav .pchip[data-platform="all"]')) return fail("no all chip");
+          if (!d.getElementById("statsSince") || !d.getElementById("statAcs")) return fail("no stat content");
+          var scroller = d.getElementById("statsScroll");
+          if (!scroller || w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
+          detailBtn.click();
+          setTimeout(function () {
+            try {
+              if (!view.classList.contains("mode-detail") || view.classList.contains("mode-stats")) return fail("back to detail class");
+              if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
+              if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle not back");
+              if (statsBtn.getAttribute("aria-pressed") !== "false") return fail("stats toggle still on");
+              if (hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint back=" + hint.textContent);
+              if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
+              if (w.getComputedStyle(view).overflowY === "hidden") return fail("view still overflow hidden");
+              document.title = "RECORDMODE_PASS tabs=3 mode=detail";
+            } catch (err) { fail(err.message); }
+          }, 80);
+        } catch (err) { fail(err.message); }
+      }, 120);
     } catch (err) { fail(err.message); }
   }
 
@@ -1627,6 +1701,11 @@
           if (chip) chip.click();
         }
       }
+      var wantedMode = params.get("mode");
+      if (wanted === "history" && (wantedMode === "stats" || wantedMode === "detail")) {
+        var modeBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="' + wantedMode + '"]');
+        if (modeBtn) modeBtn.click();
+      }
       var fixedFrameHeight = parseInt(params.get("frameh"), 10) || 0;
       var fit = function () {
         try {
@@ -1662,6 +1741,7 @@
       if (params.get("syncstatustest") === "1") setTimeout(runSyncStatusTest, 300);
       if (params.get("autosynctest")) setTimeout(runAutoSyncTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);
+      if (params.get("recordmodetest") === "1") setTimeout(runRecordModeTest, 300);
       if (params.get("ringtest") === "1") setTimeout(runFocusRingTest, 300);
       if (params.get("pilltest") === "1") setTimeout(runPillSettingTest, 300);
       if (params.get("expandtest") === "1") setTimeout(runHistoryPbTest, 300);

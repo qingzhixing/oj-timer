@@ -79,7 +79,7 @@
 python store/build_assets.py
 ```
 
-脚本会用 headless Chrome 打开 `tests/preview.html?doc=1`，截取当前、统计、
+脚本会用 headless Chrome 打开 `tests/preview.html?doc=1`，截取当前、记录页统计模式、
 设置（滚动到“计时与记录”）三个视图，再合成 1280x800 画布。必须安装 Chrome；
 Pillow 与 numpy 已在本机 Python 环境中可用。
 

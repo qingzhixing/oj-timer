@@ -803,7 +803,7 @@ var OJ = (function () {
     return count;
   }
 
-  /* 统计页所需的全部数字：一次窗口过滤 + 一次分桶遍历。 */
+  /* 统计视图所需的全部数字：一次窗口过滤 + 一次分桶遍历。 */
   function statsFor(history, opts) {
     var options = opts || {};
     var platform = options.platform == null || options.platform === "" ? null : String(options.platform);

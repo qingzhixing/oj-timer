@@ -2264,6 +2264,7 @@ function testUiCssContracts() {
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
   var contentJs = fs.readFileSync(path.join(root, "content.js"), "utf8");
   var popupJs = fs.readFileSync(path.join(root, "popup.js"), "utf8");
+  var popupHtml = fs.readFileSync(path.join(root, "popup.html"), "utf8");
   ok("黄按钮文字白色、阴影深棕",
     /\.btn\.yellow, \.ic\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(popupCss) &&
     /\.ic\.yellow, \.cbtn\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(contentJs));
@@ -2284,6 +2285,47 @@ function testUiCssContracts() {
   ok("平台账号行补齐账号与提示占位",
     popupJs.indexOf("body.setAttribute(\"aria-hidden\", \"true\")") >= 0 &&
     popupJs.indexOf("hint.setAttribute(\"aria-hidden\", \"true\")") >= 0);
+  ok("主导航只保留当前/记录/设置",
+    (popupHtml.match(/<button class="tab[^"]*"[^>]*data-view="/g) || []).length === 3 &&
+    popupHtml.indexOf('<button class="tab active" type="button" role="tab" data-view="now"') >= 0 &&
+    popupHtml.indexOf('<button class="tab" type="button" role="tab" data-view="history"') >= 0 &&
+    popupHtml.indexOf('<button class="tab" type="button" role="tab" data-view="settings"') >= 0 &&
+    popupHtml.indexOf('data-view="stats"') < 0 &&
+    popupHtml.indexOf('id="viewStats"') < 0 &&
+    popupHtml.indexOf('id="statsHint"') < 0);
+  ok("记录页头部有明细/统计切换且默认明细",
+    popupHtml.indexOf('<section class="view mode-detail" id="viewHistory" data-view="history"') >= 0 &&
+    popupHtml.indexOf('<div class="modeSeg" id="recordMode" role="group" aria-label="记录视图">') >= 0 &&
+    popupHtml.indexOf('<button class="modeBtn active" type="button" data-history-mode="detail" aria-pressed="true">明细</button>') >= 0 &&
+    popupHtml.indexOf('<button class="modeBtn" type="button" data-history-mode="stats" aria-pressed="false">统计</button>') >= 0 &&
+    popupHtml.indexOf('<span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>') >= 0 &&
+    (popupHtml.match(/<div class="sectionHead detailOnly">/g) || []).length === 2 &&
+    popupHtml.indexOf('<div id="activeList" class="list history detailOnly"></div>') >= 0 &&
+    popupHtml.indexOf('<div id="histList" class="list history detailOnly"></div>') >= 0 &&
+    popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>') >= 0 &&
+    popupHtml.indexOf('<div class="statsScroll statsOnly" id="statsScroll">') >= 0);
+  ok("记录页模式样式与显隐规则",
+    /\.modeSeg \{[^}]*border: 2px solid #413f54;/.test(popupCss) &&
+    /\.modeSeg \.modeBtn \{[^}]*min-width: 31px;[^}]*height: 18px;/.test(popupCss) &&
+    /\.modeSeg \.modeBtn\.active \{[^}]*background: #cbccd4;/.test(popupCss) &&
+    /#viewHistory\.mode-stats \{[^}]*gap: 0;[^}]*overflow: hidden;[^}]*padding-right: 0;/.test(popupCss) &&
+    popupCss.indexOf("#viewHistory.mode-detail .statsOnly { display: none; }") >= 0 &&
+    popupCss.indexOf("#viewHistory.mode-stats .detailOnly { display: none !important; }") >= 0 &&
+    popupCss.indexOf("#viewStats") < 0);
+  ok("记录页模式脚本切换显隐并保留统计选择",
+    popupJs.indexOf('var historyMode = "detail";') >= 0 &&
+    popupJs.indexOf('detail: "每条 AC 一行 · 绿色为本题最快",') >= 0 &&
+    popupJs.indexOf('stats: "只统计已 AC 的记录，未通过或中途取消不计"') >= 0 &&
+    popupJs.indexOf('function setHistoryMode(mode) {') >= 0 &&
+    popupJs.indexOf('function setupHistoryMode() {') >= 0 &&
+    popupJs.indexOf('view.classList.toggle("mode-detail", next === "detail");') >= 0 &&
+    popupJs.indexOf('view.classList.toggle("mode-stats", next === "stats");') >= 0 &&
+    popupJs.indexOf('buttons[i].setAttribute("aria-pressed", on ? "true" : "false");') >= 0 &&
+    popupJs.indexOf('if (hint) hint.textContent = HISTORY_HINTS[next];') >= 0 &&
+    popupJs.indexOf('setupTabs();') >= 0 &&
+    popupJs.indexOf('setupTabs();') < popupJs.indexOf('setupHistoryMode();') &&
+    popupJs.indexOf('label.title = "在记录页统计中显示 " + meta.name;') >= 0 &&
+    popupJs.indexOf('$("statsHint")') < 0);
 }
 (async function main() {
   await testParsing();

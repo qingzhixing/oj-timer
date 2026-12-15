@@ -24,7 +24,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Automatic timing** — recognizes the current problem and times it on demand; auto-start is opt-in per platform and off by default.
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
-- **History and stats** — History shows active timers and recent AC records; edit elapsed time or delete records one at a time. Stats summarizes AC count, time, daily rhythm, and platform breakdown by OJ or overall.
+- **History and stats** — History shows active timers and recent AC records; edit elapsed time or delete records one at a time. Switch to Stats in the History header to summarize AC count, time, daily rhythm, and platform breakdown by OJ or overall.
 - **Timer data backup** — export unfinished timers together with the latest 3000 AC records; download the JSON or copy it straight to the clipboard.
 - **Settings backup** — export handles, platform switches, platform order, and timing options separately, without timer or AC data.
 - **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.

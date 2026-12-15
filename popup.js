@@ -25,6 +25,11 @@
   var saveTimer = null;
   var toastTimer = null;
   var currentView = "now";
+  var historyMode = "detail";
+  var HISTORY_HINTS = {
+    detail: "每条 AC 一行 · 绿色为本题最快",
+    stats: "只统计已 AC 的记录，未通过或中途取消不计"
+  };
   var statsPlatform = "all";
   var statsSince = 10080;
   var statsBound = false;
@@ -712,7 +717,7 @@
     hist.forEach(function (h) { list.appendChild(histRow(h, pbMarks)); });
   }
 
-  /* 统计页可选平台：全部 + 已启用平台（按设置里的平台顺序）。 */
+  /* 记录页统计视图可选平台：全部 + 已启用平台（按设置里的平台顺序）。 */
   function statsPlatformIds() {
     return ["all"].concat(OJ.enabledPlatformIds(state.settings));
   }
@@ -736,7 +741,7 @@
     });
   }
 
-  /* 统计页：平台芯片 + 时间范围 + 数字与小字行；图表与分布由后续步骤填充。 */
+  /* 统计视图：平台芯片 + 时间范围 + 数字与小字行；图表与分布由后续步骤填充。 */
   function renderStats() {
     var nav = $("statsNav");
     var select = $("statsSince");
@@ -787,7 +792,6 @@
     $("statMs").textContent = OJ.fmtDuration(st.totalMs);
     $("statAvg").textContent = st.acs ? OJ.fmtDuration(st.avgMs) : "–";
     $("statsSub").textContent = "独立题目 " + st.problems + " · 当前连续 " + st.streakDays + " 天";
-    $("statsHint").textContent = "只统计已 AC 的记录，未通过或中途取消不计";
     renderStatsBars(st, minutes);
     renderStatsDist(st);
     renderStatsRecent(now, minutes);
@@ -1102,6 +1106,42 @@
     });
   }
 
+  /* 记录页页内的 明细 / 统计 切换：只切同一页内容的显隐，平台、时间范围与图表只在统计模式出现。 */
+  function setHistoryMode(mode) {
+    var next = mode === "stats" ? "stats" : "detail";
+    var view = $("viewHistory");
+    if (!view) return;
+    var changed = next !== historyMode;
+    historyMode = next;
+    view.classList.toggle("mode-detail", next === "detail");
+    view.classList.toggle("mode-stats", next === "stats");
+    var buttons = document.querySelectorAll("#recordMode .modeBtn[data-history-mode]");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute("data-history-mode") === next;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    var hint = $("historyHint");
+    if (hint) hint.textContent = HISTORY_HINTS[next];
+    if (changed) {
+      view.scrollTop = 0;
+      var scroller = $("statsScroll");
+      if (scroller) scroller.scrollTop = 0;
+    }
+  }
+
+  function setupHistoryMode() {
+    var buttons = document.querySelectorAll("#recordMode .modeBtn[data-history-mode]");
+    for (var i = 0; i < buttons.length; i++) {
+      (function (btn) {
+        btn.addEventListener("click", function () {
+          setHistoryMode(btn.getAttribute("data-history-mode"));
+        });
+      })(buttons[i]);
+    }
+    setHistoryMode(historyMode);
+  }
+
   function showView(name) {
     var tabs = document.querySelectorAll(".tab[data-view]");
     var views = document.querySelectorAll(".view[data-view]");
@@ -1173,7 +1213,7 @@
       var meta = OJ.PLATFORMS[p];
       var label = document.createElement("label");
       label.className = "switch ojToggle";
-      label.title = "在统计页显示 " + meta.name;
+      label.title = "在记录页统计中显示 " + meta.name;
       var input = document.createElement("input");
       input.type = "checkbox";
       input.id = "enabled-" + p;
@@ -1935,6 +1975,7 @@
       gems[gi].innerHTML = OJ.gemSvg(gems[gi].getAttribute("data-gem"));
     }
     setupTabs();
+    setupHistoryMode();
     bindNow();
     bind();
     load(true);

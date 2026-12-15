@@ -172,6 +172,51 @@ textarea {
   color: #5f6274;
 }
 
+/* 记录页页内的 明细 / 统计 切换：贴标题的小型二段开关，不占顶层标签栏。 */
+.modeSeg {
+  display: inline-flex;
+  align-self: center;
+  flex: none;
+  margin-left: 2px;
+  background: #878fa5;
+  border: 2px solid #413f54;
+}
+.modeSeg .modeBtn {
+  position: relative;
+  min-width: 31px;
+  height: 18px;
+  padding: 0 5px;
+  font: 600 9px/1 var(--font);
+  letter-spacing: .04em;
+  color: #f2f2f2;
+  background: #878fa5;
+  border: 0;
+  border-right: 2px solid #413f54;
+  border-radius: 0;
+  text-shadow: 0 1px 0 #4d4d67;
+  cursor: pointer;
+}
+.modeSeg .modeBtn:last-child { border-right: 0; }
+.modeSeg .modeBtn:hover:not(.active) { background: #9a9fb4; }
+.modeSeg .modeBtn:active:not(.active) {
+  background: #7c8197;
+  box-shadow: inset 0 0 0 2px #acafc3;
+}
+.modeSeg .modeBtn.active {
+  color: #3f4152;
+  background: #cbccd4;
+  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -2px 0 #acafc3;
+  text-shadow: none;
+}
+.modeSeg .modeBtn.active:active {
+  box-shadow: inset 0 2px 0 #f2f2f2, inset 0 -2px 0 #9a9fb4;
+}
+.modeSeg .modeBtn:focus-visible {
+  z-index: 1;
+  outline: 2px solid #413f54;
+  outline-offset: -2px;
+}
+
 /* ---------- 列表与物品槽行 ---------- */
 .list {
   display: flex;
@@ -939,7 +984,7 @@ textarea {
   border: 2px solid #f2f2f2;
 }
 
-/* ---------- 四项标签条：当前 / 平台 / 记录 / 设置 ---------- */
+/* ---------- 三项标签条：当前 / 记录 / 设置 ---------- */
 .tabbar {
   position: relative;
   z-index: 2;
@@ -1748,13 +1793,16 @@ textarea {
   font-weight: 700;
   text-shadow: none;
 }
-/* ---------- 统计页 ---------- */
-/* 统计页：二级标签固定在内容区上方，滚动条只出现在下方内容区，不挤占平台芯片的宽度；时间范围随内容一起滚动。 */
-#viewStats {
+/* ---------- 记录页 · 统计视图 ---------- */
+/* 记录页切到「统计」模式时：页头保留，平台芯片固定在内容区上方，滚动条只出现在下方内容区，不挤占芯片宽度；时间范围随内容一起滚动。 */
+#viewHistory.mode-stats {
   gap: 0;
   overflow: hidden;
   padding-right: 0;
 }
+/* 明细与统计共用记录页：默认明细，统计模式下隐藏明细内容。 */
+#viewHistory.mode-detail .statsOnly { display: none; }
+#viewHistory.mode-stats .detailOnly { display: none !important; }
 .statsScroll {
   flex: 1 1 auto;
   min-height: 0;

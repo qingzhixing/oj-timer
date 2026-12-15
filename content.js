@@ -106,14 +106,15 @@
       width: 20px; height: 20px; filter: drop-shadow(0 2px 0 var(--tone-shadow));
     }
     .ic[hidden] { display: none; }
+    /* 气泡提示与确认框也与胶囊外框等宽（188px）且右缘对齐；包含块是 padding box（184px），right:-2px 到外框。 */
     .toast {
-      position: absolute; right: 0; bottom: 100%; margin-bottom: 9px;
-      padding: 9px 13px 13px;
+      position: absolute; right: -2px; bottom: 100%; margin-bottom: 9px;
+      width: 188px; padding: 9px 13px 13px;
       background: transparent; border: 0; box-shadow: none; isolation: isolate;
-      color: #3f4152; font-size: 11px; line-height: 1.35;
+      color: #3f4152; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere;
       opacity: 0; transform: translateY(6px);
       transition: opacity .12s ease, transform .12s ease;
-      pointer-events: none; white-space: nowrap;
+      pointer-events: none;
     }
     .toast::before,
     .confirm::before {
@@ -129,10 +130,10 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
     .confirm {
-      position: absolute; right: 0; bottom: 100%; margin-bottom: 9px;
-      width: max-content; max-width: 300px; padding: 9px 13px 13px;
+      position: absolute; right: -2px; bottom: 100%; margin-bottom: 9px;
+      width: 188px; padding: 9px 13px 13px;
       background: transparent; border: 0; box-shadow: none; isolation: isolate;
-      color: #3f4152; font-size: 11px; line-height: 1.35;
+      color: #3f4152; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere;
     }
     .confirm[hidden] { display: none; }
     .confirmOps { display: flex; justify-content: flex-end; gap: 4px; margin-top: 5px; }

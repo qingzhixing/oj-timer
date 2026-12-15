@@ -2279,6 +2279,13 @@ function testUiCssContracts() {
     /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 0; \}/.test(contentJs) &&
     /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 0; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs) &&
     /\.screen:focus-visible \{ outline: 2px solid #413f54; outline-offset: 0; \}/.test(contentJs));
+  ok("胶囊气泡与确认框同胶囊等宽",
+    /\.pill \{[^}]*width: 188px; max-width: 300px;/.test(contentJs) &&
+    /\.toast \{[^}]*right: -2px;[^}]*width: 188px;[^}]*overflow-wrap: anywhere;[^}]*pointer-events: none;[^}]*\}/.test(contentJs) &&
+    !/\.toast \{[^}]*white-space: nowrap;/.test(contentJs) &&
+    /\.confirm \{[^}]*right: -2px;[^}]*width: 188px;[^}]*overflow-wrap: anywhere;[^}]*\}/.test(contentJs) &&
+    !/\.confirm \{[^}]*max-width: 300px;/.test(contentJs) &&
+    /\.recordsPanel \{[^}]*right: -2px;[^}]*width: 188px;/.test(contentJs));
   ok("平台账号行 2px 分割线且不裁掉最后一行",
     /\.ojAccountRow \{[^}]*border-bottom: 2px solid var\(--lo\);/.test(popupCss) &&
     popupCss.indexOf(".ojAccountRow:last-child") < 0);
@@ -2296,8 +2303,8 @@ function testUiCssContracts() {
   ok("记录页头部有明细/统计切换且默认明细",
     popupHtml.indexOf('<section class="view mode-detail" id="viewHistory" data-view="history"') >= 0 &&
     popupHtml.indexOf('<div class="modeSeg" id="recordMode" role="group" aria-label="记录视图">') >= 0 &&
-    popupHtml.indexOf('<button class="modeBtn active" type="button" data-history-mode="detail" aria-pressed="true">明细</button>') >= 0 &&
-    popupHtml.indexOf('<button class="modeBtn" type="button" data-history-mode="stats" aria-pressed="false">统计</button>') >= 0 &&
+    popupHtml.indexOf('<button class="btn mini modeBtn active" type="button" data-history-mode="detail" aria-pressed="true">明细</button>') >= 0 &&
+    popupHtml.indexOf('<button class="btn mini modeBtn" type="button" data-history-mode="stats" aria-pressed="false">统计</button>') >= 0 &&
     popupHtml.indexOf('<span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>') >= 0 &&
     (popupHtml.match(/<div class="sectionHead detailOnly">/g) || []).length === 2 &&
     popupHtml.indexOf('<div id="activeList" class="list history detailOnly"></div>') >= 0 &&
@@ -2305,13 +2312,19 @@ function testUiCssContracts() {
     popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>') >= 0 &&
     popupHtml.indexOf('<div class="statsScroll statsOnly" id="statsScroll">') >= 0);
   ok("记录页模式样式与显隐规则",
-    /\.modeSeg \{[^}]*border: 2px solid #413f54;/.test(popupCss) &&
-    /\.modeSeg \.modeBtn \{[^}]*min-width: 31px;[^}]*height: 18px;/.test(popupCss) &&
-    /\.modeSeg \.modeBtn\.active \{[^}]*background: #cbccd4;/.test(popupCss) &&
+    /\.modeSeg \{[^}]*gap: 4px;[^}]*\}/.test(popupCss) &&
+    !/\.modeSeg \{[^}]*border:/.test(popupCss) &&
+    /\.modeSeg \.btn\.modeBtn \{[^}]*min-width: 34px;[^}]*height: 24px;[^}]*--btn-top: 4px;[^}]*--btn-bottom: 8px;/.test(popupCss) &&
+    /\.modeSeg \.btn\.modeBtn\.active \{[^}]*padding-top: calc\(var\(--btn-top\) \+ var\(--press\)\);[^}]*padding-bottom: calc\(var\(--btn-bottom\) - var\(--press\)\);[^}]*\}/.test(popupCss) &&
+    popupCss.indexOf(".modeSeg .btn.modeBtn.active::before { top: 4px; }") >= 0 &&
+    popupCss.indexOf(".modeSeg .btn.modeBtn.active::after { inset: 6px 2px 2px; }") >= 0 &&
     /#viewHistory\.mode-stats \{[^}]*gap: 0;[^}]*overflow: hidden;[^}]*padding-right: 0;/.test(popupCss) &&
     popupCss.indexOf("#viewHistory.mode-detail .statsOnly { display: none; }") >= 0 &&
     popupCss.indexOf("#viewHistory.mode-stats .detailOnly { display: none !important; }") >= 0 &&
     popupCss.indexOf("#viewStats") < 0);
+  ok("统计滚动区与平台芯片栏留 5px 间隙",
+    /\.statsScroll \{[^}]*gap: 5px;[^}]*margin-top: 5px;[^}]*overflow-y: auto;/.test(popupCss) &&
+    /\.statsSince \{[^}]*margin-top: 0;/.test(popupCss));
   ok("记录页模式脚本切换显隐并保留统计选择",
     popupJs.indexOf('var historyMode = "detail";') >= 0 &&
     popupJs.indexOf('detail: "每条 AC 一行 · 绿色为本题最快",') >= 0 &&

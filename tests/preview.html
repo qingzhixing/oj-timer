@@ -1426,6 +1426,9 @@
           var sinceInScroll = d.getElementById("statsSince");
           if (!sinceInScroll || sinceInScroll.closest("#statsScroll") !== scroller) return fail("time range outside scroll");
           if (w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
+          if (w.getComputedStyle(scroller).marginTop !== "5px") return fail("scroll margin=" + w.getComputedStyle(scroller).marginTop);
+          var scrollerGap = scroller.getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
+          if (!(scrollerGap >= 4.5)) return fail("chips-scroll gap=" + scrollerGap.toFixed(1));
           if (nav.dataset.chipCount !== "7") return fail("chip count=" + nav.dataset.chipCount);
           var chips = nav.querySelectorAll(".pchip[data-platform]");
           if (chips.length !== 7) return fail("chips=" + chips.length);
@@ -1433,6 +1436,7 @@
           if (!chips[0].classList.contains("active")) return fail("all not active");
           var since = d.getElementById("statsSince");
           if (!since || since.value !== "10080") return fail("since=" + (since && since.value));
+          if (w.getComputedStyle(since).marginTop !== "0px") return fail("since margin=" + w.getComputedStyle(since).marginTop);
           since.focus();
           var sinceFocus = w.getComputedStyle(since);
           if (sinceFocus.outlineStyle !== "solid" || sinceFocus.outlineWidth !== "2px" ||
@@ -1596,6 +1600,22 @@
 
   function runRecordModeTest() {
     function fail(message) { document.title = "RECORDMODE_FAIL " + message; }
+    function geom(el) {
+      var cs = w.getComputedStyle(el);
+      return {
+        pt: cs.paddingTop, pb: cs.paddingBottom,
+        beforeTop: w.getComputedStyle(el, "::before").top,
+        afterTop: w.getComputedStyle(el, "::after").top,
+        afterBottom: w.getComputedStyle(el, "::after").bottom,
+        height: el.offsetHeight, width: el.offsetWidth
+      };
+    }
+    function isPressed(g) {
+      return g.pt === "8px" && g.pb === "4px" && g.beforeTop === "4px" && g.afterTop === "6px" && g.afterBottom === "2px";
+    }
+    function isRaised(g) {
+      return g.pt === "4px" && g.pb === "8px" && g.beforeTop === "0px" && g.afterTop === "2px" && g.afterBottom === "6px";
+    }
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
@@ -1622,12 +1642,31 @@
       var detailBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="detail"]');
       if (!statsBtn || !detailBtn) return fail("missing mode buttons");
       if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle off");
+      ["detailBtn", "statsBtn"].forEach(function (name) {
+        var el = name === "detailBtn" ? detailBtn : statsBtn;
+        if (!el.classList.contains("btn") || !el.classList.contains("mini") || !el.classList.contains("modeBtn")) {
+          fail(name + " classes=" + el.className);
+          throw new Error("mode button classes");
+        }
+        if (el.offsetHeight !== 24) {
+          fail(name + " height=" + el.offsetHeight);
+          throw new Error("mode button height");
+        }
+        if (el.offsetWidth < 34) {
+          fail(name + " width=" + el.offsetWidth);
+          throw new Error("mode button width");
+        }
+      });
+      if (!isPressed(geom(detailBtn))) return fail("detail not pressed=" + JSON.stringify(geom(detailBtn)));
+      if (!isRaised(geom(statsBtn))) return fail("stats not raised=" + JSON.stringify(geom(statsBtn)));
       statsBtn.click();
       setTimeout(function () {
         try {
           if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
           if (!statsBtn.classList.contains("active") || statsBtn.getAttribute("aria-pressed") !== "true") return fail("stats toggle off");
           if (detailBtn.getAttribute("aria-pressed") !== "false") return fail("detail toggle still on");
+          if (!isPressed(geom(statsBtn))) return fail("stats not pressed=" + JSON.stringify(geom(statsBtn)));
+          if (!isRaised(geom(detailBtn))) return fail("detail not raised=" + JSON.stringify(geom(detailBtn)));
           if (!hint.textContent || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("stats hint=" + hint.textContent);
           if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
           if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
@@ -1644,6 +1683,8 @@
               if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
               if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle not back");
               if (statsBtn.getAttribute("aria-pressed") !== "false") return fail("stats toggle still on");
+              if (!isPressed(geom(detailBtn))) return fail("detail not pressed again=" + JSON.stringify(geom(detailBtn)));
+              if (!isRaised(geom(statsBtn))) return fail("stats not raised again=" + JSON.stringify(geom(statsBtn)));
               if (hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint back=" + hint.textContent);
               if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
               if (w.getComputedStyle(view).overflowY === "hidden") return fail("view still overflow hidden");

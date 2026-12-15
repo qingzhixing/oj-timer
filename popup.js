@@ -1106,7 +1106,7 @@
     });
   }
 
-  /* 记录页页内的 明细 / 统计 切换：只切同一页内容的显隐，平台、时间范围与图表只在统计模式出现。 */
+  /* 记录页页内的 明细 / 统计 切换：单枚横向拨码开关，点击在左（明细）与右（统计）之间切换。 */
   function setHistoryMode(mode) {
     var next = mode === "stats" ? "stats" : "detail";
     var view = $("viewHistory");
@@ -1115,11 +1115,11 @@
     historyMode = next;
     view.classList.toggle("mode-detail", next === "detail");
     view.classList.toggle("mode-stats", next === "stats");
-    var buttons = document.querySelectorAll("#recordMode .modeBtn[data-history-mode]");
-    for (var i = 0; i < buttons.length; i++) {
-      var on = buttons[i].getAttribute("data-history-mode") === next;
-      buttons[i].classList.toggle("active", on);
-      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    var toggle = $("recordMode");
+    if (toggle) {
+      var on = next === "stats";
+      toggle.setAttribute("aria-checked", on ? "true" : "false");
+      toggle.setAttribute("title", on ? "切换到明细" : "切换到统计");
     }
     var hint = $("historyHint");
     if (hint) hint.textContent = HISTORY_HINTS[next];
@@ -1131,13 +1131,11 @@
   }
 
   function setupHistoryMode() {
-    var buttons = document.querySelectorAll("#recordMode .modeBtn[data-history-mode]");
-    for (var i = 0; i < buttons.length; i++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          setHistoryMode(btn.getAttribute("data-history-mode"));
-        });
-      })(buttons[i]);
+    var toggle = $("recordMode");
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        setHistoryMode(historyMode === "stats" ? "detail" : "stats");
+      });
     }
     setHistoryMode(historyMode);
   }

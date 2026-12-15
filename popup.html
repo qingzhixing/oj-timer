@@ -62,10 +62,11 @@
         <section class="view mode-detail" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
             <h2><span class="statusMark" aria-hidden="true"></span>记录</h2>
-            <div class="modeSeg" id="recordMode" role="group" aria-label="记录视图">
-              <button class="btn mini modeBtn active" type="button" data-history-mode="detail" aria-pressed="true">明细</button>
-              <button class="btn mini modeBtn" type="button" data-history-mode="stats" aria-pressed="false">统计</button>
-            </div>
+            <button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计">
+              <span class="modeKnob" aria-hidden="true"></span>
+              <span class="modeLabel modeLabelDetail" aria-hidden="true">明细</span>
+              <span class="modeLabel modeLabelStats" aria-hidden="true">统计</span>
+            </button>
             <span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>
           </div>
           <div class="sectionHead detailOnly"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>

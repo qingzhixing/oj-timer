@@ -2300,11 +2300,16 @@ function testUiCssContracts() {
     popupHtml.indexOf('data-view="stats"') < 0 &&
     popupHtml.indexOf('id="viewStats"') < 0 &&
     popupHtml.indexOf('id="statsHint"') < 0);
-  ok("记录页头部有明细/统计切换且默认明细",
+  ok("记录页头部是单枚拨码开关且默认明细",
     popupHtml.indexOf('<section class="view mode-detail" id="viewHistory" data-view="history"') >= 0 &&
-    popupHtml.indexOf('<div class="modeSeg" id="recordMode" role="group" aria-label="记录视图">') >= 0 &&
-    popupHtml.indexOf('<button class="btn mini modeBtn active" type="button" data-history-mode="detail" aria-pressed="true">明细</button>') >= 0 &&
-    popupHtml.indexOf('<button class="btn mini modeBtn" type="button" data-history-mode="stats" aria-pressed="false">统计</button>') >= 0 &&
+    popupHtml.indexOf('<button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计">') >= 0 &&
+    popupHtml.indexOf('<span class="modeKnob" aria-hidden="true"></span>') >= 0 &&
+    popupHtml.indexOf('<span class="modeLabel modeLabelDetail" aria-hidden="true">明细</span>') >= 0 &&
+    popupHtml.indexOf('<span class="modeLabel modeLabelStats" aria-hidden="true">统计</span>') >= 0 &&
+    (popupHtml.match(/id="recordMode"/g) || []).length === 1 &&
+    popupHtml.indexOf('modeSeg') < 0 &&
+    popupHtml.indexOf('modeBtn') < 0 &&
+    popupHtml.indexOf('data-history-mode') < 0 &&
     popupHtml.indexOf('<span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>') >= 0 &&
     (popupHtml.match(/<div class="sectionHead detailOnly">/g) || []).length === 2 &&
     popupHtml.indexOf('<div id="activeList" class="list history detailOnly"></div>') >= 0 &&
@@ -2312,12 +2317,14 @@ function testUiCssContracts() {
     popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>') >= 0 &&
     popupHtml.indexOf('<div class="statsScroll statsOnly" id="statsScroll">') >= 0);
   ok("记录页模式样式与显隐规则",
-    /\.modeSeg \{[^}]*gap: 4px;[^}]*\}/.test(popupCss) &&
-    !/\.modeSeg \{[^}]*border:/.test(popupCss) &&
-    /\.modeSeg \.btn\.modeBtn \{[^}]*min-width: 34px;[^}]*height: 24px;[^}]*--btn-top: 4px;[^}]*--btn-bottom: 8px;/.test(popupCss) &&
-    /\.modeSeg \.btn\.modeBtn\.active \{[^}]*padding-top: calc\(var\(--btn-top\) \+ var\(--press\)\);[^}]*padding-bottom: calc\(var\(--btn-bottom\) - var\(--press\)\);[^}]*\}/.test(popupCss) &&
-    popupCss.indexOf(".modeSeg .btn.modeBtn.active::before { top: 4px; }") >= 0 &&
-    popupCss.indexOf(".modeSeg .btn.modeBtn.active::after { inset: 6px 2px 2px; }") >= 0 &&
+    /\.modeSwitch \{[^}]*width: 72px;[^}]*height: 24px;[^}]*border: 2px solid #f2f2f2;[^}]*box-shadow: inset 0 4px 0 #696d88;/.test(popupCss) &&
+    /\.modeKnob \{[^}]*top: 2px;[^}]*left: 3px;[^}]*width: 28px;[^}]*height: 16px;/.test(popupCss) &&
+    popupCss.indexOf('.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(34px); }') >= 0 &&
+    popupCss.indexOf('.modeLabelDetail { left: 0; }') >= 0 &&
+    popupCss.indexOf('.modeLabelStats { left: 34px; }') >= 0 &&
+    /\.modeSwitch\[aria-checked="false"\] \.modeLabelDetail,\s*\.modeSwitch\[aria-checked="true"\] \.modeLabelStats \{/.test(popupCss) &&
+    popupCss.indexOf(".modeSeg") < 0 &&
+    popupCss.indexOf(".modeBtn") < 0 &&
     /#viewHistory\.mode-stats \{[^}]*gap: 0;[^}]*overflow: hidden;[^}]*padding-right: 0;/.test(popupCss) &&
     popupCss.indexOf("#viewHistory.mode-detail .statsOnly { display: none; }") >= 0 &&
     popupCss.indexOf("#viewHistory.mode-stats .detailOnly { display: none !important; }") >= 0 &&
@@ -2333,7 +2340,12 @@ function testUiCssContracts() {
     popupJs.indexOf('function setupHistoryMode() {') >= 0 &&
     popupJs.indexOf('view.classList.toggle("mode-detail", next === "detail");') >= 0 &&
     popupJs.indexOf('view.classList.toggle("mode-stats", next === "stats");') >= 0 &&
-    popupJs.indexOf('buttons[i].setAttribute("aria-pressed", on ? "true" : "false");') >= 0 &&
+    popupJs.indexOf('var toggle = $("recordMode");') >= 0 &&
+    popupJs.indexOf('toggle.setAttribute("aria-checked", on ? "true" : "false");') >= 0 &&
+    popupJs.indexOf('toggle.setAttribute("title", on ? "切换到明细" : "切换到统计");') >= 0 &&
+    popupJs.indexOf('toggle.addEventListener("click", function () {') >= 0 &&
+    popupJs.indexOf('setHistoryMode(historyMode === "stats" ? "detail" : "stats");') >= 0 &&
+    popupJs.indexOf('buttons[i].setAttribute("aria-pressed"') < 0 &&
     popupJs.indexOf('if (hint) hint.textContent = HISTORY_HINTS[next];') >= 0 &&
     popupJs.indexOf('setupTabs();') >= 0 &&
     popupJs.indexOf('setupTabs();') < popupJs.indexOf('setupHistoryMode();') &&

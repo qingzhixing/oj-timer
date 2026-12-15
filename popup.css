@@ -172,32 +172,80 @@ textarea {
   color: #5f6274;
 }
 
-/* 记录页页内的 明细 / 统计 切换：两枚独立 mini 按钮；选中者保持按下、另一枚弹起，不占顶层标签栏。 */
-.modeSeg {
-  display: inline-flex;
-  align-items: center;
+/* 记录页页内的 明细 / 统计 切换：横向拨码开关。
+   单个 role=switch 按钮，点击在左右两档间切换；凹槽轨道内是一枚沿 X 轴滑动的实体旋钮，
+   当前档位的标签显示为深色（落在浅色旋钮上），另一档为轨道上的白字。外框 72×24 不变。 */
+.modeSwitch {
+  position: relative;
+  isolation: isolate;
+  flex: none;
   align-self: center;
-  flex: none;
-  gap: 4px;
-  margin-left: 2px;
-}
-.modeSeg .btn.modeBtn {
-  flex: none;
-  min-width: 34px;
+  display: block;
+  width: 72px;
   height: 24px;
-  --btn-top: 4px;
-  --btn-side: 8px;
-  --btn-bottom: 8px;
-  font: 600 9px/1 var(--font);
-  letter-spacing: .04em;
+  margin: 0 0 0 2px;
+  padding: 0;
+  background: #9a9fb4;
+  border: 2px solid #f2f2f2;
+  border-radius: 0;
+  box-shadow: inset 0 4px 0 #696d88;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  font: 600 10px/1 var(--font);
+  letter-spacing: .02em;
+  color: #3f4152;
 }
-/* 选中态与 .btn:active 同形：顶面下沉 2u 并盖住底部侧面，外框尺寸不变。 */
-.modeSeg .btn.modeBtn.active {
-  padding-top: calc(var(--btn-top) + var(--press));
-  padding-bottom: calc(var(--btn-bottom) - var(--press));
+.modeSwitch:hover { background: #a9aec1; }
+.modeSwitch:focus-visible { outline: 2px solid #413f54; outline-offset: 0; }
+.modeKnob {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 28px;
+  height: 16px;
+  z-index: 1;
+  isolation: isolate;
 }
-.modeSeg .btn.modeBtn.active::before { top: 4px; }
-.modeSeg .btn.modeBtn.active::after { inset: 6px 2px 2px; }
+.modeKnob::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #878fa5;
+  border: 2px solid #413f54;
+  z-index: -2;
+  pointer-events: none;
+}
+.modeKnob::after {
+  content: "";
+  position: absolute;
+  inset: 2px 2px 4px;
+  background: #cbccd4;
+  border: 2px solid #f2f2f2;
+  z-index: -1;
+  pointer-events: none;
+}
+/* 拨码两档：false 在左（明细），true 在右（统计）；位移 34px = 轨道内宽 68px − 旋钮 28px − 两边余量 6px。 */
+.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(34px); }
+.modeLabel {
+  position: absolute;
+  top: 2px;
+  width: 34px;
+  height: 16px;
+  z-index: 2;
+  line-height: 16px;
+  text-align: center;
+  color: #f2f2f2;
+  text-shadow: 0 1px 0 #4d4d67;
+  pointer-events: none;
+}
+.modeLabelDetail { left: 0; }
+.modeLabelStats { left: 34px; }
+.modeSwitch[aria-checked="false"] .modeLabelDetail,
+.modeSwitch[aria-checked="true"] .modeLabelStats {
+  color: #3f4152;
+  text-shadow: none;
+}
 
 /* ---------- 列表与物品槽行 ---------- */
 .list {

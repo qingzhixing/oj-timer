@@ -251,13 +251,14 @@
       .filter(function (c) { return c.getAttribute("data-platform") !== "all"; })
       .map(function (c) { return c.getAttribute("data-platform"); });
   }
-  /* 记录/统计已合并：按方案 1 先切到记录页，再点页内的「统计」或「明细」开关。 */
+  /* 记录/统计已合并：按方案 1 先切到记录页，再把页内拨码开关拨到所需档位。 */
   function openHistoryMode(mode) {
     var d = frame.contentDocument;
     var tab = d.querySelector('.tab[data-view="history"]');
     if (tab) tab.click();
-    var btn = d.querySelector('#recordMode .modeBtn[data-history-mode="' + (mode === "stats" ? "stats" : "detail") + '"]');
-    if (btn) btn.click();
+    var toggle = d.getElementById("recordMode");
+    var wantStats = mode === "stats";
+    if (toggle && (toggle.getAttribute("aria-checked") === "true") !== wantStats) toggle.click();
   }
   function runDragTest() {
     try {
@@ -1411,8 +1412,8 @@
         try {
           if (!view.classList.contains("active")) return fail("not active");
           if (!view.classList.contains("mode-stats")) return fail("not stats mode");
-          var statsBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="stats"]');
-          if (!statsBtn || !statsBtn.classList.contains("active") || statsBtn.getAttribute("aria-pressed") !== "true") return fail("stats toggle off");
+          var toggle = d.getElementById("recordMode");
+          if (!toggle || toggle.getAttribute("role") !== "switch" || toggle.getAttribute("aria-checked") !== "true") return fail("stats toggle off");
           var hint = d.getElementById("historyHint");
           if (!hint || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("hint=" + (hint && hint.textContent));
           if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
@@ -1600,22 +1601,6 @@
 
   function runRecordModeTest() {
     function fail(message) { document.title = "RECORDMODE_FAIL " + message; }
-    function geom(el) {
-      var cs = w.getComputedStyle(el);
-      return {
-        pt: cs.paddingTop, pb: cs.paddingBottom,
-        beforeTop: w.getComputedStyle(el, "::before").top,
-        afterTop: w.getComputedStyle(el, "::after").top,
-        afterBottom: w.getComputedStyle(el, "::after").bottom,
-        height: el.offsetHeight, width: el.offsetWidth
-      };
-    }
-    function isPressed(g) {
-      return g.pt === "8px" && g.pb === "4px" && g.beforeTop === "4px" && g.afterTop === "6px" && g.afterBottom === "2px";
-    }
-    function isRaised(g) {
-      return g.pt === "4px" && g.pb === "8px" && g.beforeTop === "0px" && g.afterTop === "2px" && g.afterBottom === "6px";
-    }
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
@@ -1638,61 +1623,65 @@
       if (!statsNav || w.getComputedStyle(statsNav).display !== "none") return fail("stats shown in detail");
       var activeList = d.getElementById("activeList");
       if (!activeList || w.getComputedStyle(activeList).display === "none") return fail("active list hidden in detail");
-      var statsBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="stats"]');
-      var detailBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="detail"]');
-      if (!statsBtn || !detailBtn) return fail("missing mode buttons");
-      if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle off");
-      ["detailBtn", "statsBtn"].forEach(function (name) {
-        var el = name === "detailBtn" ? detailBtn : statsBtn;
-        if (!el.classList.contains("btn") || !el.classList.contains("mini") || !el.classList.contains("modeBtn")) {
-          fail(name + " classes=" + el.className);
-          throw new Error("mode button classes");
-        }
-        if (el.offsetHeight !== 24) {
-          fail(name + " height=" + el.offsetHeight);
-          throw new Error("mode button height");
-        }
-        if (el.offsetWidth < 34) {
-          fail(name + " width=" + el.offsetWidth);
-          throw new Error("mode button width");
-        }
-      });
-      if (!isPressed(geom(detailBtn))) return fail("detail not pressed=" + JSON.stringify(geom(detailBtn)));
-      if (!isRaised(geom(statsBtn))) return fail("stats not raised=" + JSON.stringify(geom(statsBtn)));
-      statsBtn.click();
-      setTimeout(function () {
-        try {
-          if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
-          if (!statsBtn.classList.contains("active") || statsBtn.getAttribute("aria-pressed") !== "true") return fail("stats toggle off");
-          if (detailBtn.getAttribute("aria-pressed") !== "false") return fail("detail toggle still on");
-          if (!isPressed(geom(statsBtn))) return fail("stats not pressed=" + JSON.stringify(geom(statsBtn)));
-          if (!isRaised(geom(detailBtn))) return fail("detail not raised=" + JSON.stringify(geom(detailBtn)));
-          if (!hint.textContent || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("stats hint=" + hint.textContent);
-          if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
-          if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
-          if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
-          if (statsNav.closest(".statsScroll")) return fail("chips inside scroll");
-          if (!d.querySelector('#statsNav .pchip[data-platform="all"]')) return fail("no all chip");
-          if (!d.getElementById("statsSince") || !d.getElementById("statAcs")) return fail("no stat content");
-          var scroller = d.getElementById("statsScroll");
-          if (!scroller || w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
-          detailBtn.click();
-          setTimeout(function () {
-            try {
-              if (!view.classList.contains("mode-detail") || view.classList.contains("mode-stats")) return fail("back to detail class");
-              if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
-              if (!detailBtn.classList.contains("active") || detailBtn.getAttribute("aria-pressed") !== "true") return fail("detail toggle not back");
-              if (statsBtn.getAttribute("aria-pressed") !== "false") return fail("stats toggle still on");
-              if (!isPressed(geom(detailBtn))) return fail("detail not pressed again=" + JSON.stringify(geom(detailBtn)));
-              if (!isRaised(geom(statsBtn))) return fail("stats not raised again=" + JSON.stringify(geom(statsBtn)));
-              if (hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint back=" + hint.textContent);
-              if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
-              if (w.getComputedStyle(view).overflowY === "hidden") return fail("view still overflow hidden");
-              document.title = "RECORDMODE_PASS tabs=3 mode=detail";
-            } catch (err) { fail(err.message); }
-          }, 80);
-        } catch (err) { fail(err.message); }
-      }, 120);
+      var toggles = d.querySelectorAll("#recordMode");
+      if (toggles.length !== 1) return fail("mode buttons=" + toggles.length);
+      if (d.querySelector("#recordMode .modeBtn") || d.querySelector(".modeSeg")) return fail("stale mode buttons");
+      var toggle = toggles[0];
+      if (!toggle.classList.contains("modeSwitch")) return fail("toggle classes=" + toggle.className);
+      if (toggle.getAttribute("role") !== "switch") return fail("toggle role=" + toggle.getAttribute("role"));
+      if (toggle.getAttribute("aria-checked") !== "false") return fail("toggle checked=" + toggle.getAttribute("aria-checked"));
+      if (toggle.title !== "切换到统计") return fail("toggle title=" + toggle.title);
+      var knob = toggle.querySelector(".modeKnob");
+      var detailLabel = toggle.querySelector(".modeLabelDetail");
+      var statsLabel = toggle.querySelector(".modeLabelStats");
+      if (!knob || !detailLabel || !statsLabel) return fail("missing toggle parts");
+      if (detailLabel.textContent !== "明细" || statsLabel.textContent !== "统计") return fail("labels=" + detailLabel.textContent + "/" + statsLabel.textContent);
+      if (toggle.offsetWidth !== 72 || toggle.offsetHeight !== 24) return fail("toggle size=" + toggle.offsetWidth + "x" + toggle.offsetHeight);
+      function knobOffset() {
+        var tr = toggle.getBoundingClientRect();
+        var kr = knob.getBoundingClientRect();
+        return { left: kr.left - tr.left, top: kr.top - tr.top, w: kr.width, h: kr.height };
+      }
+      function labelColor(el) { return w.getComputedStyle(el).color; }
+      var atLeft = knobOffset();
+      if (Math.abs(atLeft.left - 5) > 0.5 || Math.abs(atLeft.top - 4) > 0.5 || Math.abs(atLeft.w - 28) > 0.5 || Math.abs(atLeft.h - 16) > 0.5) {
+        return fail("knob left=" + JSON.stringify(atLeft));
+      }
+      if (labelColor(detailLabel) !== "rgb(63, 65, 82)" || labelColor(statsLabel) !== "rgb(242, 242, 242)") {
+        return fail("detail label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+      }
+      toggle.click();
+      if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
+      if (toggle.getAttribute("aria-checked") !== "true") return fail("stats toggle off");
+      if (toggle.title !== "切换到明细") return fail("stats title=" + toggle.title);
+      var atRight = knobOffset();
+      if (Math.abs(atRight.left - 39) > 0.5 || Math.abs(atRight.top - 4) > 0.5) return fail("knob right=" + JSON.stringify(atRight));
+      if (labelColor(detailLabel) !== "rgb(242, 242, 242)" || labelColor(statsLabel) !== "rgb(63, 65, 82)") {
+        return fail("stats label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+      }
+      if (!hint.textContent || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("stats hint=" + hint.textContent);
+      if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
+      if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
+      if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
+      if (statsNav.closest(".statsScroll")) return fail("chips inside scroll");
+      if (!d.querySelector('#statsNav .pchip[data-platform="all"]')) return fail("no all chip");
+      if (!d.getElementById("statsSince") || !d.getElementById("statAcs")) return fail("no stat content");
+      var scroller = d.getElementById("statsScroll");
+      if (!scroller || w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
+      toggle.click();
+      if (!view.classList.contains("mode-detail") || view.classList.contains("mode-stats")) return fail("back to detail class");
+      if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
+      if (toggle.getAttribute("aria-checked") !== "false") return fail("detail toggle off");
+      if (toggle.title !== "切换到统计") return fail("detail title=" + toggle.title);
+      var backLeft = knobOffset();
+      if (Math.abs(backLeft.left - 5) > 0.5) return fail("knob back=" + JSON.stringify(backLeft));
+      if (labelColor(detailLabel) !== "rgb(63, 65, 82)" || labelColor(statsLabel) !== "rgb(242, 242, 242)") {
+        return fail("back label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+      }
+      if (hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint back=" + hint.textContent);
+      if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
+      if (w.getComputedStyle(view).overflowY === "hidden") return fail("view still overflow hidden");
+      document.title = "RECORDMODE_PASS tabs=3 mode=detail knob=34";
     } catch (err) { fail(err.message); }
   }
 
@@ -1744,8 +1733,9 @@
       }
       var wantedMode = params.get("mode");
       if (wanted === "history" && (wantedMode === "stats" || wantedMode === "detail")) {
-        var modeBtn = d.querySelector('#recordMode .modeBtn[data-history-mode="' + wantedMode + '"]');
-        if (modeBtn) modeBtn.click();
+        var modeToggle = d.getElementById("recordMode");
+        var wantStats = wantedMode === "stats";
+        if (modeToggle && (modeToggle.getAttribute("aria-checked") === "true") !== wantStats) modeToggle.click();
       }
       var fixedFrameHeight = parseInt(params.get("frameh"), 10) || 0;
       var fit = function () {

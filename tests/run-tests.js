@@ -2258,6 +2258,30 @@ function testCapacity() {
   ok("远低于预算正常", OJ.gistBudgetState(100000, 700000) === "ok");
   ok("UTF-8 字节数与 Buffer 一致", OJ.gistPayloadBytes({ t: "题-abc", n: 12 }) === Buffer.byteLength(JSON.stringify({ t: "题-abc", n: 12 }), "utf8"));
 }
+
+function testUiCssContracts() {
+  section("界面样式约定");
+  var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
+  var contentJs = fs.readFileSync(path.join(root, "content.js"), "utf8");
+  var popupJs = fs.readFileSync(path.join(root, "popup.js"), "utf8");
+  ok("黄按钮文字白色、阴影深棕",
+    /\.btn\.yellow, \.ic\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(popupCss) &&
+    /\.ic\.yellow, \.cbtn\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(contentJs));
+  ok("输入框与下拉框统一 hover 白描边",
+    /\.field input\[type=text\]:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
+    /\.field select:hover:not\(:disabled\):not\(:focus\)/.test(popupCss) &&
+    /\.backupText:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
+    /outline: 2px solid var\(--hi\);/.test(popupCss));
+  ok("胶囊时间有 hover 与按下描边",
+    /\.screen:hover \{ outline: 2px solid var\(--hi\); outline-offset: 2px; \}/.test(contentJs) &&
+    /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs));
+  ok("平台账号行 2px 分割线且不裁掉最后一行",
+    /\.ojAccountRow \{[^}]*border-bottom: 2px solid var\(--lo\);/.test(popupCss) &&
+    popupCss.indexOf(".ojAccountRow:last-child") < 0);
+  ok("平台账号行补齐账号与提示占位",
+    popupJs.indexOf("body.setAttribute(\"aria-hidden\", \"true\")") >= 0 &&
+    popupJs.indexOf("hint.setAttribute(\"aria-hidden\", \"true\")") >= 0);
+}
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -2292,6 +2316,7 @@ function testCapacity() {
   await testProblemHistory();
   await testStatsFor();
   testCapacity();
+  testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

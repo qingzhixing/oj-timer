@@ -129,11 +129,16 @@
           document.title = "PILL_TONE_FAIL confirm=" + confirmYes.className + "/" + confirmBg;
           return;
         }
-        if (getComputedStyle(confirmYes).color !== "rgb(51, 39, 10)") {
+        if (getComputedStyle(confirmYes).color !== "rgb(242, 242, 242)") {
           document.title = "PILL_TONE_FAIL confirm text=" + getComputedStyle(confirmYes).color;
           return;
         }
-        document.title = "PILL_TONE_PASS start=blue pause=amber check=cyan mark=success reset=yellow clear=danger resume=blue redo=purple disabled=gray";
+        var resetIcon = btn("h1", 3);
+        if (getComputedStyle(resetIcon).color !== "rgb(242, 242, 242)") {
+          document.title = "PILL_TONE_FAIL reset icon text=" + getComputedStyle(resetIcon).color;
+          return;
+        }
+        document.title = "PILL_TONE_PASS start=blue pause=amber check=cyan mark=success reset=yellow clear=danger resume=blue redo=purple disabled=gray text=white";
       } catch (err) { document.title = "PILL_TONE_FAIL " + err.message; }
     }, 80);
     if (params.get("paustest") === "1") setTimeout(function () {

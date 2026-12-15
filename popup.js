@@ -1222,10 +1222,10 @@
       }
       head.appendChild(auto);
       row.appendChild(head);
-      /* 行 2：账号输入。 */
+      /* 行 2：账号输入；手动平台保留空占位，保证各平台行等高。 */
+      var body = document.createElement("div");
+      body.className = "ojAccountBody";
       if (!meta.manualOnly) {
-        var body = document.createElement("div");
-        body.className = "ojAccountBody";
         var label = document.createElement("label");
         label.className = "ojHandle";
         var caption = document.createElement("span");
@@ -1240,14 +1240,19 @@
         label.appendChild(caption);
         label.appendChild(input);
         body.appendChild(label);
-        row.appendChild(body);
+      } else {
+        body.setAttribute("aria-hidden", "true");
       }
+      row.appendChild(body);
+      /* 行 3：提示；没有提示的平台同样保留占位，保证三段结构一致。 */
+      var hint = document.createElement("p");
+      hint.className = "formNote ojAccountHint";
       if (meta.hint) {
-        var hint = document.createElement("p");
-        hint.className = "formNote ojAccountHint";
         hint.textContent = meta.hint;
-        row.appendChild(hint);
+      } else {
+        hint.setAttribute("aria-hidden", "true");
       }
+      row.appendChild(hint);
       box.appendChild(row);
     });
   }

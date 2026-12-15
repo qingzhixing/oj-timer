@@ -653,7 +653,9 @@
     try {
       var d = frame.contentDocument;
       var w = frame.contentWindow;
-      var chips = Array.prototype.slice.call(d.querySelectorAll(".pchip[data-platform]"));
+      /* 设置页只有带账号框的平台有输入框；「全部」与纯手动平台有芯片但无输入框，跳过。 */
+      var chips = Array.prototype.slice.call(d.querySelectorAll(".pchip[data-platform]"))
+        .filter(function (c) { return c.getAttribute("data-platform") !== "all"; });
       var lefts = [];
       var labels = [];
       var last = null;
@@ -667,7 +669,8 @@
         labels.push(label.getBoundingClientRect().width);
         last = input;
       });
-      if (lefts.length !== chips.length) return fail("inputs=" + lefts.length);
+      var handles = d.querySelectorAll(".ojHandle input");
+      if (!lefts.length || lefts.length !== handles.length) return fail("inputs=" + lefts.length + "/" + handles.length);
       var stable = lefts.every(function (x) { return Math.abs(x - lefts[0]) < 0.05; }) &&
         labels.every(function (x) { return Math.abs(x - labels[0]) < 0.05; });
       if (!stable) return fail("left=" + lefts.join(",") + " labels=" + labels.join(","));
@@ -891,6 +894,7 @@
       if (!reset.classList.contains("yellow")) return fail("reset tone");
       if (w.getComputedStyle(reset, "::after").backgroundColor !== "rgb(209, 170, 46)") return fail("reset color");
       if (w.getComputedStyle(reset, "::after").borderTopColor !== "rgb(232, 203, 85)") return fail("reset bevel");
+      if (w.getComputedStyle(reset).color !== "rgb(242, 242, 242)") return fail("reset text");
       var trash = d.querySelector('#histList .ops .ic[title="删除这条记录"]');
       if (!trash || !trash.classList.contains("danger")) return fail("delete tone");
       if (w.getComputedStyle(trash, "::after").backgroundColor !== "rgb(196, 81, 81)") return fail("delete color");
@@ -904,6 +908,7 @@
       if (!yes.classList.contains("yellow") || yes.classList.contains("danger") || yes.classList.contains("success")) return fail("reset confirm tone");
       if (w.getComputedStyle(yes, "::after").backgroundColor !== "rgb(209, 170, 46)") return fail("reset confirm color");
       if (w.getComputedStyle(yes, "::after").borderTopColor !== "rgb(232, 203, 85)") return fail("reset confirm bevel");
+      if (w.getComputedStyle(yes).color !== "rgb(242, 242, 242)") return fail("reset confirm text");
       d.getElementById("actionConfirmNo").click();
       if (!modal.hidden) return fail("cancel");
 
@@ -1576,6 +1581,41 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runSettingsLayoutTest() {
+    function fail(message) { document.title = "SETTINGS_LAYOUT_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var rows = d.querySelectorAll(".ojAccounts .ojAccountRow");
+      if (rows.length !== 6) return fail("rows=" + rows.length);
+      var minH = Infinity;
+      var maxH = -Infinity;
+      var hintTops = [];
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (!row.querySelector(".ojAccountHead") || !row.querySelector(".ojAccountBody") || !row.querySelector(".ojAccountHint")) {
+          return fail("missing parts row=" + i);
+        }
+        var box = row.getBoundingClientRect();
+        minH = Math.min(minH, box.height);
+        maxH = Math.max(maxH, box.height);
+        var style = w.getComputedStyle(row);
+        if (style.borderBottomWidth !== "2px" || style.borderBottomStyle !== "solid" || style.borderBottomColor !== "rgb(135, 143, 165)") {
+          return fail("divider row=" + i + " " + style.borderBottomWidth + "/" + style.borderBottomStyle + "/" + style.borderBottomColor);
+        }
+        var hint = row.querySelector(".ojAccountHint");
+        hintTops.push(hint.getBoundingClientRect().top - box.top);
+      }
+      if (maxH - minH > 0.05) return fail("heights=" + minH.toFixed(1) + "~" + maxH.toFixed(1));
+      for (var j = 1; j < hintTops.length; j++) {
+        if (Math.abs(hintTops[j] - hintTops[0]) > 0.05) return fail("hint tops=" + hintTops.join(","));
+      }
+      document.title = "SETTINGS_LAYOUT_PASS rows=6 height=" + maxH.toFixed(1) + " divider=2";
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -1631,6 +1671,7 @@
       if (params.get("statslayouttest") === "1") setTimeout(runStatsLayoutTest, 300);
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
+      if (params.get("settingslayouttest") === "1") setTimeout(runSettingsLayoutTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {

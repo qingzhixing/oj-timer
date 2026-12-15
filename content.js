@@ -51,6 +51,8 @@
       padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
       box-shadow: var(--bevel-sunken); cursor: pointer;
     }
+    .screen:hover { outline: 2px solid var(--hi); outline-offset: 2px; }
+    .screen:active { outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var(--bevel-pressed); }
     .screen:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
     .time {
       display: block; color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f;
@@ -191,7 +193,7 @@
     }
     .ic.yellow, .cbtn.yellow {
       --tone-face: #d1aa2e; --tone-bevel: #e8cb55; --tone-side: #8a6c12;
-      --tone-edge: #3f3520; --tone-text: #33270a; --tone-shadow: #6b5514; --tone-hover: #d1aa2e;
+      --tone-edge: #3f3520; --tone-text: #f2f2f2; --tone-shadow: #4d3a0a; --tone-hover: #d1aa2e;
     }
     /* 同题记录面板：绝对定位，与胶囊外框等宽（188px）且右缘对齐，不参与 host 尺寸，拖动钳制仍按胶囊本身计算。 */
     .recordsPanel {

@@ -1,7 +1,7 @@
 # 记录页统计视图与同题记录设计
 
-- 日期：2026-12-14（修订至 2026-12-15；修订 19：记录页「明细 / 统计」两枚按钮改为单枚横向拨码开关（`#recordMode`，`role="switch"` + `aria-checked`，72×24px，旋钮 `translateX(34px)` 在左=明细 / 右=统计两档间切换；原 `.modeSeg` / `.modeBtn` 删除）；修订 18：胶囊 toast 与确认框改为固定宽 188px（`width: 188px; right: -2px`），与胶囊外框左右对齐，长文案在气泡内换行；修订 17：记录页「明细 / 统计」改为两枚独立 mini 实体按钮（`.btn.mini.modeBtn`，选中按下、另一枚弹起，外框尺寸不变），统计滚动区 `.statsScroll` 增加 `margin-top: 5px`、`.statsSince` 的 `margin-top` 归 0，让滚动条与平台芯片栏之间留出 5px 间隙；修订 16：顶层导航只保留「当前 / 记录 / 设置」三个标签，记录页页头新增「明细 / 统计」切换（默认明细）；原统计标签与 `#viewStats` 移除，统计内容并入 `#viewHistory` 的统计模式（`#viewHistory.mode-stats`），平台芯片、时间范围与图表只在统计模式出现；模式与统计选择只存内存；修订 15：胶囊记录入口 `.screen` 的 hover/按下/键盘焦点黑描边紧贴自身边框外侧（`outline-offset: 0`，无间隙）；修订 14：hover 外描边由白改黑，输入框/下拉框与胶囊记录入口统一使用 `#413f54`；修订 13：黄按钮文字改白字、胶囊时间悬停/按下描边、下拉框与文本输入框加 hover 白描边、设置页平台账号行等高且分割线加粗为 2px `#878fa5`；修订 12：重置由红改黄、编辑用时铅笔改蓝底白图标、记录页页头补「每条 AC 一行 · 绿色为本题最快」；修订 11：动作按钮全彩，弹窗与胶囊共用色调变量；修订 10：统计页时间范围移入滚动区、消除柱状图日期轴溢出与记录页「已 AC」残留；修订 9：完成按钮顶面内部包边由 `#7bd98f` 调暗为 `#55ad6b`，弹窗、胶囊图标与确认按钮一致；修订 8：PB 绿由 `#2fa84c` 加深为 `#1f7a38`；危险动作（重置/清空/删除记录及确认）统一红色，手动完成（标记 AC）及确认为绿色，胶囊图标与确认按钮同步；共享动作元数据新增 `success` 与 `actionTone()`；修订 7：统计页时间范围下拉补上黑框点击焦点，表单下拉框与文本输入框统一焦点框规范并写入 UI 规范文档；修订 6：PB 记录页与胶囊最快一条改为绿色加粗无阴影、胶囊去掉第 6 个记录按钮改为点击时间展开、面板与胶囊等宽 188px、统计页滚动条移入内容容器不再挤占芯片、二级标签与内容间距加大；修订 5：按验收反馈去掉统计页「最近刷新 PB」；记录页不合并同题，每条 AC 一行、同题最快一条带 PB 标记；容量策略为「本机全留、Gist 最近 3000 条 + 提醒」）
-- 状态：已实施（含修订 19，记录/统计合并方案 1）
+- 日期：2026-12-14（修订至 2026-12-15；修订 22：胶囊记录入口 `.screen:active` 只保留外描边，不再改内部阴影（删除 `--bevel-pressed`，不做按压凹凸特效）；修订 21：记录页明细内容包进独立滚动区 `#detailScroll`，明细与统计模式的 `#viewHistory` 都固定页头、`overflow: hidden; padding-right: 0`，滚动条只从页头下方开始、不伸进切换开关，模式切换或滚动时开关不再左右移动；修订 20：记录页页头去掉 `#historyHint` / `HISTORY_HINTS` 说明文字，拨码开关移到最右侧并加大为 96×32px（旋钮 40×24px、`translateX(46px)`、标签 46×24px），轨道按明细蓝 `#2b5a84` / 统计紫 `#5e3a8e` 分色，旋钮 180ms 滑动、背景与标签 180ms 过渡（`prefers-reduced-motion` 关闭），`.statsScroll` 顶部内缩 4px 让时间范围下拉 hover/focus 黑框不被上沿裁切；修订 19：记录页「明细 / 统计」两枚按钮改为单枚横向拨码开关（`#recordMode`，`role="switch"` + `aria-checked`，72×24px，旋钮 `translateX(34px)` 在左=明细 / 右=统计两档间切换；原 `.modeSeg` / `.modeBtn` 删除）；修订 18：胶囊 toast 与确认框改为固定宽 188px（`width: 188px; right: -2px`），与胶囊外框左右对齐，长文案在气泡内换行；修订 17：记录页「明细 / 统计」改为两枚独立 mini 实体按钮（`.btn.mini.modeBtn`，选中按下、另一枚弹起，外框尺寸不变），统计滚动区 `.statsScroll` 增加 `margin-top: 5px`、`.statsSince` 的 `margin-top` 归 0，让滚动条与平台芯片栏之间留出 5px 间隙；修订 16：顶层导航只保留「当前 / 记录 / 设置」三个标签，记录页页头新增「明细 / 统计」切换（默认明细）；原统计标签与 `#viewStats` 移除，统计内容并入 `#viewHistory` 的统计模式（`#viewHistory.mode-stats`），平台芯片、时间范围与图表只在统计模式出现；模式与统计选择只存内存；修订 15：胶囊记录入口 `.screen` 的 hover/按下/键盘焦点黑描边紧贴自身边框外侧（`outline-offset: 0`，无间隙）；修订 14：hover 外描边由白改黑，输入框/下拉框与胶囊记录入口统一使用 `#413f54`；修订 13：黄按钮文字改白字、胶囊时间悬停/按下描边、下拉框与文本输入框加 hover 白描边、设置页平台账号行等高且分割线加粗为 2px `#878fa5`；修订 12：重置由红改黄、编辑用时铅笔改蓝底白图标、记录页页头补「每条 AC 一行 · 绿色为本题最快」；修订 11：动作按钮全彩，弹窗与胶囊共用色调变量；修订 10：统计页时间范围移入滚动区、消除柱状图日期轴溢出与记录页「已 AC」残留；修订 9：完成按钮顶面内部包边由 `#7bd98f` 调暗为 `#55ad6b`，弹窗、胶囊图标与确认按钮一致；修订 8：PB 绿由 `#2fa84c` 加深为 `#1f7a38`；危险动作（重置/清空/删除记录及确认）统一红色，手动完成（标记 AC）及确认为绿色，胶囊图标与确认按钮同步；共享动作元数据新增 `success` 与 `actionTone()`；修订 7：统计页时间范围下拉补上黑框点击焦点，表单下拉框与文本输入框统一焦点框规范并写入 UI 规范文档；修订 6：PB 记录页与胶囊最快一条改为绿色加粗无阴影、胶囊去掉第 6 个记录按钮改为点击时间展开、面板与胶囊等宽 188px、统计页滚动条移入内容容器不再挤占芯片、二级标签与内容间距加大；修订 5：按验收反馈去掉统计页「最近刷新 PB」；记录页不合并同题，每条 AC 一行、同题最快一条带 PB 标记；容量策略为「本机全留、Gist 最近 3000 条 + 提醒」）
+- 状态：已实施（含修订 22，记录/统计合并方案 1）
 - 参与者：用户（qingzhixing）、lead
 
 ## 背景
@@ -42,7 +42,7 @@
 - **A. 汇总压在记录页顶部**：改动最小，但记录页会变长，统计只能做一行数字。
 - **B. 新增独立统计页签，平台页保留**：空间充足，但导航变 5 个，356px 下挤。
 - **C. 拆「记录/统计」，平台页并入统计**：用户提出；导航仍是 4 个，统计有独立空间，平台页的内容不会丢。后续被修订 16 取代。
-- **D.（修订 16 采纳，即样张方案 1）记录页内「明细 / 统计」切换**：顶层只留 当前 / 记录 / 设置；记录页页头右侧放一枚横向拨码开关（修订 19），默认明细，切到统计才显示平台标签、时间范围和图表；不压缩现有空间，筛选只在统计模式出现，不干扰改用时、删记录。
+- **D.（修订 16 采纳，即样张方案 1）记录页内「明细 / 统计」切换**：顶层只留 当前 / 记录 / 设置；记录页页头右侧放一枚横向拨码开关（修订 19；修订 20 加大为 96×32px 并靠右），默认明细，切到统计才显示平台标签、时间范围和图表；不压缩现有空间，筛选只在统计模式出现，不干扰改用时、删记录。
 
 选 D 的原因：保留 C 的全部统计内容与平台芯片拖拽，同时让顶层导航回到 3 个标签；平台和时间筛选只在统计模式出现，日常改用时、删记录不被干扰，改动成本低。
 
@@ -50,20 +50,21 @@
 
 ### 记录页
 
-- 页头模式切换：标题与 hint 之间放单枚横向拨码开关 `#recordMode.modeSwitch`（`button`，`role="switch"`，`aria-checked="false"` 默认在左=明细，`true` 在右=统计，`title` 分别为「切换到统计」/「切换到明细」）；外框固定 72×24px、白框凹槽轨道，内部 28×16px 旋钮，开启时 `transform: translateX(34px)`；两枚 34px 宽标签「明细」「统计」，当前档位深色、另一档白字。`#viewHistory` 默认 `mode-detail`，统计模式加 `mode-stats`。hint 在「每条 AC 一行 · 绿色为本题最快」与「只统计已 AC 的记录，未通过或中途取消不计」间切换。`setHistoryMode(mode)` 切 class、`aria-checked` / `title` 与提示，变化时重置记录页与 `.statsScroll` 的 `scrollTop`；点击整枚开关在明细/统计间切换。
+- 页头模式切换：页头只有标题「记录」和靠右的单枚横向拨码开关 `#recordMode.modeSwitch`（`button`，`role="switch"`，`aria-checked="false"` 默认在左=明细，`true` 在右=统计，`title` 分别为「切换到统计」/「切换到明细」），二者垂直居中（`#viewHistory .viewHead { align-items: center; }`、开关 `margin-left: auto`），不再有 `#historyHint` / `HISTORY_HINTS` 说明文字；外框固定 96×32px、白框凹槽轨道，内部 40×24px 凸起旋钮（`left: 3px; top: 2px`，外测 5×4），开启时 `transform: translateX(46px)`；两枚 46px 宽、24px 高的 12px 标签「明细」「统计」。轨道按档位分色：明细（`false`）背景 `#2b5a84`、内阴影 `inset 0 4px 0 #283a4e`、hover `#326b9d`；统计（`true`）背景 `#5e3a8e`、内阴影 `#382b4a`、hover `#7b4fb4`；当前档位标签 `#3f4152` 无阴影，另一档白字 `#f2f2f2` 带深色文字阴影。旋钮位移 `180ms cubic-bezier(0.23, 1, 0.32, 1)`，轨道背景/内阴影与标签颜色 `180ms ease` 过渡；`@media (prefers-reduced-motion: reduce)` 下三者过渡均关闭。`#viewHistory` 默认 `mode-detail`，统计模式加 `mode-stats`。`setHistoryMode(mode)` 切 class、`aria-checked` / `title`，变化时重置 `.detailScroll` 与 `.statsScroll` 的 `scrollTop`；点击整枚开关在明细/统计间切换。
 - 明细内容（默认）：
 - 正在解题（沿用 `activeList`）。
 - 最近 AC（沿用 `histList`，40 条）：每条 AC 一行，不再合并同题也不展开；编辑/删除沿用。同题多次 AC 时最快一条的用时用绿色加粗显示（无阴影、不写字），带 `title` 说明 PB；只有 1 条不标 PB。
 - 移除 `#ojStats` 网格（移入统计模式）；页头去掉残留的「已 AC」标记，只保留记录数。
+- 页头与明细内容分开滚动：页头固定，明细节点（两个分区标题、`#activeList`、`#histList`）包在 `#detailScroll.detailScroll.detailOnly` 内；`.detailScroll` 为 `flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 0 3px 0 0; overflow-y: auto`，子项 `flex-shrink: 0`。滚动条只从页头下方开始，不占页头宽度、不伸进切换开关；`#viewHistory.mode-detail, #viewHistory.mode-stats` 均为 `gap: 0; overflow: hidden; padding-right: 0`（修订 21）。
 
 ### 记录页 · 统计模式
 
-`#statsNav` 与 `#statsScroll` 位于 `#viewHistory` 内，带 `.statsOnly`；明细节点带 `.detailOnly`。明细模式隐藏统计节点，统计模式隐藏明细节点；原 `#viewStats` 已删除。布局（2026-12-15 起）：平台芯片栏 `.statsNav` 固定在内容区上方、不进入滚动容器；滚动条只出现在下方内容区，不再挤占二级芯片宽度；`.statsScroll` 与芯片栏之间留 5px 间隙，滚动条不贴住芯片栏。时间范围下拉 `label.statsSince` 放进 `.statsScroll` 顶部、三格数字之前，随内容一起滚动；原来的固定控件条 `.statsBar` 已删除，不再有悬浮效果和分割线下方残留空白。`.statsScroll` 的每个子项 `flex-shrink: 0`，柱状图按自然高度显示，日期轴不会溢出压住下方区块。
+`#statsNav` 与 `#statsScroll` 位于 `#viewHistory` 内，带 `.statsOnly`；明细节点（含 `#detailScroll`）带 `.detailOnly`。明细模式隐藏统计节点，统计模式隐藏明细节点；原 `#viewStats` 已删除。布局（2026-12-15 起）：页头与平台芯片栏 `.statsNav` 固定在内容区上方、不进入滚动容器；滚动条只出现在下方内容区（明细为 `.detailScroll`，统计为 `.statsScroll`），不再挤占二级芯片宽度，也不进入页头；`.statsScroll` 与芯片栏之间留 5px 间隙，滚动条不贴住芯片栏；`.statsScroll` 顶部内缩 4px（`padding: 4px 3px 0 0`），时间范围下拉 hover/focus 的 2px 黑色外描边完整显示、不被上沿裁切（修订 20）。时间范围下拉 `label.statsSince` 放进 `.statsScroll` 顶部、三格数字之前，随内容一起滚动；原来的固定控件条 `.statsBar` 已删除，不再有悬浮效果和分割线下方残留空白。`.statsScroll` 的每个子项 `flex-shrink: 0`，柱状图按自然高度显示，日期轴不会溢出压住下方区块。
 
 1. 平台：`#statsNav` 内「全部」芯片（固定首位、不可拖拽）+ 已启用平台芯片，顺序取 `platformOrder`，可拖拽改序并即时持久化（复用现有芯片拖拽与 `saveChipOrder` 通路）；样式复用现有 `.pchip`。芯片左对齐（`justify-content: flex-start`），按芯片数量（`nav.dataset.chipCount`）放宽 `max-width`：1 枚 108px、2 枚 100px、其余 96px；「全部」芯片用 `OJ.gemSvg("other")` + 「全部」文字。
 2. 时间窗：`.statsScroll` 顶部的 `#statsSince` 下拉，选项 `24 小时 / 3 天 / 7 天 / 14 天 / 30 天 / 3 个月 / 半年 / 1 年 / 全部`，默认 `7 天`；聚焦时沿用黑框焦点规范。
 
-下方数字、柱状图、平台分布与最近 AC 继续放在 `.statsScroll` 内（`flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 0 3px 0 0; overflow-y: auto`）。`#viewHistory.mode-stats` 为 `gap: 0; overflow: hidden; padding-right: 0`。`.statsNav` 设 `margin-top: 5px`，`.statsScroll` 设 `margin-top: 5px`，`.statsSince` 设 `margin-top: 0`，拉开二级标签与内容的间距，同时让滚动条起点离开芯片栏。
+下方数字、柱状图、平台分布与最近 AC 继续放在 `.statsScroll` 内（`flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 4px 3px 0 0; overflow-y: auto`）。`#viewHistory.mode-detail, #viewHistory.mode-stats` 为 `gap: 0; overflow: hidden; padding-right: 0`。`.statsNav` 设 `margin-top: 5px`，`.statsScroll` 设 `margin-top: 5px`，`.statsSince` 设 `margin-top: 0`，拉开二级标签与内容的间距，同时让滚动条起点离开芯片栏；顶部 4px 内边距给下拉的 2px 黑色外描边留出空间。
 
 内容：
 
@@ -83,6 +84,7 @@
 - 面板打开期间 `history` 变化要重绘：给现有 `storage.onChanged` 监听器（content.js:632-643，目前只处理 `settings`/`timers`）补 `changes.history` 分支，面板开着就重读并重绘。
 - 面板用 `position: absolute` 挂在 host 内（absolute 子元素不参与 `host.offsetWidth/offsetHeight`，避免拖拽钳制被撑大）：默认在胶囊上方 `bottom: calc(100% + 6px)`，上方空间不足时翻到下方；面板宽度 188px 与胶囊等宽，`right: -2px` 使面板外缘与胶囊外缘对齐（定位包含块是 `.pill` 的 padding box）；左右按 `pill.getBoundingClientRect()` 钳制在视口内。
 - 胶囊 toast（`.toast`）与确认框（`.confirm`）同样固定宽 188px、`right: -2px`，与胶囊外框左右对齐；toast 去掉 `white-space: nowrap`，两者加 `overflow-wrap: anywhere`，长文案在气泡内换行，不得撑宽或水平溢出（修订 18）。
+- 时间区 `.screen` 的按下态只保留紧贴边框的 2px 黑色外描边（`outline: 2px solid #413f54; outline-offset: 0`），不再改内部阴影，`--bevel-pressed` 已删除；基础态仍为 `box-shadow: var(--bevel-sunken)`（修订 22）。
 - `onPointerDown`（content.js:292-301）除 `button` 外还要排除面板区域（`e.target.closest(".recordsPanel")`）；点击时间区 `.screen` 与拖动区分：pointerdown 只记录起点，pointermove 位移超过 3px 才进入拖动并移动胶囊，pointerup 时若未拖动且起点在 `.screen` 上则开关面板，拖动则不触发开关。
 - 内容：题名（单行截断）、平台 · pid、`N 次 AC · 最快 12:04`（不再出现「PB」字样）、最近 5 条（日期、用时；最快一条用时绿色加粗，不再加 PB 文字徽标）。
 - 关闭：再次点击时间、点面板外、Esc；无记录时显示「还没有 AC 记录」。
@@ -144,6 +146,9 @@
 - 修订 13（2026-12-15，按用户反馈）：黄色动作按钮（含胶囊确认按钮）文字由 `#33270a` 改为 `#f2f2f2`，文字阴影加深为 `#4d3a0a`；胶囊记录入口 `.screen` 增加 hover 白色外描边与 `:active` 深色外描边 + 按下内阴影；下拉框与文本输入框（含 `.backupText`）增加 hover 白描边，禁用/只读/聚焦时不覆盖既有状态；设置页平台账号改成等高 flex 三段结构（无账号或提示的平台保留空占位），行间分割线改为 2px `#878fa5` 且每行都保留。
 - 修订 14（2026-12-15，按用户反馈）：下拉框与文本输入框（含 `.backupText`）hover 外描边由白色改为项目黑框色 `#413f54`；胶囊记录入口 `.screen` hover 外描边同步改为 `#413f54`；输入框仍保留 hover 时的 `border-color:#fcfcfc` 与内阴影，按下/聚焦与几何不变。
 - 修订 15（2026-12-15，按用户反馈）：胶囊记录入口 `.screen` 的 hover、按下与 `:focus-visible` 黑色描边由 `outline-offset: 2px`（与 `.screen` 边框间留 2px 空隙）改为 `outline-offset: 0`，紧贴自身边框外侧一圈；边框、按下内阴影与几何不变。
+- 修订 22（2026-12-15，按用户反馈）：胶囊记录入口 `.screen` 的按下态不再改内部阴影（去掉 `--bevel-pressed` 与 `:active` 的 `box-shadow`），只保留紧贴边框的 2px 黑色外描边（`outline-offset: 0`）；基础态 `box-shadow: var(--bevel-sunken)` 不变。`tests/run-tests.js` 同步移除按压内阴影断言。
+- 修订 21（2026-12-15，按用户反馈）：明细内容包进 `#detailScroll.detailScroll.detailOnly`，页头与滚动分离，明细滚动条只从页头下方开始、不再把右对齐的开关挤动；`#viewHistory.mode-detail, #viewHistory.mode-stats` 统一 `gap: 0; overflow: hidden; padding-right: 0`，`.detailScroll` 与 `.statsScroll` 均为 `flex: 1 1 auto; min-height: 0; overflow-y: auto`；`setHistoryMode` / `showView` 重置明细滚动；预览测试与契约测试同步覆盖 `#detailScroll`。
+- 修订 20（2026-12-15，按用户反馈）：记录页页头去掉 `#historyHint` 与 `HISTORY_HINTS`，开关改为靠右（`margin-left: auto`）并与标题垂直居中；外框 96×32px、旋钮 40×24px（`translateX(46px)`，位移 46px）、标签 46×24px 12px 字；轨道按档位分色（明细 `#2b5a84` / 内阴影 `#283a4e` / hover `#326b9d`，统计 `#5e3a8e` / `#382b4a` / hover `#7b4fb4`），当前档位标签 `#3f4152`、另一档白字，旋钮 180ms 滑动与背景/标签颜色 180ms 过渡，`prefers-reduced-motion` 关闭动画；`.statsScroll` 顶部内缩 4px（`padding: 4px 3px 0 0`），修复时间范围下拉 hover 黑框顶部被芯片栏/滚动容器裁切。
 - 修订 19（2026-12-15，按用户反馈）：记录页「明细 / 统计」从两枚独立 mini 按钮改为单枚横向拨码开关 `#recordMode.modeSwitch`（`role="switch"` + `aria-checked`，72×24px，白框凹槽轨道 + 28×16px 浅色凸起旋钮）；关闭（`aria-checked="false"`）旋钮在左显示明细，点击滑到右（`translateX(34px)`，`aria-checked="true"`）显示统计，再点滑回左侧；当前档位标签深色、另一档白字；原 `.modeSeg` / `.modeBtn` 规则与两按钮结构删除，模式显隐、`HISTORY_HINTS` 与统计选择保留。
 - 修订 18（2026-12-15，按用户反馈）：胶囊 toast（`.toast`）与确认框（`.confirm`）改为固定宽 188px、`right: -2px`，与胶囊外框左右对齐；toast 去掉 `white-space: nowrap`，两者加 `overflow-wrap: anywhere`，长文案在气泡内换行不撑宽；`tests/preview-pill.html` 新增 `?bubbletest=1`。
 - 修订 17（2026-12-15，按用户反馈）：记录页「明细 / 统计」改为两枚独立 mini 实体按钮（`.btn.mini.modeBtn`，高 24px，间距 4px），选中的一枚常驻按下（`::before top 4px`、`::after inset 6px 2px 2px`、上 8px 下 4px 内边距）、另一枚弹起，外框尺寸保持不变；`.statsScroll` 增加 `margin-top: 5px`、`.statsSince` 的 `margin-top` 改为 0，统计滚动条与平台芯片栏之间留出 5px 间隙。
@@ -185,12 +190,12 @@
 - `render()` 改为 `renderNow(); renderHistory(); renderStats(); renderSettings();`。
 - `showView` 删除 `if (name === "platform") showPlatform(...)` 分支。
 - 新增 `renderStats()`、柱状图、平台芯片（点击切 `statsPlatform`）、时间窗 `<select>`；记录页每条 AC 一行，同题最快一条在行内标 PB（修订 6 起不再做同题展开）。
-- 修订 16：新增 `historyMode`（默认 `detail`）、`HISTORY_HINTS`、`setHistoryMode(mode)`、`setupHistoryMode()`；`showView` 重置当前视图与 `.statsScroll` 的滚动；`render()` 仍始终调用 `renderStats()`（即使当前在明细模式）；删除 `$("statsHint")` 赋值；`buildOjToggles` 的提示改为「在记录页统计中显示 …」。
+- 修订 16：新增 `historyMode`（默认 `detail`）、`setHistoryMode(mode)`、`setupHistoryMode()`；`showView` 重置当前视图与 `.statsScroll` 的滚动；`render()` 仍始终调用 `renderStats()`（即使当前在明细模式）；删除 `$("statsHint")` 赋值；`buildOjToggles` 的提示改为「在记录页统计中显示 …」。修订 20 删除 `HISTORY_HINTS` 与 `$("historyHint")` 赋值，`setHistoryMode` 只切模式、`aria-checked` / `title` 与滚动区；修订 21 的 `setHistoryMode` 变化时重置 `#detailScroll.scrollTop`，`showView` 用 `activeView.querySelector(".detailScroll")` 一并重置明细滚动区。
 
 `popup.html` / `popup.css`：
 
 - 删除导航按钮 `data-view="platform"`（popup.html:26）与 `#viewPlatform` 整段（popup.html:63-68）。
-- 统计内容（平台芯片容器、时间窗下拉、三格数字、柱状图、分布、平台最近 AC）现在放在 `#viewHistory` 内并带 `.statsOnly`；修订 16 起删除旧 `#viewStats` 与统计导航标签，新增 `#recordMode`、`#historyHint`、`.detailOnly` / `.statsOnly` 与 `#viewHistory.mode-stats` 布局规则；修订 19 把 `#recordMode` 从两枚 `.btn.mini.modeBtn` 实体按钮改为单枚 `.modeSwitch` 横向拨码开关（`role="switch"` + `aria-checked`，72×24px，旋钮 28×16px、`translateX(34px)`），删除 `.modeSeg` / `.modeBtn` 样式；修订 17 给 `.statsScroll` 增加 `margin-top: 5px`、`.statsSince` 的 `margin-top` 改为 0，滚动条与平台芯片栏留 5px 间隙；修订 10 起固定控件条 `.statsBar` 已删除，`.statsScroll` 为独立滚动容器。
+- 统计内容（平台芯片容器、时间窗下拉、三格数字、柱状图、分布、平台最近 AC）现在放在 `#viewHistory` 内并带 `.statsOnly`；修订 16 起删除旧 `#viewStats` 与统计导航标签，新增 `#recordMode`、`.detailOnly` / `.statsOnly` 与 `#viewHistory.mode-stats` 布局规则（`#historyHint` 已在修订 20 删除）；修订 19 把 `#recordMode` 从两枚 `.btn.mini.modeBtn` 实体按钮改为单枚 `.modeSwitch` 横向拨码开关（`role="switch"` + `aria-checked`），删除 `.modeSeg` / `.modeBtn` 样式；修订 20 将开关调整为 96×32px、旋钮 40×24px、`translateX(46px)`、标签 46×24px，去掉页头说明文字并靠右，增加蓝/紫分色与 180ms 过渡（含 reduced-motion），`.statsScroll` 顶部内缩 4px；修订 21 新增 `#detailScroll` 明细独立滚动区，`.detailScroll` 与 `.statsScroll` 一样 `flex: 1 1 auto; min-height: 0; overflow-y: auto`，两模式共用 `#viewHistory.mode-detail, #viewHistory.mode-stats { gap: 0; overflow: hidden; padding-right: 0 }`；修订 17 给 `.statsScroll` 增加 `margin-top: 5px`、`.statsSince` 的 `margin-top` 改为 0，滚动条与平台芯片栏留 5px 间隙；修订 10 起固定控件条 `.statsBar` 已删除，`.statsScroll` 为独立滚动容器。
 - 设置页说明文案（popup.html:90）由「关闭后该 OJ 会从「平台」页隐藏…」改为「关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留」。
 
 `common.js` 其他：
@@ -206,7 +211,7 @@
 
 `tests/run-tests.js`：为纯函数补用例（空历史、边界恰好落在窗口两端、同题多条、并列 PB、streak 今天/昨天/断档、各时间窗桶数与末桶标签），全部传固定 `now`。
 
-`tests/preview.html`：SAMPLE 补同题多条与跨天数据；提供 `openHistoryMode(mode)` 先打开记录页、必要时点 `#recordMode` 切模式；`?view=stats` 兼容映射为 history + mode=stats，`?mode=` 默认打开记录页；新增 `?recordmodetest=1` 检查三标签、默认明细、单枚拨码开关的结构/尺寸/旋钮位移/标签颜色与 aria 状态、模式切换显隐与提示文案，以及再次点击回到明细；统计检查在统计模式下运行（7 个平台芯片需 `tabtest=1` 启用全部 OJ），并校验芯片栏到 `.statsScroll` 的 5px 间隙与 `.statsSince` 的 0 外边距；历史页检查（295-326）同步去掉 `#ojStats`，PB 检查在默认明细模式运行。
+`tests/preview.html`：SAMPLE 补同题多条与跨天数据；提供 `openHistoryMode(mode)` 先打开记录页、必要时点 `#recordMode` 切模式；`?view=stats` 兼容映射为 history + mode=stats，`?mode=` 默认打开记录页；新增 `?recordmodetest=1` 检查三标签、无页头提示、默认明细、单枚拨码开关（96×32、旋钮 40×24、左 5→51、位移 46、轨道背景蓝/紫、180ms 过渡/transitionend、标签色）与 aria 状态、模式切换显隐，以及明细滚动区（`#detailScroll` 在页头下方、视图不滚、滚动后开关不动、切到统计隐藏、`#recordMode` left 全程一致、再点回明细）和再次点击回到明细；统计检查在统计模式下运行（7 个平台芯片需 `tabtest=1` 启用全部 OJ），并校验芯片栏到 `.statsScroll` 的 5px 间隙、`.statsScroll` 顶部 4px 内缩（`.statsSince` 顶到滚动容器顶部 ≥ 3.5px）与 `.statsSince` 的 0 外边距；历史页检查（295-326）同步去掉 `#ojStats` 与页头 hint，PB 检查在默认明细模式运行。
 
 `tests/preview-pill.html`：由 `actionSpecs` 生成 5 个按钮，不再手工补 `#btnRecords`；时间区带记录面板所需的 ARIA；新增一个「面板展开」示例块；新增 `?bubbletest=1` 检查 toast / confirm 与胶囊外框等宽、左右对齐且长文案在固定宽度内换行（修订 18）。
 
@@ -215,8 +220,8 @@
 - `node --check common.js background.js content.js popup.js` 通过。
 - `node tests/run-tests.js` 全绿（含新增用例）。
 - `python scripts/package.py` 能出包。
-- `tests/preview.html`：记录页切到统计模式后，7 天 / 30 天 / 全部间切换正常；切回明细隐藏统计内容与筛选；「明细 / 统计」为单枚横向拨码开关：默认旋钮在左（明细）、点一下滑到右（统计）、再点回左，外框 72×24px 不变，统计滚动条与平台芯片栏之间留 5px 间隙；注意 iframe 高 660px，**真实弹窗只有 600px**（popup.css:44），高度验收要以 600px 为准另看。
-- `tests/preview-pill.html`：5 个按钮在 5 种状态下不换行、不溢出；toast 与确认框宽 188px、与胶囊左右对齐且长文案在气泡内换行；点击时间区打开/关闭面板，拖动胶囊不会误触；面板在视口顶部/底部时自动翻转且不出界；在面板上拖动不会移动胶囊。
+- `tests/preview.html`：记录页切到统计模式后，7 天 / 30 天 / 全部间切换正常；切回明细隐藏统计内容与筛选；「明细 / 统计」为单枚横向拨码开关：默认旋钮在左（明细）、点一下滑到右（统计）并 180ms 滑动、再点回左，外框 96×32px 不变、轨道随档位蓝/紫切换、页头无说明文字；明细滚动条从页头下方开始，滚动或切换模式时开关不位移；统计滚动条与平台芯片栏之间留 5px 间隙，顶部内缩 4px 保证时间范围下拉 hover/focus 黑框不被裁切；注意 iframe 高 660px，**真实弹窗只有 600px**（popup.css:44），高度验收要以 600px 为准另看。
+- `tests/preview-pill.html`：5 个按钮在 5 种状态下不换行、不溢出；toast 与确认框宽 188px、与胶囊左右对齐且长文案在气泡内换行；点击时间区打开/关闭面板，拖动胶囊不会误触；面板在视口顶部/底部时自动翻转且不出界；在面板上拖动不会移动胶囊；胶囊时间按下只保留外描边、内部阴影不变（修订 22）。
 - 边界：history 为空、1 条、同题 5 条、`durationMs` 缺失、跨本地午夜、全部窗口超过 24 个月。
 - 无障碍：记录页模式开关是 `role="switch"` + `aria-checked`，带 `aria-label` 与动作提示 `title`；平台芯片与时间窗有可读标签；PB 标记带 `title` 说明；时间区与面板有 `aria-label` / `aria-expanded`。
 - 本机记录超过 1 万条后统计与同题历史仍正常渲染，且不被截断；Gist 上传文件体积 < 700KB 时无提醒，构造接近预算的样本时设置页出现提醒。
@@ -229,7 +234,7 @@
 - 统计模式平台芯片栏固定在滚动区上方，600px 弹窗内可用内容高度更小，图表区域相应变短（滚动条已限制在 `.statsScroll` 内，不挤占芯片宽度；时间范围随内容滚动）。
 - 胶囊记录入口改为点击时间区后，必须用 3px 阈值区分点击与拖动；时间区是 `span`，键盘可达性由 `role="button"` + Enter/Space 手动补齐。
 - 统计模式芯片拖拽：要保证「全部」芯片不被拖动、也不会被插到平台芯片右边。
-- `.view` 是 flex 列滚动容器：内容超高时子元素默认会被压扁（`.statsChart` 的 `min-height` 会把收缩下限钉死），柱状图轴会溢出叠到下一节；已用 `.view > * { flex-shrink: 0 }` 让子元素保持内容高度、由 `.view` 滚动。
+- 记录页的 `.view` 不再自身滚动（两模式均 `overflow: hidden; padding-right: 0`），滚动交给 `.detailScroll` / `.statsScroll`；flex 列滚动容器里子元素默认会被压扁（`.statsChart` 的 `min-height` 会把收缩下限钉死），柱状图轴会溢出叠到下一节，因此两者都有 `> * { flex-shrink: 0 }` 让子元素保持内容高度。
 
 ## 版本
 

@@ -2275,9 +2275,12 @@ function testUiCssContracts() {
     /\.backupText:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
     hoverRule && /outline: 2px solid var\(--edge\);/.test(hoverRule[0]) &&
     !/var\(--hi\)/.test(hoverRule[0]));
-  ok("胶囊时间 hover/按下/键盘焦点描边紧贴边框",
+  ok("胶囊时间 hover/按下/键盘焦点描边紧贴边框且按下不改内部阴影",
     /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 0; \}/.test(contentJs) &&
-    /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 0; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs) &&
+    /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 0; \}/.test(contentJs) &&
+    !/\.screen:active \{[^}]*box-shadow/.test(contentJs) &&
+    /\.screen \{[^}]*box-shadow: var\(--bevel-sunken\);/.test(contentJs) &&
+    !/--bevel-pressed/.test(contentJs) &&
     /\.screen:focus-visible \{ outline: 2px solid #413f54; outline-offset: 0; \}/.test(contentJs));
   ok("胶囊气泡与确认框同胶囊等宽",
     /\.pill \{[^}]*width: 188px; max-width: 300px;/.test(contentJs) &&
@@ -2310,32 +2313,48 @@ function testUiCssContracts() {
     popupHtml.indexOf('modeSeg') < 0 &&
     popupHtml.indexOf('modeBtn') < 0 &&
     popupHtml.indexOf('data-history-mode') < 0 &&
-    popupHtml.indexOf('<span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>') >= 0 &&
+    popupHtml.indexOf('id="historyHint"') < 0 &&
+    popupHtml.indexOf('<h2><span class="statusMark" aria-hidden="true"></span>记录</h2>') >= 0 &&
+    popupHtml.indexOf('<div class="detailScroll detailOnly" id="detailScroll">') >= 0 &&
+    popupHtml.indexOf('id="detailScroll"') > popupHtml.indexOf('id="recordMode"') &&
+    popupHtml.indexOf('id="detailScroll"') < popupHtml.indexOf('<div id="activeList"') &&
     (popupHtml.match(/<div class="sectionHead detailOnly">/g) || []).length === 2 &&
     popupHtml.indexOf('<div id="activeList" class="list history detailOnly"></div>') >= 0 &&
     popupHtml.indexOf('<div id="histList" class="list history detailOnly"></div>') >= 0 &&
     popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>') >= 0 &&
     popupHtml.indexOf('<div class="statsScroll statsOnly" id="statsScroll">') >= 0);
   ok("记录页模式样式与显隐规则",
-    /\.modeSwitch \{[^}]*width: 72px;[^}]*height: 24px;[^}]*border: 2px solid #f2f2f2;[^}]*box-shadow: inset 0 4px 0 #696d88;/.test(popupCss) &&
-    /\.modeKnob \{[^}]*top: 2px;[^}]*left: 3px;[^}]*width: 28px;[^}]*height: 16px;/.test(popupCss) &&
-    popupCss.indexOf('.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(34px); }') >= 0 &&
-    popupCss.indexOf('.modeLabelDetail { left: 0; }') >= 0 &&
-    popupCss.indexOf('.modeLabelStats { left: 34px; }') >= 0 &&
+    /\.modeSwitch \{[^}]*width: 96px;[^}]*height: 32px;[^}]*margin: 0 0 0 auto;[^}]*background: #2b5a84;[^}]*border: 2px solid #f2f2f2;[^}]*box-shadow: inset 0 4px 0 #283a4e;[^}]*font: 600 12px\/1 var\(--font\);[^}]*transition: background-color 180ms ease, box-shadow 180ms ease;/.test(popupCss) &&
+    /\.modeSwitch\[aria-checked="true"\] \{[^}]*background: #5e3a8e;[^}]*box-shadow: inset 0 4px 0 #382b4a;/.test(popupCss) &&
+    popupCss.indexOf(".modeSwitch:hover { background: #326b9d; }") >= 0 &&
+    popupCss.indexOf('.modeSwitch[aria-checked="true"]:hover { background: #7b4fb4; }') >= 0 &&
+    /\.modeKnob \{[^}]*top: 2px;[^}]*left: 3px;[^}]*width: 40px;[^}]*height: 24px;[^}]*transition: transform 180ms cubic-bezier\(0\.23, 1, 0\.32, 1\);/.test(popupCss) &&
+    popupCss.indexOf('.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(46px); }') >= 0 &&
+    /\.modeLabel \{[^}]*top: 2px;[^}]*width: 46px;[^}]*height: 24px;[^}]*line-height: 24px;[^}]*text-shadow: 0 1px 0 #283a4e;[^}]*transition: color 180ms ease, text-shadow 180ms ease;/.test(popupCss) &&
+    popupCss.indexOf(".modeLabelDetail { left: 0; }") >= 0 &&
+    popupCss.indexOf(".modeLabelStats { left: 46px; }") >= 0 &&
+    popupCss.indexOf('.modeSwitch[aria-checked="true"] .modeLabel { text-shadow: 0 1px 0 #382b4a; }') >= 0 &&
     /\.modeSwitch\[aria-checked="false"\] \.modeLabelDetail,\s*\.modeSwitch\[aria-checked="true"\] \.modeLabelStats \{/.test(popupCss) &&
+    popupCss.indexOf("#viewHistory .viewHead { align-items: center; }") >= 0 &&
+    /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.modeSwitch,[\s\S]*?\.modeKnob,[\s\S]*?\.modeLabel \{ transition: none; \}/.test(popupCss) &&
     popupCss.indexOf(".modeSeg") < 0 &&
     popupCss.indexOf(".modeBtn") < 0 &&
-    /#viewHistory\.mode-stats \{[^}]*gap: 0;[^}]*overflow: hidden;[^}]*padding-right: 0;/.test(popupCss) &&
+    /#viewHistory\.mode-detail,\s*#viewHistory\.mode-stats \{[^}]*gap: 0;[^}]*overflow: hidden;[^}]*padding-right: 0;/.test(popupCss) &&
+    /\.detailScroll \{[^}]*flex: 1 1 auto;[^}]*min-height: 0;[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: 5px;[^}]*padding: 0 3px 0 0;[^}]*overflow-y: auto;/.test(popupCss) &&
+    popupCss.indexOf(".detailScroll > * { flex-shrink: 0; }") >= 0 &&
     popupCss.indexOf("#viewHistory.mode-detail .statsOnly { display: none; }") >= 0 &&
     popupCss.indexOf("#viewHistory.mode-stats .detailOnly { display: none !important; }") >= 0 &&
     popupCss.indexOf("#viewStats") < 0);
-  ok("统计滚动区与平台芯片栏留 5px 间隙",
-    /\.statsScroll \{[^}]*gap: 5px;[^}]*margin-top: 5px;[^}]*overflow-y: auto;/.test(popupCss) &&
+  ok("统计滚动区与平台芯片栏留 5px 间隙且顶部内缩 4px",
+    /\.statsScroll \{[^}]*gap: 5px;[^}]*margin-top: 5px;[^}]*padding: 4px 3px 0 0;[^}]*overflow-y: auto;/.test(popupCss) &&
     /\.statsSince \{[^}]*margin-top: 0;/.test(popupCss));
-  ok("记录页模式脚本切换显隐并保留统计选择",
+  ok("记录页模式脚本切换显隐、重置两滚动区并保留统计选择",
     popupJs.indexOf('var historyMode = "detail";') >= 0 &&
-    popupJs.indexOf('detail: "每条 AC 一行 · 绿色为本题最快",') >= 0 &&
-    popupJs.indexOf('stats: "只统计已 AC 的记录，未通过或中途取消不计"') >= 0 &&
+    popupJs.indexOf("HISTORY_HINTS") < 0 &&
+    popupJs.indexOf("historyHint") < 0 &&
+    popupJs.indexOf('var detailScroller = $("detailScroll");') >= 0 &&
+    popupJs.indexOf('if (detailScroller) detailScroller.scrollTop = 0;') >= 0 &&
+    popupJs.indexOf('activeView.querySelector(".detailScroll")') >= 0 &&
     popupJs.indexOf('function setHistoryMode(mode) {') >= 0 &&
     popupJs.indexOf('function setupHistoryMode() {') >= 0 &&
     popupJs.indexOf('view.classList.toggle("mode-detail", next === "detail");') >= 0 &&
@@ -2346,7 +2365,6 @@ function testUiCssContracts() {
     popupJs.indexOf('toggle.addEventListener("click", function () {') >= 0 &&
     popupJs.indexOf('setHistoryMode(historyMode === "stats" ? "detail" : "stats");') >= 0 &&
     popupJs.indexOf('buttons[i].setAttribute("aria-pressed"') < 0 &&
-    popupJs.indexOf('if (hint) hint.textContent = HISTORY_HINTS[next];') >= 0 &&
     popupJs.indexOf('setupTabs();') >= 0 &&
     popupJs.indexOf('setupTabs();') < popupJs.indexOf('setupHistoryMode();') &&
     popupJs.indexOf('label.title = "在记录页统计中显示 " + meta.name;') >= 0 &&

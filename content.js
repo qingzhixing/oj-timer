@@ -25,7 +25,6 @@
       --accent-dk: #5e3a8e;
       --bevel-raised: inset 0 2px 0 #adb0c4, inset 0 -4px 0 #878fa5;
       --bevel-sunken: inset 0 4px 0 #696d88;
-      --bevel-pressed: inset 0 2px 0 #696d88;
       --frame: 2px solid var(--edge-soft);
       --frame-strong: 2px solid var(--edge);
     }
@@ -52,7 +51,8 @@
       box-shadow: var(--bevel-sunken); cursor: pointer;
     }
     .screen:hover { outline: 2px solid var(--edge); outline-offset: 0; }
-    .screen:active { outline: 2px solid #413f54; outline-offset: 0; box-shadow: var(--bevel-pressed); }
+    /* 按下只保留外描边，不改内部阴影（时间区不做按压凹凸特效）。 */
+    .screen:active { outline: 2px solid #413f54; outline-offset: 0; }
     .screen:focus-visible { outline: 2px solid #413f54; outline-offset: 0; }
     .time {
       display: block; color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f;

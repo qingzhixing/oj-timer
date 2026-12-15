@@ -67,12 +67,13 @@
               <span class="modeLabel modeLabelDetail" aria-hidden="true">明细</span>
               <span class="modeLabel modeLabelStats" aria-hidden="true">统计</span>
             </button>
-            <span class="hint" id="historyHint">每条 AC 一行 · 绿色为本题最快</span>
           </div>
-          <div class="sectionHead detailOnly"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>
-          <div id="activeList" class="list history detailOnly"></div>
-          <div class="sectionHead detailOnly"><h3>最近 AC</h3><span class="hint" id="histHint"></span></div>
-          <div id="histList" class="list history detailOnly"></div>
+          <div class="detailScroll detailOnly" id="detailScroll">
+            <div class="sectionHead detailOnly"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>
+            <div id="activeList" class="list history detailOnly"></div>
+            <div class="sectionHead detailOnly"><h3>最近 AC</h3><span class="hint" id="histHint"></span></div>
+            <div id="histList" class="list history detailOnly"></div>
+          </div>
           <div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>
           <div class="statsScroll statsOnly" id="statsScroll">
             <label class="statsSince"><span>时间范围</span>

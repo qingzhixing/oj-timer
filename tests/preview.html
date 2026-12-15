@@ -1414,11 +1414,12 @@
           if (!view.classList.contains("mode-stats")) return fail("not stats mode");
           var toggle = d.getElementById("recordMode");
           if (!toggle || toggle.getAttribute("role") !== "switch" || toggle.getAttribute("aria-checked") !== "true") return fail("stats toggle off");
-          var hint = d.getElementById("historyHint");
-          if (!hint || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("hint=" + (hint && hint.textContent));
+          if (d.getElementById("historyHint") || d.querySelector("#viewHistory .viewHead .hint")) return fail("head hint still present");
           if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
           var activeList = d.getElementById("activeList");
           if (activeList && w.getComputedStyle(activeList).display !== "none") return fail("detail shown in stats");
+          var detailScroller = d.getElementById("detailScroll");
+          if (detailScroller && w.getComputedStyle(detailScroller).display !== "none") return fail("detail scroll shown in stats");
           var nav = d.getElementById("statsNav");
           var scroller = d.getElementById("statsScroll");
           if (!scroller) return fail("no stats scroll");
@@ -1428,8 +1429,11 @@
           if (!sinceInScroll || sinceInScroll.closest("#statsScroll") !== scroller) return fail("time range outside scroll");
           if (w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
           if (w.getComputedStyle(scroller).marginTop !== "5px") return fail("scroll margin=" + w.getComputedStyle(scroller).marginTop);
+          if (w.getComputedStyle(scroller).paddingTop !== "4px") return fail("scroll padding-top=" + w.getComputedStyle(scroller).paddingTop);
           var scrollerGap = scroller.getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
           if (!(scrollerGap >= 4.5)) return fail("chips-scroll gap=" + scrollerGap.toFixed(1));
+          var topRoom = d.getElementById("statsSince").getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+          if (!(topRoom >= 3.5)) return fail("since top room=" + topRoom.toFixed(1));
           if (nav.dataset.chipCount !== "7") return fail("chip count=" + nav.dataset.chipCount);
           var chips = nav.querySelectorAll(".pchip[data-platform]");
           if (chips.length !== 7) return fail("chips=" + chips.length);
@@ -1475,8 +1479,7 @@
       if (tab) tab.click();
       setTimeout(function () {
         try {
-          var histHint = d.querySelector("#viewHistory .viewHead .hint");
-          if (!histHint || histHint.textContent.indexOf("每条 AC 一行") < 0) return fail("head hint");
+          if (d.getElementById("historyHint") || d.querySelector("#viewHistory .viewHead .hint")) return fail("head hint still present");
           /* 每条 AC 一行：同题两条各占一行，最快的一条用时用绿色标出。 */
           var items = d.querySelectorAll("#histList .item.hist");
           if (items.length !== 4) return fail("items=" + items.length);
@@ -1617,8 +1620,10 @@
       var view = d.getElementById("viewHistory");
       if (!view || !view.classList.contains("active")) return fail("history not active");
       if (!view.classList.contains("mode-detail")) return fail("not default detail");
-      var hint = d.getElementById("historyHint");
-      if (!hint || hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint=" + (hint && hint.textContent));
+      if (d.getElementById("historyHint") || d.querySelector("#viewHistory .viewHead .hint")) return fail("head hint still present");
+      var head = view.querySelector(".viewHead");
+      var heading = head && head.querySelector("h2");
+      if (!heading || heading.textContent.trim() !== "记录") return fail("heading=" + (heading && heading.textContent));
       var statsNav = d.getElementById("statsNav");
       if (!statsNav || w.getComputedStyle(statsNav).display !== "none") return fail("stats shown in detail");
       var activeList = d.getElementById("activeList");
@@ -1636,52 +1641,131 @@
       var statsLabel = toggle.querySelector(".modeLabelStats");
       if (!knob || !detailLabel || !statsLabel) return fail("missing toggle parts");
       if (detailLabel.textContent !== "明细" || statsLabel.textContent !== "统计") return fail("labels=" + detailLabel.textContent + "/" + statsLabel.textContent);
-      if (toggle.offsetWidth !== 72 || toggle.offsetHeight !== 24) return fail("toggle size=" + toggle.offsetWidth + "x" + toggle.offsetHeight);
+      if (toggle.offsetWidth !== 96 || toggle.offsetHeight !== 32) return fail("toggle size=" + toggle.offsetWidth + "x" + toggle.offsetHeight);
+      var headStyle = w.getComputedStyle(head);
+      var headRect = head.getBoundingClientRect();
+      var toggleRect = toggle.getBoundingClientRect();
+      var headingRect = heading.getBoundingClientRect();
+      var contentRight = headRect.right - parseFloat(headStyle.borderRightWidth) - parseFloat(headStyle.paddingRight);
+      var rightGap = contentRight - toggleRect.right;
+      if (Math.abs(rightGap) > 0.6) return fail("toggle right gap=" + rightGap.toFixed(1));
+      if (Math.abs((toggleRect.top + toggleRect.height / 2) - (headingRect.top + headingRect.height / 2)) > 0.6) {
+        return fail("toggle not centered with heading");
+      }
+      /* 明细滚动区只从页头下方开始：滚动条不进入切换按钮这一行，滚动内容时按钮不位移。 */
+      var detailScroller = d.getElementById("detailScroll");
+      if (!detailScroller || detailScroller.closest("#viewHistory") !== view) return fail("no detail scroll");
+      var detailStyle = w.getComputedStyle(detailScroller);
+      if (detailStyle.display === "none" || detailStyle.overflowY !== "auto") {
+        return fail("detail scroll=" + detailStyle.display + "/" + detailStyle.overflowY);
+      }
+      if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view scrolls in detail");
+      var detailBox = detailScroller.getBoundingClientRect();
+      if (detailBox.top < toggleRect.bottom + 0.5) {
+        return fail("detail scrollbar reaches toggle " + detailBox.top.toFixed(1) + "<" + (toggleRect.bottom + 0.5).toFixed(1));
+      }
+      if (detailScroller.scrollHeight <= detailScroller.clientHeight + 1) return fail("detail not scrollable");
+      detailScroller.scrollTop = 40;
+      if (detailScroller.scrollTop < 1) return fail("detail did not scroll");
+      var scrolledToggle = toggle.getBoundingClientRect();
+      if (Math.abs(scrolledToggle.left - toggleRect.left) > 0.5 || Math.abs(scrolledToggle.top - toggleRect.top) > 0.5) {
+        return fail("toggle moved with detail scroll");
+      }
+      detailScroller.scrollTop = 0;
       function knobOffset() {
         var tr = toggle.getBoundingClientRect();
         var kr = knob.getBoundingClientRect();
         return { left: kr.left - tr.left, top: kr.top - tr.top, w: kr.width, h: kr.height };
       }
       function labelColor(el) { return w.getComputedStyle(el).color; }
+      function switchBg() { return w.getComputedStyle(toggle).backgroundColor; }
       var atLeft = knobOffset();
-      if (Math.abs(atLeft.left - 5) > 0.5 || Math.abs(atLeft.top - 4) > 0.5 || Math.abs(atLeft.w - 28) > 0.5 || Math.abs(atLeft.h - 16) > 0.5) {
+      if (Math.abs(atLeft.left - 5) > 0.5 || Math.abs(atLeft.top - 4) > 0.5 || Math.abs(atLeft.w - 40) > 0.5 || Math.abs(atLeft.h - 24) > 0.5) {
         return fail("knob left=" + JSON.stringify(atLeft));
       }
       if (labelColor(detailLabel) !== "rgb(63, 65, 82)" || labelColor(statsLabel) !== "rgb(242, 242, 242)") {
         return fail("detail label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
       }
-      toggle.click();
-      if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
-      if (toggle.getAttribute("aria-checked") !== "true") return fail("stats toggle off");
-      if (toggle.title !== "切换到明细") return fail("stats title=" + toggle.title);
-      var atRight = knobOffset();
-      if (Math.abs(atRight.left - 39) > 0.5 || Math.abs(atRight.top - 4) > 0.5) return fail("knob right=" + JSON.stringify(atRight));
-      if (labelColor(detailLabel) !== "rgb(242, 242, 242)" || labelColor(statsLabel) !== "rgb(63, 65, 82)") {
-        return fail("stats label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+      if (switchBg() !== "rgb(43, 90, 132)") return fail("detail track=" + switchBg());
+      var knobStyle = w.getComputedStyle(knob);
+      if (knobStyle.transitionProperty.indexOf("transform") < 0 || knobStyle.transitionDuration !== "0.18s") {
+        return fail("knob transition=" + knobStyle.transitionProperty + "/" + knobStyle.transitionDuration);
       }
-      if (!hint.textContent || hint.textContent.indexOf("只统计已 AC 的记录") < 0) return fail("stats hint=" + hint.textContent);
-      if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
-      if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
-      if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
-      if (statsNav.closest(".statsScroll")) return fail("chips inside scroll");
-      if (!d.querySelector('#statsNav .pchip[data-platform="all"]')) return fail("no all chip");
-      if (!d.getElementById("statsSince") || !d.getElementById("statAcs")) return fail("no stat content");
-      var scroller = d.getElementById("statsScroll");
-      if (!scroller || w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
-      toggle.click();
-      if (!view.classList.contains("mode-detail") || view.classList.contains("mode-stats")) return fail("back to detail class");
-      if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
-      if (toggle.getAttribute("aria-checked") !== "false") return fail("detail toggle off");
-      if (toggle.title !== "切换到统计") return fail("detail title=" + toggle.title);
-      var backLeft = knobOffset();
-      if (Math.abs(backLeft.left - 5) > 0.5) return fail("knob back=" + JSON.stringify(backLeft));
-      if (labelColor(detailLabel) !== "rgb(63, 65, 82)" || labelColor(statsLabel) !== "rgb(242, 242, 242)") {
-        return fail("back label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+      var reduce = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      function toggleAndSettle(done) {
+        var finished = false;
+        function finish(ok) {
+          if (finished) return;
+          finished = true;
+          knob.removeEventListener("transitionend", onEnd);
+          setTimeout(function () { done(ok); }, 20);
+        }
+        function onEnd(ev) {
+          if (ev.target !== knob || ev.propertyName !== "transform") return;
+          finish(true);
+        }
+        if (!reduce) knob.addEventListener("transitionend", onEnd);
+        toggle.click();
+        if (reduce) {
+          setTimeout(function () { finish(true); }, 40);
+          return;
+        }
+        setTimeout(function () { finish(false); }, 500);
       }
-      if (hint.textContent.indexOf("每条 AC 一行") < 0) return fail("detail hint back=" + hint.textContent);
-      if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
-      if (w.getComputedStyle(view).overflowY === "hidden") return fail("view still overflow hidden");
-      document.title = "RECORDMODE_PASS tabs=3 mode=detail knob=34";
+      toggleAndSettle(function (settled) {
+        try {
+          if (!settled) return fail("knob slide did not finish");
+          if (!view.classList.contains("mode-stats") || view.classList.contains("mode-detail")) return fail("stats mode class");
+          if (toggle.getAttribute("aria-checked") !== "true") return fail("stats toggle off");
+          if (toggle.title !== "切换到明细") return fail("stats title=" + toggle.title);
+          var atRight = knobOffset();
+          if (Math.abs(atRight.left - 51) > 0.5 || Math.abs(atRight.top - 4) > 0.5 || Math.abs(atRight.w - 40) > 0.5 || Math.abs(atRight.h - 24) > 0.5) {
+            return fail("knob right=" + JSON.stringify(atRight));
+          }
+          if (labelColor(detailLabel) !== "rgb(242, 242, 242)" || labelColor(statsLabel) !== "rgb(63, 65, 82)") {
+            return fail("stats label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+          }
+          if (switchBg() !== "rgb(94, 58, 142)") return fail("stats track=" + switchBg());
+          if (w.getComputedStyle(statsNav).display === "none") return fail("stats hidden in stats");
+          if (w.getComputedStyle(activeList).display !== "none") return fail("detail list shown in stats");
+          if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
+          if (w.getComputedStyle(detailScroller).display !== "none") return fail("detail scroll shown in stats");
+          var statsToggle = toggle.getBoundingClientRect();
+          if (Math.abs(statsToggle.left - toggleRect.left) > 0.5) {
+            return fail("toggle moved into stats " + statsToggle.left.toFixed(1) + " vs " + toggleRect.left.toFixed(1));
+          }
+          if (statsNav.closest(".statsScroll")) return fail("chips inside scroll");
+          if (!d.querySelector('#statsNav .pchip[data-platform="all"]')) return fail("no all chip");
+          if (!d.getElementById("statsSince") || !d.getElementById("statAcs")) return fail("no stat content");
+          var scroller = d.getElementById("statsScroll");
+          if (!scroller || w.getComputedStyle(scroller).overflowY !== "auto") return fail("scroll not auto");
+          toggleAndSettle(function (settledBack) {
+            try {
+              if (!settledBack) return fail("knob slide back did not finish");
+              if (!view.classList.contains("mode-detail") || view.classList.contains("mode-stats")) return fail("back to detail class");
+              if (w.getComputedStyle(statsNav).display !== "none") return fail("stats still shown");
+              if (toggle.getAttribute("aria-checked") !== "false") return fail("detail toggle off");
+              if (toggle.title !== "切换到统计") return fail("detail title=" + toggle.title);
+              var backLeft = knobOffset();
+              if (Math.abs(backLeft.left - 5) > 0.5) return fail("knob back=" + JSON.stringify(backLeft));
+              if (labelColor(detailLabel) !== "rgb(63, 65, 82)" || labelColor(statsLabel) !== "rgb(242, 242, 242)") {
+                return fail("back label colors=" + labelColor(detailLabel) + "/" + labelColor(statsLabel));
+              }
+              if (switchBg() !== "rgb(43, 90, 132)") return fail("detail track back=" + switchBg());
+              if (w.getComputedStyle(activeList).display === "none") return fail("active list still hidden");
+              if (w.getComputedStyle(view).overflowY !== "hidden") return fail("view overflow=" + w.getComputedStyle(view).overflowY);
+              if (w.getComputedStyle(detailScroller).display === "none" || w.getComputedStyle(detailScroller).overflowY !== "auto") {
+                return fail("detail scroll hidden");
+              }
+              var backToggle = toggle.getBoundingClientRect();
+              if (Math.abs(backToggle.left - toggleRect.left) > 0.5) {
+                return fail("toggle moved back " + backToggle.left.toFixed(1) + " vs " + toggleRect.left.toFixed(1));
+              }
+              document.title = "RECORDMODE_PASS tabs=3 mode=detail knob=46";
+            } catch (err) { fail(err.message); }
+          });
+        } catch (err) { fail(err.message); }
+      });
     } catch (err) { fail(err.message); }
   }
 
@@ -1808,7 +1892,11 @@
           }
           if (params.get("scroll") === "bottom") {
             var view = d.querySelector(".view:not([hidden])");
-            if (view) view.scrollTop = view.scrollHeight;
+            if (view) {
+              var inner = view.querySelector(".mode-detail .detailScroll, .mode-stats .statsScroll");
+              var box = inner || view;
+              box.scrollTop = box.scrollHeight;
+            }
           }
           fit();
         }, 80);

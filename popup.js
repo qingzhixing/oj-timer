@@ -26,10 +26,6 @@
   var toastTimer = null;
   var currentView = "now";
   var historyMode = "detail";
-  var HISTORY_HINTS = {
-    detail: "每条 AC 一行 · 绿色为本题最快",
-    stats: "只统计已 AC 的记录，未通过或中途取消不计"
-  };
   var statsPlatform = "all";
   var statsSince = 10080;
   var statsBound = false;
@@ -1121,12 +1117,12 @@
       toggle.setAttribute("aria-checked", on ? "true" : "false");
       toggle.setAttribute("title", on ? "切换到明细" : "切换到统计");
     }
-    var hint = $("historyHint");
-    if (hint) hint.textContent = HISTORY_HINTS[next];
     if (changed) {
       view.scrollTop = 0;
       var scroller = $("statsScroll");
       if (scroller) scroller.scrollTop = 0;
+      var detailScroller = $("detailScroll");
+      if (detailScroller) detailScroller.scrollTop = 0;
     }
   }
 
@@ -1163,6 +1159,8 @@
       if (activeView) activeView.scrollTop = 0;
       var activeScroll = activeView && activeView.querySelector(".statsScroll");
       if (activeScroll) activeScroll.scrollTop = 0;
+      var activeDetail = activeView && activeView.querySelector(".detailScroll");
+      if (activeDetail) activeDetail.scrollTop = 0;
     }
   }
 

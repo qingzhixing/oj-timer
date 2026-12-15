@@ -174,38 +174,47 @@ textarea {
 
 /* 记录页页内的 明细 / 统计 切换：横向拨码开关。
    单个 role=switch 按钮，点击在左右两档间切换；凹槽轨道内是一枚沿 X 轴滑动的实体旋钮，
-   当前档位的标签显示为深色（落在浅色旋钮上），另一档为轨道上的白字。外框 72×24 不变。 */
+   当前档位的标签显示为深色（落在浅色旋钮上），另一档为轨道上的白字。
+   外框 96×32；轨道按档位分色：明细蓝、统计紫，切换时旋钮滑动、轨道与标签颜色一起过渡。 */
+#viewHistory .viewHead { align-items: center; }
 .modeSwitch {
   position: relative;
   isolation: isolate;
   flex: none;
   align-self: center;
   display: block;
-  width: 72px;
-  height: 24px;
-  margin: 0 0 0 2px;
+  width: 96px;
+  height: 32px;
+  margin: 0 0 0 auto;
   padding: 0;
-  background: #9a9fb4;
+  background: #2b5a84;
   border: 2px solid #f2f2f2;
   border-radius: 0;
-  box-shadow: inset 0 4px 0 #696d88;
+  box-shadow: inset 0 4px 0 #283a4e;
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
-  font: 600 10px/1 var(--font);
+  font: 600 12px/1 var(--font);
   letter-spacing: .02em;
   color: #3f4152;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
 }
-.modeSwitch:hover { background: #a9aec1; }
+.modeSwitch[aria-checked="true"] {
+  background: #5e3a8e;
+  box-shadow: inset 0 4px 0 #382b4a;
+}
+.modeSwitch:hover { background: #326b9d; }
+.modeSwitch[aria-checked="true"]:hover { background: #7b4fb4; }
 .modeSwitch:focus-visible { outline: 2px solid #413f54; outline-offset: 0; }
 .modeKnob {
   position: absolute;
   top: 2px;
   left: 3px;
-  width: 28px;
-  height: 16px;
+  width: 40px;
+  height: 24px;
   z-index: 1;
   isolation: isolate;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .modeKnob::before {
   content: "";
@@ -225,26 +234,33 @@ textarea {
   z-index: -1;
   pointer-events: none;
 }
-/* 拨码两档：false 在左（明细），true 在右（统计）；位移 34px = 轨道内宽 68px − 旋钮 28px − 两边余量 6px。 */
-.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(34px); }
+/* 拨码两档：false 在左（明细），true 在右（统计）；位移 46px = 轨道内宽 92px − 旋钮 40px − 两边余量 6px。 */
+.modeSwitch[aria-checked="true"] .modeKnob { transform: translateX(46px); }
 .modeLabel {
   position: absolute;
   top: 2px;
-  width: 34px;
-  height: 16px;
+  width: 46px;
+  height: 24px;
   z-index: 2;
-  line-height: 16px;
+  line-height: 24px;
   text-align: center;
   color: #f2f2f2;
-  text-shadow: 0 1px 0 #4d4d67;
+  text-shadow: 0 1px 0 #283a4e;
   pointer-events: none;
+  transition: color 180ms ease, text-shadow 180ms ease;
 }
 .modeLabelDetail { left: 0; }
-.modeLabelStats { left: 34px; }
+.modeLabelStats { left: 46px; }
+.modeSwitch[aria-checked="true"] .modeLabel { text-shadow: 0 1px 0 #382b4a; }
 .modeSwitch[aria-checked="false"] .modeLabelDetail,
 .modeSwitch[aria-checked="true"] .modeLabelStats {
   color: #3f4152;
   text-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modeSwitch,
+  .modeKnob,
+  .modeLabel { transition: none; }
 }
 
 /* ---------- 列表与物品槽行 ---------- */
@@ -1823,16 +1839,30 @@ textarea {
   font-weight: 700;
   text-shadow: none;
 }
-/* ---------- 记录页 · 统计视图 ---------- */
-/* 记录页切到「统计」模式时：页头保留，平台芯片固定在内容区上方，滚动区与芯片栏留出 5px 间隙（滚动条不贴边），滚动条只出现在下方内容区，不挤占芯片宽度；时间范围随内容一起滚动。 */
+/* ---------- 记录页 · 明细 / 统计视图 ---------- */
+/* 两种模式的页头都固定，滚动只发生在页头下方的内容区（明细 #detailScroll / 统计 #statsScroll）：
+   滚动条从页头下方开始，不占页头宽度，切换按钮不会随内容多少或模式切换左右移动。 */
+#viewHistory.mode-detail,
 #viewHistory.mode-stats {
   gap: 0;
   overflow: hidden;
   padding-right: 0;
 }
+/* 明细滚动区：与页头分开滚动，右侧留 3px 让滚动条不贴内容；子项不参与 flex 收缩。 */
+.detailScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 3px 0 0;
+  overflow-y: auto;
+}
+.detailScroll > * { flex-shrink: 0; }
 /* 明细与统计共用记录页：默认明细，统计模式下隐藏明细内容。 */
 #viewHistory.mode-detail .statsOnly { display: none; }
 #viewHistory.mode-stats .detailOnly { display: none !important; }
+/* 统计滚动区与平台芯片栏留 5px 间隙；顶部留 4px 内边距：时间范围下拉的 hover/focus 外描边有 2px，落在滚动容器内，不被上沿裁切。 */
 .statsScroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -1840,7 +1870,7 @@ textarea {
   flex-direction: column;
   gap: 5px;
   margin-top: 5px;
-  padding: 0 3px 0 0;
+  padding: 4px 3px 0 0;
   overflow-y: auto;
 }
 /* 滚动区子项不参与 flex 收缩：柱状图按自然高度显示，避免日期轴溢出压住下方区块。 */

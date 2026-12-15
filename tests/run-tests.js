@@ -2274,9 +2274,10 @@ function testUiCssContracts() {
     /\.backupText:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
     hoverRule && /outline: 2px solid var\(--edge\);/.test(hoverRule[0]) &&
     !/var\(--hi\)/.test(hoverRule[0]));
-  ok("胶囊时间有 hover 与按下黑描边",
-    /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 2px; \}/.test(contentJs) &&
-    /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs));
+  ok("胶囊时间 hover/按下/键盘焦点描边紧贴边框",
+    /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 0; \}/.test(contentJs) &&
+    /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 0; box-shadow: var\(--bevel-pressed\); \}/.test(contentJs) &&
+    /\.screen:focus-visible \{ outline: 2px solid #413f54; outline-offset: 0; \}/.test(contentJs));
   ok("平台账号行 2px 分割线且不裁掉最后一行",
     /\.ojAccountRow \{[^}]*border-bottom: 2px solid var\(--lo\);/.test(popupCss) &&
     popupCss.indexOf(".ojAccountRow:last-child") < 0);

@@ -51,9 +51,9 @@
       padding: 0 8px; background: var(--slot); border: 2px solid var(--hi);
       box-shadow: var(--bevel-sunken); cursor: pointer;
     }
-    .screen:hover { outline: 2px solid var(--edge); outline-offset: 2px; }
-    .screen:active { outline: 2px solid #413f54; outline-offset: 2px; box-shadow: var(--bevel-pressed); }
-    .screen:focus-visible { outline: 2px solid #413f54; outline-offset: -2px; }
+    .screen:hover { outline: 2px solid var(--edge); outline-offset: 0; }
+    .screen:active { outline: 2px solid #413f54; outline-offset: 0; box-shadow: var(--bevel-pressed); }
+    .screen:focus-visible { outline: 2px solid #413f54; outline-offset: 0; }
     .time {
       display: block; color: #fcfcfc; text-shadow: 0 2px 0 #3e3e3f;
       font: 600 16px/1.05 "OPPO Sans", "MiSans", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;

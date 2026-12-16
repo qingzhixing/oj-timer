@@ -133,6 +133,56 @@ var chrome = {
   }
 };
 
+/* 从清单读取后台脚本顺序，供 vm 加载与加载约定测试共用。 */
+function readJsonFile(name) {
+  return JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
+}
+
+function readFirefoxBackgroundScripts() {
+  var firefox = readJsonFile("manifest.firefox.json");
+  return (firefox.background && firefox.background.scripts) || [];
+}
+
+/* 读取 scripts/package.py 的 COMMON_FILES 白名单。 */
+function readPackageWhitelist() {
+  var source = fs.readFileSync(path.join(root, "scripts", "package.py"), "utf8");
+  var block = source.match(/COMMON_FILES\s*=\s*\[([\s\S]*?)\]/);
+  if (!block) return [];
+  var files = [];
+  var re = /"([^"]+)"/g;
+  var m;
+  while ((m = re.exec(block[1]))) files.push(m[1]);
+  return files;
+}
+
+/* background.js 顶部 importScripts(...) 的参数列表。 */
+function readChromeImportScripts() {
+  var source = fs.readFileSync(path.join(root, "background.js"), "utf8");
+  var call = source.match(/importScripts\(([^)]*)\)/);
+  if (!call) return [];
+  var files = [];
+  var re = /"([^"]+)"/g;
+  var m;
+  while ((m = re.exec(call[1]))) files.push(m[1]);
+  return files;
+}
+
+/* popup.html 中的 <script src> 顺序。 */
+function readPopupScripts() {
+  var html = fs.readFileSync(path.join(root, "popup.html"), "utf8");
+  var files = [];
+  var re = /<script src="([^"]+)"><\/script>/g;
+  var m;
+  while ((m = re.exec(html))) files.push(m[1]);
+  return files;
+}
+
+function readContentScripts(manifest) {
+  var groups = manifest.content_scripts || [];
+  if (groups.length !== 1) return [];
+  return groups[0].js || [];
+}
+
 function stubFetch(url, options) {
   var handler = null;
   Object.keys(routes).forEach(function (prefix) {
@@ -164,7 +214,7 @@ var ctx = {
   __notifications: notifications
 };
 vm.createContext(ctx);
-["common.js", "polling.js", "background.js"].forEach(function (f) {
+readFirefoxBackgroundScripts().forEach(function (f) {
   var code = fs.readFileSync(path.join(root, f), "utf8");
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -2299,6 +2349,69 @@ async function testSyncDraft() {
   ok("清空草稿", okClear === true && got3.token === "" && got3.gist === "", got3);
 }
 
+function testScriptLoadingContracts() {
+  section("脚本加载约定");
+  var chromeManifest = readJsonFile("manifest.json");
+  var firefoxManifest = readJsonFile("manifest.firefox.json");
+  var packageFiles = readPackageWhitelist();
+  var firefoxBg = readFirefoxBackgroundScripts();
+  var chromeDeps = readChromeImportScripts();
+  var popupScripts = readPopupScripts();
+  var contentScripts = readContentScripts(chromeManifest);
+  var firefoxContentScripts = readContentScripts(firefoxManifest);
+  var runtimeModules = fs.readdirSync(root).filter(function (name) {
+    return /\.js$/.test(name) && /^(common-|background-|popup-)/.test(name);
+  });
+  var commonModules = runtimeModules.filter(function (name) { return /^common-/.test(name); }).sort();
+  var backgroundModules = runtimeModules.filter(function (name) { return /^background-/.test(name); }).sort();
+  var popupModules = runtimeModules.filter(function (name) { return /^popup-/.test(name); }).sort();
+  function unique(list) {
+    return list.filter(function (item, index) { return list.indexOf(item) === index; });
+  }
+  function isPrefix(list, prefix) {
+    if (list.length < prefix.length) return false;
+    for (var i = 0; i < prefix.length; i++) {
+      if (list[i] !== prefix[i]) return false;
+    }
+    return true;
+  }
+  function allExistAndPackaged(files) {
+    return files.every(function (f) {
+      return fs.existsSync(path.join(root, f)) && packageFiles.indexOf(f) >= 0;
+    });
+  }
+  ok("所有入口引用的脚本都存在且在打包白名单中",
+    allExistAndPackaged(firefoxBg) && allExistAndPackaged(chromeDeps) &&
+    allExistAndPackaged(popupScripts) && allExistAndPackaged(contentScripts) &&
+    allExistAndPackaged(firefoxContentScripts) &&
+    allExistAndPackaged(commonModules) && allExistAndPackaged(backgroundModules) &&
+    allExistAndPackaged(popupModules));
+  ok("Chrome background importScripts 等于 Firefox background.scripts 去掉末尾 background.js",
+    firefoxBg.length > 0 && firefoxBg[firefoxBg.length - 1] === "background.js" &&
+    JSON.stringify(chromeDeps) === JSON.stringify(firefoxBg.slice(0, -1)),
+    { chromeDeps: chromeDeps, firefoxBg: firefoxBg });
+  var expectedCommon = ["common.js"].concat(commonModules);
+  ok("后台脚本以 common 开头、background.js 收尾",
+    isPrefix(firefoxBg, expectedCommon) &&
+    firefoxBg[firefoxBg.length - 1] === "background.js" &&
+    backgroundModules.every(function (name) { return firefoxBg.indexOf(name) >= 0; }) &&
+    unique(firefoxBg).length === firefoxBg.length,
+    firefoxBg);
+  ok("弹窗脚本顺序为 common → popup.js → popup-*",
+    isPrefix(popupScripts, expectedCommon) &&
+    popupScripts[expectedCommon.length] === "popup.js" &&
+    popupModules.every(function (name, index) {
+      return popupScripts[expectedCommon.length + 1 + index] === name;
+    }) &&
+    popupScripts.length === expectedCommon.length + 1 + popupModules.length,
+    popupScripts);
+  var expectedContent = expectedCommon.concat(fs.existsSync(path.join(root, "content-ui.js")) ? ["content-ui.js"] : [], ["content.js"]);
+  ok("内容脚本顺序为 common → content-ui.js → content.js",
+    JSON.stringify(contentScripts) === JSON.stringify(expectedContent) &&
+    JSON.stringify(firefoxContentScripts) === JSON.stringify(expectedContent),
+    { chrome: contentScripts, firefox: firefoxContentScripts });
+}
+
 function testBrowserManifests() {
   section("浏览器清单");
   var chrome = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
@@ -2471,6 +2584,7 @@ function testUiCssContracts() {
   await testStatsFor();
   testCapacity();
   testBrowserManifests();
+  testScriptLoadingContracts();
   await testSyncDraft();
   testUiCssContracts();
 

@@ -20,26 +20,17 @@
     hasToken: false
   };
   var live = [];
-  var editing = null;
-  var pendingRender = false;
   var pendingPatch = null;
   var saveTimer = null;
   var toastTimer = null;
   var currentView = "now";
   var historyMode = "detail";
-  var statsPlatform = "all";
-  var statsSince = 10080;
-  var statsBound = false;
   var confirmKind = null;
   var actionPending = null;
   var actionReturnFocus = null;
-  var backupKind = null;
-  var backupReturnFocus = null;
-  var syncBusy = false;
   var dragPlatform = null;
   var dragStartOrder = null;
   var dragDropped = false;
-  var chipDragAt = 0;
 
   /* 动作图标统一来自 OJ.Icons，popup 不再维护第二份 SVG。 */
 
@@ -53,6 +44,53 @@
   function $(id) { return document.getElementById(id); }
 
   var send = OJ.Msg.send;
+
+  /* popup 模块共享接口：popup-*.js 在 popup.js 之后加载并挂到 window.OJP。 */
+  var OJP = window.OJP = {
+    state: state,
+    editing: null,
+    pendingRender: false,
+    syncBusy: false,
+    chipDragAt: 0,
+    $: $,
+    send: send,
+    load: load,
+    render: render,
+    flash: flash,
+    download: download,
+    copyText: copyText,
+    stamp: stamp,
+    appVersion: appVersion,
+    emptyBox: emptyBox,
+    problemRow: problemRow,
+    problemGrow: problemGrow,
+    durationEl: durationEl,
+    bindChipDrag: bindChipDrag
+  };
+
+  /* 模块函数入口：实现位于 popup-*.js。 */
+  function bindTimeEditor() { return OJP.bindTimeEditor.apply(OJP, arguments); }
+  function beginEditTime() { return OJP.beginEditTime.apply(OJP, arguments); }
+  function closeTimeEditor() { return OJP.closeTimeEditor.apply(OJP, arguments); }
+  function saveTimerElapsed() { return OJP.saveTimerElapsed.apply(OJP, arguments); }
+  function saveHistoryElapsed() { return OJP.saveHistoryElapsed.apply(OJP, arguments); }
+  function renderStats() { return OJP.renderStats.apply(OJP, arguments); }
+  function rememberSyncDraft() { return OJP.rememberSyncDraft.apply(OJP, arguments); }
+  function updateSyncOpenButton() { return OJP.updateSyncOpenButton.apply(OJP, arguments); }
+  function renderSyncStatus() { return OJP.renderSyncStatus.apply(OJP, arguments); }
+  function renderStorageNotes() { return OJP.renderStorageNotes.apply(OJP, arguments); }
+  function runSync() { return OJP.runSync.apply(OJP, arguments); }
+  function disconnectSync() { return OJP.disconnectSync.apply(OJP, arguments); }
+  function syncGistUrl() { return OJP.syncGistUrl.apply(OJP, arguments); }
+  function exportTimerData() { return OJP.exportTimerData.apply(OJP, arguments); }
+  function copyTimerData() { return OJP.copyTimerData.apply(OJP, arguments); }
+  function exportSettings() { return OJP.exportSettings.apply(OJP, arguments); }
+  function copySettings() { return OJP.copySettings.apply(OJP, arguments); }
+  function bindBackupDrop() { return OJP.bindBackupDrop.apply(OJP, arguments); }
+  function openBackupImport() { return OJP.openBackupImport.apply(OJP, arguments); }
+  function closeBackupImport() { return OJP.closeBackupImport.apply(OJP, arguments); }
+  function previewBackupImport() { return OJP.previewBackupImport.apply(OJP, arguments); }
+  function confirmBackupImport() { return OJP.confirmBackupImport.apply(OJP, arguments); }
 
   function load(syncActive) {
     var start = syncActive === true ? send({ type: OJ.Msg.SYNC_ACTIVE }) : Promise.resolve(null);
@@ -74,21 +112,6 @@
     }).catch(function () { /* 忽略 */ });
   }
 
-  function rememberSyncDraft() {
-    var tokenEl = $("syncToken");
-    var gistEl = $("syncGist");
-    state.syncDraft = {
-      token: tokenEl && !tokenEl.disabled ? tokenEl.value : "",
-      gist: gistEl && !gistEl.readOnly ? gistEl.value : ""
-    };
-    OJ.saveSyncDraft(state.syncDraft);
-  }
-
-  function forgetSyncDraft() {
-    state.syncDraft = { token: "", gist: "" };
-    OJ.clearSyncDraft();
-  }
-
   function iconBtn(kind, label, handler, tone) {
     var b = document.createElement("button");
     b.type = "button";
@@ -101,301 +124,6 @@
       handler(event);
     });
     return b;
-  }
-
-  /* 用时编辑：弹窗内三列滚轮 + 时/分/秒三个输入框；编辑期间暂停整页重绘。
-     滚轮行高与 popup.css 的 .timeWheelItem 保持一致。 */
-  var TIME_ITEM_H = 32;
-  var timeWheels = null;
-  var timeWheelMute = 0;
-  var timeReturnFocus = null;
-
-  function timeTwo(n) { return n < 10 ? "0" + n : String(n); }
-
-  function timeParts(ms) {
-    var total = Math.floor(Math.max(0, Math.min(OJ.MAX_DURATION_MS, Number(ms) || 0)) / 1000);
-    return { h: Math.floor(total / 3600), m: Math.floor((total % 3600) / 60), s: total % 60 };
-  }
-
-  function timeMs(parts) {
-    return (parts.h * 3600 + parts.m * 60 + parts.s) * 1000;
-  }
-
-  function timeFieldEls() {
-    return [$("timeHour"), $("timeMinute"), $("timeSecond")];
-  }
-
-  function writeTimeFields(parts) {
-    var els = timeFieldEls();
-    var values = [parts.h, parts.m, parts.s];
-    els.forEach(function (el, i) { el.value = timeTwo(values[i]); });
-  }
-
-  function readTimeFields() {
-    var els = timeFieldEls();
-    var max = [99, 59, 59];
-    var keys = ["h", "m", "s"];
-    var parts = {};
-    for (var i = 0; i < 3; i++) {
-      var raw = els[i].value.trim();
-      if (!/^\d{1,2}$/.test(raw) || Number(raw) > max[i]) return { bad: els[i] };
-      parts[keys[i]] = Number(raw);
-    }
-    return parts;
-  }
-
-  /* 三列滚轮只建一次；每列是 spinbutton，鼠标滚动、触控与方向键共用同一套状态。 */
-  function buildTimeWheels() {
-    if (timeWheels) return;
-    timeWheels = {
-      els: {},
-      items: {},
-      rails: {},
-      railInners: {},
-      railProgrammatic: {},
-      railUser: {},
-      selected: { h: -1, m: -1, s: -1 },
-      max: { h: 99, m: 59, s: 59 }
-    };
-    [["h", "wheelH"], ["m", "wheelM"], ["s", "wheelS"]].forEach(function (def) {
-      var key = def[0];
-      var el = $(def[1]);
-      var max = timeWheels.max[key];
-      var frag = document.createDocumentFragment();
-      var items = [];
-      for (var i = 0; i <= max; i++) {
-        var item = document.createElement("div");
-        item.className = "timeWheelItem";
-        item.textContent = timeTwo(i);
-        item.setAttribute("aria-hidden", "true");
-        frag.appendChild(item);
-        items.push(item);
-      }
-      el.appendChild(frag);
-      el.addEventListener("scroll", function () { onTimeWheelScroll(key); }, { passive: true });
-      el.addEventListener("keydown", function (event) { onTimeWheelKey(event, key); });
-      timeWheels.els[key] = el;
-      timeWheels.items[key] = items;
-      var rail = el.parentNode.querySelector(".timeRail");
-      var inner = rail ? rail.querySelector(".timeRailInner") : null;
-      timeWheels.rails[key] = rail;
-      timeWheels.railInners[key] = inner;
-      if (rail && inner) bindTimeRail(key, rail);
-    });
-  }
-
-  function syncTimeRailSize(key) {
-    var wheel = timeWheels.els[key];
-    var rail = timeWheels.rails[key];
-    var inner = timeWheels.railInners[key];
-    if (!wheel || !rail || !inner || !rail.clientHeight) return;
-    var height = wheel.scrollHeight + Math.max(0, rail.clientHeight - wheel.clientHeight);
-    inner.style.height = Math.max(1, height) + "px";
-  }
-
-  function syncTimeRailSizes() {
-    ["h", "m", "s"].forEach(syncTimeRailSize);
-  }
-
-  function syncTimeRail(key) {
-    var wheel = timeWheels.els[key];
-    var rail = timeWheels.rails[key];
-    if (!wheel || !rail) return;
-    var wMax = wheel.scrollHeight - wheel.clientHeight;
-    var rMax = rail.scrollHeight - rail.clientHeight;
-    timeWheels.railProgrammatic[key] = Date.now();
-    rail.scrollTop = wMax > 0 ? wheel.scrollTop / wMax * rMax : 0;
-  }
-
-  function syncTimeRails() {
-    ["h", "m", "s"].forEach(syncTimeRail);
-  }
-
-  function bindTimeRail(key, rail) {
-    rail.addEventListener("scroll", function () {
-      if (Date.now() - (timeWheels.railProgrammatic[key] || 0) < 120) return;
-      timeWheels.railUser[key] = Date.now();
-      var wheel = timeWheels.els[key];
-      var wMax = wheel.scrollHeight - wheel.clientHeight;
-      var rMax = rail.scrollHeight - rail.clientHeight;
-      var target = rMax > 0 ? rail.scrollTop / rMax * wMax : 0;
-      if (Math.abs(wheel.scrollTop - target) > 0.5) wheel.scrollTop = target;
-    }, { passive: true });
-  }
-
-  function readTimeWheels() {
-    var out = {};
-    ["h", "m", "s"].forEach(function (key) {
-      var idx = Math.round(timeWheels.els[key].scrollTop / TIME_ITEM_H);
-      out[key] = Math.max(0, Math.min(timeWheels.max[key], idx));
-    });
-    return out;
-  }
-
-  function paintTimeWheels(parts) {
-    ["h", "m", "s"].forEach(function (key) {
-      var items = timeWheels.items[key];
-      var prev = timeWheels.selected[key];
-      if (prev >= 0 && prev < items.length) items[prev].classList.remove("on");
-      var idx = parts[key];
-      if (idx >= 0 && idx < items.length) {
-        items[idx].classList.add("on");
-        timeWheels.els[key].setAttribute("aria-valuenow", String(idx));
-      }
-      timeWheels.selected[key] = idx;
-    });
-  }
-
-  function hideTimeError() {
-    var el = $("timeError");
-    if (el) el.hidden = true;
-  }
-
-  function showTimeError() {
-    var el = $("timeError");
-    if (!el) return;
-    el.textContent = "格式不正确：时、分、秒各输入两位数，上限 99:59:59。";
-    el.hidden = false;
-  }
-
-  function syncTimeFields() {
-    if (!timeWheels) return;
-    writeTimeFields(timeWheels.selected);
-  }
-
-  /* 程序化滚动会触发 scroll 事件，短时间内忽略，避免输入框被回写。 */
-  function moveTimeWheels(parts) {
-    if (!timeWheels) return;
-    timeWheelMute++;
-    ["h", "m", "s"].forEach(function (key) {
-      timeWheels.els[key].scrollTop = parts[key] * TIME_ITEM_H;
-    });
-    paintTimeWheels(parts);
-    syncTimeFields();
-    syncTimeRails();
-    hideTimeError();
-    setTimeout(function () { timeWheelMute = Math.max(0, timeWheelMute - 1); }, 140);
-  }
-
-  /* 滚动事件本身已按帧合并，直接读取位置即可；再套 rAF 会让隐藏页与无头测试延迟更新。 */
-  function onTimeWheelScroll(key) {
-    if (timeWheelMute || !timeWheels) return;
-    var parts = readTimeWheels();
-    paintTimeWheels(parts);
-    syncTimeFields();
-    if (Date.now() - (timeWheels.railUser[key] || 0) > 120) syncTimeRail(key);
-    hideTimeError();
-  }
-
-  function onTimeWheelKey(event, key) {
-    if (!timeWheels) return;
-    var next = timeWheels.selected[key] < 0 ? 0 : timeWheels.selected[key];
-    if (event.key === "ArrowUp") next--;
-    else if (event.key === "ArrowDown") next++;
-    else if (event.key === "PageUp") next -= 5;
-    else if (event.key === "PageDown") next += 5;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = timeWheels.max[key];
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-    next = Math.max(0, Math.min(timeWheels.max[key], next));
-    var parts = readTimeWheels();
-    parts[key] = next;
-    moveTimeWheels(parts);
-  }
-
-  function closeTimeEditor(commit, ms) {
-    var current = editing;
-    if (!current || current.done) return;
-    current.done = true;
-    editing = null;
-    $("timeEditor").hidden = true;
-    hideTimeError();
-    if (timeReturnFocus && document.contains(timeReturnFocus)) timeReturnFocus.focus();
-    timeReturnFocus = null;
-    if (!commit) {
-      if (pendingRender) { pendingRender = false; render(); }
-      return;
-    }
-    if (current.el && document.contains(current.el)) {
-      current.el.classList.remove("editing");
-      current.el.textContent = OJ.fmtDuration(ms);
-    }
-    Promise.resolve(current.save(ms)).catch(function () { load(); });
-  }
-
-  function submitTimeEdit() {
-    var parts = readTimeFields();
-    if (parts.bad) {
-      showTimeError();
-      parts.bad.focus();
-      parts.bad.select();
-      return;
-    }
-    closeTimeEditor(true, timeMs(parts));
-  }
-
-  function beginEditTime(el, ms, save) {
-    if (editing || typeof save !== "function") return;
-    buildTimeWheels();
-    var value = Math.max(0, Math.min(OJ.MAX_DURATION_MS, Math.floor(Number(ms) || 0)));
-    editing = { el: el || null, save: save, originalMs: value, done: false };
-    timeReturnFocus = document.activeElement;
-    var box = $("timeEditor");
-    hideTimeError();
-    box.hidden = false;
-    timeWheelMute = 0;
-    syncTimeRailSizes();
-    moveTimeWheels(timeParts(value));
-  }
-
-  function bindTimeEditor() {
-    buildTimeWheels();
-    timeFieldEls().forEach(function (input) {
-      input.addEventListener("input", function () {
-        var digits = input.value.replace(/\D/g, "").slice(0, 2);
-        if (digits !== input.value) input.value = digits;
-        hideTimeError();
-      });
-      input.addEventListener("change", function () {
-        var parts = readTimeFields();
-        if (!parts.bad) moveTimeWheels(parts);
-      });
-      input.addEventListener("focus", function () { input.select(); });
-      input.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.stopPropagation();
-          submitTimeEdit();
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          closeTimeEditor(false);
-        }
-      });
-    });
-    $("timeApply").addEventListener("click", submitTimeEdit);
-    $("timeCancel").addEventListener("click", function () { closeTimeEditor(false); });
-    $("timeEditor").addEventListener("click", function (event) {
-      if (event.target === this) closeTimeEditor(false);
-    });
-  }
-
-  function saveTimerElapsed(key, ms) {
-    return send({ type: OJ.Msg.EDIT_TIMER, key: key, elapsedMs: ms }).then(function (r) {
-      flash(r && r.ok ? "已更新用时" : "保存用时失败");
-      load();
-    });
-  }
-
-  function saveHistoryElapsed(h, ms) {
-    return send({
-      type: OJ.Msg.EDIT_HISTORY, key: h.key, acAt: h.acAt, durationMs: ms
-    }).then(function (r) {
-      flash(r && r.ok ? "已更新记录用时" : "保存用时失败");
-      load();
-    });
   }
 
   function emptyBox(text) {
@@ -729,211 +457,6 @@
     hist.forEach(function (h) { list.appendChild(histRow(h, pbMarks)); });
   }
 
-  /* 记录页统计视图可选平台：全部 + 已启用平台（按设置里的平台顺序）。 */
-  function statsPlatformIds() {
-    return ["all"].concat(OJ.enabledPlatformIds(state.settings));
-  }
-
-  function setStatsPlatform(p) {
-    statsPlatform = p;
-    renderStats();
-  }
-
-  function setStatsSince(v) {
-    var n = Number(v);
-    statsSince = v === "all" || !isFinite(n) || n <= 0 ? null : n;
-    renderStats();
-  }
-
-  function statistics(now) {
-    return OJ.statsFor(state.history, {
-      platform: statsPlatform === "all" ? null : statsPlatform,
-      minutes: statsSince === null ? null : Number(statsSince),
-      now: now || Date.now()
-    });
-  }
-
-  /* 统计视图：平台芯片 + 时间范围 + 数字与小字行；图表与分布由后续步骤填充。 */
-  function renderStats() {
-    var nav = $("statsNav");
-    var select = $("statsSince");
-    if (!nav || !select) return;
-    var ids = statsPlatformIds();
-    if (ids.indexOf(statsPlatform) < 0) statsPlatform = "all";
-    nav.dataset.chipCount = String(ids.length);
-    nav.textContent = "";
-    ids.forEach(function (p) {
-      var chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "pchip" + (p === statsPlatform ? " active" : "");
-      chip.setAttribute("role", "tab");
-      chip.setAttribute("data-platform", p);
-      chip.setAttribute("aria-selected", p === statsPlatform ? "true" : "false");
-      chip.tabIndex = p === statsPlatform ? 0 : -1;
-      chip.id = "pchip-" + p;
-      if (p === "all") {
-        chip.setAttribute("aria-label", "全部平台");
-        chip.title = "全部平台";
-        /* 与其他平台芯片同语言：灰屏 OJ 贴片 + 文字，避免只剩一位文字方块。 */
-        chip.innerHTML = OJ.gemSvg("other") + '<span class="pchipLabel">全部</span>';
-      } else {
-        var meta = OJ.PLATFORMS[p];
-        chip.setAttribute("aria-label", meta.name);
-        chip.title = meta.name + " · 拖动排序";
-        chip.draggable = true;
-        chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
-      }
-      chip.addEventListener("click", function () {
-        if (Date.now() - chipDragAt < 250) return;
-        setStatsPlatform(p);
-      });
-      nav.appendChild(chip);
-    });
-    bindChipDrag(nav);
-    if (document.activeElement !== select) {
-      select.value = statsSince === null ? "all" : String(statsSince);
-    }
-    if (!statsBound) {
-      statsBound = true;
-      select.addEventListener("change", function () { setStatsSince(select.value); });
-    }
-    var now = Date.now();
-    var minutes = statsSince === null ? null : Number(statsSince);
-    var st = statistics(now);
-    $("statAcs").textContent = String(st.acs);
-    $("statMs").textContent = OJ.fmtDuration(st.totalMs);
-    $("statAvg").textContent = st.acs ? OJ.fmtDuration(st.avgMs) : "–";
-    $("statsSub").textContent = "独立题目 " + st.problems + " · 当前连续 " + st.streakDays + " 天";
-    renderStatsBars(st, minutes);
-    renderStatsDist(st);
-    renderStatsRecent(now, minutes);
-  }
-
-  var STATS_UNIT_TEXT = { hour: "按小时", day: "按天", week: "按周", month: "按月" };
-
-  function statsSection(title) {
-    var head = document.createElement("h3");
-    head.className = "statsHead";
-    head.textContent = title;
-    return head;
-  }
-
-  /* 柱状图：每桶一根柱子，柱高按窗口内最大值归一；单位写在标题里。 */
-  function renderStatsBars(st, minutes) {
-    var box = $("statsBars");
-    if (!box) return;
-    box.textContent = "";
-    var head = document.createElement("div");
-    head.className = "chartHead";
-    head.textContent = (STATS_UNIT_TEXT[st.unit] || "按天") + (minutes === null ? " · 最近 24 个月" : "");
-    box.appendChild(head);
-    var buckets = st.buckets || [];
-    var max = 0;
-    buckets.forEach(function (b) { if (b.count > max) max = b.count; });
-    if (!max) {
-      box.appendChild(emptyBox("这个时间窗内还没有 AC"));
-      return;
-    }
-    var row = document.createElement("div");
-    row.className = "barRow";
-    buckets.forEach(function (b) {
-      var bar = document.createElement("div");
-      bar.className = "bar";
-      bar.title = b.label + "：" + b.count + " 次 · " + OJ.fmtDuration(b.ms);
-      var num = document.createElement("b");
-      num.textContent = b.count ? String(b.count) : "";
-      bar.appendChild(num);
-      var fill = document.createElement("i");
-      fill.style.height = Math.round(b.count / max * 100) + "%";
-      bar.appendChild(fill);
-      row.appendChild(bar);
-    });
-    box.appendChild(row);
-    var axis = document.createElement("div");
-    axis.className = "barAxis";
-    var first = document.createElement("span");
-    first.textContent = buckets.length ? buckets[0].label : "";
-    var last = document.createElement("span");
-    last.textContent = buckets.length ? buckets[buckets.length - 1].label : "";
-    axis.appendChild(first);
-    axis.appendChild(last);
-    box.appendChild(axis);
-  }
-
-  /* 平台分布只在「全部」时出现，按窗口内 AC 次数降序。 */
-  function renderStatsDist(st) {
-    var box = $("statsDist");
-    if (!box) return;
-    box.textContent = "";
-    if (statsPlatform !== "all") { box.hidden = true; return; }
-    var rows = (st.byPlatform || []).filter(function (r) { return r.acs > 0; });
-    if (!rows.length) { box.hidden = true; return; }
-    box.hidden = false;
-    box.appendChild(statsSection("平台分布"));
-    var max = 0;
-    rows.forEach(function (r) { if (r.acs > max) max = r.acs; });
-    rows.forEach(function (r) {
-      var meta = OJ.PLATFORMS[r.platform];
-      var line = document.createElement("div");
-      line.className = "distRow";
-      line.title = (meta ? meta.name : r.platform) + "：" + r.acs + " 次 · " + OJ.fmtDuration(r.ms);
-      var gem = document.createElement("span");
-      gem.className = "distGem";
-      gem.innerHTML = OJ.gemSvg(r.platform);
-      line.appendChild(gem);
-      var name = document.createElement("span");
-      name.className = "distName";
-      name.textContent = meta ? meta.name : r.platform;
-      line.appendChild(name);
-      var track = document.createElement("span");
-      track.className = "distBar";
-      var fill = document.createElement("i");
-      fill.style.width = Math.round(r.acs / max * 100) + "%";
-      track.appendChild(fill);
-      line.appendChild(track);
-      var nums = document.createElement("span");
-      nums.className = "distNums";
-      nums.textContent = r.acs + " 次 · " + OJ.fmtDuration(r.ms);
-      line.appendChild(nums);
-      box.appendChild(line);
-    });
-  }
-
-
-  /* 单平台时补一份「最近 AC」，复用记录页的行样式但不带编辑/删除。 */
-  function statsRecentRow(rec) {
-    var row = problemRow("item hist statsRecentRow", "ac", rec.key, rec.url);
-    row.appendChild(problemGrow(rec.title || rec.pid || rec.key,
-      rec.title || "",
-      (OJ.PLATFORMS[rec.platform] ? OJ.PLATFORMS[rec.platform].name : rec.platform) +
-        (rec.pid ? " · " + rec.pid : "") + " · " + OJ.fmtRel(rec.acAt, Date.now()),
-      rec.title || ""));
-    row.appendChild(durationEl(rec.durationMs, "ac"));
-    return row;
-  }
-
-  function renderStatsRecent(now, minutes) {
-    var box = $("statsRecent");
-    if (!box) return;
-    box.textContent = "";
-    if (statsPlatform === "all") { box.hidden = true; return; }
-    box.hidden = false;
-    box.appendChild(statsSection("最近 AC"));
-    var rows = OJ.historyInWindow(state.history, {
-      platform: statsPlatform,
-      minutes: minutes,
-      now: now
-    }).slice(0, 20);
-    if (!rows.length) {
-      box.appendChild(emptyBox("这个平台在这段时间还没有 AC"));
-      return;
-    }
-    var list = document.createElement("div");
-    list.className = "list history";
-    rows.forEach(function (rec) { list.appendChild(statsRecentRow(rec)); });
-    box.appendChild(list);
-  }
-
   function renderSettings() {
     var s = state.settings;
     $("showPill").checked = s.showPill !== false;
@@ -958,15 +481,15 @@
         tokenInput.disabled = true;
         tokenInput.placeholder = "已储存 Token 到本地";
       } else {
-        tokenInput.disabled = syncBusy;
+        tokenInput.disabled = OJP.syncBusy;
         if (document.activeElement !== tokenInput) tokenInput.value = state.syncDraft.token || "";
         tokenInput.placeholder = connected ? "未找到本机 Token，请重新输入" : "只保存在本机，不上传 GitHub";
       }
     }
     var disconnect = $("syncDisconnect");
-    if (disconnect) disconnect.disabled = syncBusy || !connected;
+    if (disconnect) disconnect.disabled = OJP.syncBusy || !connected;
     updateSyncOpenButton();
-    if (!syncBusy) renderSyncStatus();
+    if (!OJP.syncBusy) renderSyncStatus();
     renderStorageNotes();
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var on = $("enabled-" + p);
@@ -982,11 +505,11 @@
 
   function render() {
     /* 轮询和设置变化都可能触发重绘；编辑中先记账，提交/取消后再统一重绘。 */
-    if (editing) {
-      pendingRender = true;
+    if (OJP.editing) {
+      OJP.pendingRender = true;
       return;
     }
-    pendingRender = false;
+    OJP.pendingRender = false;
     live = [];
     renderNow();
     renderHistory();
@@ -1007,7 +530,7 @@
     if (!live.length) return;
     var now = Date.now();
     live.forEach(function (row) {
-      if (editing && row.el === editing.el) return;
+      if (OJP.editing && row.el === OJP.editing.el) return;
       var t = state.timers[row.key];
       if (t && t.status === "running") {
         setTime(row.el, OJ.fmtDuration(OJ.elapsedMs(t, now)), durationColor(t.status));
@@ -1084,7 +607,7 @@
       dragPlatform = chip.getAttribute("data-platform");
       dragStartOrder = currentChipOrder();
       dragDropped = false;
-      chipDragAt = Date.now();
+      OJP.chipDragAt = Date.now();
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
         try { event.dataTransfer.setData("text/plain", dragPlatform); } catch (e) { /* 忽略 */ }
@@ -1411,346 +934,6 @@
       } catch (e) { /* 回退到 execCommand */ }
     }
     return Promise.resolve(fallback());
-  }
-
-  function timerBackupPayload(now) {
-    now = now || Date.now();
-    var snap = OJ.timerBackupSnapshot(state.timers, state.history, now);
-    if (!Object.keys(snap.timers).length && !snap.history.length) return null;
-    return {
-      app: "OJ Timer",
-      kind: "timer-data",
-      version: 1,
-      appVersion: appVersion(),
-      exportedAt: OJ.isoTime(now),
-      timers: snap.timers,
-      history: snap.history
-    };
-  }
-
-  function settingsBackupPayload() {
-    return {
-      app: "OJ Timer",
-      kind: "settings",
-      version: 1,
-      appVersion: appVersion(),
-      exportedAt: OJ.isoTime(Date.now()),
-      settings: OJ.sanitizeSettings(state.settings)
-    };
-  }
-
-  function exportTimerData() {
-    var payload = timerBackupPayload(Date.now());
-    if (!payload) {
-      flash("暂无可导出的计时数据");
-      return;
-    }
-    download("oj-timer-data-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-    flash("已下载计时数据");
-  }
-
-  function copyTimerData() {
-    var payload = timerBackupPayload(Date.now());
-    if (!payload) {
-      flash("暂无可复制的计时数据");
-      return;
-    }
-    copyText(JSON.stringify(payload, null, 2)).then(function (ok) {
-      flash(ok ? "已复制计时数据，可直接粘贴导入" : "复制计时数据失败");
-    });
-  }
-
-  function exportSettings() {
-    download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(settingsBackupPayload(), null, 2), "application/json");
-    flash("已下载设置");
-  }
-
-  function copySettings() {
-    copyText(JSON.stringify(settingsBackupPayload(), null, 2)).then(function (ok) {
-      flash(ok ? "已复制设置，可直接粘贴导入" : "复制设置失败");
-    });
-  }
-
-  function formatSyncTime(ts) {
-    try { return new Date(Number(ts)).toLocaleString("zh-CN", { hour12: false }); }
-    catch (e) { return ""; }
-  }
-
-  function nextSyncHint() {
-    var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
-    if (!minutes) return "";
-    var sy = state.sync || OJ.SYNC_DEFAULTS;
-    if (!sy.gistId) return "自动同步：连接 Gist 后生效";
-    if (!state.hasToken) return "自动同步：填写 Token 后生效";
-    if (!sy.nextSyncAt || Number(sy.nextSyncAt) <= Date.now()) return "";
-    return "下次同步：" + formatSyncTime(sy.nextSyncAt);
-  }
-
-  function appendNextSync(text) {
-    var hint = nextSyncHint();
-    return hint ? text + "\n" + hint : text;
-  }
-
-  function renderSyncStatus(tone) {
-    var sy = state.sync || OJ.SYNC_DEFAULTS;
-    var lines = [];
-    if (sy.lastError) {
-      lines.push("上次同步失败：" + sy.lastError);
-    } else if (sy.lastSyncAt) {
-      lines.push("上次同步：" + formatSyncTime(sy.lastSyncAt));
-      if (sy.lastSummary) lines.push("同步信息：" + sy.lastSummary);
-    } else {
-      lines.push("尚未同步");
-    }
-    var hint = nextSyncHint();
-    if (hint) lines.push(hint);
-    showSyncStatus(lines.join("\n"), tone);
-  }
-
-  function renderStorageNotes() {
-    var ui = state.ui || {};
-    var historyNote = $("historyFullNote");
-    if (historyNote) {
-      var full = ui.historyFull === true;
-      historyNote.hidden = !full;
-      historyNote.textContent = full
-        ? "本机 AC 记录已达浏览器存储配额上限，最早的记录被丢弃；建议先导出备份再清理旧记录。"
-        : "";
-      if (full) historyNote.setAttribute("data-tone", "warn");
-      else historyNote.removeAttribute("data-tone");
-    }
-    var gistNote = $("gistBudgetNote");
-    if (gistNote) {
-      var level = ui.gistBudget;
-      var text = "";
-      if (level === "full") {
-        text = "云端 Gist 已接近 1 MB 上限：云端只保留最近 " + OJ.SYNC_HISTORY_LIMIT +
-          " 条记录，请先导出备份，并考虑换用 GitHub 仓库同步。";
-      } else if (level === "warn") {
-        text = "云端 Gist 已用掉八成体积预算：只同步最近 " + OJ.SYNC_HISTORY_LIMIT +
-          " 条 AC 记录，建议换用 GitHub 仓库同步。";
-      }
-      gistNote.hidden = !text;
-      gistNote.textContent = text;
-      if (text) gistNote.setAttribute("data-tone", level === "full" ? "error" : "warn");
-      else gistNote.removeAttribute("data-tone");
-    }
-  }
-  function showSyncStatus(text, tone) {
-    var el = $("syncStatus");
-    if (!el) return;
-    el.textContent = text || "";
-    if (tone) el.setAttribute("data-tone", tone);
-    else el.removeAttribute("data-tone");
-  }
-
-  function syncGistUrl() {
-    var sy = state.sync || OJ.SYNC_DEFAULTS;
-    if (sy.gistUrl) return sy.gistUrl;
-    return sy.gistId ? "https://gist.github.com/" + sy.gistId : "";
-  }
-
-  function updateSyncOpenButton() {
-    var button = $("syncOpenGist");
-    if (!button) return;
-    var url = syncGistUrl();
-    button.disabled = syncBusy || !url;
-    button.title = url ? "在 GitHub 打开 Gist" : "同步创建 Gist 后可打开";
-    button.setAttribute("aria-label", button.title);
-  }
-
-  function runSync() {
-    if (syncBusy) return;
-    rememberSyncDraft();
-    var tokenEl = $("syncToken");
-    var gistEl = $("syncGist");
-    var token = tokenEl && !tokenEl.disabled ? tokenEl.value.trim() : "";
-    var gistId = gistEl ? gistEl.value.trim() : "";
-    syncBusy = true;
-    $("syncRun").disabled = true;
-    $("syncDisconnect").disabled = true;
-    updateSyncOpenButton();
-    showSyncStatus("同步中…");
-    send({ type: OJ.Msg.SYNC_RUN, token: token, gistId: gistId }).then(function (res) {
-      syncBusy = false;
-      $("syncRun").disabled = false;
-      $("syncDisconnect").disabled = !state.sync.gistId;
-      updateSyncOpenButton();
-      if (!res || !res.ok) {
-        var msg = (res && res.error) || "同步失败";
-        if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
-        return load().then(function () { showSyncStatus(appendNextSync(msg), "error"); });
-      }
-      if (tokenEl) tokenEl.value = "";
-      forgetSyncDraft();
-      return load().then(function () { renderSyncStatus("ok"); });
-    }).catch(function (err) {
-      syncBusy = false;
-      $("syncRun").disabled = false;
-      $("syncDisconnect").disabled = !state.sync.gistId;
-      updateSyncOpenButton();
-      showSyncStatus(appendNextSync("同步失败：" + ((err && err.message) || "未知错误")), "error");
-    });
-  }
-
-  function disconnectSync() {
-    if (syncBusy) return;
-    syncBusy = true;
-    $("syncRun").disabled = true;
-    $("syncDisconnect").disabled = true;
-    updateSyncOpenButton();
-    showSyncStatus("正在断开…");
-    send({ type: OJ.Msg.SYNC_DISCONNECT }).then(function (res) {
-      syncBusy = false;
-      $("syncRun").disabled = false;
-      if (!res || !res.ok) {
-        $("syncDisconnect").disabled = !state.sync.gistId;
-        updateSyncOpenButton();
-        return showSyncStatus("断开失败", "error");
-      }
-      var tokenEl = $("syncToken");
-      var gistEl = $("syncGist");
-      if (tokenEl) tokenEl.value = "";
-      if (gistEl) gistEl.value = "";
-      forgetSyncDraft();
-      return load().then(function () { showSyncStatus("已断开：Gist 绑定与本机 Token 已清除", "ok"); });
-    }).catch(function () {
-      syncBusy = false;
-      $("syncRun").disabled = false;
-      $("syncDisconnect").disabled = !state.sync.gistId;
-      updateSyncOpenButton();
-      showSyncStatus("断开失败", "error");
-    });
-  }
-
-  function showBackupStatus(text, tone) {
-    var el = $("backupImportStatus");
-    el.textContent = text || "";
-    if (tone) el.setAttribute("data-tone", tone);
-    else el.removeAttribute("data-tone");
-  }
-
-  function readBackupFile(file) {
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      showBackupStatus("文件太大，请选择 4 MB 以内的 JSON", "error");
-      return;
-    }
-    var reader = new FileReader();
-    reader.onload = function () {
-      $("backupImportText").value = String(reader.result || "");
-      previewBackupImport();
-      $("backupImportText").focus();
-    };
-    reader.onerror = function () { showBackupStatus("读取文件失败，请重试", "error"); };
-    reader.readAsText(file, "utf-8");
-  }
-
-  function bindBackupDrop() {
-    var modal = $("backupImport");
-    var drop = $("backupDrop");
-    function over(event) {
-      event.preventDefault();
-      drop.classList.add("over");
-    }
-    function leave(event) {
-      if (event.target === modal || event.target === drop) drop.classList.remove("over");
-    }
-    function dropFile(event) {
-      event.preventDefault();
-      drop.classList.remove("over");
-      var files = event.dataTransfer && event.dataTransfer.files;
-      if (files && files.length) readBackupFile(files[0]);
-    }
-    modal.addEventListener("dragover", over);
-    modal.addEventListener("dragleave", leave);
-    modal.addEventListener("drop", dropFile);
-    drop.addEventListener("dragover", over);
-    drop.addEventListener("dragleave", leave);
-    drop.addEventListener("drop", function (event) { event.stopPropagation(); dropFile(event); });
-    $("backupImportText").addEventListener("paste", function (event) {
-      var files = event.clipboardData && event.clipboardData.files;
-      if (!files || !files.length) return;
-      event.preventDefault();
-      readBackupFile(files[0]);
-    });
-  }
-
-  function openBackupImport(kind) {
-    backupKind = kind === "settings" ? "settings" : "timer-data";
-    backupReturnFocus = document.activeElement;
-    var isSettings = backupKind === "settings";
-    $("backupImportTitle").textContent = isSettings ? "导入设置" : "导入计时数据";
-    $("backupImportHint").textContent = isSettings
-      ? "把由 OJ Timer 导出的设置 JSON 文件拖到窗口里，或直接粘贴内容。导入会覆盖当前设置，不影响计时和 AC 记录。"
-      : "把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入按题目和开始时间合并：开始时间相同保留本地，不同则另存为新计时；运行中的计时转为暂停。";
-    $("backupImportText").value = "";
-    $("backupImportYes").disabled = true;
-    $("backupImportYes").textContent = "确认导入";
-    showBackupStatus("", "");
-    $("backupImport").hidden = false;
-    setTimeout(function () { $("backupImportText").focus(); }, 0);
-  }
-
-  function closeBackupImport() {
-    $("backupImport").hidden = true;
-    backupKind = null;
-    var back = backupReturnFocus;
-    backupReturnFocus = null;
-    if (back && document.contains(back)) back.focus();
-  }
-
-  function previewBackupImport() {
-    var result = backupKind ? OJ.parseBackupText($("backupImportText").value, backupKind) : { ok: false };
-    var yes = $("backupImportYes");
-    if (!result.ok) {
-      yes.disabled = true;
-      showBackupStatus(result.error || "备份格式不正确", "error");
-      return null;
-    }
-    if (result.kind === "settings") {
-      showBackupStatus("将覆盖当前设置，计时和 AC 记录不变。", "ok");
-    } else {
-      var prefix = result.legacy ? "识别到旧版 AC 记录备份：" : "";
-      showBackupStatus(prefix + "备份中有 " + (result.timerCount || 0) + " 条计时、" +
-        (result.historyCount || 0) + " 条 AC 记录。", "ok");
-    }
-    yes.disabled = false;
-    return result;
-  }
-
-  function confirmBackupImport() {
-    var result = previewBackupImport();
-    if (!result) return;
-    var yes = $("backupImportYes");
-    yes.disabled = true;
-    yes.textContent = "导入中…";
-    var message = result.kind === "settings"
-      ? { type: OJ.Msg.SETTINGS_IMPORT, settings: result.settings }
-      : { type: OJ.Msg.TIMER_IMPORT, payload: result.payload };
-    OJ.Msg.send(message).then(function (r) {
-      yes.textContent = "确认导入";
-      if (!r || !r.ok) {
-        yes.disabled = false;
-        showBackupStatus((r && r.error) || "导入失败", "error");
-        return;
-      }
-      closeBackupImport();
-      if (result.kind === "settings") {
-        flash("已导入设置");
-      } else {
-        var text = "已导入 " + (r.timersAdded || 0) + " 条计时、" + (r.historyAdded || 0) + " 条 AC 记录";
-        var skipped = (r.timersSkipped || 0) + (r.timersInvalid || 0) +
-          (r.historySkipped || 0) + (r.historyInvalid || 0);
-        if (skipped) text += "，跳过 " + skipped + " 条";
-        flash(text);
-      }
-      load();
-    }).catch(function () {
-      yes.textContent = "确认导入";
-      yes.disabled = false;
-      showBackupStatus("导入失败", "error");
-    });
   }
 
   function bindNow() {

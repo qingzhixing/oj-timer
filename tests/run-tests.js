@@ -2430,7 +2430,9 @@ function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
   var contentJs = fs.readFileSync(path.join(root, "content.js"), "utf8");
-  var popupJs = fs.readFileSync(path.join(root, "popup.js"), "utf8");
+  var popupJs = readPopupScripts().map(function (name) {
+    return fs.readFileSync(path.join(root, name), "utf8");
+  }).join("\n");
   var popupHtml = fs.readFileSync(path.join(root, "popup.html"), "utf8");
   ok("黄按钮文字白色、阴影深棕",
     /\.btn\.yellow, \.ic\.yellow \{[^}]*--tone-text: #f2f2f2;[^}]*--tone-shadow: #4d3a0a;/.test(popupCss) &&

@@ -1904,18 +1904,31 @@
     } catch (err) {}
   });
 
-  Promise.all([grab("../popup.html"), grab("../popup.css"), grab("../common.js"), grab("../popup.js")])
+  Promise.all([grab("../popup.html"), grab("../popup.css")])
     .then(function (parts) {
       var html = parts[0];
-      html = html.replace("<head>", '<head><base href="' + new URL("../", location.href).href + '">');
-      html = html.replace('<link rel="stylesheet" href="popup.css">',
-        "<style>\n" + parts[1] + "\n</style>");
-      var boot = "<scr" + "ipt>\nwindow.__SAMPLE__ = " + JSON.stringify(SAMPLE) + ";\n" + STUB + "\n</scr" + "ipt>";
-      html = html.replace('<script src="common.js"><\/script>',
-        boot + "<scr" + "ipt>\n" + parts[2] + "\n</scr" + "ipt>");
-      html = html.replace('<script src="popup.js"><\/script>',
-        "<scr" + "ipt>\n" + parts[3] + "\n</scr" + "ipt>");
-      frame.srcdoc = html;
+      var popupCss = parts[1];
+      var names = [];
+      var re = /<script src="([^"]+)"><\/script>/g;
+      var m;
+      while ((m = re.exec(html))) names.push(m[1]);
+      return Promise.all(names.map(function (name) { return grab("../" + name); }))
+        .then(function (scripts) {
+          html = html.replace("<head>", function () {
+            return '<head><base href="' + new URL("../", location.href).href + '">';
+          });
+          html = html.replace('<link rel="stylesheet" href="popup.css">', function () {
+            return "<style>\n" + popupCss + "\n</style>";
+          });
+          var boot = "<scr" + "ipt>\nwindow.__SAMPLE__ = " + JSON.stringify(SAMPLE) + ";\n" + STUB + "\n</scr" + "ipt>";
+          names.forEach(function (name, index) {
+            var src = '<script src="' + name + '"><' + "/script>";
+            var inline = (name === "common.js" ? boot : "") +
+              "<scr" + "ipt>\n" + scripts[index] + "\n</scr" + "ipt>";
+            html = html.replace(src, function () { return inline; });
+          });
+          frame.srcdoc = html;
+        });
     })
     .catch(function (err) {
       frame.srcdoc =

@@ -49,6 +49,7 @@ var OJ = (function () {
     lastSummary: "",
     nextSyncAt: 0
   };
+  var SYNC_DRAFT_KEY = "syncDraft";
 
   /* 所有界面共用的存储快照默认值；写入仍然只允许 background。 */
   var STATE_DEFAULTS = {
@@ -114,6 +115,45 @@ var OJ = (function () {
         sync: mergeSyncConfig(st.sync)
       };
     });
+  }
+
+  /* 同步输入草稿只保留在浏览器会话内存里，不写入 local 主存储或备份。 */
+  function draftStorage() {
+    return ext.storage && ext.storage.session ? ext.storage.session : null;
+  }
+
+  function readSyncDraft() {
+    var area = draftStorage();
+    if (!area || typeof area.get !== "function") {
+      return Promise.resolve({ token: "", gist: "" });
+    }
+    return Promise.resolve(area.get({ syncDraft: null })).then(function (raw) {
+      var d = raw && raw.syncDraft;
+      return {
+        token: d && typeof d.token === "string" ? d.token : "",
+        gist: d && typeof d.gist === "string" ? d.gist : ""
+      };
+    }).catch(function () {
+      return { token: "", gist: "" };
+    });
+  }
+
+  function saveSyncDraft(draft) {
+    var area = draftStorage();
+    if (!area || typeof area.set !== "function") return Promise.resolve(false);
+    var d = draft && typeof draft === "object" ? draft : {};
+    var payload = {};
+    payload[SYNC_DRAFT_KEY] = {
+      token: typeof d.token === "string" ? d.token : "",
+      gist: typeof d.gist === "string" ? d.gist : ""
+    };
+    return Promise.resolve(area.set(payload)).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function clearSyncDraft() {
+    var area = draftStorage();
+    if (!area || typeof area.remove !== "function") return Promise.resolve(false);
+    return Promise.resolve(area.remove(SYNC_DRAFT_KEY)).then(function () { return true; }).catch(function () { return false; });
   }
 
   /* 深合并存储里的设置，避免旧版本缺字段时读不到默认值。 */
@@ -2265,6 +2305,7 @@ var OJ = (function () {
     pickProblemTitle: pickProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
     SYNC_DEFAULTS: SYNC_DEFAULTS,
+    SYNC_DRAFT_KEY: SYNC_DRAFT_KEY,
     SYNC_FILE: SYNC_FILE,
     SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
     SYNC_TIMER_LIMIT: SYNC_TIMER_LIMIT,
@@ -2280,6 +2321,9 @@ var OJ = (function () {
     syncResultSummary: syncResultSummary,
     reconcileSyncTimersWithHistory: reconcileSyncTimersWithHistory,
     readState: readState,
+    readSyncDraft: readSyncDraft,
+    saveSyncDraft: saveSyncDraft,
+    clearSyncDraft: clearSyncDraft,
     timerBackupSnapshot: timerBackupSnapshot,
     mergeTimerBackup: mergeTimerBackup,
     sanitizeSettings: sanitizeSettings,

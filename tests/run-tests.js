@@ -28,6 +28,7 @@ function section(title) {
 /* ---------------- 假浏览器环境 ---------------- */
 
 var store = { settings: {} };
+var sessionStore = {};
 var listener = null;
 var alarmListener = null;
 var tabRemovedListener = null;
@@ -66,6 +67,27 @@ var chrome = {
       },
       set: function (obj) {
         Object.keys(obj).forEach(function (k) { store[k] = deepCopy(obj[k]); });
+        return Promise.resolve();
+      }
+    },
+    session: {
+      get: function (defaults) {
+        var out = {};
+        if (typeof defaults === "string") {
+          out[defaults] = deepCopy(sessionStore[defaults]);
+        } else if (defaults && typeof defaults === "object") {
+          Object.keys(defaults).forEach(function (k) {
+            out[k] = sessionStore[k] === undefined ? deepCopy(defaults[k]) : deepCopy(sessionStore[k]);
+          });
+        }
+        return Promise.resolve(out);
+      },
+      set: function (obj) {
+        Object.keys(obj).forEach(function (k) { sessionStore[k] = deepCopy(obj[k]); });
+        return Promise.resolve();
+      },
+      remove: function (key) {
+        (Array.isArray(key) ? key : [key]).forEach(function (k) { delete sessionStore[k]; });
         return Promise.resolve();
       }
     },
@@ -2259,6 +2281,38 @@ function testCapacity() {
   ok("UTF-8 字节数与 Buffer 一致", OJ.gistPayloadBytes({ t: "题-abc", n: 12 }) === Buffer.byteLength(JSON.stringify({ t: "题-abc", n: 12 }), "utf8"));
 }
 
+async function testSyncDraft() {
+  section("同步输入草稿");
+  var draft = await OJ.readSyncDraft();
+  ok("无草稿时返回空", draft.token === "" && draft.gist === "", draft);
+  var okSave = await OJ.saveSyncDraft({ token: " ghp_abc ", gist: "https://gist.github.com/abc" });
+  ok("保存草稿成功", okSave === true, okSave);
+  var got = await OJ.readSyncDraft();
+  ok("读回 Token 原文", got.token === " ghp_abc ", got);
+  ok("读回 Gist 原文", got.gist === "https://gist.github.com/abc", got);
+  ok("草稿不写入 local 主存储", store.syncDraft === undefined, store.syncDraft);
+  await OJ.saveSyncDraft({ token: "x", gist: "" });
+  var got2 = await OJ.readSyncDraft();
+  ok("覆盖草稿", got2.token === "x" && got2.gist === "", got2);
+  var okClear = await OJ.clearSyncDraft();
+  var got3 = await OJ.readSyncDraft();
+  ok("清空草稿", okClear === true && got3.token === "" && got3.gist === "", got3);
+}
+
+function testBrowserManifests() {
+  section("浏览器清单");
+  var chrome = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+  var firefox = JSON.parse(fs.readFileSync(path.join(root, "manifest.firefox.json"), "utf8"));
+  ok("Chrome 清单使用 service_worker 且不写 scripts",
+    chrome.background && typeof chrome.background.service_worker === "string" && !chrome.background.scripts);
+  ok("Firefox 清单使用 background.scripts 且不写 service_worker",
+    firefox.background && Array.isArray(firefox.background.scripts) &&
+    firefox.background.scripts.indexOf("background.js") >= 0 && !firefox.background.service_worker);
+  ok("Firefox 清单不含 version_name 警告字段",
+    !Object.prototype.hasOwnProperty.call(firefox, "version_name"));
+  ok("两个清单 version 一致", chrome.version === firefox.version, [chrome.version, firefox.version]);
+}
+
 function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
@@ -2369,6 +2423,18 @@ function testUiCssContracts() {
     popupJs.indexOf('setupTabs();') < popupJs.indexOf('setupHistoryMode();') &&
     popupJs.indexOf('label.title = "在记录页统计中显示 " + meta.name;') >= 0 &&
     popupJs.indexOf('$("statsHint")') < 0);
+  var firefoxBlock = popupCss.match(/@supports not selector\(::-webkit-scrollbar\) \{\s*html \{ width: 372px;[^}]*\}\s*body \{ width: 372px; padding: 8px;[^}]*\}\s*\}/);
+  ok("Firefox 弹窗在圆角外壳内保留 8px 安全边距", !!firefoxBlock);
+  ok("Firefox 弹窗安全边距保留扩展背景（非透明）", !!firefoxBlock && !/background:\s*transparent/.test(firefoxBlock[0]));
+  ok("同步输入框内容写入会话草稿并在成功/断开后清理",
+    popupJs.indexOf('syncDraft: { token: "", gist: "" }') >= 0 &&
+    popupJs.indexOf("function rememberSyncDraft()") >= 0 &&
+    popupJs.indexOf("OJ.readSyncDraft()") >= 0 &&
+    popupJs.indexOf("OJ.saveSyncDraft(state.syncDraft)") >= 0 &&
+    popupJs.indexOf("OJ.clearSyncDraft()") >= 0 &&
+    popupJs.indexOf('$("syncToken").addEventListener("input", rememberSyncDraft);') >= 0 &&
+    popupJs.indexOf('$("syncGist").addEventListener("input", rememberSyncDraft);') >= 0 &&
+    popupJs.indexOf('window.addEventListener("pagehide", function () {') >= 0);
 }
 (async function main() {
   await testParsing();
@@ -2404,6 +2470,8 @@ function testUiCssContracts() {
   await testProblemHistory();
   await testStatsFor();
   testCapacity();
+  testBrowserManifests();
+  await testSyncDraft();
   testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

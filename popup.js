@@ -16,6 +16,7 @@
     settings: OJ.mergeSettings(),
     ui: {},
     sync: OJ.SYNC_DEFAULTS,
+    syncDraft: { token: "", gist: "" },
     hasToken: false
   };
   var live = [];
@@ -71,6 +72,21 @@
       state.hasToken = !!(info && info.hasToken);
       render();
     }).catch(function () { /* 忽略 */ });
+  }
+
+  function rememberSyncDraft() {
+    var tokenEl = $("syncToken");
+    var gistEl = $("syncGist");
+    state.syncDraft = {
+      token: tokenEl && !tokenEl.disabled ? tokenEl.value : "",
+      gist: gistEl && !gistEl.readOnly ? gistEl.value : ""
+    };
+    OJ.saveSyncDraft(state.syncDraft);
+  }
+
+  function forgetSyncDraft() {
+    state.syncDraft = { token: "", gist: "" };
+    OJ.clearSyncDraft();
   }
 
   function iconBtn(kind, label, handler, tone) {
@@ -928,7 +944,9 @@
     var gistInput = $("syncGist");
     var connected = !!sy.gistId;
     if (gistInput) {
-      if (document.activeElement !== gistInput) gistInput.value = sy.gistId || "";
+      if (document.activeElement !== gistInput) {
+        gistInput.value = connected ? (sy.gistId || "") : (state.syncDraft.gist || "");
+      }
       gistInput.readOnly = connected;
       gistInput.tabIndex = connected ? -1 : 0;
       gistInput.title = connected ? "已绑定，点击复制 Gist 链接" : "";
@@ -941,6 +959,7 @@
         tokenInput.placeholder = "已储存 Token 到本地";
       } else {
         tokenInput.disabled = syncBusy;
+        if (document.activeElement !== tokenInput) tokenInput.value = state.syncDraft.token || "";
         tokenInput.placeholder = connected ? "未找到本机 Token，请重新输入" : "只保存在本机，不上传 GitHub";
       }
     }
@@ -1542,6 +1561,7 @@
 
   function runSync() {
     if (syncBusy) return;
+    rememberSyncDraft();
     var tokenEl = $("syncToken");
     var gistEl = $("syncGist");
     var token = tokenEl && !tokenEl.disabled ? tokenEl.value.trim() : "";
@@ -1562,6 +1582,7 @@
         return load().then(function () { showSyncStatus(appendNextSync(msg), "error"); });
       }
       if (tokenEl) tokenEl.value = "";
+      forgetSyncDraft();
       return load().then(function () { renderSyncStatus("ok"); });
     }).catch(function (err) {
       syncBusy = false;
@@ -1591,6 +1612,7 @@
       var gistEl = $("syncGist");
       if (tokenEl) tokenEl.value = "";
       if (gistEl) gistEl.value = "";
+      forgetSyncDraft();
       return load().then(function () { showSyncStatus("已断开：Gist 绑定与本机 Token 已清除", "ok"); });
     }).catch(function () {
       syncBusy = false;
@@ -1938,6 +1960,8 @@
       if (!url) return;
       copyText(url).then(function (ok) { flash(ok ? "已复制 Gist 链接" : "复制失败"); });
     });
+    $("syncToken").addEventListener("input", rememberSyncDraft);
+    $("syncGist").addEventListener("input", rememberSyncDraft);
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);
     $("backupImportYes").addEventListener("click", confirmBackupImport);
@@ -1958,6 +1982,10 @@
       if (!$("backupImport").hidden) { closeBackupImport(); return; }
       if (!$("actionConfirm").hidden) { closeActionConfirm(true); return; }
     });
+    window.addEventListener("pagehide", function () {
+      flushSave();
+      rememberSyncDraft();
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -1974,7 +2002,12 @@
     setupHistoryMode();
     bindNow();
     bind();
-    load(true);
+    OJ.readSyncDraft().then(function (draft) {
+      if (!state.syncDraft.token && !state.syncDraft.gist) {
+        state.syncDraft = draft || { token: "", gist: "" };
+      }
+      load(true);
+    });
     setInterval(tick, 500);
     ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;

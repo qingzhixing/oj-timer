@@ -452,6 +452,12 @@ textarea {
     scrollbar-color: #cbccd4 #878fa5;
   }
 }
+/* Firefox 弹窗外壳自带圆角：留 8px 安全边距，避免圆角裁切内部界面。
+   不能把背景设为透明，否则会露出 Firefox 弹窗的白色底。 */
+@supports not selector(::-webkit-scrollbar) {
+  html { width: 372px; }
+  body { width: 372px; padding: 8px; }
+}
 
 /* ---------- 设置表单 ---------- */
 .form {

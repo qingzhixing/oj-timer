@@ -24,7 +24,7 @@
 
 ## 操作步骤
 
-1. 按 [versioning.md](versioning.md) 改好两个清单的 `version` / `version_name`、界面、预览和商店文档，跑完验证。
+1. 按 [versioning.md](versioning.md) 改好两个清单的 `version` 与 Chrome 清单的 `version_name`、界面、预览和商店文档，跑完验证。
 2. 改 `version.json`。可以直接编辑，或用脚本：
 
    ```bash

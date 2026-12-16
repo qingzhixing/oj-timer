@@ -18,6 +18,9 @@
 <div class="host" id="h3"></div>
 <pre id="out">pending</pre>
 <script src="../common.js"></script>
+<script src="../common-backup.js"></script>
+<script src="../common-icons.js"></script>
+<script src="../common-timer.js"></script>
 <script>
   function markup(state, time) {
     var specs = OJ.Timer.actionSpecs({ status: state });
@@ -33,7 +36,7 @@
       '</div></div>';
   }
 
-  fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
+  fetch("../content-ui.js").then(function (r) { return r.text(); }).then(function (src) {
     var css = src.split("var CSS = \`")[1].split("\`;")[0];
     var states = [["idle", "00:00"], ["running", "23:05"], ["paused", "08:12"], ["ac", "41:37"]];
     states.forEach(function (item, i) {

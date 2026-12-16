@@ -70,7 +70,7 @@
       '</div>';
   }
 
-  fetch("../content.js").then(function (r) { return r.text(); }).then(function (src) {
+  fetch("../content-ui.js").then(function (r) { return r.text(); }).then(function (src) {
     var css = src.split("var CSS = \`")[1].split("\`;")[0];
     function mount(id, state, time, toast, confirm, records) {
       var root = document.getElementById(id).attachShadow({ mode: "open" });

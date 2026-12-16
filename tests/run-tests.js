@@ -2429,7 +2429,9 @@ function testBrowserManifests() {
 function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
-  var contentJs = fs.readFileSync(path.join(root, "content.js"), "utf8");
+  var contentJs = ["content-ui.js", "content.js"].map(function (name) {
+    return fs.readFileSync(path.join(root, name), "utf8");
+  }).join("\n");
   var popupJs = readPopupScripts().map(function (name) {
     return fs.readFileSync(path.join(root, name), "utf8");
   }).join("\n");

@@ -23,6 +23,7 @@ COMMON_FILES = [
     "common-backup.js",
     "common-icons.js",
     "common-timer.js",
+    "content-ui.js",
     "polling.js",
     "background.js",
     "background-store.js",

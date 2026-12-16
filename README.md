@@ -132,13 +132,15 @@ OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时�
 
 环境：Node.js 22+、Python 3.12+。项目没有 npm install，也没有构建步骤。
 
+    for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done
     node tests/run-tests.js
-    node --check common.js background.js content.js popup.js
     python scripts/package.py
 
 界面预览可直接打开 tests/preview.html 和 tests/preview-pill.html；各状态与回归测试参数见文件内的说明。
 
 版本号、预发布和发布规则见 [docs/versioning.md](docs/versioning.md)。
+
+运行期脚本的拆分结构、加载顺序与所有必须同步的入口见 [docs/architecture.md](docs/architecture.md)。
 
 ## 贡献
 

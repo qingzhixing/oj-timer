@@ -225,6 +225,10 @@
     SAMPLE.history.push(copyRec);
   }
   if (params.get("statsrender") === "1") {
+    SAMPLE.settings.enabledPlatforms = {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: false, nowcoder: false, acwing: false
+    };
     /* 同一道题 6 天前 1600000ms、2 天前 1250000ms：平台分布里 codeforces 应为 2 次。 */
     var slowRec = {};
     var fastRec = SAMPLE.history[1];

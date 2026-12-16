@@ -23,6 +23,9 @@
     "scripts": [
       "common.js",
       "polling.js",
+      "background-store.js",
+      "background-sync.js",
+      "background-poll.js",
       "background.js"
     ]
   },

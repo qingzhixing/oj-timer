@@ -3,7 +3,7 @@
    依赖通过 importScripts（Chrome）或 manifest.firefox.json 的 background.scripts（Firefox）先加载。 */
 /* global OJ */
 if (typeof importScripts === "function" && typeof OJ === "undefined") {
-  importScripts("common.js", "polling.js", "background-store.js", "background-sync.js", "background-poll.js");
+  importScripts("common.js", "common-backup.js", "common-icons.js", "common-timer.js", "polling.js", "background-store.js", "background-sync.js", "background-poll.js");
 }
 
 async function syncTab(tab) {

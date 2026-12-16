@@ -38,6 +38,9 @@
       ],
       "js": [
         "common.js",
+        "common-backup.js",
+        "common-icons.js",
+        "common-timer.js",
         "content.js"
       ],
       "run_at": "document_idle"

@@ -20,6 +20,9 @@ DIST = ROOT / "dist"
 # 运行期文件白名单：只有这些会进 zip
 COMMON_FILES = [
     "common.js",
+    "common-backup.js",
+    "common-icons.js",
+    "common-timer.js",
     "polling.js",
     "background.js",
     "background-store.js",

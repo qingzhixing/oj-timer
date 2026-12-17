@@ -75,7 +75,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 安装
 
-目前尚未上架 Chrome Web Store；Firefox 已向 AMO 提交公开上架（listed）审核，审核通过后可从 AMO 安装。审核期间请从 [Releases](https://github.com/qingzhixing/oj-timer/releases/latest) 下载：Chrome / Edge 用 `zip` 解压加载；Firefox 1.10.0 暂只有未签名 `zip`，可解压后在 `about:debugging` 临时载入，或改用 1.9.1 的已签名 `xpi`。
+目前尚未上架 Chrome Web Store；Firefox 已向 AMO 提交公开上架（listed）审核，审核通过后可从 AMO 安装。审核期间请从 [Releases](https://github.com/qingzhixing/oj-timer/releases/latest) 下载：Chrome / Edge 用 `zip` 解压加载；Firefox 1.10.1 暂只有未签名 `zip`，可解压后在 `about:debugging` 临时载入，或改用 1.9.1 的已签名 `xpi`。
 
 ### Chrome / Edge
 
@@ -85,7 +85,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ### Firefox
 
-1. AMO 审核通过后可直接在 Firefox 附加组件页面安装。审核期间，1.10.0 的 Release 只有一个未签名 `oj-timer-1.10.0-firefox.zip`，可解压后在 `about:debugging` 临时载入（见下），或下载 1.9.1 的已签名 `xpi`，用 Firefox 打开并按提示安装；已由 Mozilla AMO 签名的包重启浏览器后仍然存在。
+1. AMO 审核通过后可直接在 Firefox 附加组件页面安装。审核期间，1.10.1 的 Release 只有一个未签名 `oj-timer-1.10.1-firefox.zip`，可解压后在 `about:debugging` 临时载入（见下），或下载 1.9.1 的已签名 `xpi`，用 Firefox 打开并按提示安装；已由 Mozilla AMO 签名的包重启浏览器后仍然存在。
 2. 首次安装时 Firefox 会列出扩展会访问的数据（受支持题目页与对应 OJ 的提交记录），接受后才启用完整功能。
 3. 调试未发布的改动时，打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」；建议先运行 `python scripts/package.py`，再解压并加载生成的 Firefox 包里的 `manifest.json`（已移除 Chrome 专用字段）。也可直接选择仓库根目录的 `manifest.json`（根清单不含 Firefox 不支持的 `version_name`）；临时载入在重启 Firefox 后会消失。
 

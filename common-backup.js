@@ -62,6 +62,8 @@
     s.autoSyncMinutes = normalizeAutoSyncMinutes(s.autoSyncMinutes);
     s.notify = !(s.notify === false || s.notify === 0 ||
       s.notify === "0" || s.notify === "false");
+    s.showPill = !(s.showPill === false || s.showPill === 0 ||
+      s.showPill === "0" || s.showPill === "false");
     return s;
   }
 
@@ -516,6 +518,7 @@
     res = res && typeof res === "object" ? res : {};
     var parts = [];
     if (res.created) parts.push("已创建 Gist");
+    if (res.settingsApplied) parts.push("已采用远端设置");
     if (res.timersAdded) parts.push("新增 " + res.timersAdded + " 个进行中的计时器");
     if (res.timersUpdated) parts.push("更新 " + res.timersUpdated + " 个进行中的计时器");
     if (res.timersRemoved) parts.push("清理 " + res.timersRemoved + " 个已结束的计时器");

@@ -1787,6 +1787,9 @@ function testSyncResultSummary() {
   ok("同步摘要空结果标记为已是最新",
     typeof OJ.syncResultSummary === "function" && OJ.syncResultSummary({}) === "已是最新",
     typeof OJ.syncResultSummary === "function" ? OJ.syncResultSummary({}) : "missing");
+  var appliedSummary = OJ.syncResultSummary({ settingsApplied: true });
+  ok("同步摘要报告已采用远端设置",
+    appliedSummary.indexOf("已采用远端设置") >= 0, appliedSummary);
 }
 
 async function testGistSync() {
@@ -1896,9 +1899,19 @@ async function testGistSync() {
     posted && posted.public === false && postCall.body.indexOf("tok") === -1 &&
     posted.files["oj-timer-sync.json"], posted && posted.public);
   var postedContent = posted && posted.files["oj-timer-sync.json"].content;
-  ok("创建内容为紧凑 JSON 且不含设置字段",
-    postedContent.indexOf("\n") === -1 && postedContent.indexOf('"settings"') === -1 &&
-    postedContent.indexOf('"timers"') !== -1, postedContent && postedContent.slice(0, 60));
+  var postedPayload = postedContent && JSON.parse(postedContent);
+  ok("创建内容为紧凑 JSON 且包含 version 3 设置字段",
+    postedContent.indexOf("\n") === -1 && postedPayload && postedPayload.version === 3 &&
+    postedPayload.settings && postedPayload.settings.autoSyncMinutes === 0 &&
+    postedPayload.settingsUpdatedAt === 0 && postedContent.indexOf('"timers"') !== -1,
+    postedPayload && { version: postedPayload.version, settings: postedPayload.settings, settingsUpdatedAt: postedPayload.settingsUpdatedAt });
+  ok("上传设置只包含已知字段，不含 Token 与同步状态",
+    postedPayload && postedPayload.settings && Object.keys(postedPayload.settings).sort().join(",") ===
+    Object.keys(OJ.DEFAULT_SETTINGS).sort().join(",") &&
+    !Object.prototype.hasOwnProperty.call(postedPayload, "syncToken") &&
+    !Object.prototype.hasOwnProperty.call(postedPayload.settings, "gistId") &&
+    !Object.prototype.hasOwnProperty.call(postedPayload.settings, "lastSyncAt"),
+    postedPayload && Object.keys(postedPayload.settings));
   ok("上传的 AC 记录不超过同步上限",
     JSON.parse(postedContent).history.length <= OJ.SYNC_HISTORY_LIMIT, JSON.parse(postedContent).history.length);
   ok("上传后记录 Gist 体积档位",
@@ -1924,8 +1937,8 @@ async function testGistSync() {
     synced.currentApplied === true && store.ui.current && store.ui.current.key === "cf:1N", store.ui.current);
   ok("本地运行中与 AC 计时器保持不变",
     store.timers["cf:1A"].status === "running" && store.timers["cf:1C"].status === "ac", store.timers);
-  ok("同步不再覆盖设置",
-    !("settingsApplied" in synced) && store.settings.cfHandle === "", store.settings);
+  ok("远端旧版没有设置时保留本地设置",
+    synced.settingsApplied === false && store.settings.cfHandle === "", store.settings);
 
   ok("合并后 PATCH 回写远端",
     calls.some(function (c) { return c.method === "PATCH"; }) &&
@@ -1935,8 +1948,11 @@ async function testGistSync() {
   var patchedContent = patched && patched.files["oj-timer-sync.json"].content;
   ok("PATCH 内容包含合并后的历史与计时器",
     patchedContent.indexOf("cf:1B") !== -1 && patchedContent.indexOf("cf:1N") !== -1, patched && patchedContent.slice(0, 80));
-  ok("PATCH 内容为紧凑 JSON 且不含设置字段",
-    patchedContent.indexOf("\n") === -1 && patchedContent.indexOf('"settings"') === -1, patchedContent);
+  var patchedPayload = patchedContent && JSON.parse(patchedContent);
+  ok("PATCH 内容为紧凑 JSON 且包含设置字段",
+    patchedContent.indexOf("\n") === -1 && patchedPayload &&
+    patchedPayload.version === 3 && patchedPayload.settings &&
+    patchedPayload.settings.cfHandle === "", patchedPayload && patchedPayload.settings);
 
   gistMode = "401";
   var denied = await send({ type: OJ.Msg.SYNC_RUN, token: "bad", gistId: "g1" });
@@ -2183,12 +2199,134 @@ async function testDeletedHistorySync() {
   var body = patch && JSON.parse(patch.body);
   var content = body && body.files["oj-timer-sync.json"].content;
   var uploaded = content && JSON.parse(content);
-  ok("同步上传包含墓碑的 version 2 数据",
-    uploaded && uploaded.version === 2 && uploaded.history.length === 1 &&
+  ok("同步上传包含墓碑的 version 3 数据",
+    uploaded && uploaded.version === 3 && uploaded.history.length === 1 &&
     uploaded.history[0].key === keep.key &&
     uploaded.deletedHistory.length === 1 && uploaded.deletedHistory[0].key === gone.key,
     uploaded || content);
 
+  delete routes["https://api.github.com/gists"];
+}
+
+async function testGistSettingsSync() {
+  section("跨设备同步：设置同步与最近修改时间");
+  alarms = {};
+  store = {
+    settings: {}, history: [], timers: {}, ui: {},
+    sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: ""
+  };
+
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { cfHandle: "alice" } });
+  var firstStamp = store.sync.settingsUpdatedAt;
+  ok("保存设置会记录设置更新时间",
+    firstStamp > 0 && store.settings.cfHandle === "alice",
+    { stamp: firstStamp, handle: store.settings.cfHandle });
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { cfHandle: "alice" } });
+  ok("保存相同设置不刷新更新时间",
+    store.sync.settingsUpdatedAt === firstStamp,
+    { before: firstStamp, after: store.sync.settingsUpdatedAt });
+  store.sync.settingsUpdatedAt = 100;
+  await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { cfHandle: "bob" } });
+  ok("修改设置刷新更新时间",
+    store.sync.settingsUpdatedAt > 100 && store.settings.cfHandle === "bob",
+    store.sync.settingsUpdatedAt);
+  store.sync.settingsUpdatedAt = 200;
+  await send({ type: OJ.Msg.SETTINGS_IMPORT, settings: { cfHandle: "carol" } });
+  ok("导入设置刷新更新时间",
+    store.sync.settingsUpdatedAt > 200 && store.settings.cfHandle === "carol",
+    store.sync.settingsUpdatedAt);
+  var importStamp = store.sync.settingsUpdatedAt;
+  await send({ type: OJ.Msg.SETTINGS_IMPORT, settings: { cfHandle: "carol" } });
+  ok("导入相同设置不刷新更新时间",
+    store.sync.settingsUpdatedAt === importStamp,
+    { before: importStamp, after: store.sync.settingsUpdatedAt });
+
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 3, current: "",
+    timers: [], history: [], deletedHistory: [],
+    settings: {
+      cfHandle: "remote-handle", autoSyncMinutes: 30, notify: false,
+      enabledPlatforms: { codeforces: true, luogu: true }
+    },
+    settingsUpdatedAt: 5000
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+
+  store.settings = OJ.mergeSettings({ cfHandle: "local-handle", autoSyncMinutes: 0 });
+  store.sync.gistId = "g1";
+  store.syncToken = "tok";
+  store.sync.settingsUpdatedAt = 1000;
+  calls.length = 0;
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("远端较新的设置覆盖本地设置",
+    synced.ok === true && synced.settingsApplied === true &&
+    store.settings.cfHandle === "remote-handle" &&
+    store.settings.autoSyncMinutes === 30 && store.settings.notify === false &&
+    store.settings.enabledPlatforms.codeforces === true &&
+    store.settings.enabledPlatforms.atcoder === false, synced);
+  ok("采用远端设置时同步更新时间并在摘要中提示",
+    store.sync.settingsUpdatedAt === 5000 &&
+    synced.lastSummary.indexOf("已采用远端设置") >= 0,
+    { stamp: store.sync.settingsUpdatedAt, summary: synced.lastSummary });
+  var patchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var patchBody = patchCall && JSON.parse(patchCall.body);
+  var patchContent = patchBody && patchBody.files["oj-timer-sync.json"].content;
+  var patchedSettings = patchContent && JSON.parse(patchContent);
+  ok("回写包含采用的远端设置与时间戳",
+    patchedSettings && patchedSettings.version === 3 &&
+    patchedSettings.settingsUpdatedAt === 5000 &&
+    patchedSettings.settings.cfHandle === "remote-handle" &&
+    patchedSettings.settings.autoSyncMinutes === 30, patchedSettings && patchedSettings.settings);
+
+  remotePayload.settings = { cfHandle: "stale-handle", autoSyncMinutes: 60 };
+  remotePayload.settingsUpdatedAt = 4000;
+  store.settings = OJ.mergeSettings({ cfHandle: "new-local", pollSeconds: 30 });
+  store.sync.settingsUpdatedAt = 6000;
+  calls.length = 0;
+  var localWin = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("远端设置较旧时保留本地设置",
+    localWin.ok === true && localWin.settingsApplied === false &&
+    store.settings.cfHandle === "new-local" &&
+    store.settings.autoSyncMinutes === 0 &&
+    store.sync.settingsUpdatedAt === 6000 &&
+    localWin.lastSummary.indexOf("已采用远端设置") < 0, localWin);
+  patchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  patchBody = patchCall && JSON.parse(patchCall.body);
+  patchContent = patchBody && patchBody.files["oj-timer-sync.json"].content;
+  patchedSettings = patchContent && JSON.parse(patchContent);
+  ok("本地设置较新时回写本地设置与时间戳",
+    patchedSettings && patchedSettings.settingsUpdatedAt === 6000 &&
+    patchedSettings.settings.cfHandle === "new-local" &&
+    patchedSettings.settings.pollSeconds === 30,
+    patchedSettings && patchedSettings.settings);
+
+  remotePayload.settings = [];
+  remotePayload.settingsUpdatedAt = 9000;
+  var beforeBad = JSON.stringify(store.settings);
+  var badSettings = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("远端设置格式非法时拒绝同步且不改本地设置",
+    badSettings.ok === false && badSettings.code === "format" &&
+    JSON.stringify(store.settings) === beforeBad &&
+    store.sync.settingsUpdatedAt === 6000,
+    badSettings);
+
+  remotePayload.settings = { cfHandle: "future" };
+  remotePayload.version = 4;
+  var tooNew = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("Gist 数据版本大于 3 时拒绝同步",
+    tooNew.ok === false && tooNew.code === "format" && /版本过新/.test(tooNew.error || ""), tooNew);
   delete routes["https://api.github.com/gists"];
 }
 
@@ -2637,6 +2775,7 @@ function testUiCssContracts() {
   await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();
   await testDeletedHistorySync();
+  await testGistSettingsSync();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
   await testStatsPure();

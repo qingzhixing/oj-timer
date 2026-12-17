@@ -245,7 +245,10 @@ async function removeHistory(key, acAt) {
 
 async function saveSettings(patch) {
   var result = await withStore(function (s) {
-    s.settings = OJ.mergeSettings(Object.assign({}, s.settings, patch || {}));
+    var before = JSON.stringify(s.settings);
+    var next = OJ.mergeSettings(Object.assign({}, s.settings, patch || {}));
+    if (JSON.stringify(next) !== before) s.sync.settingsUpdatedAt = Date.now();
+    s.settings = next;
     return { ok: true, settings: clone(s.settings) };
   });
   try { await ensureAutoSyncAlarm(false); } catch (e) { /* 设置保存不应因闹钟失败而失败 */ }
@@ -279,7 +282,10 @@ async function importTimerData(payload) {
 
 async function importSettings(raw) {
   var result = await withStore(function (s) {
-    s.settings = OJ.sanitizeSettings(raw);
+    var before = JSON.stringify(s.settings);
+    var next = OJ.sanitizeSettings(raw);
+    if (JSON.stringify(next) !== before) s.sync.settingsUpdatedAt = Date.now();
+    s.settings = next;
     return { ok: true, settings: clone(s.settings) };
   });
   try { await ensureAutoSyncAlarm(false); } catch (e) { /* 设置导入不应因闹钟失败而失败 */ }

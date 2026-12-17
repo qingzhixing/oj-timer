@@ -104,7 +104,10 @@ function parseGistPayload(gist) {
   if (!raw || typeof raw !== "object" || raw.app !== "OJ Timer" || raw.kind !== "sync") {
     throw syncError("Gist 同步文件格式不正确", "format");
   }
-  if (Number(raw.version) > 2) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
+  if (Number(raw.version) > OJ.SYNC_VERSION) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
+  if (raw.settings != null && (typeof raw.settings !== "object" || Array.isArray(raw.settings))) {
+    throw syncError("Gist 设置数据格式不正确", "format");
+  }
   if (!Array.isArray(raw.history)) throw syncError("Gist 同步文件缺少 AC 记录", "format");
   if (raw.deletedHistory != null && !Array.isArray(raw.deletedHistory)) {
     throw syncError("Gist 同步文件删除记录格式不正确", "format");
@@ -126,13 +129,15 @@ function buildSyncPayload(s) {
   return {
     app: "OJ Timer",
     kind: "sync",
-    version: 2,
+    version: OJ.SYNC_VERSION,
     appVersion: appVersion(),
     exportedAt: OJ.isoTime(now),
     current: timers.current,
     timers: timers.timers,
     history: normalized.history.slice(0, OJ.SYNC_HISTORY_LIMIT),
-    deletedHistory: normalized.deletedHistory
+    deletedHistory: normalized.deletedHistory,
+    settings: OJ.sanitizeSettings(s.settings),
+    settingsUpdatedAt: Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0
   };
 }
 
@@ -179,7 +184,7 @@ async function createGist(token) {
     lastSyncAt: now, historyCount: payload.history.length, remoteCount: 0,
     historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
     timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0, timersRemoved: 0,
-    timerCount: payload.timers.length, currentApplied: false
+    timerCount: payload.timers.length, currentApplied: false, settingsApplied: false
   };
   result.lastSummary = OJ.syncResultSummary(result);
   await withStore(function (st) {
@@ -216,6 +221,14 @@ async function syncExistingGist(token, gistId) {
   try {
     merged = await withStore(function (s) {
       var now = Date.now();
+      var localSettingsStamp = Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0;
+      var remoteSettingsStamp = Number(remote.settingsUpdatedAt) > 0 ? Math.floor(Number(remote.settingsUpdatedAt)) : 0;
+      var settingsApplied = false;
+      if (remote.settings && remoteSettingsStamp > localSettingsStamp) {
+        s.settings = OJ.sanitizeSettings(remote.settings);
+        s.sync.settingsUpdatedAt = remoteSettingsStamp;
+        settingsApplied = true;
+      }
       var historyMerge = OJ.mergeSyncHistory(s.history, remote.history, null, s.deletedHistory, remote.deletedHistory);
       s.history = historyMerge.history;
       s.deletedHistory = historyMerge.deletedHistory;
@@ -249,7 +262,8 @@ async function syncExistingGist(token, gistId) {
           timersInvalid: timerMerge.invalid,
           timersRemoved: reconciled.removed,
           timerCount: reconciled.count,
-          currentApplied: currentApplied
+          currentApplied: currentApplied,
+          settingsApplied: settingsApplied
         }
       };
     });

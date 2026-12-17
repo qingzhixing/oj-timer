@@ -31,16 +31,16 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
 - **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 140+.
 - **Manual update check** — ask GitHub for the latest stable release from Settings; show the result and link to Releases, without downloading or installing anything automatically.
-- **Optional cross-device sync** — add your own GitHub token and manually or on a schedule write AC records and in-progress timers to a private Gist; settings are not synced, and timers arrive paused on the other device. Click Sync on both devices to merge. The token stays on this device. Choose 5/15/30/60 minutes in Settings (off by default); scheduled sync runs only when a token is stored and a Gist is connected. There is no developer account system.
+- **Optional cross-device sync** — add your own GitHub token and manually or on a schedule write AC records, in-progress timers, and settings to a private Gist; settings merge by most recent modification time, and timers arrive paused on the other device. Click Sync on both devices to merge. The token stays on this device. Choose 5/15/30/60 minutes in Settings (off by default); scheduled sync runs only when a token is stored and a Gist is connected. There is no developer account system.
 
 ### Data and privacy
 
 - No developer backend, telemetry, advertising, or analytics.
-- Timers, AC records, and settings stay in local browser storage by default. Only when you click Sync or enable scheduled sync are AC records and in-progress timers written to a private Gist in your own GitHub account; settings are never included.
+- Timers, AC records, and settings stay in local browser storage by default. Only when you click Sync or enable scheduled sync are AC records, in-progress timers, and settings written to a private Gist in your own GitHub account; settings merge by most recent modification time, and timers arrive paused.
 - Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
 - Manual or scheduled sync accesses api.github.com only when you click Sync or enable scheduled sync, using the token you entered to read and write your private Gist. The GitHub token stays on this device and is never included in backups or the Gist. Once connected with a stored token, the token field is locked; disconnect first to change it.
 - Only when you click Check for updates does the extension read a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback); only your IP address and browser user agent are sent, no timer or settings data, and the result is not stored.
-- The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party.
+- The Firefox build declares collection of personally identifying information and browsing activity: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party; manual or scheduled sync also writes settings containing your OJ handle/UID and platform options to your own private Gist.
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
 - The clipboard is written only when you click Copy export. Pasted content is received only when you deliberately paste into the import box.
 - No remote code; every script ships inside the extension package.

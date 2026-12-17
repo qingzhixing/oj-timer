@@ -36,7 +36,7 @@ var OJ = (function () {
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
-  var SYNC_VERSION = 2;
+  var SYNC_VERSION = 3;
   var SYNC_FILE = "oj-timer-sync.json";
   var SYNC_HISTORY_LIMIT = 3000;
   var SYNC_TIMER_LIMIT = 20;
@@ -47,7 +47,8 @@ var OJ = (function () {
     lastSyncAt: 0,
     lastError: "",
     lastSummary: "",
-    nextSyncAt: 0
+    nextSyncAt: 0,
+    settingsUpdatedAt: 0
   };
   var SYNC_DRAFT_KEY = "syncDraft";
 
@@ -189,13 +190,15 @@ var OJ = (function () {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     var lastSyncAt = backupNumber(src.lastSyncAt, 0);
     var nextSyncAt = backupNumber(src.nextSyncAt, 0);
+    var settingsUpdatedAt = backupNumber(src.settingsUpdatedAt, 0);
     return {
       gistId: backupText(src.gistId, 100).trim(),
       gistUrl: backupText(src.gistUrl, 300).trim(),
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
       lastError: backupText(src.lastError, 300).trim(),
       lastSummary: backupText(src.lastSummary, 400).trim(),
-      nextSyncAt: nextSyncAt > 0 ? Math.floor(nextSyncAt) : 0
+      nextSyncAt: nextSyncAt > 0 ? Math.floor(nextSyncAt) : 0,
+      settingsUpdatedAt: settingsUpdatedAt > 0 ? Math.floor(settingsUpdatedAt) : 0
     };
   }
 
@@ -1021,6 +1024,7 @@ var OJ = (function () {
     cleanProblemTitle: cleanProblemTitle,
     pickProblemTitle: pickProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
+    SYNC_VERSION: SYNC_VERSION,
     SYNC_DEFAULTS: SYNC_DEFAULTS,
     SYNC_DRAFT_KEY: SYNC_DRAFT_KEY,
     SYNC_FILE: SYNC_FILE,

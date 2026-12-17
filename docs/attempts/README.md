@@ -42,7 +42,7 @@
 | [update-check-403.md](update-check-403.md) | GitHub API 会 403/429；更新检查读 main 的 version.json。 |
 | [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾；标题丢弃问候语。 |
 | [leetcode-submission-query.md](leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
-| [gist-sync.md](gist-sync.md) | 手动同步 AC 与进行中的计时器；设置不同步，计时器暂停恢复；Token 不进备份/Gist。 |
+| [gist-sync.md](gist-sync.md) | 手动或自动同步 AC、进行中的计时器与设置；设置按最近修改时间合并，计时器暂停恢复；Token 不进备份/Gist。 |
 
 ## 收录规则
 

@@ -158,7 +158,7 @@ async function applyAction(key, action) {
       /* 重置只清零并暂停，计时器保留；完成态走单独的 redo。 */
       OJ.Timer.reset(t, now);
     } else if (action === "redo") {
-      if (t.status !== "ac") return { ok: false, error: "只有已完成的计时可以重做" };
+      if (t.status !== "ac") return { ok: false, error: OJ.i18n.t("只有已完成的计时可以重做") };
       /* 重做清空计时器，保留当前题目与 AC 记录，等待用户重新点开始。 */
       delete s.timers[key];
       return { ok: true, timer: null };

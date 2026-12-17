@@ -1,6 +1,6 @@
 # OJ Timer 商店文案（中文）
 
-商店名称以 manifest 为准：**OJ Timer — 算法竞赛刷题计时**
+商店名称以 manifest 为准（按浏览器语言显示）：英文为 **OJ Timer — Competitive Programming Timer**，简体中文为 **OJ Timer — 算法竞赛刷题计时**。
 
 - 隐私政策：https://qingzhixing.github.io/oj-timer/privacy.html
 - 主页 / 支持：https://github.com/qingzhixing/oj-timer
@@ -28,6 +28,7 @@ OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题�
 - **拖入导入**：把 JSON 文件拖进弹窗，或直接粘贴内容；计时数据按题目和开始时间合并，开始时间相同保留本地，不同则导入为新计时，运行中的计时转为暂停。
 - **页面胶囊**：在题目页右下角提供暂停/继续、检测、完成、重置、清空五个快捷操作。
 - **跨浏览器**：Chrome / Edge 102+ 与 Firefox 140+ 使用同一套源码。
+- **界面语言**：自动跟随浏览器语言，内置简体中文与英文，其他语言回退英文。
 - **手动检查更新**：设置页可查询最新正式版（读取仓库里的 version.json）；只展示结果并给出 Releases 链接，不自动下载或安装。
 - **跨设备同步（可选）**：填写自己的 GitHub Token 后，手动或按间隔把 AC 记录、进行中的计时器与设置写入私有 Gist；设置按最近修改时间以较新的一方为准，计时器到另一台设备会以暂停状态恢复。两台设备都点「同步」即合并，Token 只保存在本机。可在设置页选择每 5/15/30/60 分钟自动同步（默认关闭），自动同步仅在本机有 Token 且已连接 Gist 时运行。没有开发者账号系统。
 
@@ -110,7 +111,7 @@ OJ Timer 是 MIT 许可的开源项目，源码与更新日志见 GitHub。遇�
 
 ## 截图与素材
 
-按顺序上传 `store/assets/`：
+中文商店按顺序上传 `store/assets/`；英文商店使用 `store/assets/en/`（结构与中文一致，图标与 Logo 相同）：
 
 1. `screenshot-1-now-1280x800.png` — 当前题目与自动计时
 2. `screenshot-2-stats-1280x800.png` — 统计、每日节奏与平台分布

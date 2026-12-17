@@ -182,10 +182,10 @@
     } else {
       p = send({ type: "action", key: t.key, action: spec.action }).then(function (r) {
         if (spec.action === "remove" && options.flashRemove) {
-          flash(r && r.ok ? "已删除计时" : "删除失败");
+          flash(r && r.ok ? OJ.i18n.t("已删除计时") : OJ.i18n.t("删除失败"));
         }
         if (spec.action === "markac" && options.flashMarkac && r && r.ok !== false) {
-          flash("已完成 · 已写入记录");
+          flash(OJ.i18n.t("已完成 · 已写入记录"));
         }
         return r;
       });
@@ -194,7 +194,7 @@
   }
 
   function actionButton(spec, handler) {
-    var title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
+    var title = spec.disabled ? spec.title + OJ.i18n.t("（当前不可用）") : spec.title;
     var tone = spec.tone || "";
     var btn = textBtn(spec.label, title, function () { handler(spec); }, tone);
     btn.disabled = !!spec.disabled;
@@ -218,7 +218,7 @@
     row.dataset.status = status;
     if (key) row.dataset.key = key;
     if (url) {
-      row.title = "打开题目";
+      row.title = OJ.i18n.t("打开题目");
       row.addEventListener("click", function () { ext.tabs.create({ url: url }); });
     }
     return row;
@@ -291,7 +291,7 @@
     if (!confirm || !t) return;
     actionPending = { key: t.key, spec: spec, options: options || {} };
     actionReturnFocus = document.activeElement;
-    $("actionConfirmTitle").textContent = confirm.title || "确认操作";
+    $("actionConfirmTitle").textContent = confirm.title || OJ.i18n.t("确认操作");
     $("actionConfirmText").textContent = confirm.text;
     setActionTone($("actionConfirmYes"), OJ.Timer.actionTone(spec.action));
     $("actionConfirm").hidden = false;
@@ -315,8 +315,8 @@
   function activeRow(t, showPlatform) {
     var row = problemRow("item", t.status, t.key, t.url);
     var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
-    var note = t.lastError ? " · 检测异常" : "";
-    var sub = platform + t.pid + " · " + OJ.Timer.statusText(t).replace("，已暂停", "") + note;
+    var note = t.lastError ? OJ.i18n.t(" · 检测异常") : "";
+    var sub = platform + t.pid + " · " + OJ.Timer.statusText(t) + note;
     if (t.lastError) sub += "：" + t.lastError;
     row.appendChild(problemGrow(t.title || t.pid,
       t.pid + (t.title ? " · " + t.title : ""), sub, t.lastError || ""));
@@ -327,7 +327,7 @@
     durLine.appendChild(dur);
     if (t.status !== "idle") {
       live.push({ key: t.key, el: dur });
-      var editTime = iconBtn("edit", "编辑这条计时的用时", function () {
+      var editTime = iconBtn("edit", OJ.i18n.t("编辑这条计时的用时"), function () {
         beginEditTime(dur, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
       }, "blue");
       editTime.setAttribute("data-edit-active", t.key);
@@ -347,7 +347,7 @@
   function histRow(h, pbMarks) {
     var row = problemRow("item hist", "ac", h.key, h.url);
     var platform = (OJ.PLATFORMS[h.platform] || {}).name || h.platform;
-    var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? " · 手动标记" : "");
+    var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? OJ.i18n.t(" · 手动标记") : "");
     row.appendChild(problemGrow(h.title || h.pid,
       h.pid + (h.title ? " · " + h.title : ""), sub));
 
@@ -356,20 +356,20 @@
       dur.classList.add("isPb");
       /* durationEl 会写内联颜色，PB 绿色也要走内联才能盖住；绿色取调色盘 --ok。 */
       dur.style.color = "var(--ok)";
-      dur.title = "本题历史最快";
+      dur.title = OJ.i18n.t("本题历史最快");
     }
     row.appendChild(dur);
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    var editBtn = iconBtn("edit", "编辑这条记录的用时", function () {
+    var editBtn = iconBtn("edit", OJ.i18n.t("编辑这条记录的用时"), function () {
       beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
     }, "blue");
     editBtn.setAttribute("data-edit-history", h.key);
     ops.appendChild(editBtn);
-    ops.appendChild(iconBtn("trash", "删除这条记录", function () {
+    ops.appendChild(iconBtn("trash", OJ.i18n.t("删除这条记录"), function () {
       send({ type: "removeHistory", key: h.key, acAt: h.acAt }).then(function (r) {
-        flash(r && r.ok ? "已删除记录" : "删除失败");
+        flash(r && r.ok ? OJ.i18n.t("已删除记录") : OJ.i18n.t("删除失败"));
         load();
       });
     }, "danger"));
@@ -405,7 +405,7 @@
     nowEl.tabIndex = editable ? 0 : -1;
     if (editable) {
       nowEl.setAttribute("role", "button");
-      nowEl.title = "点击编辑当前用时";
+      nowEl.title = OJ.i18n.t("点击编辑当前用时");
     } else {
       nowEl.removeAttribute("role");
       nowEl.removeAttribute("title");
@@ -427,9 +427,9 @@
     var active = OJ.activeTimers(state.timers);
     var activeList = $("activeList");
     activeList.textContent = "";
-    $("activeHint").textContent = active.length ? active.length + " 个" : "";
+    $("activeHint").textContent = active.length ? OJ.i18n.t("{n} 个").replace("{n}", active.length) : "";
     if (!active.length) {
-      activeList.appendChild(emptyBox("还没有解题计时"));
+      activeList.appendChild(emptyBox(OJ.i18n.t("还没有解题计时")));
     } else {
       active.forEach(function (t) { activeList.appendChild(activeRow(t, true)); });
     }
@@ -438,9 +438,9 @@
     list.textContent = "";
     /* 每条 AC 一行；同题最快的一条带 PB 标记。 */
     var hist = state.history.slice(0, 40);
-    $("histHint").textContent = state.history.length ? state.history.length + " 条" : "";
+    $("histHint").textContent = state.history.length ? OJ.i18n.t("{n} 条").replace("{n}", state.history.length) : "";
     if (!hist.length) {
-      list.appendChild(emptyBox("还没有记录，先去 AC 一题吧"));
+      list.appendChild(emptyBox(OJ.i18n.t("还没有记录，先去 AC 一题吧")));
       return;
     }
     var pbMarks = {};
@@ -472,18 +472,18 @@
       }
       gistInput.readOnly = connected;
       gistInput.tabIndex = connected ? -1 : 0;
-      gistInput.title = connected ? "已绑定，点击复制 Gist 链接" : "";
+      gistInput.title = connected ? OJ.i18n.t("已绑定，点击复制 Gist 链接") : "";
     }
     var tokenInput = $("syncToken");
     if (tokenInput) {
       if (connected && state.hasToken) {
         tokenInput.value = "";
         tokenInput.disabled = true;
-        tokenInput.placeholder = "已储存 Token 到本地";
+        tokenInput.placeholder = OJ.i18n.t("已储存 Token 到本地");
       } else {
         tokenInput.disabled = OJP.syncBusy;
         if (document.activeElement !== tokenInput) tokenInput.value = state.syncDraft.token || "";
-        tokenInput.placeholder = connected ? "未找到本机 Token，请重新输入" : "只保存在本机，不上传 GitHub";
+        tokenInput.placeholder = connected ? OJ.i18n.t("未找到本机 Token，请重新输入") : OJ.i18n.t("只保存在本机，不上传 GitHub");
       }
     }
     var disconnect = $("syncDisconnect");
@@ -519,7 +519,7 @@
       var info = OJ.versionInfo(ext.runtime.getManifest());
       var ver = $("ver");
       ver.textContent = info.text;
-      ver.title = "版本 " + info.name;
+      ver.title = OJ.i18n.t("版本 {name}").replace("{name}", info.name);
       ver.classList.toggle("test", info.isTest);
       var projectVer = $("projectVersion");
       if (projectVer) projectVer.textContent = info.text;
@@ -657,7 +657,7 @@
     if (toggle) {
       var on = next === "stats";
       toggle.setAttribute("aria-checked", on ? "true" : "false");
-      toggle.setAttribute("title", on ? "切换到明细" : "切换到统计");
+      toggle.setAttribute("title", on ? OJ.i18n.t("切换到明细") : OJ.i18n.t("切换到统计"));
     }
     if (changed) {
       view.scrollTop = 0;
@@ -751,7 +751,7 @@
       var meta = OJ.PLATFORMS[p];
       var label = document.createElement("label");
       label.className = "switch ojToggle";
-      label.title = "在记录页统计中显示 " + meta.name;
+      label.title = OJ.i18n.t("在记录页统计中显示 {name}").replace("{name}", meta.name);
       var input = document.createElement("input");
       input.type = "checkbox";
       input.id = "enabled-" + p;
@@ -789,14 +789,14 @@
       cb.id = "auto-" + p;
       cb.setAttribute("data-auto", p);
       var cbText = document.createElement("span");
-      cbText.textContent = "自动计时";
+      cbText.textContent = OJ.i18n.t("自动计时");
       auto.appendChild(cb);
       auto.appendChild(cbText);
       if (meta.manualOnly) {
         cb.disabled = true;
-        auto.title = "该平台只支持手动开始与手动标记";
+        auto.title = OJ.i18n.t("该平台只支持手动开始与手动标记");
       } else {
-        auto.title = "进入题目页时自动开始计时";
+        auto.title = OJ.i18n.t("进入题目页时自动开始计时");
       }
       head.appendChild(auto);
       row.appendChild(head);
@@ -853,7 +853,7 @@
     state.settings = OJ.mergeSettings(Object.assign({}, state.settings, patch));
     return OJ.Msg.send({ type: OJ.Msg.SETTINGS_SAVE, settings: patch }).then(function (r) {
       if (r && r.ok && r.settings) state.settings = r.settings;
-      if (r && r.ok) flash("已保存");
+      if (r && r.ok) flash(OJ.i18n.t("已保存"));
     });
   }
 
@@ -884,7 +884,7 @@
       hasToken: state.hasToken
     });
     download("oj-timer-diagnostics-" + stamp() + ".json", JSON.stringify(snap, null, 2), "application/json;charset=utf-8");
-    flash("已导出诊断信息");
+    flash(OJ.i18n.t("已导出诊断信息"));
   }
 
   function reportIssue() {
@@ -1038,7 +1038,7 @@
     var info;
     try { info = OJ.versionInfo(ext.runtime.getManifest()); } catch (e) { info = { version: "", name: "" }; }
     btn.disabled = true;
-    setUpdateStatus("检查中…", null);
+    setUpdateStatus(OJ.i18n.t("检查中…"), null);
     fetchLatestRelease(0).then(function (data) {
       var tag = data && typeof data.tag_name === "string" ? data.tag_name : "";
       if (!tag) { var relErr = new Error("bad release"); relErr.code = "bad-release"; throw relErr; }
@@ -1047,18 +1047,18 @@
       if (url.indexOf(REPO_URL + "/releases/") !== 0) url = RELEASES_URL;
       var result = OJ.updateCheckStatus(info.version, info.name, tag, published);
       if (result.kind === "invalid") { var verErr = new Error("bad version"); verErr.code = "bad-version"; throw verErr; }
-      setUpdateStatus(result.text, result.newer ? { label: "查看更新", url: url } : null);
+      setUpdateStatus(result.text, result.newer ? { label: OJ.i18n.t("查看更新"), url: url } : null);
     }).catch(function (err) {
       var code = err && err.code ? String(err.code) : "";
-      var text = "检查失败，请稍后重试";
-      if (code === "timeout") text = "检查失败：请求超时";
-      else if (code === "network") text = "检查失败：网络不可达";
-      else if (code === "http-403" || code === "http-429") text = "检查失败：GitHub 拒绝访问（" + code.slice(5) + "）";
-      else if (code.indexOf("http-") === 0) text = "检查失败：HTTP " + code.slice(5);
-      else if (code === "bad-release") text = "检查失败：未找到发布信息";
-      else if (code === "bad-version") text = "检查失败：版本信息异常";
+      var text = OJ.i18n.t("检查失败，请稍后重试");
+      if (code === "timeout") text = OJ.i18n.t("检查失败：请求超时");
+      else if (code === "network") text = OJ.i18n.t("检查失败：网络不可达");
+      else if (code === "http-403" || code === "http-429") text = OJ.i18n.t("检查失败：GitHub 拒绝访问（{code}）").replace("{code}", code.slice(5));
+      else if (code.indexOf("http-") === 0) text = OJ.i18n.t("检查失败：HTTP {code}").replace("{code}", code.slice(5));
+      else if (code === "bad-release") text = OJ.i18n.t("检查失败：未找到发布信息");
+      else if (code === "bad-version") text = OJ.i18n.t("检查失败：版本信息异常");
       if (typeof console !== "undefined" && console.warn) console.warn("[OJ Timer] 检查更新失败", err);
-      setUpdateStatus(text, { label: "打开 Releases", url: RELEASES_URL });
+      setUpdateStatus(text, { label: OJ.i18n.t("打开 Releases"), url: RELEASES_URL });
     }).then(function () {
       btn.disabled = false;
     });
@@ -1141,7 +1141,7 @@
     $("syncGist").addEventListener("click", function () {
       var url = syncGistUrl();
       if (!url) return;
-      copyText(url).then(function (ok) { flash(ok ? "已复制 Gist 链接" : "复制失败"); });
+      copyText(url).then(function (ok) { flash(ok ? OJ.i18n.t("已复制 Gist 链接") : OJ.i18n.t("复制失败")); });
     });
     $("syncToken").addEventListener("input", rememberSyncDraft);
     $("syncGist").addEventListener("input", rememberSyncDraft);
@@ -1172,6 +1172,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    OJ.i18n.apply(document);
     buildOjToggles();
     bindTimeEditor();
     buildOjAccounts();

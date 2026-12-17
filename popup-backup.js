@@ -44,32 +44,32 @@
   function exportTimerData() {
     var payload = timerBackupPayload(Date.now());
     if (!payload) {
-      flash("暂无可导出的计时数据");
+      flash(OJ.i18n.t("暂无可导出的计时数据"));
       return;
     }
     download("oj-timer-data-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
-    flash("已下载计时数据");
+    flash(OJ.i18n.t("已下载计时数据"));
   }
 
   function copyTimerData() {
     var payload = timerBackupPayload(Date.now());
     if (!payload) {
-      flash("暂无可复制的计时数据");
+      flash(OJ.i18n.t("暂无可复制的计时数据"));
       return;
     }
     copyText(JSON.stringify(payload, null, 2)).then(function (ok) {
-      flash(ok ? "已复制计时数据，可直接粘贴导入" : "复制计时数据失败");
+      flash(ok ? OJ.i18n.t("已复制计时数据，可直接粘贴导入") : OJ.i18n.t("复制计时数据失败"));
     });
   }
 
   function exportSettings() {
     download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(settingsBackupPayload(), null, 2), "application/json");
-    flash("已下载设置");
+    flash(OJ.i18n.t("已下载设置"));
   }
 
   function copySettings() {
     copyText(JSON.stringify(settingsBackupPayload(), null, 2)).then(function (ok) {
-      flash(ok ? "已复制设置，可直接粘贴导入" : "复制设置失败");
+      flash(ok ? OJ.i18n.t("已复制设置，可直接粘贴导入") : OJ.i18n.t("复制设置失败"));
     });
   }
 
@@ -83,7 +83,7 @@
   function readBackupFile(file) {
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
-      showBackupStatus("文件太大，请选择 4 MB 以内的 JSON", "error");
+      showBackupStatus(OJ.i18n.t("文件太大，请选择 4 MB 以内的 JSON"), "error");
       return;
     }
     var reader = new FileReader();
@@ -92,7 +92,7 @@
       previewBackupImport();
       $("backupImportText").focus();
     };
-    reader.onerror = function () { showBackupStatus("读取文件失败，请重试", "error"); };
+    reader.onerror = function () { showBackupStatus(OJ.i18n.t("读取文件失败，请重试"), "error"); };
     reader.readAsText(file, "utf-8");
   }
 
@@ -130,13 +130,13 @@
     backupKind = kind === "settings" ? "settings" : "timer-data";
     backupReturnFocus = document.activeElement;
     var isSettings = backupKind === "settings";
-    $("backupImportTitle").textContent = isSettings ? "导入设置" : "导入计时数据";
+    $("backupImportTitle").textContent = isSettings ? OJ.i18n.t("导入设置") : OJ.i18n.t("导入计时数据");
     $("backupImportHint").textContent = isSettings
-      ? "把由 OJ Timer 导出的设置 JSON 文件拖到窗口里，或直接粘贴内容。导入会覆盖当前设置，不影响计时和 AC 记录。"
-      : "把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入按题目和开始时间合并：开始时间相同保留本地，不同则另存为新计时；运行中的计时转为暂停。";
+      ? OJ.i18n.t("把由 OJ Timer 导出的设置 JSON 文件拖到窗口里，或直接粘贴内容。导入会覆盖当前设置，不影响计时和 AC 记录。")
+      : OJ.i18n.t("把由 OJ Timer 导出的计时数据 JSON 文件拖到窗口里，或直接粘贴内容。导入按题目和开始时间合并：开始时间相同保留本地，不同则另存为新计时；运行中的计时转为暂停。");
     $("backupImportText").value = "";
     $("backupImportYes").disabled = true;
-    $("backupImportYes").textContent = "确认导入";
+    $("backupImportYes").textContent = OJ.i18n.t("确认导入");
     showBackupStatus("", "");
     $("backupImport").hidden = false;
     setTimeout(function () { $("backupImportText").focus(); }, 0);
@@ -155,15 +155,14 @@
     var yes = $("backupImportYes");
     if (!result.ok) {
       yes.disabled = true;
-      showBackupStatus(result.error || "备份格式不正确", "error");
+      showBackupStatus(result.error || OJ.i18n.t("备份格式不正确"), "error");
       return null;
     }
     if (result.kind === "settings") {
-      showBackupStatus("将覆盖当前设置，计时和 AC 记录不变。", "ok");
+      showBackupStatus(OJ.i18n.t("将覆盖当前设置，计时和 AC 记录不变。"), "ok");
     } else {
-      var prefix = result.legacy ? "识别到旧版 AC 记录备份：" : "";
-      showBackupStatus(prefix + "备份中有 " + (result.timerCount || 0) + " 条计时、" +
-        (result.historyCount || 0) + " 条 AC 记录。", "ok");
+      var prefix = result.legacy ? OJ.i18n.t("识别到旧版 AC 记录备份：") : "";
+      showBackupStatus(prefix + OJ.i18n.t("备份中有 {timers} 条计时、{history} 条 AC 记录。").replace("{timers}", result.timerCount || 0).replace("{history}", result.historyCount || 0), "ok");
     }
     yes.disabled = false;
     return result;
@@ -174,32 +173,32 @@
     if (!result) return;
     var yes = $("backupImportYes");
     yes.disabled = true;
-    yes.textContent = "导入中…";
+    yes.textContent = OJ.i18n.t("导入中…");
     var message = result.kind === "settings"
       ? { type: OJ.Msg.SETTINGS_IMPORT, settings: result.settings }
       : { type: OJ.Msg.TIMER_IMPORT, payload: result.payload };
     OJ.Msg.send(message).then(function (r) {
-      yes.textContent = "确认导入";
+      yes.textContent = OJ.i18n.t("确认导入");
       if (!r || !r.ok) {
         yes.disabled = false;
-        showBackupStatus((r && r.error) || "导入失败", "error");
+        showBackupStatus((r && r.error) || OJ.i18n.t("导入失败"), "error");
         return;
       }
       closeBackupImport();
       if (result.kind === "settings") {
-        flash("已导入设置");
+        flash(OJ.i18n.t("已导入设置"));
       } else {
-        var text = "已导入 " + (r.timersAdded || 0) + " 条计时、" + (r.historyAdded || 0) + " 条 AC 记录";
+        var text = OJ.i18n.t("已导入 {timers} 条计时、{history} 条 AC 记录").replace("{timers}", r.timersAdded || 0).replace("{history}", r.historyAdded || 0);
         var skipped = (r.timersSkipped || 0) + (r.timersInvalid || 0) +
           (r.historySkipped || 0) + (r.historyInvalid || 0);
-        if (skipped) text += "，跳过 " + skipped + " 条";
+        if (skipped) text += OJ.i18n.t("，跳过 {count} 条").replace("{count}", skipped);
         flash(text);
       }
       load();
     }).catch(function () {
-      yes.textContent = "确认导入";
+      yes.textContent = OJ.i18n.t("确认导入");
       yes.disabled = false;
-      showBackupStatus("导入失败", "error");
+      showBackupStatus(OJ.i18n.t("导入失败"), "error");
     });
   }
 

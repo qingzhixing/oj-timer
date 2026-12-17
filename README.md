@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  简体中文 · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml">
     <img alt="CI" src="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml/badge.svg?branch=main">
   </a>
@@ -32,7 +36,7 @@
 
 OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间。
 
-版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases)。
+版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases)。界面自动跟随浏览器语言，内置简体中文与英文，其他语言回退英文。
 
 ## 功能
 

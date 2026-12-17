@@ -61,7 +61,7 @@
 
   /* 洛谷风控会拦截检测请求；只保留手动“完成”标记 AC。 */
   function luoguManual() {
-    return Promise.resolve({ state: "manual", message: "洛谷仅支持手动标记 AC" });
+    return Promise.resolve({ state: "manual", message: OJ.i18n.t("洛谷仅支持手动标记 AC") });
   }
 
   function checkPlatform(t, s) {
@@ -73,10 +73,10 @@
   /* Codeforces 官方 API：user.status 取最新 40 条提交，匹配 contestId + index 的 OK。 */
   async function checkCodeforces(t, s) {
     var handle = (s.cfHandle || "").trim();
-    if (!handle) return { state: "unconfigured", message: "未填写 Codeforces 用户名" };
+    if (!handle) return { state: "unconfigured", message: OJ.i18n.t("未填写 Codeforces 用户名") };
     var url = "https://codeforces.com/api/user.status?handle=" + encodeURIComponent(handle) + "&from=1&count=40";
     var data = await fetchJson(url);
-    if (!data || data.status !== "OK") throw new Error((data && data.comment) || "Codeforces API 返回异常");
+    if (!data || data.status !== "OK") throw new Error((data && data.comment) || OJ.i18n.t("Codeforces API 返回异常"));
     var since = t.createdAt || Date.now();
     var subs = data.result || [];
     var best = null;
@@ -164,11 +164,11 @@
     var page = await relayAtCoder(t, since);
     if (page && page.state === "ac") return page;
     if (page && page.state === "login") {
-      throw new Error("AtCoder 未登录：请先在浏览器登录 AtCoder 再试");
+      throw new Error(OJ.i18n.t("AtCoder 未登录：请先在浏览器登录 AtCoder 再试"));
     }
 
     var handle = (s.atcoderHandle || "").trim();
-    if (!handle) return { state: "unconfigured", message: "未填写 AtCoder 用户名" };
+    if (!handle) return { state: "unconfigured", message: OJ.i18n.t("未填写 AtCoder 用户名") };
 
     var from = Math.floor((since - 60000) / 1000);
     var url = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=" +
@@ -181,7 +181,7 @@
     }
     if (!Array.isArray(subs)) {
       if (page) return { state: "pending" };
-      throw new Error("AtCoder API 返回异常");
+      throw new Error(OJ.i18n.t("AtCoder API 返回异常"));
     }
     var best = atcoderMatch(subs, t, since);
     if (best) return best;
@@ -230,7 +230,7 @@
     });
     if (!data || data.errors) {
       var msg = data && data.errors && data.errors[0] && data.errors[0].message;
-      throw new Error(msg || "LeetCode 接口返回异常");
+      throw new Error(msg || OJ.i18n.t("LeetCode 接口返回异常"));
     }
     return data.data || {};
   }
@@ -355,16 +355,16 @@
         headers: { "Referer": "https://ac.nowcoder.com/acm/contest/" + t.contestId + "/" }
       });
       if (!data || Number(data.code) !== 0) {
-        throw new Error("牛客竞赛状态接口不可用（请先在浏览器登录牛客并加入比赛）");
+        throw new Error(OJ.i18n.t("牛客竞赛状态接口不可用（请先在浏览器登录牛客并加入比赛）"));
       }
       var list = nowcoderListOf(data, 0);
-      if (!list) throw new Error("牛客竞赛返回内容无法解析");
+      if (!list) throw new Error(OJ.i18n.t("牛客竞赛返回内容无法解析"));
       return nowcoderContestPick(list, t, since) || { state: "pending" };
     }
 
     var uid = (s.nowcoderUid || "").trim();
-    if (!uid) return { state: "unconfigured", message: "未填写牛客 UID" };
-    if (!/^\d+$/.test(uid)) throw new Error("牛客 UID 必须是纯数字（个人主页链接里的数字）");
+    if (!uid) return { state: "unconfigured", message: OJ.i18n.t("未填写牛客 UID") };
+    if (!/^\d+$/.test(uid)) throw new Error(OJ.i18n.t("牛客 UID 必须是纯数字（个人主页链接里的数字）"));
 
     var url = "https://ac.nowcoder.com/acm/contest/profile/" + encodeURIComponent(uid) +
       "/practice-coding?pageSize=50&search=&statusTypeFilter=-1&languageCategoryFilter=-1&orderType=DESC&page=1";
@@ -374,8 +374,8 @@
     });
     var rows = nowcoderRows(html);
     if (!rows.length) {
-      if (/登录|login/i.test(html)) throw new Error("牛客提交列表需要登录（请先在浏览器登录牛客）");
-      if (!/table-hover/i.test(html)) throw new Error("牛客返回页面无法解析（可能需要登录）");
+      if (/登录|login/i.test(html)) throw new Error(OJ.i18n.t("牛客提交列表需要登录（请先在浏览器登录牛客）"));
+      if (!/table-hover/i.test(html)) throw new Error(OJ.i18n.t("牛客返回页面无法解析（可能需要登录）"));
       return { state: "pending" };
     }
     var nativeId = String(t.nativeId || String(t.pid).replace(/^NC/, ""));
@@ -437,7 +437,7 @@
         passed = acwingPagePassed(page);
       } catch (e) { passed = null; }
     }
-    if (passed === null) throw new Error("AcWing 需要先在浏览器登录，且题目需在公开题库中");
+    if (passed === null) throw new Error(OJ.i18n.t("AcWing 需要先在浏览器登录，且题目需在公开题库中"));
 
     var since = t.createdAt || Date.now();
     if (!t.acwingBaselineAt || t.acwingBaselineAt < since) {

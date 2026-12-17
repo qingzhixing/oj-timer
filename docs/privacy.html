@@ -118,7 +118,7 @@
     <div class="mark" aria-hidden="true">I</div>
     <div class="brand">
       <h1>OJ Timer 隐私政策</h1>
-      <p>Privacy Policy · Open Judge Timer</p>
+      <p>Privacy Policy · Open Judge Timer · <a href="#english">English</a></p>
     </div>
   </header>
   <main>
@@ -198,7 +198,7 @@
     <h2><span class="no">08</span>政策变更与联系方式</h2>
     <p>如果本政策发生实质性变化，我们会更新本页顶部的生效日期，并在 GitHub 仓库中记录变更。问题、建议或数据相关请求请通过 <a href="https://github.com/qingzhixing/oj-timer/issues">GitHub Issues</a> 联系。</p>
 
-    <div class="en" lang="en">
+    <div class="en" id="english" lang="en">
       <h2>Privacy Policy (English)</h2>
       <p class="lede">OJ Timer is a browser extension that runs entirely on your device. It has no developer backend and does not collect telemetry, analytics, advertising identifiers, or usage statistics. Your timers, records, settings, and page information are never uploaded to the developer or sold to third parties.</p>
 
@@ -219,7 +219,7 @@
       <p>There is no developer server, telemetry, crash reporting, or advertising. To detect AC, the extension uses your existing browser session to request submission data from the OJ site you are already using (AtCoder also uses its public kenkoooo.com API). The extension does not sell, rent, or share data with data brokers, advertisers, or other third parties, and it does not execute remote code.</p>
       <p>Only when you click Sync or enable scheduled sync does the extension contact api.github.com, using the token you entered, to read and write the secret Gist you specified. The Gist contains AC records, in-progress timers (problem and elapsed time), and settings (including OJ handles/UIDs, platform switches, platform order, and timing options), but not the GitHub token. Public Gists are rejected.</p>
       <p>When you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; no local data is included, and the result is not stored.</p>
-      <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information and browsing activity. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results. The data is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics. On manual or scheduled sync, AC records, in-progress timers, settings, and the GitHub token you entered are sent to api.github.com; the token is used only for that request and is never sent to the developer.</p>
+      <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information, browsing activity, and authentication information. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results; this is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics. On manual or scheduled sync, AC records, in-progress timers, and settings (including OJ handles/UIDs and platform options) are written to your own private Gist, and the GitHub token you entered is sent to api.github.com for that sync; the token is used only for that request and is never sent to the developer.</p>
 
       <h3>Permissions</h3>
       <ul>

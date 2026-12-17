@@ -211,8 +211,8 @@
     var out = {
       action: action,
       type: base.type,
-      label: base.label,
-      title: base.title,
+      label: OJ.i18n.t(base.label),
+      title: OJ.i18n.t(base.title),
       icon: base.icon,
       tone: actionTone(action),
       danger: !!base.danger,
@@ -250,33 +250,33 @@
       var spec = actionMeta(action);
       spec.disabled = !!disabled[action];
       if (action === "check" && manualOnly) {
-        spec.title = ((PLATFORMS[t.platform] && PLATFORMS[t.platform].name) || "该平台") + " 仅支持手动标记 AC";
+        spec.title = OJ.i18n.t("{platform} 仅支持手动标记 AC", { platform: (PLATFORMS[t.platform] && PLATFORMS[t.platform].name) || OJ.i18n.t("该平台") });
       }
       return spec;
     });
   }
 
   function timerStatusText(t) {
-    if (!t || t.status === "idle") return "未开始";
-    if (t.status === "running") return "计时中";
-    if (t.status === "ac") return "已完成";
+    if (!t || t.status === "idle") return OJ.i18n.t("未开始");
+    if (t.status === "running") return OJ.i18n.t("计时中");
+    if (t.status === "ac") return OJ.i18n.t("已完成");
     if (t.status === "paused") {
-      if (t.pausedBy === "auto") return "自动暂停";
-      if (t.pausedBy === "tab") return "页面已关闭，已暂停";
-      return "已暂停";
+      if (t.pausedBy === "auto") return OJ.i18n.t("自动暂停");
+      if (t.pausedBy === "tab") return OJ.i18n.t("页面已关闭，已暂停");
+      return OJ.i18n.t("已暂停");
     }
-    return "未开始";
+    return OJ.i18n.t("未开始");
   }
 
   function describePoll(res) {
-    if (!res) return "后台无响应";
-    if (res.state === "ac") return "检测到 AC，已结束计时";
-    if (res.ok === false) return "检测出错：" + (res.error || "未知");
-    if (res.state === "unconfigured") return res.message || "该平台未配置账号";
-    if (res.state === "manual") return res.message || "该平台仅支持手动标记 AC";
-    if (res.state === "idle") return "计时器已停止";
-    if (res.state === "pending") return "尚未发现 AC";
-    return "结果：" + res.state;
+    if (!res) return OJ.i18n.t("后台无响应");
+    if (res.state === "ac") return OJ.i18n.t("检测到 AC，已结束计时");
+    if (res.ok === false) return OJ.i18n.t("检测出错：{error}", { error: res.error || OJ.i18n.t("未知") });
+    if (res.state === "unconfigured") return res.message || OJ.i18n.t("该平台未配置账号");
+    if (res.state === "manual") return res.message || OJ.i18n.t("该平台仅支持手动标记 AC");
+    if (res.state === "idle") return OJ.i18n.t("计时器已停止");
+    if (res.state === "pending") return OJ.i18n.t("尚未发现 AC");
+    return OJ.i18n.t("结果：{state}", { state: res.state });
   }
 
   var CONFIRM_TITLE = {
@@ -295,10 +295,10 @@
     if (!CONFIRM_TEXT[action]) return null;
     return {
       action: action,
-      title: CONFIRM_TITLE[action] || "确认操作",
-      text: CONFIRM_TEXT[action],
-      confirmLabel: "确认",
-      cancelLabel: "取消"
+      title: OJ.i18n.t(CONFIRM_TITLE[action] || "确认操作"),
+      text: OJ.i18n.t(CONFIRM_TEXT[action]),
+      confirmLabel: OJ.i18n.t("确认"),
+      cancelLabel: OJ.i18n.t("取消")
     };
   }
 

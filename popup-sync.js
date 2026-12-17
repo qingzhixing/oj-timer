@@ -25,7 +25,7 @@
   }
 
   function formatSyncTime(ts) {
-    try { return new Date(Number(ts)).toLocaleString("zh-CN", { hour12: false }); }
+    try { return new Date(Number(ts)).toLocaleString(OJ.i18n.locale() === "zh-CN" ? "zh-CN" : "en-US", { hour12: false }); }
     catch (e) { return ""; }
   }
 
@@ -33,10 +33,10 @@
     var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
     if (!minutes) return "";
     var sy = state.sync || OJ.SYNC_DEFAULTS;
-    if (!sy.gistId) return "自动同步：连接 Gist 后生效";
-    if (!state.hasToken) return "自动同步：填写 Token 后生效";
+    if (!sy.gistId) return OJ.i18n.t("自动同步：连接 Gist 后生效");
+    if (!state.hasToken) return OJ.i18n.t("自动同步：填写 Token 后生效");
     if (!sy.nextSyncAt || Number(sy.nextSyncAt) <= Date.now()) return "";
-    return "下次同步：" + formatSyncTime(sy.nextSyncAt);
+    return OJ.i18n.t("下次同步：{time}").replace("{time}", formatSyncTime(sy.nextSyncAt));
   }
 
   function appendNextSync(text) {
@@ -48,12 +48,13 @@
     var sy = state.sync || OJ.SYNC_DEFAULTS;
     var lines = [];
     if (sy.lastError) {
-      lines.push("上次同步失败：" + sy.lastError);
+      lines.push(OJ.i18n.t("上次同步失败：{error}").replace("{error}", sy.lastError));
     } else if (sy.lastSyncAt) {
-      lines.push("上次同步：" + formatSyncTime(sy.lastSyncAt));
-      if (sy.lastSummary) lines.push("同步信息：" + sy.lastSummary);
+      lines.push(OJ.i18n.t("上次同步：{time}").replace("{time}", formatSyncTime(sy.lastSyncAt)));
+      var summary = (sy.lastSummaryData ? OJ.syncResultSummary(sy.lastSummaryData) : "") || sy.lastSummary;
+      if (summary) lines.push(OJ.i18n.t("同步信息：{summary}").replace("{summary}", summary));
     } else {
-      lines.push("尚未同步");
+      lines.push(OJ.i18n.t("尚未同步"));
     }
     var hint = nextSyncHint();
     if (hint) lines.push(hint);
@@ -67,7 +68,7 @@
       var full = ui.historyFull === true;
       historyNote.hidden = !full;
       historyNote.textContent = full
-        ? "本机 AC 记录已达浏览器存储配额上限，最早的记录被丢弃；建议先导出备份再清理旧记录。"
+        ? OJ.i18n.t("本机 AC 记录已达浏览器存储配额上限，最早的记录被丢弃；建议先导出备份再清理旧记录。")
         : "";
       if (full) historyNote.setAttribute("data-tone", "warn");
       else historyNote.removeAttribute("data-tone");
@@ -77,11 +78,9 @@
       var level = ui.gistBudget;
       var text = "";
       if (level === "full") {
-        text = "云端 Gist 已接近 1 MB 上限：云端只保留最近 " + OJ.SYNC_HISTORY_LIMIT +
-          " 条记录，请先导出备份，并考虑换用 GitHub 仓库同步。";
+        text = OJ.i18n.t("云端 Gist 已接近 1 MB 上限：云端只保留最近 {limit} 条记录，请先导出备份，并考虑换用 GitHub 仓库同步。").replace("{limit}", OJ.SYNC_HISTORY_LIMIT);
       } else if (level === "warn") {
-        text = "云端 Gist 已用掉八成体积预算：只同步最近 " + OJ.SYNC_HISTORY_LIMIT +
-          " 条 AC 记录，建议换用 GitHub 仓库同步。";
+        text = OJ.i18n.t("云端 Gist 已用掉八成体积预算：只同步最近 {limit} 条 AC 记录，建议换用 GitHub 仓库同步。").replace("{limit}", OJ.SYNC_HISTORY_LIMIT);
       }
       gistNote.hidden = !text;
       gistNote.textContent = text;
@@ -108,7 +107,7 @@
     if (!button) return;
     var url = syncGistUrl();
     button.disabled = OJP.syncBusy || !url;
-    button.title = url ? "在 GitHub 打开 Gist" : "同步创建 Gist 后可打开";
+    button.title = url ? OJ.i18n.t("在 GitHub 打开 Gist") : OJ.i18n.t("同步创建 Gist 后可打开");
     button.setAttribute("aria-label", button.title);
   }
 
@@ -123,15 +122,15 @@
     $("syncRun").disabled = true;
     $("syncDisconnect").disabled = true;
     updateSyncOpenButton();
-    showSyncStatus("同步中…");
+    showSyncStatus(OJ.i18n.t("同步中…"));
     send({ type: OJ.Msg.SYNC_RUN, token: token, gistId: gistId }).then(function (res) {
       OJP.syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
       updateSyncOpenButton();
       if (!res || !res.ok) {
-        var msg = (res && res.error) || "同步失败";
-        if (res && res.partial) msg = "已合并本地，但上传失败：" + msg;
+        var msg = (res && res.error) || OJ.i18n.t("同步失败");
+        if (res && res.partial) msg = OJ.i18n.t("已合并本地，但上传失败：{error}").replace("{error}", msg);
         return load().then(function () { showSyncStatus(appendNextSync(msg), "error"); });
       }
       if (tokenEl) tokenEl.value = "";
@@ -142,7 +141,7 @@
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
       updateSyncOpenButton();
-      showSyncStatus(appendNextSync("同步失败：" + ((err && err.message) || "未知错误")), "error");
+      showSyncStatus(appendNextSync(OJ.i18n.t("同步失败：{error}").replace("{error}", (err && err.message) || OJ.i18n.t("未知错误"))), "error");
     });
   }
 
@@ -152,27 +151,27 @@
     $("syncRun").disabled = true;
     $("syncDisconnect").disabled = true;
     updateSyncOpenButton();
-    showSyncStatus("正在断开…");
+    showSyncStatus(OJ.i18n.t("正在断开…"));
     send({ type: OJ.Msg.SYNC_DISCONNECT }).then(function (res) {
       OJP.syncBusy = false;
       $("syncRun").disabled = false;
       if (!res || !res.ok) {
         $("syncDisconnect").disabled = !state.sync.gistId;
         updateSyncOpenButton();
-        return showSyncStatus("断开失败", "error");
+        return showSyncStatus(OJ.i18n.t("断开失败"), "error");
       }
       var tokenEl = $("syncToken");
       var gistEl = $("syncGist");
       if (tokenEl) tokenEl.value = "";
       if (gistEl) gistEl.value = "";
       forgetSyncDraft();
-      return load().then(function () { showSyncStatus("已断开：Gist 绑定与本机 Token 已清除", "ok"); });
+      return load().then(function () { showSyncStatus(OJ.i18n.t("已断开：Gist 绑定与本机 Token 已清除"), "ok"); });
     }).catch(function () {
       OJP.syncBusy = false;
       $("syncRun").disabled = false;
       $("syncDisconnect").disabled = !state.sync.gistId;
       updateSyncOpenButton();
-      showSyncStatus("断开失败", "error");
+      showSyncStatus(OJ.i18n.t("断开失败"), "error");
     });
   }
 

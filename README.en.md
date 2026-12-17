@@ -1,0 +1,165 @@
+<p align="center">
+  <img src="icons/icon128.png" width="76" alt="OJ Timer icon">
+</p>
+
+<h1 align="center">OJ Timer</h1>
+
+<p align="center">
+  <strong>Competitive programming timer</strong><br>
+  Start manually on problem pages · Stop automatically on Accepted · Track time per problem
+</p>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · English
+</p>
+
+<p align="center">
+  <a href="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/qingzhixing/oj-timer/actions/workflows/ci.yml/badge.svg?branch=main">
+  </a>
+  <a href="https://github.com/qingzhixing/oj-timer/releases/latest">
+    <img alt="Release" src="https://img.shields.io/github/v/release/qingzhixing/oj-timer?display_name=tag&sort=semver&style=flat-square&color=8a5cc4">
+  </a>
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-8a5cc4?style=flat-square">
+  <img alt="Chrome 102+" src="https://img.shields.io/badge/Chrome-102%2B-4285F4?style=flat-square">
+  <img alt="Firefox 140+" src="https://img.shields.io/badge/Firefox-140%2B-FF7139?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="store/assets/en/screenshot-1-now-1280x800.png"><img src="store/assets/en/screenshot-1-now-1280x800.png" width="820" alt="OJ Timer current problem: open a problem and start the timer"></a>
+</p>
+<p align="center">
+  <a href="store/assets/en/screenshot-2-stats-1280x800.png"><img src="store/assets/en/screenshot-2-stats-1280x800.png" width="404" alt="History stats view: AC count, daily rhythm, and platform breakdown"></a>
+  <a href="store/assets/en/screenshot-3-backup-1280x800.png"><img src="store/assets/en/screenshot-3-backup-1280x800.png" width="404" alt="Settings tab: backup and sync"></a>
+</p>
+<p align="center"><sub>Store artwork: current problem, history stats, and settings. Click an image to view it full size.</sub></p>
+
+OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times problem pages on **Codeforces**, **AtCoder**, **Luogu**, **LeetCode**, **Nowcoder**, and **AcWing**. It starts manually by default; on most platforms it detects Accepted and stops automatically, saving the elapsed time per problem. On Luogu you mark AC manually. Refreshing, switching tabs, or briefly leaving the page does not lose time.
+
+Release notes are on [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases).
+
+The interface follows your browser language: English and Simplified Chinese are bundled, and other languages fall back to English.
+
+## Features
+
+- **Opt-in platforms**: all OJs are disabled after installation. Enable the platforms you use under Settings → OJ platforms; history, stats, and automatic timing only run for enabled platforms.
+- **Automatic timing**: press Start after opening a problem, or enable "Start automatically on problem pages" per platform in Settings. Refreshing, switching tabs, and sleep do not lose time.
+- **AC detection**: polls submission results; when Accepted is detected, stops the timer, writes a record, and shows a browser notification.
+- **Current problem**: a large timer card shows the problem, platform, and elapsed time, with pause, resume, check, finish, reset, and clear actions.
+- **History and stats**: History shows active timers and recent AC records; you can edit elapsed time or delete records. Switch History to Stats to see AC count, time, daily rhythm, platform breakdown, and recent AC by platform or overall. Timer data (timers + AC records) and settings can be exported and imported separately.
+- **In-page pill**: the same quick actions appear in the bottom-right corner of problem pages without opening the popup; you can turn it off in Settings.
+- **Cross-browser**: one codebase supports Chrome / Edge 102+ and Firefox 140+.
+- **Manual update check**: Settings → Project → Check for updates queries the latest stable GitHub release and links to Releases; it never downloads or installs anything automatically.
+- **Optional cross-device sync**: Settings → Cross-device sync uses your own GitHub token to write AC records, in-progress timers, and settings to your own private Gist. Sync is manual by default, with optional 5/15/30/60-minute intervals. Settings merge by most recent modification time, and timers restore paused on another device. The token stays on this device.
+- **Feedback and diagnostics**: export diagnostics (version, platform switches, timer state, and error summaries; no handles, tokens, Gists, problems, or URLs), or open the GitHub issue template directly. Diagnostic files are only downloaded locally and never uploaded automatically.
+
+## Interface
+
+The UI follows the Minecraft mod **Applied Energistics 2** ME terminal: pale gray-blue panels, dark gray-purple hard edges, and beveled faces, with no rounded corners or blurred shadows.
+
+The popup has three tabs:
+
+- **Now**: the latest problem's timer card, with problem information, elapsed time, and five action buttons.
+- **History**: shows active timers and recent AC records (latest 3000 AC records). Use the switch in the History header to open **Stats** with AC count, time, daily rhythm, platform breakdown, and recent AC by platform or overall.
+- **Settings**: platforms, platform accounts, auto-pause when backgrounded, AC notifications, pill visibility, history management, timer data and settings backup, feedback and diagnostics, and project information.
+
+Problem pages also show a floating pill with pause/resume, check, finish, reset, and clear actions. Hide it in Settings if you prefer; timing and history are unaffected.
+
+## Supported platforms
+
+| Platform | Problem pages | Account |
+| --- | --- | --- |
+| [Codeforces](https://codeforces.com) | /contest/1900/problem/A, /problemset/problem/1900/A, gym | Codeforces handle |
+| [AtCoder](https://atcoder.jp) | /contests/abc350/tasks/abc350_c | AtCoder handle |
+| [Luogu](https://www.luogu.com.cn) | /problem/P1001 | No UID; mark AC manually with Finish |
+| [LeetCode](https://leetcode.com) | /problems/two-sum/ (.com and .cn) | .com accepts a handle; .cn or empty requires login |
+| [Nowcoder](https://ac.nowcoder.com) | Practice /acm/problem/21303; contest /acm/contest/142560/A | Practice: numeric UID; contests require login and participation |
+| [AcWing](https://www.acwing.com) | /problem/content/1/ | Requires a logged-in browser session |
+
+Accounts are only used to read submission records on the corresponding platform. Without an account you can still time manually, pause, finish, and edit elapsed time; AC detection is just unavailable.
+
+## Install
+
+OJ Timer is not yet listed in the Chrome Web Store. The Firefox build has been submitted for public (listed) review on AMO; once approved it can be installed from AMO. Until then, install from [Releases](https://github.com/qingzhixing/oj-timer/releases/latest): Chrome / Edge users load the extracted zip; for Firefox, 1.10.1 is available as an unsigned zip that can be loaded temporarily from about:debugging, or use the signed 1.9.1 xpi.
+
+### Chrome / Edge
+
+1. Download oj-timer-&lt;version&gt;-chrome.zip and extract it to a fixed folder.
+2. Open chrome://extensions (edge://extensions on Edge) and enable Developer mode.
+3. Click Load unpacked and select the folder containing manifest.json. When testing unreleased changes, run `python scripts/package.py` first, then extract and load the generated Chrome zip (its manifest has Firefox-only fields removed). Loading the repository root directly in Chrome reports `'background.scripts' requires manifest version of 2 or lower.` (it may still load, but shows a validation error).
+
+### Firefox
+
+1. Once AMO review passes, install directly from the Firefox add-ons page. During review, the 1.10.1 Release only has an unsigned `oj-timer-1.10.1-firefox.zip` that can be loaded temporarily from about:debugging (below), or download the signed 1.9.1 xpi and open it with Firefox; Mozilla-signed packages survive browser restarts.
+2. On first install, Firefox lists the data the extension can access (supported problem pages and submission records on those OJ sites); accept to enable full functionality.
+3. To test unreleased changes, open about:debugging#/runtime/this-firefox and click Load Temporary Add-on; run `python scripts/package.py` first, then load the manifest.json inside the generated Firefox zip (Chrome-only fields are removed). You can also select the repository root manifest.json directly (it omits Firefox-unsupported version_name); temporary add-ons disappear after Firefox restarts.
+
+## Quick start
+
+1. Click the OJ Timer toolbar icon to open the popup.
+2. Go to Settings → Platform accounts and choose an OJ, then enter your account; if the platform is missing, enable it under Settings → OJ platforms first.
+3. Open a supported problem page; once the pill appears in the bottom-right corner, start timing.
+
+## Usage
+
+- **Current problem**: keeps the latest problem page open even when you switch to submissions, results, or other pages; only opening another supported problem replaces it.
+- **Reset and redo**: Reset clears elapsed time to 00:00 and stays paused. Redo on a finished timer returns it to the uncreated state while keeping recent AC records; press Start to create a new timer.
+- **History**: shows Active and Recent AC; cards support the five quick actions, and reset, mark AC, and clear ask for confirmation. You can edit elapsed time and delete individual records; when a problem has multiple AC records, the fastest one is green.
+- **History stats**: switch to Stats in the top-right of History to summarize AC count, total time, and average time by platform or overall, see daily rhythm in a bar chart, platform breakdown, and recent AC. The time range runs from 24 hours to all time; switch back to Detail for active timers and recent AC. Stats filters only appear in Stats mode.
+- **Settings**: controls platforms, auto-pause, AC notifications, pill visibility, and history management. Timer data and settings can be downloaded, copied, or imported separately; copying writes directly to the clipboard, and importing accepts a dragged JSON file or pasted content. Optional private-Gist sync runs manually or at 5/15/30/60-minute intervals (off by default). The bottom shows the version, GitHub repository link, and Check for updates.
+- **Backup and migration**: Timer data combines unfinished timers and the latest 3000 AC records, without settings. Settings backup contains only accounts, platform switches, platform order, and timing options. Both can be downloaded as JSON or copied to the clipboard for import; JSON files can also be dropped into the popup. Timer data merges by problem and start time: the same start time keeps local data, a different start time imports as a new timer, and running timers become paused. Settings overwrite current settings without affecting timers or AC records. Older JSON containing only AC records is still importable.
+- **Cross-device sync**: enter a GitHub token in Settings (fine-grained Gists write access or classic `gist` scope); leave the Gist field empty to create a secret gist. After that, click Sync on both devices to merge records. Only AC records, in-progress timers, and settings (accounts, platform switches and order, timing options) sync. Settings merge by most recent modification time, with the newer side winning. Remote timers restore paused, and a running or finished local timer for the same problem is not overwritten. When connected with a stored token, the token field is locked; disconnect first to change the token. Choose 5/15/30/60-minute auto-sync in Settings (off by default); it only runs when a Gist is connected and a token is stored, and manual sync resets the schedule. Tokens are not written to backups or the Gist.
+- **In-page pill**: all five buttons are always shown and stay disabled when unavailable; hide it in Settings and it returns immediately when re-enabled.
+
+## How it works
+
+Content scripts recognize the current problem and render the pill; background scripts maintain timer state and AC detection; the popup displays and controls them. Timers and history are stored in browser local storage.
+
+## Privacy and permissions
+
+OJ Timer runs no backend and collects no telemetry. Settings, timers, and history stay in local browser storage by default. Diagnostics are generated and downloaded only when you click Export diagnostics and are never uploaded automatically. Only when you click Sync or enable auto-sync are AC records, in-progress timers, and settings written to a private Gist under your own GitHub account (timers restore paused). The GitHub token, Gist address, and sync state stay on this device and are not written to backups or the Gist.
+
+The extension requests local storage, background alarms, notifications, clipboard write, and access to supported problem sites. The clipboard is written only when you click Copy export. Pasted text is read only when you deliberately paste it into the import box. Submission queries use your existing browser login for the corresponding platform and are sent only to that platform (AtCoder uses its public kenkoooo.com API; Luogu no longer polls submissions). Manual or scheduled sync accesses `api.github.com` with the token you entered to read and write your chosen private Gist; it does not access the GitHub API when neither sync mode is active.
+
+Full policy: [Privacy Policy](https://qingzhixing.github.io/oj-timer/privacy.html#english).
+
+## Known limitations
+
+- AtCoder AC records can lag by ten seconds or more.
+- Luogu automatic detection and submission polling are disabled; use Finish in the pill to mark AC manually.
+- Cross-device sync is manual by default: both devices must click Sync to merge. You can enable 5/15/30/60-minute auto-sync in Settings; auto-sync both pushes and pulls. After first connecting or changing the token, sync manually once. In-progress timers appear paused on the other device and do not resume automatically. Gists must remain secret; public Gists are rejected.
+- LeetCode .cn and AcWing require a logged-in browser session.
+- AcWing only detects a change from "not accepted" to "accepted" after timing starts.
+- Data is local by default; export timer data and settings separately or sync manually before switching computers.
+
+## Development
+
+Requirements: Node.js 22+ and Python 3.12+. There is no npm install and no build step.
+
+    for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done
+    node tests/run-tests.js
+    python scripts/package.py
+
+For UI preview, open tests/preview.html and tests/preview-pill.html; see each file for state and regression test parameters, including `?lang=en`.
+
+Versioning, prereleases, and release rules: [docs/versioning.md](docs/versioning.md).
+
+Runtime script structure, loading order, and all entry points that must stay in sync: [docs/architecture.md](docs/architecture.md).
+
+## Contributing
+
+Issues and pull requests are welcome. For bugs, include the browser version, extension version, problem URL, and reproduction steps. Please open an issue before changing code.
+
+## Acknowledgements
+
+- [MiSans](https://hyperos.mi.com/font/zh/) and [OPPO Sans](https://www.coloros.com/article/A00000074/) — interface fonts
+- [pixelarticons](https://github.com/halfmage/pixelarticons) — pixel icons (MIT)
+- [kenkoooo / AtCoderProblems](https://github.com/kenkoooo/AtCoderProblems) — AtCoder community submission API
+- [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) — UI style inspiration; unofficial
+- **DeepSeek Harness** — architecture, implementation, tests, docs, and release process
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+Third-party font and icon licenses are in [LICENSES/](LICENSES/).

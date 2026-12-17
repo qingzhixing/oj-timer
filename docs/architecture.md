@@ -7,6 +7,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 ### 公共脚本（`common.js` → `common-*.js`，字母序）
 - [common.js](../common.js)：`OJ` 基础对象、`ext`、默认设置与平台表、题目解析、计时与统计核心、消息类型、同步草稿读写。
 - `common-backup.js`：备份导入导出、Gist 同步合并等纯函数，追加到 `OJ`。
+- `common-i18n.js`：中英文词典与 `OJ.i18n`（`t` / `tp` / `apply` / `locale`），并在末尾就地本地化平台元数据。
 - `common-icons.js`：像素图标与 gem SVG，挂到 `OJ.Icons`。
 - `common-timer.js`：计时动作规格、解析与计时模型辅助，挂到 `OJ.Timer` 等。
 
@@ -17,6 +18,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 
 ### 后台（Chrome service worker / Firefox background）
 - 仓库根 `manifest.json` 是 Chrome/Firefox 共用清单：同时声明 `background.service_worker: "background.js"`（Chrome 使用）与 `background.scripts`（Firefox 使用），并保留 Firefox 的 `browser_specific_settings`。`scripts/package.py` 打包时以它为源按目标浏览器剔除对方专用字段：Chrome 包移除 `background.scripts` 与 `browser_specific_settings` 并写入 `version-name.txt` 的完整 `version_name`，Firefox 包移除 `background.service_worker`、`version_name` 与 `minimum_chrome_version`；zip 内清单都叫 `manifest.json`。
+- 清单名称与描述通过 `default_locale: "en"` 与 `__MSG_extensionName__` / `__MSG_extensionDescription__` 读取 `_locales/en/messages.json` 与 `_locales/zh_CN/messages.json`；打包白名单包含这两个消息文件。
 - Chrome 由 `background.js` 作为 service worker；它顶部在 `OJ` 未定义时用 `importScripts(...)` 加载其余后台依赖。
 - Firefox 读取 `background.scripts`，按顺序列出全部后台脚本；根清单不含 `version_name`，该清单也可直接在 about:debugging 作为临时附加组件加载，不会有该字段警告。
 - 顺序：`common.js` → `common-*.js` → `polling.js` → `background-*.js`（字母序）→ `background.js`（最后）。
@@ -35,7 +37,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 | `popup.html` 底部 `<script src>` | 弹窗脚本顺序 |
 | `scripts/package.py` → `COMMON_FILES` | 打包白名单，新增运行期文件必须加入 |
 | `tests/run-tests.js` | 逻辑自测通过仓库根共用清单加载后台脚本；静态检查按脚本列表读取源码 |
-| `tests/preview.html`、`tests/preview-pill.html` | 本地预览按清单/HTML 顺序内联或加载脚本 |
+| `tests/preview.html`、`tests/preview-pill.html` | 本地预览按清单/HTML 顺序内联或加载脚本；`?lang=en` 切英文，`window.__OJ_LOCALE__` 覆盖语言检测 |
 
 ## 加载顺序检查
 
@@ -46,6 +48,13 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 - `popup.js` 之后才加载 `popup-*.js`；
 - `content.js` 排最后，若存在 `content-ui.js` 则紧邻其前；
 - `background.js` 排在共用清单后台脚本最后。
+
+## 国际化（i18n）
+
+- 运行期用户可见文案统一走 `OJ.i18n`（`common-i18n.js`）：中文原文作为键，英文词典 `EN` 提供翻译；`OJ.i18n.t(key, params)` 与 `tp(key, n, params)`（英文支持 `key_one` / `key_other`）处理动态文案，`popup.html` 的静态文案用 `data-i18n`、`data-i18n-title`、`data-i18n-aria-label`、`data-i18n-placeholder`、`data-i18n-label` 等属性，启动时 `OJ.i18n.apply(document)` 统一替换。
+- 语言只支持简体中文与英文：检测顺序为 `window.__OJ_LOCALE__`（预览/测试注入）、`chrome.i18n.getUILanguage()`（或 `browser.i18n`）、`navigator.language`；`zh` / `zh-CN` / `zh-Hans` 等归为 `zh-CN`，其余回退 `en`；没有应用内语言开关。
+- `OJ.PLATFORMS` 的 name / short / accountLabel / placeholder / hint 在 `common-i18n.js` 末尾就地本地化，平台 id 与存储键不变。
+- 新增运行期文案时必须同步英文词典；`tests/run-tests.js` 的「中英文 i18n 资源与清单」「中英文 i18n 运行期」会扫描运行期 `OJ.i18n.t/tp/tr/trSync` 字面量和 `popup.html` 的 `data-i18n*` 键，校验占位符与英文无中文。预览页用 `?lang=en` 切英文。
 
 ## 约束
 

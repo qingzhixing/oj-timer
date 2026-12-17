@@ -246,7 +246,7 @@
     var recs = OJ.problemRecords((state && state.history) || [], problem.key);
     var title = document.createElement("div");
     title.className = "recordsTitle";
-    title.textContent = (recs[0] && recs[0].title) || problem.title || problem.pid || "本题";
+    title.textContent = (recs[0] && recs[0].title) || problem.title || problem.pid || OJ.i18n.t("本题");
     els.recordsHead.appendChild(title);
     var meta = document.createElement("div");
     meta.className = "recordsMeta";
@@ -255,7 +255,7 @@
     if (!recs.length) {
       var empty = document.createElement("div");
       empty.className = "recordsEmpty";
-      empty.textContent = "还没有 AC 记录";
+      empty.textContent = OJ.i18n.t("还没有 AC 记录");
       els.recordsList.appendChild(empty);
       placeRecords();
       return;
@@ -263,7 +263,7 @@
     var best = OJ.personalBest(recs);
     var bestText = document.createElement("div");
     bestText.className = "recordsBest";
-    bestText.textContent = recs.length + " 次 AC · 最快 " + (best ? OJ.fmtDuration(best.durationMs) : "–");
+    bestText.textContent = OJ.i18n.t("{n} 次 AC · 最快 {time}", { n: recs.length, time: best ? OJ.fmtDuration(best.durationMs) : "–" });
     els.recordsHead.appendChild(bestText);
     recs.slice(0, 5).forEach(function (rec) {
       els.recordsList.appendChild(recordRow(rec, best && best.acAt === rec.acAt));
@@ -271,7 +271,7 @@
     if (recs.length > 5) {
       var more = document.createElement("div");
       more.className = "recordsEmpty";
-      more.textContent = "还有 " + (recs.length - 5) + " 条更早记录";
+      more.textContent = OJ.i18n.tp("还有 {n} 条更早记录", recs.length - 5, { n: recs.length - 5 });
       els.recordsList.appendChild(more);
     }
     placeRecords();
@@ -323,7 +323,7 @@
     send({ type: OJ.Msg.ACTION, key: problem.key, action: action }).then(function (r) {
       if (action === "remove" && r && r.ok) {
         applyTimer(null);
-        showNotice("已取消本次计时");
+        showNotice(OJ.i18n.t("已取消本次计时"));
       } else if (r && r.timer) {
         applyTimer(r.timer);
       }
@@ -333,7 +333,7 @@
   function onCheck() {
     if (!timer) return;
     if (!OJ.supportsAutoCheck(problem.platform)) {
-      showNotice("洛谷仅支持手动标记 AC");
+      showNotice(OJ.i18n.t("洛谷仅支持手动标记 AC"));
       return;
     }
     if (problem.platform === "acwing") {
@@ -343,7 +343,7 @@
         return;
       }
       if (aw) {
-        showNotice(aw.text ? "尚未发现 AC（当前：" + aw.text + "）" : "尚未发现 AC（页面尚未显示评测结果）");
+        showNotice(aw.text ? OJ.i18n.t("尚未发现 AC（当前：{text}）", { text: aw.text }) : OJ.i18n.t("尚未发现 AC（页面尚未显示评测结果）"));
         return;
       }
     }
@@ -373,7 +373,7 @@
   function reportAcWingAC() {
     send({ type: OJ.Msg.AC_FOUND, key: problem.key }).then(function (r) {
       if (r && r.timer) applyTimer(r.timer);
-      showNotice("检测到 AC，已结束计时");
+      showNotice(OJ.i18n.t("检测到 AC，已结束计时"));
     });
   }
 
@@ -411,7 +411,7 @@
       el.disabled = !!spec.disabled;
       applyTone(el, spec.tone || "");
       el.innerHTML = OJ.Icons.action(spec.icon);
-      el.title = spec.disabled ? spec.title + "（当前不可用）" : spec.title;
+      el.title = spec.disabled ? spec.title + OJ.i18n.t("（当前不可用）") : spec.title;
       el.setAttribute("aria-label", el.title);
     });
     if (pendingAction && (!timer || status === "ac" || status === "idle")) closeConfirm();
@@ -420,9 +420,9 @@
 
     /* 题目与状态不再占胶囊空间，收进悬停提示。 */
     var tip = [];
-    if (!timer || status === "idle") tip.push("未开始");
+    if (!timer || status === "idle") tip.push(OJ.i18n.t("未开始"));
     else if (status === "ac") tip.push("AC · " + platformShort() + " " + timer.pid);
-    else if (status === "paused") tip.push(timer.pausedBy === "auto" ? "自动暂停" : "已暂停");
+    else if (status === "paused") tip.push(timer.pausedBy === "auto" ? OJ.i18n.t("自动暂停") : OJ.i18n.t("已暂停"));
     else tip.push(platformShort() + " · " + timer.pid);
     var name = (timer && timer.title) || problem.title;
     if (name) tip.push(name);
@@ -439,7 +439,7 @@
   }
 
   function showToast(t) {
-    showNotice("已完成 · " + OJ.fmtDuration(t.durationMs) + " · 已记录", 5200);
+    showNotice(OJ.i18n.t("已完成 · {duration} · 已记录", { duration: OJ.fmtDuration(t.durationMs) }), 5200);
   }
 
   function applyTimer(next) {
@@ -580,8 +580,8 @@
       send({ type: OJ.Msg.POLL, key: problem.key }).then(function (r) {
         if (!r) return;
         var msg = null;
-        if (r.ok === false) msg = "AC 检测失败：" + (r.error || "未知错误");
-        else if (r.state === "unconfigured") msg = (r.message || "该平台未配置账号") + "，无法自动检测 AC";
+        if (r.ok === false) msg = OJ.i18n.t("AC 检测失败：{error}", { error: r.error || OJ.i18n.t("未知错误") });
+        else if (r.state === "unconfigured") msg = OJ.i18n.t("{message}，无法自动检测 AC", { message: r.message || OJ.i18n.t("该平台未配置账号") });
         if (!msg || msg === lastShownError) return;
         lastShownError = msg;
         showNotice(msg, 4200);

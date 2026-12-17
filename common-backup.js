@@ -16,6 +16,13 @@
   var backupText = OJ.backupText;
   var backupNumber = OJ.backupNumber;
 
+  function tr(key, params) {
+    if (OJ.i18n && typeof OJ.i18n.t === "function") return OJ.i18n.t(key, params);
+    return String(key).replace(/\{(\w+)\}/g, function (m, k) {
+      return params && params[k] != null ? params[k] : m;
+    });
+  }
+
   /* ---------------- 备份与恢复 ---------------- */
 
   var BACKUP_VERSION = 1;
@@ -71,25 +78,25 @@
   function inspectBackup(raw, kind) {
     var backupKind = kind === "settings" ? "settings" : "timer-data";
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      return { ok: false, error: "备份内容不是有效 JSON" };
+      return { ok: false, error: tr("备份内容不是有效 JSON") };
     }
     if (raw.app !== "OJ Timer") {
-      return { ok: false, error: "这不是 OJ Timer 备份" };
+      return { ok: false, error: tr("这不是 OJ Timer 备份") };
     }
     // 旧版 AC JSON 只有 history，没有 kind/timers；按计时数据备份接收。
     var legacy = backupKind === "timer-data" && raw.kind == null &&
       (raw.timers == null || (typeof raw.timers === "object" && !Array.isArray(raw.timers))) &&
       Array.isArray(raw.history);
     if (raw.kind !== backupKind && !legacy) {
-      return { ok: false, error: backupKind === "timer-data" ? "请选择计时数据备份" : "请选择设置备份" };
+      return { ok: false, error: backupKind === "timer-data" ? tr("请选择计时数据备份") : tr("请选择设置备份") };
     }
     if (raw.version != null && Number(raw.version) > BACKUP_VERSION) {
-      return { ok: false, error: "备份版本过新，请先更新扩展" };
+      return { ok: false, error: tr("备份版本过新，请先更新扩展") };
     }
     var exportedAt = typeof raw.exportedAt === "string" ? raw.exportedAt : "";
     if (backupKind === "settings") {
       if (!raw.settings || typeof raw.settings !== "object" || Array.isArray(raw.settings)) {
-        return { ok: false, error: "设置备份格式不正确" };
+        return { ok: false, error: tr("设置备份格式不正确") };
       }
       return { ok: true, kind: backupKind, payload: raw, settings: raw.settings, exportedAt: exportedAt };
     }
@@ -110,7 +117,7 @@
       };
     }
     if (!raw.timers || typeof raw.timers !== "object" || Array.isArray(raw.timers) || !Array.isArray(raw.history)) {
-      return { ok: false, error: "计时数据备份格式不正确" };
+      return { ok: false, error: tr("计时数据备份格式不正确") };
     }
     return {
       ok: true, kind: backupKind, payload: raw, timers: raw.timers, history: raw.history, exportedAt: exportedAt,
@@ -121,12 +128,12 @@
   /** 弹窗导入：先去掉 BOM 和首尾空白，再解析并做结构检查。 */
   function parseBackupText(text, kind) {
     var raw = String(text == null ? "" : text).replace(/^\ufeff/, "").trim();
-    if (!raw) return { ok: false, error: "请粘贴备份 JSON" };
+    if (!raw) return { ok: false, error: tr("请粘贴备份 JSON") };
     var parsed;
     try {
       parsed = JSON.parse(raw);
     } catch (e) {
-      return { ok: false, error: "备份不是有效 JSON" };
+      return { ok: false, error: tr("备份不是有效 JSON") };
     }
     return inspectBackup(parsed, kind);
   }
@@ -513,24 +520,40 @@
     };
   }
 
+  /** 提取可重算摘要的字段，供语言切换后重新生成摘要。 */
+  function syncResultSummaryData(res) {
+    res = res && typeof res === "object" ? res : {};
+    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount"];
+    var out = {};
+    var any = false;
+    keys.forEach(function (k) {
+      var v = res[k];
+      if (v == null) return;
+      if (typeof v === "boolean") { out[k] = v; any = true; return; }
+      var n = Number(v);
+      if (isFinite(n)) { out[k] = n; any = true; }
+    });
+    return any ? out : null;
+  }
+
   /** 把一次同步的统计压成一行本地摘要；只含数量，不含题目或账号信息。 */
   function syncResultSummary(res) {
     res = res && typeof res === "object" ? res : {};
     var parts = [];
-    if (res.created) parts.push("已创建 Gist");
-    if (res.settingsApplied) parts.push("已采用远端设置");
-    if (res.timersAdded) parts.push("新增 " + res.timersAdded + " 个进行中的计时器");
-    if (res.timersUpdated) parts.push("更新 " + res.timersUpdated + " 个进行中的计时器");
-    if (res.timersRemoved) parts.push("清理 " + res.timersRemoved + " 个已结束的计时器");
-    if (res.timersInvalid) parts.push("跳过 " + res.timersInvalid + " 个损坏计时器");
-    if (res.currentApplied) parts.push("已切换到远端当前题目");
-    if (res.historyAdded) parts.push("新增 " + res.historyAdded + " 条 AC");
-    if (res.historyUpdated) parts.push("更新 " + res.historyUpdated + " 条 AC");
-    if (res.historyDeleted) parts.push("删除 " + res.historyDeleted + " 条 AC");
-    if (res.historyInvalid) parts.push("跳过 " + res.historyInvalid + " 条损坏记录");
-    if (!parts.length) parts.push("已是最新");
-    if (res.timerCount != null) parts.push("共 " + res.timerCount + " 个进行中");
-    if (res.historyCount != null) parts.push("共 " + res.historyCount + " 条 AC");
+    if (res.created) parts.push(tr("已创建 Gist"));
+    if (res.settingsApplied) parts.push(tr("已采用远端设置"));
+    if (res.timersAdded) parts.push(tr("新增 {n} 个进行中的计时器", { n: res.timersAdded }));
+    if (res.timersUpdated) parts.push(tr("更新 {n} 个进行中的计时器", { n: res.timersUpdated }));
+    if (res.timersRemoved) parts.push(tr("清理 {n} 个已结束的计时器", { n: res.timersRemoved }));
+    if (res.timersInvalid) parts.push(tr("跳过 {n} 个损坏计时器", { n: res.timersInvalid }));
+    if (res.currentApplied) parts.push(tr("已切换到远端当前题目"));
+    if (res.historyAdded) parts.push(tr("新增 {n} 条 AC", { n: res.historyAdded }));
+    if (res.historyUpdated) parts.push(tr("更新 {n} 条 AC", { n: res.historyUpdated }));
+    if (res.historyDeleted) parts.push(tr("删除 {n} 条 AC", { n: res.historyDeleted }));
+    if (res.historyInvalid) parts.push(tr("跳过 {n} 条损坏记录", { n: res.historyInvalid }));
+    if (!parts.length) parts.push(tr("已是最新"));
+    if (res.timerCount != null) parts.push(tr("共 {n} 个进行中", { n: res.timerCount }));
+    if (res.historyCount != null) parts.push(tr("共 {n} 条 AC", { n: res.historyCount }));
     return parts.join(" · ");
   }
 
@@ -585,18 +608,18 @@
   function mergeTimerBackup(timers, history, payload, now) {
     now = now == null ? Date.now() : now;
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      return { ok: false, error: "备份文件格式不正确" };
+      return { ok: false, error: tr("备份文件格式不正确") };
     }
     if (payload.kind && payload.kind !== "timer-data") {
-      return { ok: false, error: "不是计时数据备份" };
+      return { ok: false, error: tr("不是计时数据备份") };
     }
     var srcTimers = payload.timers;
     var srcHistory = payload.history;
     if (!srcTimers || typeof srcTimers !== "object" || Array.isArray(srcTimers)) {
-      return { ok: false, error: "备份缺少计时数据" };
+      return { ok: false, error: tr("备份缺少计时数据") };
     }
     if (!Array.isArray(srcHistory)) {
-      return { ok: false, error: "备份缺少 AC 历史" };
+      return { ok: false, error: tr("备份缺少 AC 历史") };
     }
     var exportedAt = now;
     if (typeof payload.exportedAt === "string") {
@@ -677,6 +700,7 @@
   OJ.syncTimerSnapshot = syncTimerSnapshot;
   OJ.mergeSyncTimers = mergeSyncTimers;
   OJ.syncResultSummary = syncResultSummary;
+  OJ.syncResultSummaryData = syncResultSummaryData;
   OJ.reconcileSyncTimersWithHistory = reconcileSyncTimersWithHistory;
   OJ.timerBackupSnapshot = timerBackupSnapshot;
   OJ.mergeTimerBackup = mergeTimerBackup;

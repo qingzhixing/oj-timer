@@ -47,6 +47,7 @@ var OJ = (function () {
     lastSyncAt: 0,
     lastError: "",
     lastSummary: "",
+    lastSummaryData: null,
     nextSyncAt: 0,
     settingsUpdatedAt: 0
   };
@@ -185,6 +186,25 @@ var OJ = (function () {
     return isFinite(n) ? n : fallback;
   }
 
+  /** 同步摘要的可重算数据；只保留数字与布尔字段，损坏输入返回 null。 */
+  function mergeSummaryData(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount"];
+    var out = null;
+    keys.forEach(function (k) {
+      var v = raw[k];
+      if (v == null) return;
+      if (!out) out = {};
+      if (typeof v === "boolean") {
+        out[k] = v;
+      } else {
+        var n = Number(v);
+        if (isFinite(n)) out[k] = n;
+      }
+    });
+    return out;
+  }
+
   /** 同步配置只保留已知字段；旧版本没有 sync 时得到全默认值。 */
   function mergeSyncConfig(raw) {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -197,6 +217,7 @@ var OJ = (function () {
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
       lastError: backupText(src.lastError, 300).trim(),
       lastSummary: backupText(src.lastSummary, 400).trim(),
+      lastSummaryData: mergeSummaryData(src.lastSummaryData),
       nextSyncAt: nextSyncAt > 0 ? Math.floor(nextSyncAt) : 0,
       settingsUpdatedAt: settingsUpdatedAt > 0 ? Math.floor(settingsUpdatedAt) : 0
     };
@@ -310,7 +331,7 @@ var OJ = (function () {
   function browserSnapshot() {
     var ua = "";
     try { ua = String((typeof navigator !== "undefined" && navigator.userAgent) || ""); } catch (e) { ua = ""; }
-    var name = "其他";
+    var name = OJ.i18n.t("其他");
     if (/Edg\//.test(ua)) name = "Edge";
     else if (/Firefox\//.test(ua)) name = "Firefox";
     else if (/Chrome\//.test(ua) || /CriOS\//.test(ua)) name = "Chrome";
@@ -322,8 +343,8 @@ var OJ = (function () {
   /* 诊断文本不保留链接、邮箱和过长内容。 */
   function diagText(value) {
     var t = cleanText(value);
-    t = t.replace(/https?:\/\/[^\s]+/gi, "[链接已隐藏]");
-    t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[邮箱已隐藏]");
+    t = t.replace(/https?:\/\/[^\s]+/gi, OJ.i18n.t("[链接已隐藏]"));
+    t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, OJ.i18n.t("[邮箱已隐藏]"));
     if (t.length > 300) t = t.slice(0, 297) + "...";
     return t;
   }
@@ -382,7 +403,7 @@ var OJ = (function () {
       exportedAt: isoTime(now),
       extension: { version: version.version, name: version.name, isTest: !!version.isTest },
       browser: {
-        name: String(browser.name || "其他"),
+        name: String(browser.name || OJ.i18n.t("其他")),
         version: String(browser.version || ""),
         userAgent: String(browser.userAgent || "")
       },
@@ -451,22 +472,22 @@ var OJ = (function () {
     var latest = parseVersionParts(latestTag);
     var cmp = compareVersions(currentVersion, latestTag);
     if (!latest || cmp === null) {
-      return { kind: "invalid", text: "检查结果无法识别", newer: false };
+      return { kind: "invalid", text: OJ.i18n.t("检查结果无法识别"), newer: false };
     }
     var date = /^\d{4}-\d{2}-\d{2}/.test(String(publishedAt || "")) ? String(publishedAt).slice(0, 10) : "";
     var name = String(currentName || currentVersion || "");
     var isTest = versionInfo({ version_name: name }).isTest;
     var tag = "v" + latest.text;
     if (cmp < 0) {
-      return { kind: "newer", text: "发现新版本 " + tag + (date ? "（" + date + "）" : ""), newer: true };
+      return { kind: "newer", text: OJ.i18n.t("发现新版本 {tag}", { tag: tag }) + (date ? OJ.i18n.t("（{date}）", { date: date }) : ""), newer: true };
     }
     if (cmp > 0) {
-      return { kind: "ahead", text: "当前版本比最新正式版新（最新正式版 " + tag + "）", newer: false };
+      return { kind: "ahead", text: OJ.i18n.t("当前版本比最新正式版新（最新正式版 {tag}）", { tag: tag }), newer: false };
     }
     if (isTest) {
-      return { kind: "test-equal", text: "正式版 " + tag + " 已发布，当前是测试版", newer: true };
+      return { kind: "test-equal", text: OJ.i18n.t("正式版 {tag} 已发布，当前是测试版", { tag: tag }), newer: true };
     }
-    return { kind: "current", text: "已是最新（" + tag + "）", newer: false };
+    return { kind: "current", text: OJ.i18n.t("已是最新（{tag}）", { tag: tag }), newer: false };
   }
 
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
@@ -680,10 +701,10 @@ var OJ = (function () {
   function fmtRel(ts, now) {
     if (!ts) return "";
     var diff = Math.max(0, (now || Date.now()) - ts);
-    if (diff < 60 * 1000) return "刚刚";
-    if (diff < 3600 * 1000) return Math.floor(diff / 60000) + " 分钟前";
-    if (diff < 86400 * 1000) return Math.floor(diff / 3600000) + " 小时前";
-    if (diff < 7 * 86400 * 1000) return Math.floor(diff / 86400000) + " 天前";
+    if (diff < 60 * 1000) return OJ.i18n.t("刚刚");
+    if (diff < 3600 * 1000) return OJ.i18n.t("{n} 分钟前", { n: Math.floor(diff / 60000) });
+    if (diff < 86400 * 1000) return OJ.i18n.t("{n} 小时前", { n: Math.floor(diff / 3600000) });
+    if (diff < 7 * 86400 * 1000) return OJ.i18n.t("{n} 天前", { n: Math.floor(diff / 86400000) });
     var d = new Date(ts);
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
@@ -829,9 +850,12 @@ var OJ = (function () {
 
   function bucketLabel(ms, unit, nowMs) {
     var d = new Date(ms);
-    if (unit === "hour") return pad2(d.getHours()) + "时";
+    if (unit === "hour") return OJ.i18n.t("{h}时", { h: pad2(d.getHours()) });
     if (unit === "month") {
-      if (d.getFullYear() === new Date(nowMs).getFullYear()) return (d.getMonth() + 1) + "月";
+      if (d.getFullYear() === new Date(nowMs).getFullYear()) {
+        var month = d.getMonth();
+        return OJ.i18n.locale() === "zh-CN" ? (month + 1) + "月" : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month];
+      }
       return String(d.getFullYear()).slice(-2) + "/" + (d.getMonth() + 1);
     }
     return (d.getMonth() + 1) + "/" + d.getDate();

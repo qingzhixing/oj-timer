@@ -29,8 +29,15 @@
 <div class="label">records</div>
 <div class="host" id="h6"></div>
 
+<script>
+  (function () {
+    var lang = new URLSearchParams(location.search).get("lang");
+    if (lang) window.__OJ_LOCALE__ = lang;
+  })();
+</script>
 <script src="../common.js"></script>
 <script src="../common-backup.js"></script>
+<script src="../common-i18n.js"></script>
 <script src="../common-icons.js"></script>
 <script src="../common-timer.js"></script>
 <script>
@@ -38,33 +45,35 @@
 
   /* 图标与动作集合直接复用 common.js 的共享契约，预览与真实胶囊同一来源。 */
   function markup(state, time, toast, confirm, records) {
+    var t = OJ.i18n.t;
+    var tp = OJ.i18n.tp;
     var specs = OJ.Timer.actionSpecs({ status: state });
     var actions = specs.map(function (spec) {
       var tone = spec.tone ? " " + spec.tone : "";
       return '<button class="ic' + tone + '" type="button" title="' + spec.title + '"' +
-        (spec.disabled ? ' disabled aria-label="' + spec.title + '（当前不可用）"' : '') + '>' +
+        (spec.disabled ? ' disabled aria-label="' + spec.title + t("（当前不可用）").trim() + '"' : '') + '>' +
         OJ.Icons.action(spec.icon) + '</button>';
     }).join("");
     return '<div class="pill ' + state + '">' +
       '<div class="pillFace">' +
-      '<span class="screen" id="screen" role="button" tabindex="0" title="查看本题记录" aria-label="本题记录" aria-expanded="false" aria-controls="records">' +
+      '<span class="screen" id="screen" role="button" tabindex="0" title="' + t("查看本题记录") + '" aria-label="' + t("本题记录") + '" aria-expanded="false" aria-controls="records">' +
         '<span class="time">' + time + '</span>' +
       '</span>' +
       '<span class="actions">' + actions + '</span>' +
       '</div>' +
-      (toast ? '<div class="toast show">已完成 · ' + time + ' · 已记录</div>' : '') +
-      (confirm ? '<div class="confirm"><div>重置计时？ 当前进度将清零，重置后计时保持暂停。</div><div class="confirmOps"><button class="cbtn yellow" type="button">确认</button><button class="cbtn" type="button">取消</button></div></div>' : '') +
-      (records ? '<div class="recordsPanel" id="records" role="region" aria-label="本题记录">' +
+      (toast ? '<div class="toast show">' + t("已完成 · {duration} · 已记录", { duration: time }) + '</div>' : '') +
+      (confirm ? '<div class="confirm"><div>' + t("重置计时？") + ' ' + t("当前进度将清零，重置后计时保持暂停。") + '</div><div class="confirmOps"><button class="cbtn yellow" type="button">' + t("确认") + '</button><button class="cbtn" type="button">' + t("取消") + '</button></div></div>' : '') +
+      (records ? '<div class="recordsPanel" id="records" role="region" aria-label="' + t("本题记录") + '">' +
         '<div class="recordsHead">' +
           '<div class="recordsTitle">C - Sort</div>' +
           '<div class="recordsMeta">AtCoder · abc350_c</div>' +
-          '<div class="recordsBest">3 次 AC · 最快 12:34</div>' +
+          '<div class="recordsBest">' + tp("{n} 次 AC · 最快 {time}", 3, { n: 3, time: "12:34" }) + '</div>' +
         '</div>' +
         '<div class="recordsList">' +
-          '<div class="recordsRow pb"><span class="recordsWhen">3 天前</span><span class="recordsDur">12:34</span></div>' +
-          '<div class="recordsRow"><span class="recordsWhen">8 天前</span><span class="recordsDur">15:02</span></div>' +
-          '<div class="recordsRow"><span class="recordsWhen">1 个月前</span><span class="recordsDur">21:47</span></div>' +
-          '<div class="recordsEmpty">还有 2 条更早记录</div>' +
+          '<div class="recordsRow pb"><span class="recordsWhen">' + t("{n} 天前", { n: 3 }) + '</span><span class="recordsDur">12:34</span></div>' +
+          '<div class="recordsRow"><span class="recordsWhen">' + t("{n} 天前", { n: 8 }) + '</span><span class="recordsDur">15:02</span></div>' +
+          '<div class="recordsRow"><span class="recordsWhen">' + t("1 个月前") + '</span><span class="recordsDur">21:47</span></div>' +
+          '<div class="recordsEmpty">' + tp("还有 {n} 条更早记录", 2, { n: 2 }) + '</div>' +
         '</div>' +
       '</div>' : '') +
       '</div>';
@@ -201,13 +210,17 @@
         var err = aligned("toast", toast, toastPill) || aligned("confirm", confirm, confirmPill) || aligned("records", records, recordsPill);
         if (err) return;
         if (getComputedStyle(toast).whiteSpace !== "normal") return fail("toast white-space=" + getComputedStyle(toast).whiteSpace);
-        toast.textContent = "尚未发现 AC（当前：Wrong Answer on test 2）— 这条长提示用于确认气泡会在固定宽度内换行";
+        toast.textContent = OJ.i18n.locale() === "zh-CN"
+          ? "尚未发现 AC（当前：Wrong Answer on test 2）— 这条长提示用于确认气泡会在固定宽度内换行"
+          : "No AC detected yet (current: Wrong Answer on test 2) — this long message confirms that the bubble wraps within the fixed width.";
         var toastH = toast.getBoundingClientRect().height;
         if (toast.scrollWidth > toast.clientWidth + 0.5) return fail("toast overflow=" + toast.scrollWidth + "/" + toast.clientWidth);
         if (toastH <= 36 + 14) return fail("toast no wrap height=" + toastH.toFixed(1));
         var confirmText = confirm.firstElementChild;
         var confirmBefore = confirmText.getBoundingClientRect().height;
-        confirmText.textContent = "重置计时？ 当前进度将清零，重置后计时保持暂停。这条长文案用于确认确认框也会在固定宽度内换行而不是横向撑开。";
+        confirmText.textContent = OJ.i18n.locale() === "zh-CN"
+          ? "重置计时？ 当前进度将清零，重置后计时保持暂停。这条长文案用于确认确认框也会在固定宽度内换行而不是横向撑开。"
+          : "Reset timer? Current progress will be cleared and the timer will stay paused after reset. This long message checks that the confirm bubble wraps within the fixed width instead of stretching horizontally.";
         var confirmAfter = confirmText.getBoundingClientRect().height;
         if (confirm.scrollWidth > confirm.clientWidth + 0.5) return fail("confirm overflow=" + confirm.scrollWidth + "/" + confirm.clientWidth);
         if (confirmAfter <= confirmBefore + 5) return fail("confirm no wrap=" + confirmBefore.toFixed(1) + "->" + confirmAfter.toFixed(1));

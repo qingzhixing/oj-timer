@@ -14,7 +14,7 @@
 <iframe id="frame"></iframe>
 <script>
   var SAMPLE = {
-    versionName: "1.10.1",
+    versionName: "1.11.0-rc.1",
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -52,7 +52,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.10.1", version_name: store.versionName || "1.10.1" }; },',
+    '    getManifest: function () { return { version: "1.11.0", version_name: store.versionName || "1.11.0-rc.1" }; },',
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
@@ -83,6 +83,7 @@
     '      return Promise.resolve({ ok: true, state: "pending" });',
     '    }',
     '  },',
+    '  i18n: { getUILanguage: function () { return window.__OJ_LOCALE__ || "zh-CN"; } },',
     '  storage: {',
     '    local: {',
     '      get: function (d) {',
@@ -1976,7 +1977,8 @@
           html = html.replace('<link rel="stylesheet" href="popup.css">', function () {
             return "<style>\n" + popupCss + "\n</style>";
           });
-          var boot = "<scr" + "ipt>\nwindow.__SAMPLE__ = " + JSON.stringify(SAMPLE) + ";\n" + STUB + "\n</scr" + "ipt>";
+          var previewLocale = params.get("lang") || "zh-CN";
+          var boot = "<scr" + "ipt>\nwindow.__OJ_LOCALE__ = " + JSON.stringify(previewLocale) + ";\nwindow.__SAMPLE__ = " + JSON.stringify(SAMPLE) + ";\n" + STUB + "\n</scr" + "ipt>";
           names.forEach(function (name, index) {
             var src = '<script src="' + name + '"><' + "/script>";
             var inline = (name === "common.js" ? boot : "") +

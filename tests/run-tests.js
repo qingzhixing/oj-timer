@@ -52,6 +52,9 @@ var chrome = {
     onInstalled: { addListener: function () {} },
     onStartup: { addListener: function () {} }
   },
+  i18n: {
+    getUILanguage: function () { return "zh-CN"; }
+  },
   storage: {
     local: {
       get: function (defaults) {
@@ -2745,7 +2748,7 @@ async function testAmoSignGuards() {
 
 async function testCapsuleRecordsRefresh() {
   section("胶囊本题记录面板重绘");
-  var uiCtx = { OJ: {} };
+  var uiCtx = { OJ: { i18n: { t: function (key) { return key; }, tp: function (key, n, params) { return key; } } } };
   vm.runInNewContext(fs.readFileSync(path.join(root, "content-ui.js"), "utf8"), uiCtx, { filename: "content-ui.js" });
   var ui = uiCtx.OJ.ContentUI;
 
@@ -2844,6 +2847,19 @@ async function testCapsuleRecordsRefresh() {
     },
     personalBest: function (recs) { return recs[0] || null; },
     fmtRel: function () { return "刚刚"; },
+    i18n: {
+      t: function (key, params) {
+        return String(key).replace(/\{(\w+)\}/g, function (m, k) {
+          return params && params[k] != null ? params[k] : m;
+        });
+      },
+      tp: function (key, n, params) {
+        var out = {};
+        if (params) Object.keys(params).forEach(function (k) { out[k] = params[k]; });
+        if (out.n == null) out.n = n;
+        return this.t(key, out);
+      }
+    },
     fmtDuration: function () { return "1:00"; },
     elapsedMs: function () { return 0; },
     readState: function () {
@@ -2995,23 +3011,23 @@ function testUiCssContracts() {
     popupHtml.indexOf('id="statsHint"') < 0);
   ok("记录页头部是单枚拨码开关且默认明细",
     popupHtml.indexOf('<section class="view mode-detail" id="viewHistory" data-view="history"') >= 0 &&
-    popupHtml.indexOf('<button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计">') >= 0 &&
+    popupHtml.indexOf('<button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计" data-i18n-aria-label="显示统计视图" data-i18n-title="切换到统计">') >= 0 &&
     popupHtml.indexOf('<span class="modeKnob" aria-hidden="true"></span>') >= 0 &&
-    popupHtml.indexOf('<span class="modeLabel modeLabelDetail" aria-hidden="true">明细</span>') >= 0 &&
-    popupHtml.indexOf('<span class="modeLabel modeLabelStats" aria-hidden="true">统计</span>') >= 0 &&
+    popupHtml.indexOf('<span class="modeLabel modeLabelDetail" aria-hidden="true" data-i18n="明细">明细</span>') >= 0 &&
+    popupHtml.indexOf('<span class="modeLabel modeLabelStats" aria-hidden="true" data-i18n="统计">统计</span>') >= 0 &&
     (popupHtml.match(/id="recordMode"/g) || []).length === 1 &&
     popupHtml.indexOf('modeSeg') < 0 &&
     popupHtml.indexOf('modeBtn') < 0 &&
     popupHtml.indexOf('data-history-mode') < 0 &&
     popupHtml.indexOf('id="historyHint"') < 0 &&
-    popupHtml.indexOf('<h2><span class="statusMark" aria-hidden="true"></span>记录</h2>') >= 0 &&
+    popupHtml.indexOf('<h2><span class="statusMark" aria-hidden="true"></span><span data-i18n="记录">记录</span></h2>') >= 0 &&
     popupHtml.indexOf('<div class="detailScroll detailOnly" id="detailScroll">') >= 0 &&
     popupHtml.indexOf('id="detailScroll"') > popupHtml.indexOf('id="recordMode"') &&
     popupHtml.indexOf('id="detailScroll"') < popupHtml.indexOf('<div id="activeList"') &&
     (popupHtml.match(/<div class="sectionHead detailOnly">/g) || []).length === 2 &&
     popupHtml.indexOf('<div id="activeList" class="list history detailOnly"></div>') >= 0 &&
     popupHtml.indexOf('<div id="histList" class="list history detailOnly"></div>') >= 0 &&
-    popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>') >= 0 &&
+    popupHtml.indexOf('<div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换" data-i18n-aria-label="统计平台切换"></div>') >= 0 &&
     popupHtml.indexOf('<div class="statsScroll statsOnly" id="statsScroll">') >= 0);
   ok("记录页模式样式与显隐规则",
     /\.modeSwitch \{[^}]*width: 96px;[^}]*height: 32px;[^}]*margin: 0 0 0 auto;[^}]*background: #2b5a84;[^}]*border: 2px solid #f2f2f2;[^}]*box-shadow: inset 0 4px 0 #283a4e;[^}]*font: 600 12px\/1 var\(--font\);[^}]*transition: background-color 180ms ease, box-shadow 180ms ease;/.test(popupCss) &&
@@ -3051,13 +3067,13 @@ function testUiCssContracts() {
     popupJs.indexOf('view.classList.toggle("mode-stats", next === "stats");') >= 0 &&
     popupJs.indexOf('var toggle = $("recordMode");') >= 0 &&
     popupJs.indexOf('toggle.setAttribute("aria-checked", on ? "true" : "false");') >= 0 &&
-    popupJs.indexOf('toggle.setAttribute("title", on ? "切换到明细" : "切换到统计");') >= 0 &&
+    popupJs.indexOf('toggle.setAttribute("title", on ? OJ.i18n.t("切换到明细") : OJ.i18n.t("切换到统计"));') >= 0 &&
     popupJs.indexOf('toggle.addEventListener("click", function () {') >= 0 &&
     popupJs.indexOf('setHistoryMode(historyMode === "stats" ? "detail" : "stats");') >= 0 &&
     popupJs.indexOf('buttons[i].setAttribute("aria-pressed"') < 0 &&
     popupJs.indexOf('setupTabs();') >= 0 &&
     popupJs.indexOf('setupTabs();') < popupJs.indexOf('setupHistoryMode();') &&
-    popupJs.indexOf('label.title = "在记录页统计中显示 " + meta.name;') >= 0 &&
+    popupJs.indexOf('label.title = OJ.i18n.t("在记录页统计中显示 {name}").replace("{name}", meta.name);') >= 0 &&
     popupJs.indexOf('$("statsHint")') < 0);
   var firefoxBlock = popupCss.match(/@supports not selector\(::-webkit-scrollbar\) \{\s*html \{ width: 372px;[^}]*\}\s*body \{ width: 372px; padding: 8px;[^}]*\}\s*\}/);
   ok("Firefox 弹窗在圆角外壳内保留 8px 安全边距", !!firefoxBlock);
@@ -3096,6 +3112,133 @@ function testUiCssContracts() {
     !/background-image:/.test(selectStyleBlock[1]) &&
     !/background-size: 7px 5px;/.test(popupCss));
 }
+function hasHan(text) {
+  return /[\u3400-\u9fff]/.test(text);
+}
+function placeholdersOf(text) {
+  var out = [];
+  var re = /\{([A-Za-z0-9_]+)\}/g;
+  var m;
+  while ((m = re.exec(text))) {
+    if (out.indexOf(m[1]) < 0) out.push(m[1]);
+  }
+  return out.sort().join(",");
+}
+
+function testI18nResources() {
+  section("中英文 i18n 资源与清单");
+  var manifest = readJsonFile("manifest.json");
+  ok("清单默认语言为 en，名称与描述走 _locales",
+    manifest.default_locale === "en" &&
+    manifest.name === "__MSG_extensionName__" &&
+    manifest.description === "__MSG_extensionDescription__", {
+    default_locale: manifest.default_locale, name: manifest.name, description: manifest.description
+  });
+  var enPath = path.join(root, "_locales", "en", "messages.json");
+  var zhPath = path.join(root, "_locales", "zh_CN", "messages.json");
+  var enMessages = fs.existsSync(enPath) ? JSON.parse(fs.readFileSync(enPath, "utf8")) : null;
+  var zhMessages = fs.existsSync(zhPath) ? JSON.parse(fs.readFileSync(zhPath, "utf8")) : null;
+  ok("en/zh_CN 消息文件存在且包含名称与描述",
+    !!enMessages && !!zhMessages &&
+    ["extensionName", "extensionDescription"].every(function (key) {
+      return enMessages[key] && typeof enMessages[key].message === "string" && enMessages[key].message.length > 0 &&
+        zhMessages[key] && typeof zhMessages[key].message === "string" && zhMessages[key].message.length > 0;
+    }));
+  ok("英文消息不含中文",
+    !!enMessages && !hasHan(enMessages.extensionName.message) && !hasHan(enMessages.extensionDescription.message));
+  var packageFiles = readPackageWhitelist();
+  ok("打包白名单包含 i18n 脚本与 _locales",
+    packageFiles.indexOf("common-i18n.js") >= 0 &&
+    packageFiles.indexOf("_locales/en/messages.json") >= 0 &&
+    packageFiles.indexOf("_locales/zh_CN/messages.json") >= 0);
+}
+
+function testI18nRuntime() {
+  section("中英文 i18n 运行期");
+  var sourceFiles = fs.readdirSync(root).filter(function (name) {
+    return /\.js$/.test(name) &&
+      (/^(common|background|content|popup)/.test(name) || name === "polling.js");
+  });
+  var enCtx = {
+    chrome: {
+      runtime: { getManifest: function () { return { version: "1.0.0" }; } },
+      i18n: { getUILanguage: function () { return "en"; } }
+    },
+    console: console,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout
+  };
+  vm.createContext(enCtx);
+  ["common.js", "common-backup.js", "common-i18n.js", "common-timer.js"].forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), enCtx, { filename: f });
+  });
+  var en = enCtx.OJ.i18n;
+  ok("英文环境 locale 为 en", en.locale() === "en", en.locale());
+  ok("英文下返回英文翻译与占位符替换",
+    en.t("开始") === "Start" &&
+    en.t("发现新版本 {tag}", { tag: "v2.0.0" }) === "New version v2.0.0" &&
+    en.t("检测出错：{error}", { error: "boom" }) === "Check failed: boom", {
+      start: en.t("开始"), update: en.t("发现新版本 {tag}", { tag: "v2.0.0" })
+    });
+  ok("英文单复数按数量选择",
+    en.tp("还有 {n} 条更早记录", 1, { n: 1 }) === "1 more earlier record" &&
+    en.tp("还有 {n} 条更早记录", 2, { n: 2 }) === "2 more earlier records", [
+      en.tp("还有 {n} 条更早记录", 1, { n: 1 }), en.tp("还有 {n} 条更早记录", 2, { n: 2 })
+    ]);
+  var enPlatforms = enCtx.OJ.PLATFORMS;
+  ok("英文平台元数据本地化且 ID 不变",
+    enPlatforms.luogu.name === "Luogu" &&
+    enPlatforms.nowcoder.name === "NowCoder" &&
+    enPlatforms.nowcoder.short === "NC" &&
+    enPlatforms.codeforces.accountLabel === "Username", {
+      luogu: enPlatforms.luogu && enPlatforms.luogu.name,
+      nowcoder: enPlatforms.nowcoder && enPlatforms.nowcoder.name,
+      short: enPlatforms.nowcoder && enPlatforms.nowcoder.short,
+      cfLabel: enPlatforms.codeforces && enPlatforms.codeforces.accountLabel
+    });
+  ok("中文环境保持中文文案与平台名",
+    OJ.i18n.locale() === "zh-CN" &&
+    OJ.i18n.t("开始") === "开始" &&
+    OJ.i18n.tp("还有 {n} 条更早记录", 1, { n: 1 }) === "还有 1 条更早记录" &&
+    OJ.PLATFORMS.luogu.name === "洛谷" && OJ.PLATFORMS.nowcoder.short === "牛客", {
+      locale: OJ.i18n.locale(), luogu: OJ.PLATFORMS.luogu.name
+    });
+
+  var dict = en.EN || {};
+  var dictKeys = Object.keys(dict);
+  var badValue = dictKeys.filter(function (key) { return hasHan(String(dict[key])); });
+  ok("英文字典值不残留中文", badValue.length === 0, badValue);
+  var badPlaceholder = [];
+  dictKeys.forEach(function (key) {
+    var base = key.replace(/_(one|other)$/, "");
+    var basePlaceholders = placeholdersOf(base);
+    var valuePlaceholders = placeholdersOf(String(dict[key]));
+    if (basePlaceholders !== valuePlaceholders) badPlaceholder.push(key + " => " + dict[key]);
+  });
+  ok("英文字典占位符与原文一致", badPlaceholder.length === 0, badPlaceholder);
+
+  var missing = [];
+  sourceFiles.forEach(function (name) {
+    var src = fs.readFileSync(path.join(root, name), "utf8");
+    var re = /(?:OJ\.i18n\.(?:t|tp)|tr|trSync)\(\s*"((?:[^"\\]|\\.)*)"/g;
+    var m;
+    while ((m = re.exec(src))) {
+      var key = m[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+      if (!(key in dict) && !((key + "_one") in dict) && !((key + "_other") in dict)) {
+        missing.push(name + ": " + key);
+      }
+    }
+  });
+  var popupHtml = fs.readFileSync(path.join(root, "popup.html"), "utf8");
+  var attrRe = /data-i18n(?:-[a-z-]+)?="([^"]+)"/g;
+  var am;
+  while ((am = attrRe.exec(popupHtml))) {
+    var attrKey = am[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    if (!(attrKey in dict)) missing.push("popup.html: " + attrKey);
+  }
+  ok("运行期 t()/tr() 与 popup data-i18n 的键都有英文翻译", missing.length === 0, missing);
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -3133,6 +3276,8 @@ function testUiCssContracts() {
   testCapacity();
   await testAmoSignGuards();
   testBrowserManifests();
+  testI18nResources();
+  testI18nRuntime();
   testScriptLoadingContracts();
   await testSyncDraft();
   testFirefoxScrollbar();

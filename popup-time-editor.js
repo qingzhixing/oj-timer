@@ -160,7 +160,7 @@
   function showTimeError() {
     var el = $("timeError");
     if (!el) return;
-    el.textContent = "格式不正确：时、分、秒各输入两位数，上限 99:59:59。";
+    el.textContent = OJ.i18n.t("格式不正确：时、分、秒各输入两位数，上限 99:59:59。");
     el.hidden = false;
   }
 
@@ -290,7 +290,7 @@
 
   function saveTimerElapsed(key, ms) {
     return send({ type: OJ.Msg.EDIT_TIMER, key: key, elapsedMs: ms }).then(function (r) {
-      flash(r && r.ok ? "已更新用时" : "保存用时失败");
+      flash(r && r.ok ? OJ.i18n.t("已更新用时") : OJ.i18n.t("保存用时失败"));
       load();
     });
   }
@@ -299,7 +299,7 @@
     return send({
       type: OJ.Msg.EDIT_HISTORY, key: h.key, acAt: h.acAt, durationMs: ms
     }).then(function (r) {
-      flash(r && r.ok ? "已更新记录用时" : "保存用时失败");
+      flash(r && r.ok ? OJ.i18n.t("已更新记录用时") : OJ.i18n.t("保存用时失败"));
       load();
     });
   }

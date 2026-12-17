@@ -1,10 +1,8 @@
 # OJ Timer Store Listing (English)
 
-The package manifest name is the source of truth for the listing name:
-**OJ Timer — 算法竞赛刷题计时**. If a store allows a localized title, use
-**OJ Timer — Competitive Programming Timer**.
+The manifest uses Chrome i18n keys (`__MSG_extensionName__` / `__MSG_extensionDescription__`, `default_locale: "en"`). In English the manifest name resolves to **OJ Timer — Competitive Programming Timer**; in Simplified Chinese it resolves to **OJ Timer — 算法竞赛刷题计时**. Use **OJ Timer — Competitive Programming Timer** as the English listing name.
 
-- Privacy policy: https://qingzhixing.github.io/oj-timer/privacy.html
+- Privacy policy: https://qingzhixing.github.io/oj-timer/privacy.html#english
 - Homepage / support: https://github.com/qingzhixing/oj-timer
 - Issues: https://github.com/qingzhixing/oj-timer/issues
 - License: MIT
@@ -17,7 +15,7 @@ Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing. Stop
 
 Open a problem, press Start, and the timer runs. Get Accepted and it stops by itself.
 
-OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result on most platforms. On Luogu, strict anti-bot checks make polling unreliable, so you mark AC manually with the Done button.
+OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, and AcWing. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result on most platforms. On Luogu, strict anti-bot checks make polling unreliable, so you mark AC manually with the Done button. The interface follows the browser language: English and Simplified Chinese are bundled, and other languages fall back to English.
 
 ### Features
 
@@ -30,6 +28,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Drag-and-drop import** — drop a JSON file onto the popup or paste its contents; timer data merges by problem and start time, keeping local data for the same start time and importing a different start time as a new timer; running timers are imported as paused.
 - **In-page pill** — pause/resume, check, finish, reset, and clear without opening the popup.
 - **Cross-browser** — one codebase for Chrome / Edge 102+ and Firefox 140+.
+- **Interface language** — follows the browser language; English and Simplified Chinese are bundled, and other languages fall back to English.
 - **Manual update check** — ask GitHub for the latest stable release from Settings; show the result and link to Releases, without downloading or installing anything automatically.
 - **Optional cross-device sync** — add your own GitHub token and manually or on a schedule write AC records, in-progress timers, and settings to a private Gist; settings merge by most recent modification time, and timers arrive paused on the other device. Click Sync on both devices to merge. The token stays on this device. Choose 5/15/30/60 minutes in Settings (off by default); scheduled sync runs only when a token is stored and a Gist is connected. There is no developer account system.
 
@@ -44,7 +43,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
 - The clipboard is written only when you click Copy export. Pasted content is received only when you deliberately paste into the import box.
 - No remote code; every script ships inside the extension package.
-- Full policy: https://qingzhixing.github.io/oj-timer/privacy.html
+- Full policy: https://qingzhixing.github.io/oj-timer/privacy.html#english
 
 ### About
 
@@ -112,7 +111,7 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 
 ## Screenshots and artwork
 
-Upload in this order from `store/assets/`:
+Upload in this order from `store/assets/en/` (English screenshots and promo art; icons and logo are shared with the Chinese folder):
 
 1. `screenshot-1-now-1280x800.png` — current problem and automatic timer
 2. `screenshot-2-stats-1280x800.png` — stats, daily rhythm, and platform breakdown
@@ -121,3 +120,5 @@ Upload in this order from `store/assets/`:
 5. `promo-large-1400x560.png` — large promo tile (Edge, optional)
 6. `logo-edge-300x300.png` — Edge extension logo
 7. `icon-128-store.png` — 128px icon with 16px transparent padding
+
+The Chinese listing uploads the matching files from `store/assets/`.

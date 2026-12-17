@@ -15,28 +15,28 @@
         <span class="brandIcon" id="brandLogo" aria-hidden="true"></span>
         <div class="brandText">
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
-          <p class="brandSub">OPEN JUDGE · 解题计时器</p>
+          <p class="brandSub" data-i18n="OPEN JUDGE · 解题计时器">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.10.1</span>
+        <span class="ver" id="ver">v1.11.0-rc.1</span>
       </header>
 
-      <nav class="tabbar" role="tablist" aria-label="面板切换">
-        <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目"></button>
-        <button class="tab" type="button" role="tab" data-view="history" data-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC"></button>
-        <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置"></button>
+      <nav class="tabbar" role="tablist" aria-label="面板切换" data-i18n-aria-label="面板切换">
+        <button class="tab active" type="button" role="tab" data-view="now" data-label="当前" data-i18n-label="当前" aria-selected="true" aria-controls="viewNow" aria-label="当前题目" title="当前题目" data-i18n-aria-label="当前题目" data-i18n-title="当前题目"></button>
+        <button class="tab" type="button" role="tab" data-view="history" data-label="记录" data-i18n-label="记录" aria-selected="false" aria-controls="viewHistory" aria-label="最近 AC" title="最近 AC" data-i18n-aria-label="最近 AC" data-i18n-title="最近 AC"></button>
+        <button class="tab" type="button" role="tab" data-view="settings" data-label="设置" data-i18n-label="设置" aria-selected="false" aria-controls="viewSettings" aria-label="设置" title="设置" data-i18n-aria-label="设置" data-i18n-title="设置"></button>
       </nav>
 
       <main class="terminal" id="terminal">
         <section class="view active" id="viewNow" data-view="now" role="tabpanel">
           <div class="viewHead">
-            <h2><span class="statusMark" aria-hidden="true"></span>当前题目</h2>
+            <h2><span class="statusMark" aria-hidden="true"></span><span data-i18n="当前题目">当前题目</span></h2>
           </div>
-          <div class="empty" id="nowEmpty">打开任意题目页，这里会显示大号计时器</div>
+          <div class="empty" id="nowEmpty" data-i18n="打开任意题目页，这里会显示大号计时器">打开任意题目页，这里会显示大号计时器</div>
           <div class="nowCard" id="nowCard" hidden>
             <div class="nowHeading">
               <div class="nowTitleRow">
                 <div class="nowTitle" id="nowTitle"></div>
-                <button class="ic nowOpen" id="nowOpen" type="button" title="打开题目" aria-label="打开题目" hidden></button>
+                <button class="ic nowOpen" id="nowOpen" type="button" title="打开题目" aria-label="打开题目" data-i18n-title="打开题目" data-i18n-aria-label="打开题目" hidden></button>
               </div>
               <div class="nowMeta">
                 <span class="nowPlatform" id="nowPlatform"></span>
@@ -48,10 +48,10 @@
             <div class="nowDock" id="nowDock">
               <div class="nowState" id="nowState"></div>
               <div class="nowConfirm" id="nowConfirm" hidden>
-                <span id="nowConfirmText">重新计时？当前进度将清零</span>
+                <span id="nowConfirmText" data-i18n="重新计时？当前进度将清零">重新计时？当前进度将清零</span>
                 <span class="nowConfirmOps">
-                  <button class="btn mini" id="nowConfirmYes" type="button">确认</button>
-                  <button class="btn mini" id="nowConfirmNo" type="button">取消</button>
+                  <button class="btn mini" id="nowConfirmYes" type="button" data-i18n="确认">确认</button>
+                  <button class="btn mini" id="nowConfirmNo" type="button" data-i18n="取消">取消</button>
                 </span>
               </div>
             </div>
@@ -61,38 +61,38 @@
 
         <section class="view mode-detail" id="viewHistory" data-view="history" role="tabpanel" hidden>
           <div class="viewHead">
-            <h2><span class="statusMark" aria-hidden="true"></span>记录</h2>
-            <button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计">
+            <h2><span class="statusMark" aria-hidden="true"></span><span data-i18n="记录">记录</span></h2>
+            <button class="modeSwitch" id="recordMode" type="button" role="switch" aria-checked="false" aria-label="显示统计视图" title="切换到统计" data-i18n-aria-label="显示统计视图" data-i18n-title="切换到统计">
               <span class="modeKnob" aria-hidden="true"></span>
-              <span class="modeLabel modeLabelDetail" aria-hidden="true">明细</span>
-              <span class="modeLabel modeLabelStats" aria-hidden="true">统计</span>
+              <span class="modeLabel modeLabelDetail" aria-hidden="true" data-i18n="明细">明细</span>
+              <span class="modeLabel modeLabelStats" aria-hidden="true" data-i18n="统计">统计</span>
             </button>
           </div>
           <div class="detailScroll detailOnly" id="detailScroll">
-            <div class="sectionHead detailOnly"><h3>正在解题</h3><span class="hint" id="activeHint"></span></div>
+            <div class="sectionHead detailOnly"><h3 data-i18n="正在解题">正在解题</h3><span class="hint" id="activeHint"></span></div>
             <div id="activeList" class="list history detailOnly"></div>
-            <div class="sectionHead detailOnly"><h3>最近 AC</h3><span class="hint" id="histHint"></span></div>
+            <div class="sectionHead detailOnly"><h3 data-i18n="最近 AC">最近 AC</h3><span class="hint" id="histHint"></span></div>
             <div id="histList" class="list history detailOnly"></div>
           </div>
-          <div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换"></div>
+          <div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换" data-i18n-aria-label="统计平台切换"></div>
           <div class="statsScroll statsOnly" id="statsScroll">
-            <label class="statsSince"><span>时间范围</span>
-              <select id="statsSince" aria-label="统计时间范围">
-                <option value="1440">24 小时</option>
-                <option value="4320">3 天</option>
-                <option value="10080" selected>7 天</option>
-                <option value="20160">14 天</option>
-                <option value="43200">30 天</option>
-                <option value="129600">3 个月</option>
-                <option value="262800">半年</option>
-                <option value="525600">1 年</option>
-                <option value="all">全部</option>
+            <label class="statsSince"><span data-i18n="时间范围">时间范围</span>
+              <select id="statsSince" aria-label="统计时间范围" data-i18n-aria-label="统计时间范围">
+                <option value="1440" data-i18n="24 小时">24 小时</option>
+                <option value="4320" data-i18n="3 天">3 天</option>
+                <option value="10080" selected data-i18n="7 天">7 天</option>
+                <option value="20160" data-i18n="14 天">14 天</option>
+                <option value="43200" data-i18n="30 天">30 天</option>
+                <option value="129600" data-i18n="3 个月">3 个月</option>
+                <option value="262800" data-i18n="半年">半年</option>
+                <option value="525600" data-i18n="1 年">1 年</option>
+                <option value="all" data-i18n="全部">全部</option>
               </select>
             </label>
             <div class="statsGrid" id="statsGrid">
-              <div class="statCell"><span class="statLabel">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
-              <div class="statCell"><span class="statLabel">总用时</span><span class="statValue" id="statMs">–</span></div>
-              <div class="statCell"><span class="statLabel">平均用时</span><span class="statValue" id="statAvg">–</span></div>
+              <div class="statCell"><span class="statLabel" data-i18n="AC 次数">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
+              <div class="statCell"><span class="statLabel" data-i18n="总用时">总用时</span><span class="statValue" id="statMs">–</span></div>
+              <div class="statCell"><span class="statLabel" data-i18n="平均用时">平均用时</span><span class="statValue" id="statAvg">–</span></div>
             </div>
             <p class="statsSub" id="statsSub"></p>
             <div class="statsChart" id="statsBars"></div>
@@ -103,104 +103,104 @@
 
         <section class="view" id="viewSettings" data-view="settings" role="tabpanel" hidden>
           <div class="viewHead">
-            <h2><span class="statusMark" aria-hidden="true"></span>设置</h2>
-            <span class="hint">计时 / 记录 / 备份</span>
+            <h2><span class="statusMark" aria-hidden="true"></span><span data-i18n="设置">设置</span></h2>
+            <span class="hint" data-i18n="计时 / 记录 / 备份">计时 / 记录 / 备份</span>
           </div>
           <div class="form" id="settingsCard">
-            <div class="formTitle">OJ 入口</div>
+            <div class="formTitle" data-i18n="OJ 入口">OJ 入口</div>
             <div class="ojToggles" id="ojToggles"></div>
-            <p class="formNote">关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留。</p>
-            <div class="formTitle">平台账号</div>
+            <p class="formNote" data-i18n="关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留。">关闭后该 OJ 停止自动计时，也不出现在统计的平台选择里；已有记录保留。</p>
+            <div class="formTitle" data-i18n="平台账号">平台账号</div>
             <div class="ojAccounts" id="ojAccounts"></div>
-            <div class="formTitle">计时与通知</div>
+            <div class="formTitle" data-i18n="计时与通知">计时与通知</div>
             <label class="field inline">
-              <span>切到后台自动暂停</span>
+              <span data-i18n="切到后台自动暂停">切到后台自动暂停</span>
               <select id="autoPause">
-                <option value="0">关闭</option>
-                <option value="1">1 分钟</option>
-                <option value="3">3 分钟</option>
-                <option value="5">5 分钟</option>
-                <option value="10">10 分钟</option>
-                <option value="30">30 分钟</option>
+                <option value="0" data-i18n="关闭">关闭</option>
+                <option value="1" data-i18n="1 分钟">1 分钟</option>
+                <option value="3" data-i18n="3 分钟">3 分钟</option>
+                <option value="5" data-i18n="5 分钟">5 分钟</option>
+                <option value="10" data-i18n="10 分钟">10 分钟</option>
+                <option value="30" data-i18n="30 分钟">30 分钟</option>
               </select>
             </label>
             <label class="switch">
               <input type="checkbox" id="showPill">
-              <span>显示悬浮计时胶囊</span>
+              <span data-i18n="显示悬浮计时胶囊">显示悬浮计时胶囊</span>
             </label>
-            <p class="formNote">关闭后题目页不再显示胶囊，计时和记录不受影响；重新打开立即恢复。</p>
+            <p class="formNote" data-i18n="关闭后题目页不再显示胶囊，计时和记录不受影响；重新打开立即恢复。">关闭后题目页不再显示胶囊，计时和记录不受影响；重新打开立即恢复。</p>
             <label class="switch">
               <input type="checkbox" id="notify">
-              <span>AC 时弹出系统通知</span>
+              <span data-i18n="AC 时弹出系统通知">AC 时弹出系统通知</span>
             </label>
-            <div class="formTitle">计时与记录</div>
+            <div class="formTitle" data-i18n="计时与记录">计时与记录</div>
             <div class="dataActions">
-              <button class="btn" id="exportTimers" type="button">导出计时数据</button>
-              <button class="btn" id="copyTimers" type="button">复制计时数据</button>
-              <button class="btn" id="importTimers" type="button">导入计时数据</button>
+              <button class="btn" id="exportTimers" type="button" data-i18n="导出计时数据">导出计时数据</button>
+              <button class="btn" id="copyTimers" type="button" data-i18n="复制计时数据">复制计时数据</button>
+              <button class="btn" id="importTimers" type="button" data-i18n="导入计时数据">导入计时数据</button>
             </div>
-            <p class="formNote">包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
+            <p class="formNote" data-i18n="包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。">包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
             <p class="formNote" id="historyFullNote" hidden></p>
-            <div class="formTitle">设置备份</div>
+            <div class="formTitle" data-i18n="设置备份">设置备份</div>
             <div class="dataActions">
-              <button class="btn" id="exportSettings" type="button">导出设置</button>
-              <button class="btn" id="copySettings" type="button">复制设置</button>
-              <button class="btn" id="importSettings" type="button">导入设置</button>
+              <button class="btn" id="exportSettings" type="button" data-i18n="导出设置">导出设置</button>
+              <button class="btn" id="copySettings" type="button" data-i18n="复制设置">复制设置</button>
+              <button class="btn" id="importSettings" type="button" data-i18n="导入设置">导入设置</button>
             </div>
-            <p class="formNote">只包含账号、平台开关与计时选项；导入会覆盖当前设置。</p>
-            <div class="formTitle">跨设备同步</div>
+            <p class="formNote" data-i18n="只包含账号、平台开关与计时选项；导入会覆盖当前设置。">只包含账号、平台开关与计时选项；导入会覆盖当前设置。</p>
+            <div class="formTitle" data-i18n="跨设备同步">跨设备同步</div>
             <label class="field">
-              <span>GitHub Token（只保存在本机）</span>
-              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub">
+              <span data-i18n="GitHub Token（只保存在本机）">GitHub Token（只保存在本机）</span>
+              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub" data-i18n-placeholder="只保存在本机，不上传 GitHub">
             </label>
             <div class="syncGistRow">
               <label class="field">
-                <span>Gist ID 或链接（留空则新建）</span>
-                <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist">
+                <span data-i18n="Gist ID 或链接（留空则新建）">Gist ID 或链接（留空则新建）</span>
+                <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist" data-i18n-placeholder="留空会自动创建 secret gist">
               </label>
-              <button class="ic" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" aria-label="在 GitHub 打开 Gist" disabled></button>
+              <button class="ic" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" aria-label="在 GitHub 打开 Gist" data-i18n-title="同步创建 Gist 后可打开" data-i18n-aria-label="在 GitHub 打开 Gist" disabled></button>
             </div>
             <label class="field">
-              <span>自动同步</span>
+              <span data-i18n="自动同步">自动同步</span>
               <select id="autoSync">
-                <option value="0">关闭</option>
-                <option value="5">每 5 分钟</option>
-                <option value="15">每 15 分钟</option>
-                <option value="30">每 30 分钟</option>
-                <option value="60">每 60 分钟</option>
+                <option value="0" data-i18n="关闭">关闭</option>
+                <option value="5" data-i18n="每 5 分钟">每 5 分钟</option>
+                <option value="15" data-i18n="每 15 分钟">每 15 分钟</option>
+                <option value="30" data-i18n="每 30 分钟">每 30 分钟</option>
+                <option value="60" data-i18n="每 60 分钟">每 60 分钟</option>
               </select>
             </label>
-            <p class="formNote">仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。</p>
+            <p class="formNote" data-i18n="仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。">仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。</p>
             <div class="dataActions">
-              <button class="btn" id="syncRun" type="button">同步</button>
-              <button class="btn" id="syncDisconnect" type="button">断开</button>
+              <button class="btn" id="syncRun" type="button" data-i18n="同步">同步</button>
+              <button class="btn" id="syncDisconnect" type="button" data-i18n="断开">断开</button>
             </div>
-            <p class="formNote">同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
+            <p class="formNote" data-i18n="同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。">同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
             <p class="formNote" id="gistBudgetNote" hidden></p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
-            <div class="formTitle">反馈与诊断</div>
+            <div class="formTitle" data-i18n="反馈与诊断">反馈与诊断</div>
             <div class="dataActions">
-              <button class="btn" id="exportDiagnostics" type="button">导出诊断信息</button>
-              <button class="btn" id="reportIssue" type="button">反馈问题</button>
+              <button class="btn" id="exportDiagnostics" type="button" data-i18n="导出诊断信息">导出诊断信息</button>
+              <button class="btn" id="reportIssue" type="button" data-i18n="反馈问题">反馈问题</button>
             </div>
-            <p class="formNote">诊断信息只含版本、平台开关、计时状态和错误摘要，不含账号、Token、Gist、题目标题或链接。反馈时请描述复现步骤。</p>
-            <div class="formTitle">项目信息</div>
+            <p class="formNote" data-i18n="诊断信息只含版本、平台开关、计时状态和错误摘要，不含账号、Token、Gist、题目标题或链接。反馈时请描述复现步骤。">诊断信息只含版本、平台开关、计时状态和错误摘要，不含账号、Token、Gist、题目标题或链接。反馈时请描述复现步骤。</p>
+            <div class="formTitle" data-i18n="项目信息">项目信息</div>
             <div class="projectInfo">
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.10.1</span>
+                  <span class="projectVersion" id="projectVersion">v1.11.0-rc.1</span>
                 </div>
-                <p class="projectDesc">在 OJ 题目页自动计时，AC 后记录每题用时</p>
+                <p class="projectDesc" data-i18n="在 OJ 题目页自动计时，AC 后记录每题用时">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>
               <div class="projectActions">
-                <button class="btn" id="openRepo" type="button" title="https://github.com/qingzhixing/oj-timer">打开 GitHub 仓库</button>
-                <button class="btn" id="checkUpdate" type="button">检查更新</button>
+                <button class="btn" id="openRepo" type="button" title="https://github.com/qingzhixing/oj-timer" data-i18n="打开 GitHub 仓库">打开 GitHub 仓库</button>
+                <button class="btn" id="checkUpdate" type="button" data-i18n="检查更新">检查更新</button>
               </div>
               <p class="formNote updateStatus" id="updateStatus" role="status" aria-live="polite" hidden></p>
               <span class="projectUrl">github.com/qingzhixing/oj-timer</span>
             </div>
-            <p class="fontCredit">界面字体：中文 MiSans（小米） · 英文 OPPO Sans</p>
+            <p class="fontCredit" data-i18n="界面字体：中文 MiSans（小米） · 英文 OPPO Sans">界面字体：中文 MiSans（小米） · 英文 OPPO Sans</p>
           </div>
         </section>
       </main>
@@ -208,17 +208,17 @@
     <div class="modal" id="backupImport" hidden>
       <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="backupImportTitle" aria-describedby="backupImportHint">
         <div class="modalBody">
-          <div class="modalTitle" id="backupImportTitle">导入计时数据</div>
+          <div class="modalTitle" id="backupImportTitle" data-i18n="导入计时数据">导入计时数据</div>
           <p class="modalText" id="backupImportHint"></p>
           <div class="backupDrop" id="backupDrop">
-            <strong>拖入 .json 文件</strong>
-            <span>也可以在下方的输入框粘贴文件内容</span>
+            <strong data-i18n="拖入 .json 文件">拖入 .json 文件</strong>
+            <span data-i18n="也可以在下方的输入框粘贴文件内容">也可以在下方的输入框粘贴文件内容</span>
           </div>
-          <textarea class="backupText" id="backupImportText" aria-label="备份 JSON" spellcheck="false" autocomplete="off" placeholder="在这里粘贴备份 JSON"></textarea>
+          <textarea class="backupText" id="backupImportText" aria-label="备份 JSON" data-i18n-aria-label="备份 JSON" spellcheck="false" autocomplete="off" placeholder="在这里粘贴备份 JSON" data-i18n-placeholder="在这里粘贴备份 JSON"></textarea>
           <p class="backupStatus" id="backupImportStatus" role="status" aria-live="polite"></p>
           <div class="modalOps">
-            <button class="btn" id="backupImportYes" type="button" disabled>确认导入</button>
-            <button class="btn" id="backupImportNo" type="button">取消</button>
+            <button class="btn" id="backupImportYes" type="button" disabled data-i18n="确认导入">确认导入</button>
+            <button class="btn" id="backupImportNo" type="button" data-i18n="取消">取消</button>
           </div>
         </div>
       </div>
@@ -226,11 +226,11 @@
     <div class="modal" id="actionConfirm" hidden>
       <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="actionConfirmTitle" aria-describedby="actionConfirmText">
         <div class="modalBody">
-          <div class="modalTitle" id="actionConfirmTitle">确认操作</div>
+          <div class="modalTitle" id="actionConfirmTitle" data-i18n="确认操作">确认操作</div>
           <p class="modalText" id="actionConfirmText"></p>
           <div class="modalOps">
-            <button class="btn" id="actionConfirmYes" type="button">确认</button>
-            <button class="btn" id="actionConfirmNo" type="button">取消</button>
+            <button class="btn" id="actionConfirmYes" type="button" data-i18n="确认">确认</button>
+            <button class="btn" id="actionConfirmNo" type="button" data-i18n="取消">取消</button>
           </div>
         </div>
       </div>
@@ -238,47 +238,47 @@
     <div class="modal" id="timeEditor" hidden>
       <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="timeEditorTitle">
         <div class="modalBody">
-          <div class="modalTitle" id="timeEditorTitle">编辑用时</div>
+          <div class="modalTitle" id="timeEditorTitle" data-i18n="编辑用时">编辑用时</div>
           <div class="timeWheels">
             <div class="timeCol">
               <div class="timeDrum">
-                <div class="timeWheel" id="wheelH" role="spinbutton" tabindex="0" aria-label="小时" aria-valuemin="0" aria-valuemax="99"></div>
+                <div class="timeWheel" id="wheelH" role="spinbutton" tabindex="0" aria-label="小时" data-i18n-aria-label="小时" aria-valuemin="0" aria-valuemax="99"></div>
                 <div class="timeRail" data-wheel="wheelH" aria-hidden="true"><div class="timeRailInner"></div></div>
                 <span class="timeBand" aria-hidden="true"></span>
               </div>
-              <span class="timeUnit">时</span>
+              <span class="timeUnit" data-i18n-unit="时">时</span>
             </div>
             <div class="timeCol">
               <div class="timeDrum">
-                <div class="timeWheel" id="wheelM" role="spinbutton" tabindex="0" aria-label="分钟" aria-valuemin="0" aria-valuemax="59"></div>
+                <div class="timeWheel" id="wheelM" role="spinbutton" tabindex="0" aria-label="分钟" data-i18n-aria-label="分钟" aria-valuemin="0" aria-valuemax="59"></div>
                 <div class="timeRail" data-wheel="wheelM" aria-hidden="true"><div class="timeRailInner"></div></div>
                 <span class="timeBand" aria-hidden="true"></span>
               </div>
-              <span class="timeUnit">分</span>
+              <span class="timeUnit" data-i18n-unit="分">分</span>
             </div>
             <div class="timeCol">
               <div class="timeDrum">
-                <div class="timeWheel" id="wheelS" role="spinbutton" tabindex="0" aria-label="秒" aria-valuemin="0" aria-valuemax="59"></div>
+                <div class="timeWheel" id="wheelS" role="spinbutton" tabindex="0" aria-label="秒" data-i18n-aria-label="秒" aria-valuemin="0" aria-valuemax="59"></div>
                 <div class="timeRail" data-wheel="wheelS" aria-hidden="true"><div class="timeRailInner"></div></div>
                 <span class="timeBand" aria-hidden="true"></span>
               </div>
-              <span class="timeUnit">秒</span>
+              <span class="timeUnit" data-i18n-unit="秒">秒</span>
             </div>
           </div>
           <div class="timeFieldRow">
-            <div class="timeInputs" role="group" aria-label="时、分、秒">
+            <div class="timeInputs" role="group" aria-label="时、分、秒" data-i18n-aria-label="时、分、秒">
               <input class="timeField" id="timeHour" type="text" inputmode="numeric" maxlength="2"
-                aria-label="小时" autocomplete="off" spellcheck="false">
+                aria-label="小时" data-i18n-aria-label="小时" autocomplete="off" spellcheck="false">
               <input class="timeField" id="timeMinute" type="text" inputmode="numeric" maxlength="2"
-                aria-label="分钟" autocomplete="off" spellcheck="false">
+                aria-label="分钟" data-i18n-aria-label="分钟" autocomplete="off" spellcheck="false">
               <input class="timeField" id="timeSecond" type="text" inputmode="numeric" maxlength="2"
-                aria-label="秒" autocomplete="off" spellcheck="false">
+                aria-label="秒" data-i18n-aria-label="秒" autocomplete="off" spellcheck="false">
             </div>
           </div>
           <p class="timeError" id="timeError" role="alert" hidden></p>
           <div class="modalOps">
-            <button class="btn" id="timeCancel" type="button">取消</button>
-            <button class="btn" id="timeApply" type="button">确定</button>
+            <button class="btn" id="timeCancel" type="button" data-i18n="取消">取消</button>
+            <button class="btn" id="timeApply" type="button" data-i18n="确定">确定</button>
           </div>
         </div>
       </div>
@@ -289,6 +289,7 @@
 
   <script src="common.js"></script>
   <script src="common-backup.js"></script>
+  <script src="common-i18n.js"></script>
   <script src="common-icons.js"></script>
   <script src="common-timer.js"></script>
   <script src="popup.js"></script>

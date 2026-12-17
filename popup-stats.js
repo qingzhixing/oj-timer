@@ -58,14 +58,14 @@
       chip.tabIndex = p === statsPlatform ? 0 : -1;
       chip.id = "pchip-" + p;
       if (p === "all") {
-        chip.setAttribute("aria-label", "全部平台");
-        chip.title = "全部平台";
+        chip.setAttribute("aria-label", OJ.i18n.t("全部平台"));
+        chip.title = OJ.i18n.t("全部平台");
         /* 与其他平台芯片同语言：灰屏 OJ 贴片 + 文字，避免只剩一位文字方块。 */
-        chip.innerHTML = OJ.gemSvg("other") + '<span class="pchipLabel">全部</span>';
+        chip.innerHTML = OJ.gemSvg("other") + '<span class="pchipLabel">' + OJ.i18n.t("全部") + '</span>';
       } else {
         var meta = OJ.PLATFORMS[p];
         chip.setAttribute("aria-label", meta.name);
-        chip.title = meta.name + " · 拖动排序";
+        chip.title = OJ.i18n.t("{name} · 拖动排序").replace("{name}", meta.name);
         chip.draggable = true;
         chip.innerHTML = OJ.gemSvg(p) + '<span class="pchipLabel">' + meta.name + '</span>';
       }
@@ -89,7 +89,7 @@
     $("statAcs").textContent = String(st.acs);
     $("statMs").textContent = OJ.fmtDuration(st.totalMs);
     $("statAvg").textContent = st.acs ? OJ.fmtDuration(st.avgMs) : "–";
-    $("statsSub").textContent = "独立题目 " + st.problems + " · 当前连续 " + st.streakDays + " 天";
+    $("statsSub").textContent = OJ.i18n.t("独立题目 {problems} · 当前连续 {days} 天").replace("{problems}", st.problems).replace("{days}", st.streakDays);
     renderStatsBars(st, minutes);
     renderStatsDist(st);
     renderStatsRecent(now, minutes);
@@ -111,13 +111,13 @@
     box.textContent = "";
     var head = document.createElement("div");
     head.className = "chartHead";
-    head.textContent = (STATS_UNIT_TEXT[st.unit] || "按天") + (minutes === null ? " · 最近 24 个月" : "");
+    head.textContent = OJ.i18n.t(STATS_UNIT_TEXT[st.unit] || "按天") + (minutes === null ? OJ.i18n.t(" · 最近 24 个月") : "");
     box.appendChild(head);
     var buckets = st.buckets || [];
     var max = 0;
     buckets.forEach(function (b) { if (b.count > max) max = b.count; });
     if (!max) {
-      box.appendChild(emptyBox("这个时间窗内还没有 AC"));
+      box.appendChild(emptyBox(OJ.i18n.t("这个时间窗内还没有 AC")));
       return;
     }
     var row = document.createElement("div");
@@ -125,7 +125,7 @@
     buckets.forEach(function (b) {
       var bar = document.createElement("div");
       bar.className = "bar";
-      bar.title = b.label + "：" + b.count + " 次 · " + OJ.fmtDuration(b.ms);
+      bar.title = OJ.i18n.t("{label}：{count} 次 · {duration}").replace("{label}", b.label).replace("{count}", b.count).replace("{duration}", OJ.fmtDuration(b.ms));
       var num = document.createElement("b");
       num.textContent = b.count ? String(b.count) : "";
       bar.appendChild(num);
@@ -155,14 +155,14 @@
     var rows = (st.byPlatform || []).filter(function (r) { return r.acs > 0; });
     if (!rows.length) { box.hidden = true; return; }
     box.hidden = false;
-    box.appendChild(statsSection("平台分布"));
+    box.appendChild(statsSection(OJ.i18n.t("平台分布")));
     var max = 0;
     rows.forEach(function (r) { if (r.acs > max) max = r.acs; });
     rows.forEach(function (r) {
       var meta = OJ.PLATFORMS[r.platform];
       var line = document.createElement("div");
       line.className = "distRow";
-      line.title = (meta ? meta.name : r.platform) + "：" + r.acs + " 次 · " + OJ.fmtDuration(r.ms);
+      line.title = OJ.i18n.t("{label}：{count} 次 · {duration}").replace("{label}", meta ? meta.name : r.platform).replace("{count}", r.acs).replace("{duration}", OJ.fmtDuration(r.ms));
       var gem = document.createElement("span");
       gem.className = "distGem";
       gem.innerHTML = OJ.gemSvg(r.platform);
@@ -179,7 +179,7 @@
       line.appendChild(track);
       var nums = document.createElement("span");
       nums.className = "distNums";
-      nums.textContent = r.acs + " 次 · " + OJ.fmtDuration(r.ms);
+      nums.textContent = OJ.i18n.t("{count} 次 · {duration}").replace("{count}", r.acs).replace("{duration}", OJ.fmtDuration(r.ms));
       line.appendChild(nums);
       box.appendChild(line);
     });
@@ -204,14 +204,14 @@
     box.textContent = "";
     if (statsPlatform === "all") { box.hidden = true; return; }
     box.hidden = false;
-    box.appendChild(statsSection("最近 AC"));
+    box.appendChild(statsSection(OJ.i18n.t("最近 AC")));
     var rows = OJ.historyInWindow(state.history, {
       platform: statsPlatform,
       minutes: minutes,
       now: now
     }).slice(0, 20);
     if (!rows.length) {
-      box.appendChild(emptyBox("这个平台在这段时间还没有 AC"));
+      box.appendChild(emptyBox(OJ.i18n.t("这个平台在这段时间还没有 AC")));
       return;
     }
     var list = document.createElement("div");

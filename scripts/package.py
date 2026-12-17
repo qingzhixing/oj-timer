@@ -23,6 +23,7 @@ VERSION_NAME_FILE = "version-name.txt"
 COMMON_FILES = [
     "common.js",
     "common-backup.js",
+    "common-i18n.js",
     "common-icons.js",
     "common-timer.js",
     "content-ui.js",
@@ -51,6 +52,8 @@ COMMON_FILES = [
     "icons/icon32.png",
     "icons/icon48.png",
     "icons/icon128.png",
+    "_locales/en/messages.json",
+    "_locales/zh_CN/messages.json",
 ]
 
 # 仓库根 manifest.json 是共用源；打包时按目标移除另一浏览器的专用字段，zip 内始终叫 manifest.json

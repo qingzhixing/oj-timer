@@ -6,6 +6,13 @@ var AUTO_SYNC_ALARM = "oj-sync";
 var autoSyncAlarmLock = Promise.resolve();
 var syncInFlight = false;
 
+var trSync = function (key, params) {
+  if (OJ.i18n && typeof OJ.i18n.t === "function") return OJ.i18n.t(key, params);
+  return String(key).replace(/\{(\w+)\}/g, function (m, k) {
+    return params && params[k] != null ? params[k] : m;
+  });
+};
+
 /* ---------------- Gist 跨设备同步（手动与自动） ---------------- */
 
 var GIST_API = "https://api.github.com/gists";
@@ -38,12 +45,12 @@ function syncError(message, code) {
 }
 
 function gistHttpError(status) {
-  var message = "GitHub 请求失败（HTTP " + status + "）";
-  if (status === 401) message = "Token 无效或已过期";
-  else if (status === 403) message = "Token 没有 Gist 权限，或触发了 GitHub 限流";
-  else if (status === 404) message = "Gist 不存在或无权访问";
-  else if (status === 422) message = "Gist 数据被 GitHub 拒绝";
-  else if (status >= 500) message = "GitHub 服务暂时不可用（HTTP " + status + "）";
+  var message = trSync("GitHub 请求失败（HTTP {status}）", { status: status });
+  if (status === 401) message = trSync("Token 无效或已过期");
+  else if (status === 403) message = trSync("Token 没有 Gist 权限，或触发了 GitHub 限流");
+  else if (status === 404) message = trSync("Gist 不存在或无权访问");
+  else if (status === 422) message = trSync("Gist 数据被 GitHub 拒绝");
+  else if (status >= 500) message = trSync("GitHub 服务暂时不可用（HTTP {status}）", { status: status });
   return syncError(message, "http-" + status);
 }
 
@@ -65,8 +72,8 @@ async function gistRequest(method, path, token, body) {
       cache: "no-store"
     });
   } catch (e) {
-    if (e && e.name === "AbortError") throw syncError("GitHub 请求超时", "timeout");
-    throw syncError("网络不可达", "network");
+    if (e && e.name === "AbortError") throw syncError(trSync("GitHub 请求超时"), "timeout");
+    throw syncError(trSync("网络不可达"), "network");
   } finally {
     clearTimeout(timer);
   }
@@ -74,7 +81,7 @@ async function gistRequest(method, path, token, body) {
   try {
     text = await res.text();
   } catch (e) {
-    throw syncError("读取 GitHub 响应失败", "network");
+    throw syncError(trSync("读取 GitHub 响应失败"), "network");
   }
   var data = null;
   if (text) {
@@ -95,25 +102,25 @@ function normalizeGistId(raw) {
 function parseGistPayload(gist) {
   var files = gist && gist.files;
   var file = files && files[OJ.SYNC_FILE];
-  if (!file) throw syncError("Gist 里没有 " + OJ.SYNC_FILE, "format");
-  if (file.truncated) throw syncError("Gist 文件过大，GitHub 只返回了片段", "format");
+  if (!file) throw syncError(trSync("Gist 里没有 {file}", { file: OJ.SYNC_FILE }), "format");
+  if (file.truncated) throw syncError(trSync("Gist 文件过大，GitHub 只返回了片段"), "format");
   var content = typeof file.content === "string" ? file.content : "";
-  if (!content.trim()) throw syncError("Gist 同步文件是空的", "format");
+  if (!content.trim()) throw syncError(trSync("Gist 同步文件是空的"), "format");
   var raw;
-  try { raw = JSON.parse(content); } catch (e) { throw syncError("Gist 同步文件不是有效 JSON", "format"); }
+  try { raw = JSON.parse(content); } catch (e) { throw syncError(trSync("Gist 同步文件不是有效 JSON"), "format"); }
   if (!raw || typeof raw !== "object" || raw.app !== "OJ Timer" || raw.kind !== "sync") {
-    throw syncError("Gist 同步文件格式不正确", "format");
+    throw syncError(trSync("Gist 同步文件格式不正确"), "format");
   }
-  if (Number(raw.version) > OJ.SYNC_VERSION) throw syncError("Gist 数据版本过新，请先更新扩展", "format");
+  if (Number(raw.version) > OJ.SYNC_VERSION) throw syncError(trSync("Gist 数据版本过新，请先更新扩展"), "format");
   if (raw.settings != null && (typeof raw.settings !== "object" || Array.isArray(raw.settings))) {
-    throw syncError("Gist 设置数据格式不正确", "format");
+    throw syncError(trSync("Gist 设置数据格式不正确"), "format");
   }
-  if (!Array.isArray(raw.history)) throw syncError("Gist 同步文件缺少 AC 记录", "format");
+  if (!Array.isArray(raw.history)) throw syncError(trSync("Gist 同步文件缺少 AC 记录"), "format");
   if (raw.deletedHistory != null && !Array.isArray(raw.deletedHistory)) {
-    throw syncError("Gist 同步文件删除记录格式不正确", "format");
+    throw syncError(trSync("Gist 同步文件删除记录格式不正确"), "format");
   }
-  if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError("Gist 计时器数据格式不正确", "format");
-  if (raw.current != null && typeof raw.current !== "string") throw syncError("Gist 当前题目数据格式不正确", "format");
+  if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError(trSync("Gist 计时器数据格式不正确"), "format");
+  if (raw.current != null && typeof raw.current !== "string") throw syncError(trSync("Gist 当前题目数据格式不正确"), "format");
   return raw;
 }
 
@@ -142,7 +149,7 @@ function buildSyncPayload(s) {
 }
 
 async function syncFailure(err) {
-  var message = String((err && err.message) || err || "同步失败").slice(0, 300);
+  var message = String((err && err.message) || err || trSync("同步失败")).slice(0, 300);
   var code = (err && err.code) || "sync";
   try {
     await withStore(function (s) { s.sync.lastError = message; });
@@ -169,14 +176,14 @@ async function createGist(token) {
   var gist;
   try {
     gist = await gistRequest("POST", "", token, {
-      description: GIST_DESCRIPTION,
+      description: trSync(GIST_DESCRIPTION),
       public: false,
       files: gistFiles(payload)
     });
   } catch (e) {
     return syncFailure(e);
   }
-  if (!gist || !gist.id) return syncFailure(syncError("GitHub 没有返回 Gist ID", "format"));
+  if (!gist || !gist.id) return syncFailure(syncError(trSync("GitHub 没有返回 Gist ID"), "format"));
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
   var now = Date.now();
   var result = {
@@ -187,12 +194,14 @@ async function createGist(token) {
     timerCount: payload.timers.length, currentApplied: false, settingsApplied: false
   };
   result.lastSummary = OJ.syncResultSummary(result);
+  result.lastSummaryData = OJ.syncResultSummaryData(result);
   await withStore(function (st) {
     st.sync.gistId = gist.id;
     st.sync.gistUrl = gist.html_url || "";
     st.sync.lastSyncAt = now;
     st.sync.lastError = "";
     st.sync.lastSummary = result.lastSummary;
+    st.sync.lastSummaryData = result.lastSummaryData;
     st.ui = st.ui || {};
     st.ui.gistBytes = budget.bytes;
     st.ui.gistBudget = budget.state;
@@ -206,12 +215,12 @@ async function syncExistingGist(token, gistId) {
     gist = await gistRequest("GET", "/" + encodeURIComponent(gistId), token);
   } catch (e) {
     if (e.code === "http-404") {
-      return syncFailure(syncError("找不到这个 Gist，可能已删除；请检查 ID，或清空后重新创建", "gist-missing"));
+      return syncFailure(syncError(trSync("找不到这个 Gist，可能已删除；请检查 ID，或清空后重新创建"), "gist-missing"));
     }
     return syncFailure(e);
   }
   if (gist.public === true) {
-    return syncFailure(syncError("这个 Gist 是公开的，请换成 secret Gist", "public-gist"));
+    return syncFailure(syncError(trSync("这个 Gist 是公开的，请换成 secret Gist"), "public-gist"));
   }
   var remote;
   try { remote = parseGistPayload(gist); } catch (e) { return syncFailure(e); }
@@ -277,9 +286,9 @@ async function syncExistingGist(token, gistId) {
     await gistRequest("PATCH", "/" + encodeURIComponent(gistId), token, { files: gistFiles(merged.payload) });
   } catch (e) {
     try {
-      await withStore(function (s) { s.sync.lastError = String((e && e.message) || e).slice(0, 300); });
+      await withStore(function (s) { s.sync.lastError = String((e && e.message) || e || trSync("同步失败")).slice(0, 300); });
     } catch (ignored) { /* 保留原始错误 */ }
-    return Object.assign({ ok: false, partial: true, error: String((e && e.message) || e), code: (e && e.code) || "sync" }, merged.stats);
+    return Object.assign({ ok: false, partial: true, error: String((e && e.message) || e || trSync("同步失败")), code: (e && e.code) || "sync" }, merged.stats);
   }
 
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
@@ -288,12 +297,14 @@ async function syncExistingGist(token, gistId) {
     ok: true, created: false, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
   }, merged.stats);
   result.lastSummary = OJ.syncResultSummary(result);
+  result.lastSummaryData = OJ.syncResultSummaryData(result);
   await withStore(function (s) {
     s.sync.gistId = gistId;
     s.sync.gistUrl = gist.html_url || s.sync.gistUrl;
     s.sync.lastSyncAt = now;
     s.sync.lastError = "";
     s.sync.lastSummary = result.lastSummary;
+    s.sync.lastSummaryData = result.lastSummaryData;
     s.ui = s.ui || {};
     s.ui.gistBytes = mergedBudget ? mergedBudget.bytes : 0;
     s.ui.gistBudget = mergedBudget ? mergedBudget.state : "ok";
@@ -303,7 +314,7 @@ async function syncExistingGist(token, gistId) {
 
 async function runGistSync(input) {
   if (syncInFlight) {
-    return { ok: false, code: "busy", error: "同步正在进行中" };
+    return { ok: false, code: "busy", error: trSync("同步正在进行中") };
   }
   syncInFlight = true;
   try {
@@ -318,7 +329,7 @@ async function runGistSyncInner(input) {
   input = input || {};
   var token = String(input.token || "").trim();
   if (!token) token = await readSyncToken();
-  if (!token) return syncFailure(syncError("请先填写 GitHub Token", "token"));
+  if (!token) return syncFailure(syncError(trSync("请先填写 GitHub Token"), "token"));
   var gistId = normalizeGistId(input.gistId);
   if (!gistId) return createGist(token);
   return syncExistingGist(token, gistId);
@@ -347,6 +358,7 @@ async function disconnectGist() {
     s.sync.lastSyncAt = 0;
     s.sync.lastError = "";
     s.sync.lastSummary = "";
+    s.sync.lastSummaryData = null;
     s.sync.nextSyncAt = 0;
   });
   await clearSyncToken();

@@ -61,7 +61,7 @@ async function runPoll(key, force) {
   var t = s.timers[key];
   if (!isPollable(t)) return { ok: true, state: "idle" };
   if (!OJ.supportsAutoCheck(t.platform)) {
-    return { ok: true, state: "manual", message: "洛谷仅支持手动标记 AC" };
+    return { ok: true, state: "manual", message: OJ.i18n.t("洛谷仅支持手动标记 AC") };
   }
   var now = Date.now();
   if (!force && now - (t.lastCheckAt || 0) < MIN_POLL_MS) return { ok: true, state: "throttled" };
@@ -185,7 +185,7 @@ function notifyAC(t) {
         type: "basic",
         iconUrl: "icons/icon128.png",
         title: "Accepted · " + platform,
-        message: t.pid + " · 用时 " + OJ.fmtDuration(t.durationMs),
+        message: t.pid + " · " + OJ.i18n.t("用时 {duration}", { duration: OJ.fmtDuration(t.durationMs) }),
         priority: 1
       }).catch(function () {});
     });

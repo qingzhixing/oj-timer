@@ -240,6 +240,9 @@
 
   function renderRecords(state) {
     if (!els.records || !els.recordsHead || !els.recordsList) return;
+    /* 每次重绘都从空容器开始，history 变化时替换而不是追加。 */
+    els.recordsHead.textContent = "";
+    els.recordsList.textContent = "";
     var recs = OJ.problemRecords((state && state.history) || [], problem.key);
     var title = document.createElement("div");
     title.className = "recordsTitle";

@@ -2743,6 +2743,208 @@ async function testAmoSignGuards() {
   }
 }
 
+async function testCapsuleRecordsRefresh() {
+  section("胶囊本题记录面板重绘");
+  var uiCtx = { OJ: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, "content-ui.js"), "utf8"), uiCtx, { filename: "content-ui.js" });
+  var ui = uiCtx.OJ.ContentUI;
+
+  function FakeElement(id) {
+    this.id = id || "";
+    this.children = [];
+    this._text = "";
+    this.className = "";
+    this.hidden = false;
+    this.disabled = false;
+    this.title = "";
+    this.attributes = {};
+    this.listeners = {};
+    var classSet = {};
+    this.classList = {
+      add: function (name) { classSet[name] = true; },
+      remove: function (name) { delete classSet[name]; },
+      contains: function (name) { return !!classSet[name]; },
+      toggle: function (name, force) {
+        var on = force === undefined ? !classSet[name] : !!force;
+        if (on) classSet[name] = true; else delete classSet[name];
+        return on;
+      }
+    };
+    this.style = {
+      setProperty: function (name, value) { this[name] = value; },
+      removeProperty: function (name) { delete this[name]; }
+    };
+    this.offsetHeight = 200;
+    this.offsetWidth = 188;
+  }
+  Object.defineProperty(FakeElement.prototype, "textContent", {
+    get: function () { return this._text; },
+    set: function (v) { this._text = String(v); this.children = []; }
+  });
+  FakeElement.prototype.addEventListener = function (type, fn) {
+    (this.listeners[type] = this.listeners[type] || []).push(fn);
+  };
+  FakeElement.prototype.appendChild = function (child) {
+    this.children.push(child);
+    return child;
+  };
+  FakeElement.prototype.setAttribute = function (name, value) {
+    this.attributes[name] = String(value);
+  };
+  FakeElement.prototype.getBoundingClientRect = function () {
+    if (this.id === "records") {
+      return { left: 0, top: 0, right: 188, bottom: 200, width: 188, height: 200 };
+    }
+    return { left: 100, top: 100, right: 288, bottom: 180, width: 188, height: 80 };
+  };
+  FakeElement.prototype.attachShadow = function () { return shadow; };
+  FakeElement.prototype.closest = function () { return null; };
+
+  var elements = {};
+  var re = /id="([^"]+)"/g;
+  var m;
+  while ((m = re.exec(ui.HTML))) {
+    elements[m[1]] = new FakeElement(m[1]);
+  }
+  var shadow = {
+    innerHTML: "",
+    getElementById: function (id) { return elements[id] || null; },
+    addEventListener: function () {}
+  };
+  var document = {
+    readyState: "complete",
+    title: "Test Problem",
+    hidden: false,
+    documentElement: { innerHTML: "", appendChild: function () {} },
+    createElement: function () { return new FakeElement(""); },
+    querySelector: function () { return null; },
+    addEventListener: function () {}
+  };
+  var currentHistory = [
+    { key: "codeforces:1900:A", title: "Test Problem", acAt: 1000, durationMs: 60000 },
+    { key: "codeforces:1900:A", title: "Test Problem", acAt: 2000, durationMs: 50000 },
+    { key: "codeforces:1900:B", title: "Other Problem", acAt: 3000, durationMs: 70000 }
+  ];
+  var storageListener = null;
+  var problem = {
+    key: "codeforces:1900:A",
+    platform: "codeforces",
+    pid: "A",
+    title: "Test Problem",
+    nativeId: null,
+    url: "https://codeforces.com/problemset/problem/1900/A"
+  };
+  var OJ = {
+    parseProblem: function () { return problem; },
+    platformFromUrl: function () { return "codeforces"; },
+    pickProblemTitle: function (raw) { return raw.filter(Boolean)[0] || ""; },
+    supportsAutoCheck: function () { return false; },
+    problemRecords: function (history, key) {
+      return history.filter(function (rec) { return rec.key === key; });
+    },
+    personalBest: function (recs) { return recs[0] || null; },
+    fmtRel: function () { return "刚刚"; },
+    fmtDuration: function () { return "1:00"; },
+    elapsedMs: function () { return 0; },
+    readState: function () {
+      return Promise.resolve({ settings: {}, ui: {}, timers: {}, history: currentHistory });
+    },
+    mergeSettings: function (s) { return s || {}; },
+    DEFAULT_SETTINGS: {},
+    PLATFORMS: { codeforces: { name: "Codeforces", short: "CF" } },
+    ContentUI: { CSS: ui.CSS, HTML: ui.HTML },
+    Icons: { action: function () { return ""; } },
+    Timer: {
+      actionTones: ["start", "pause", "check", "done", "redo", "reset", "remove"],
+      actionSpecs: function () {
+        return [1, 2, 3, 4, 5].map(function () {
+          return { disabled: false, tone: "start", icon: "play", title: "开始" };
+        });
+      },
+      actionTone: function () { return "start"; },
+      confirmFor: function () { return null; },
+      describePoll: function () { return ""; }
+    },
+    Msg: {
+      RELAY_FETCH: "RELAY_FETCH",
+      START: "START",
+      ACTION: "ACTION",
+      POLL: "POLL",
+      HELLO: "HELLO",
+      AC_FOUND: "AC_FOUND",
+      UI_SAVE_PILL: "UI_SAVE_PILL",
+      send: function () { return Promise.resolve({ timer: null }); }
+    },
+    ext: {
+      runtime: { id: "test-extension", onMessage: { addListener: function () {} } },
+      storage: { onChanged: { addListener: function (fn) { storageListener = fn; } } }
+    }
+  };
+  var location = { href: problem.url, origin: "https://codeforces.com" };
+  var context = {
+    OJ: OJ,
+    document: document,
+    location: location,
+    window: {
+      location: location,
+      innerWidth: 1000,
+      innerHeight: 800,
+      addEventListener: function () {},
+      removeEventListener: function () {}
+    },
+    setTimeout: function () { return 1; },
+    clearTimeout: function () {},
+    setInterval: function () { return 1; },
+    clearInterval: function () {},
+    console: console,
+    URL: URL,
+    URLSearchParams: URLSearchParams
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root, "content.js"), "utf8"), context, { filename: "content.js" });
+
+  async function flush() {
+    await Promise.resolve();
+    await Promise.resolve();
+    await new Promise(function (resolve) { setImmediate(resolve); });
+  }
+  await flush();
+  ok("胶囊记录存储监听已注册", typeof storageListener === "function");
+
+  var screen = elements.screen;
+  var keydown = screen && screen.listeners.keydown && screen.listeners.keydown[0];
+  ok("胶囊记录入口注册键盘打开事件", typeof keydown === "function");
+  if (keydown) keydown({ key: "Enter", preventDefault: function () {} });
+  await flush();
+
+  var head = elements.recordsHead;
+  var list = elements.recordsList;
+  ok("打开面板渲染标题、题号与两条本人记录",
+    head.children.length === 3 && list.children.length === 2,
+    { head: head.children.length, list: list.children.length });
+
+  currentHistory = currentHistory.concat([
+    { key: "codeforces:1900:A", title: "Test Problem", acAt: 4000, durationMs: 40000 }
+  ]);
+  if (storageListener) storageListener({ history: { newValue: currentHistory } }, "local");
+  await flush();
+  ok("history 更新后重绘不重复堆叠",
+    head.children.length === 3 && list.children.length === 3,
+    { head: head.children.length, list: list.children.length });
+  if (storageListener) storageListener({ history: { newValue: currentHistory } }, "local");
+  await flush();
+  ok("连续 history 更新仍保持单份标题与记录",
+    head.children.length === 3 && list.children.length === 3,
+    { head: head.children.length, list: list.children.length });
+
+  currentHistory = [currentHistory[0]];
+  if (storageListener) storageListener({ history: { newValue: currentHistory } }, "local");
+  await flush();
+  ok("history 删除后记录行同步减少",
+    head.children.length === 3 && list.children.length === 1,
+    { head: head.children.length, list: list.children.length });
+}
+
 function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
@@ -2934,6 +3136,7 @@ function testUiCssContracts() {
   testScriptLoadingContracts();
   await testSyncDraft();
   testFirefoxScrollbar();
+  await testCapsuleRecordsRefresh();
   testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

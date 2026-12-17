@@ -28,6 +28,10 @@
 - [语义化版本管理](versioning.md)：MAJOR/MINOR/PATCH 的判断、预发布与正式版、版本面清单、发布检查表。改版本号或打标签前先读。
 - [架构与脚本加载约定](architecture.md)：无构建步骤的经典脚本结构、加载顺序与所有必须同步的入口。
 
+## 待修复（已知 Bug，下个版本）
+
+- **胶囊记录面板在自动 AC 检测时重复堆叠**：打开胶囊的「本题记录」面板后，如果自动 AC 检测写入 history，面板里的题目标题、`平台 · 题号` 以及记录行会一份份叠加上去（例如同一行 `B. Secret String Patterns` / `Codeforces · 2280B` 反复出现）。原因在 [content.js](../content.js) 的 `renderRecords()`：它每次调用都向 `#recordsHead` 和 `#recordsList` 追加节点，只有 `toggleRecords()` 在打开时清空一次；而 `content.js` 的 `storage.onChanged` 在 `panelOpen` 为真时，每次 `history` 变化都会再次调用 `renderRecords(state)`。面板里的重复是无清空重绘造成的显示问题，不是 history 里真的多出了重复记录。下个版本修复时可在 `renderRecords()` 开头清空两个容器（或改为替换子节点），并补一条面板打开时 history 更新不重复的回归测试。
+
 ## 待开发（已记录，暂缓）
 
 - **GitHub 仓库同步**：用仓库代替单个 Gist 文件，绕开 Gist 单文件 1MB 的 API 上限。等 [统计与 PB 设计](superpowers/specs/2026-12-14-stats-and-pb-design.md) 落地后再做。

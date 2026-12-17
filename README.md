@@ -81,14 +81,13 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 1. 下载 oj-timer-&lt;version&gt;-chrome.zip 并解压到固定目录。
 2. 打开 chrome://extensions（Edge 为 edge://extensions），开启「开发者模式」。
-3. 点「加载已解压的扩展程序」，选择包含 manifest.json 的那一层目录。
+3. 点「加载已解压的扩展程序」，选择包含 manifest.json 的那一层目录。调试未发布的改动时，先运行 `python scripts/package.py`，再解压并加载生成的 Chrome 包（包内清单已移除 Firefox 专用字段）；直接加载仓库根目录时，Chrome 会报 `'background.scripts' requires manifest version of 2 or lower.`（当前版本仍可加载，但会出现校验错误）。
 
 ### Firefox
 
 1. 下载 oj-timer-&lt;version&gt;-firefox.xpi，用 Firefox 打开该文件并按提示安装。这个包已由 Mozilla AMO 签名，重启浏览器后仍然存在。
 2. 首次安装时 Firefox 会列出扩展会访问的数据（受支持题目页与对应 OJ 的提交记录），接受后才启用完整功能。
-3. 只有调试未发布的改动才需要 `-firefox.zip`：解压后打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」，选择解压目录里的 manifest.json；临时载入在重启 Firefox 后会消失。
-4. 不要选择仓库根目录的 `manifest.json`，那是 Chrome 版；Firefox 会报 `background.service_worker is currently disabled. Add background.scripts.`。Firefox 包里的清单已把 `service_worker` 换成 `background.scripts`。
+3. 调试未发布的改动时，打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」；建议先运行 `python scripts/package.py`，再解压并加载生成的 Firefox 包里的 `manifest.json`（已移除 Chrome 专用字段）。也可直接选择仓库根目录的 `manifest.json`，但 Firefox 会提示忽略不支持的 `version_name`；临时载入在重启 Firefox 后会消失。
 
 ## 快速开始
 

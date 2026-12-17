@@ -4,8 +4,8 @@
     python scripts/package.py
 
 产物：
-    dist/oj-timer-<version>-chrome.zip   manifest.json（service_worker 版）
-    dist/oj-timer-<version>-firefox.zip  manifest.json（由 manifest.firefox.json 改名）
+    dist/oj-timer-<version>-chrome.zip   manifest.json（由共用清单移除 Firefox 专用字段）
+    dist/oj-timer-<version>-firefox.zip  manifest.json（由共用清单移除 Chrome 专用字段）
 
 只打包运行期文件和许可证；tests/、scripts/、README.md 不进包，商店上传不需要它们。
 """
@@ -51,24 +51,32 @@ COMMON_FILES = [
     "icons/icon128.png",
 ]
 
-TARGETS = {
-    "chrome": ("manifest.json", "manifest.json"),
-    "firefox": ("manifest.firefox.json", "manifest.json"),
-}
+# 仓库根 manifest.json 是共用源；打包时按目标移除另一浏览器的专用字段，zip 内始终叫 manifest.json
+TARGETS = ("chrome", "firefox")
 
 
-# Chrome 只接受 1-4 段点分整数版本号，两个清单也必须保持一致
+# Chrome 只接受 1-4 段点分整数版本号
 def check_versions():
-    versions = {}
-    for name in ("manifest.json", "manifest.firefox.json"):
-        manifest = json.loads((ROOT / name).read_text(encoding="utf-8"))
-        v = manifest["version"]
-        if not re.match(r"^\d+(\.\d+){1,3}$", v):
-            raise SystemExit("%s 的 version 不合法：%s（需 1-4 段点分数字）" % (name, v))
-        versions[name] = v
-    if len(set(versions.values())) != 1:
-        raise SystemExit("两个清单的 version 不一致：%s（改版本号时请一起改）" % versions)
-    return versions["manifest.json"]
+    name = "manifest.json"
+    manifest = json.loads((ROOT / name).read_text(encoding="utf-8"))
+    v = manifest["version"]
+    if not re.match(r"^\d+(\.\d+){1,3}$", v):
+        raise SystemExit("%s 的 version 不合法：%s（需 1-4 段点分数字）" % (name, v))
+    return v
+
+
+def packaged_manifest(target):
+    """由共用清单生成目标浏览器清单：Chrome 去掉 Firefox 后台脚本，Firefox 去掉 Chrome 专用字段。"""
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    background = manifest.get("background", {})
+    if target == "chrome":
+        background.pop("scripts", None)
+        manifest.pop("browser_specific_settings", None)
+    elif target == "firefox":
+        background.pop("service_worker", None)
+        manifest.pop("version_name", None)
+        manifest.pop("minimum_chrome_version", None)
+    return json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
 
 
 def runtime_files():
@@ -80,8 +88,7 @@ def runtime_files():
 
 
 def build(target):
-    src_manifest, arc_manifest = TARGETS[target]
-    manifest_path = ROOT / src_manifest
+    manifest_path = ROOT / "manifest.json"
     version = json.loads(manifest_path.read_text(encoding="utf-8"))["version"]
     out = DIST / ("oj-timer-%s-%s.zip" % (version, target))
     files = runtime_files()
@@ -92,21 +99,31 @@ def build(target):
 
     DIST.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        zf.write(manifest_path, arc_manifest)
+        zf.writestr("manifest.json", packaged_manifest(target))
         for name in files:
             zf.write(ROOT / name, name)
     return out
 
 
-def verify(path, expect_bg, expect_gecko):
+def verify(path, target):
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
     assert "manifest.json" in names, "zip 根部必须有 manifest.json"
     assert names[0] == "manifest.json", "manifest.json 必须是第一个条目"
     assert "LICENSE" in names, "zip 必须包含 LICENSE"
-    assert expect_bg in manifest.get("background", {}), "background 缺少 %s" % expect_bg
-    assert bool(manifest.get("browser_specific_settings")) == expect_gecko, "gecko 配置不符合预期"
+    background = manifest.get("background", {})
+    if target == "chrome":
+        assert background.get("service_worker") == "background.js", "background.service_worker 不符合预期"
+        assert "scripts" not in background, "Chrome 包不能包含 background.scripts"
+        assert "browser_specific_settings" not in manifest, "Chrome 包不能包含 gecko 配置"
+    else:
+        assert isinstance(background.get("scripts"), list) and background["scripts"], "background.scripts 缺失"
+        assert background["scripts"][-1] == "background.js", "background.scripts 必须以 background.js 收尾"
+        assert "service_worker" not in background, "Firefox 包不能包含 background.service_worker"
+        assert manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id"), "gecko 配置不符合预期"
+        assert "version_name" not in manifest, "Firefox 包不能包含 version_name"
+        assert "minimum_chrome_version" not in manifest, "Firefox 包不能包含 minimum_chrome_version"
     assert all(not n.startswith(("tests/", "scripts/", "dist/")) for n in names), "zip 里混入了开发文件"
     return names, manifest
 
@@ -115,8 +132,7 @@ def main():
     check_versions()
     for target in TARGETS:
         path = build(target)
-        expect_bg = "service_worker" if target == "chrome" else "scripts"
-        names, manifest = verify(path, expect_bg, target == "firefox")
+        names, manifest = verify(path, target)
         size = path.stat().st_size
         print("%-30s %6d B  %2d files  MV%d v%s" % (
             path.relative_to(ROOT), size, len(names), manifest["manifest_version"], manifest["version"]))

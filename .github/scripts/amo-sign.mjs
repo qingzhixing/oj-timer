@@ -19,7 +19,7 @@ if (!xpiPath) {
   process.exit(2);
 }
 
-const manifest = JSON.parse(readFileSync("manifest.firefox.json", "utf8"));
+const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 const addonId = manifest.browser_specific_settings.gecko.id;
 const manifestVersion = manifest.version;
 const apiKey = process.env.AMO_JWT_ISSUER || process.env.WEB_EXT_API_KEY;

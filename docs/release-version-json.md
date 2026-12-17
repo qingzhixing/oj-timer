@@ -18,13 +18,13 @@
 }
 ```
 
-- `version`：不带 `v` 前缀的三段式版本，必须等于两个清单的 `version`。
+- `version`：不带 `v` 前缀的三段式版本，必须等于 `manifest.json` 的 `version`。
 - `published_at`：发布日期，`YYYY-MM-DD`；扩展只用来显示。
 - `html_url`：该版本 Release 的地址；点「查看更新」时打开它。
 
 ## 操作步骤
 
-1. 按 [versioning.md](versioning.md) 改好两个清单的 `version` 与 Chrome 清单的 `version_name`、界面、预览和商店文档，跑完验证。
+1. 按 [versioning.md](versioning.md) 改好 `manifest.json` 的 `version` 与 `version_name`、界面、预览和商店文档，跑完验证。
 2. 改 `version.json`。可以直接编辑，或用脚本：
 
    ```bash

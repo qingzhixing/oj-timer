@@ -21,7 +21,18 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "common.js",
+      "common-backup.js",
+      "common-icons.js",
+      "common-timer.js",
+      "polling.js",
+      "background-store.js",
+      "background-sync.js",
+      "background-poll.js",
+      "background.js"
+    ]
   },
   "content_scripts": [
     {
@@ -66,5 +77,14 @@
     "https://acwing.com/*",
     "https://api.github.com/*"
   ],
-  "minimum_chrome_version": "102"
+  "minimum_chrome_version": "102",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{04a8d881-cea6-42f2-a4ae-cbd6f7ad95f2}",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["personallyIdentifyingInfo", "browsingActivity"]
+      }
+    }
+  }
 }

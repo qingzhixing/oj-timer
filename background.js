@@ -1,6 +1,6 @@
 /* OJ Timer — 后台入口：消息编排、标签页同步、徽标/通知/闹钟事件注册。
    Chrome/Edge 以 service worker 运行，Firefox 以 event page 运行。
-   依赖通过 importScripts（Chrome）或 manifest.firefox.json 的 background.scripts（Firefox）先加载。 */
+   依赖通过 importScripts（Chrome）或 manifest.json 的 background.scripts（Firefox）先加载。 */
 /* global OJ */
 if (typeof importScripts === "function" && typeof OJ === "undefined") {
   importScripts("common.js", "common-backup.js", "common-icons.js", "common-timer.js", "polling.js", "background-store.js", "background-sync.js", "background-poll.js");

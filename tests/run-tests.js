@@ -138,9 +138,9 @@ function readJsonFile(name) {
   return JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
 }
 
-function readFirefoxBackgroundScripts() {
-  var firefox = readJsonFile("manifest.firefox.json");
-  return (firefox.background && firefox.background.scripts) || [];
+function readBackgroundScripts() {
+  var manifest = readJsonFile("manifest.json");
+  return (manifest.background && manifest.background.scripts) || [];
 }
 
 /* 读取 scripts/package.py 的 COMMON_FILES 白名单。 */
@@ -214,7 +214,7 @@ var ctx = {
   __notifications: notifications
 };
 vm.createContext(ctx);
-readFirefoxBackgroundScripts().forEach(function (f) {
+readBackgroundScripts().forEach(function (f) {
   var code = fs.readFileSync(path.join(root, f), "utf8");
   vm.runInContext(code, ctx, { filename: f });
 });
@@ -2551,22 +2551,21 @@ function testScriptLoadingContracts() {
     });
   }
   ok("所有入口引用的脚本都存在且在打包白名单中",
-    allExistAndPackaged(firefoxBg) && allExistAndPackaged(chromeDeps) &&
+    allExistAndPackaged(backgroundScripts) && allExistAndPackaged(chromeDeps) &&
     allExistAndPackaged(popupScripts) && allExistAndPackaged(contentScripts) &&
-    allExistAndPackaged(firefoxContentScripts) &&
     allExistAndPackaged(commonModules) && allExistAndPackaged(backgroundModules) &&
     allExistAndPackaged(popupModules));
-  ok("Chrome background importScripts 等于 Firefox background.scripts 去掉末尾 background.js",
-    firefoxBg.length > 0 && firefoxBg[firefoxBg.length - 1] === "background.js" &&
-    JSON.stringify(chromeDeps) === JSON.stringify(firefoxBg.slice(0, -1)),
-    { chromeDeps: chromeDeps, firefoxBg: firefoxBg });
+  ok("Chrome background importScripts 等于 background.scripts 去掉末尾 background.js",
+    backgroundScripts.length > 0 && backgroundScripts[backgroundScripts.length - 1] === "background.js" &&
+    JSON.stringify(chromeDeps) === JSON.stringify(backgroundScripts.slice(0, -1)),
+    { chromeDeps: chromeDeps, backgroundScripts: backgroundScripts });
   var expectedCommon = ["common.js"].concat(commonModules);
   ok("后台脚本以 common 开头、background.js 收尾",
-    isPrefix(firefoxBg, expectedCommon) &&
-    firefoxBg[firefoxBg.length - 1] === "background.js" &&
-    backgroundModules.every(function (name) { return firefoxBg.indexOf(name) >= 0; }) &&
-    unique(firefoxBg).length === firefoxBg.length,
-    firefoxBg);
+    isPrefix(backgroundScripts, expectedCommon) &&
+    backgroundScripts[backgroundScripts.length - 1] === "background.js" &&
+    backgroundModules.every(function (name) { return backgroundScripts.indexOf(name) >= 0; }) &&
+    unique(backgroundScripts).length === backgroundScripts.length,
+    backgroundScripts);
   ok("弹窗脚本顺序为 common → popup.js → popup-*",
     isPrefix(popupScripts, expectedCommon) &&
     popupScripts[expectedCommon.length] === "popup.js" &&
@@ -2577,23 +2576,42 @@ function testScriptLoadingContracts() {
     popupScripts);
   var expectedContent = expectedCommon.concat(fs.existsSync(path.join(root, "content-ui.js")) ? ["content-ui.js"] : [], ["content.js"]);
   ok("内容脚本顺序为 common → content-ui.js → content.js",
-    JSON.stringify(contentScripts) === JSON.stringify(expectedContent) &&
-    JSON.stringify(firefoxContentScripts) === JSON.stringify(expectedContent),
-    { chrome: contentScripts, firefox: firefoxContentScripts });
+    JSON.stringify(contentScripts) === JSON.stringify(expectedContent),
+    contentScripts);
 }
 
 function testBrowserManifests() {
   section("浏览器清单");
-  var chrome = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-  var firefox = JSON.parse(fs.readFileSync(path.join(root, "manifest.firefox.json"), "utf8"));
-  ok("Chrome 清单使用 service_worker 且不写 scripts",
-    chrome.background && typeof chrome.background.service_worker === "string" && !chrome.background.scripts);
-  ok("Firefox 清单使用 background.scripts 且不写 service_worker",
-    firefox.background && Array.isArray(firefox.background.scripts) &&
-    firefox.background.scripts.indexOf("background.js") >= 0 && !firefox.background.service_worker);
-  ok("Firefox 清单不含 version_name 警告字段",
-    !Object.prototype.hasOwnProperty.call(firefox, "version_name"));
-  ok("两个清单 version 一致", chrome.version === firefox.version, [chrome.version, firefox.version]);
+  var manifest = readJsonFile("manifest.json");
+  ok("仓库根 manifest.json 是 Chrome/Firefox 共用清单",
+    manifest.background && typeof manifest.background.service_worker === "string" &&
+    Array.isArray(manifest.background.scripts) &&
+    manifest.background.scripts.indexOf("background.js") >= 0 &&
+    manifest.browser_specific_settings && manifest.browser_specific_settings.gecko &&
+    typeof manifest.browser_specific_settings.gecko.id === "string");
+  ok("共用清单保留 Chrome 版本与最低版本字段",
+    typeof manifest.version_name === "string" &&
+    typeof manifest.minimum_chrome_version === "string");
+  ok("不再保留拆分的浏览器清单文件",
+    !fs.existsSync(path.join(root, "manifest.chrome.json")) &&
+    !fs.existsSync(path.join(root, "manifest.firefox.json")));
+  var signingSources = [
+    ".github/scripts/amo-sign.mjs",
+    ".github/scripts/amo_attach_xpi.py",
+    "scripts/package.py"
+  ].map(function (name) {
+    return fs.readFileSync(path.join(root, name), "utf8");
+  }).join("\n");
+  ok("打包与签名脚本不再引用拆分清单名",
+    signingSources.indexOf("manifest.chrome.json") < 0 &&
+    signingSources.indexOf("manifest.firefox.json") < 0);
+  var packageSource = fs.readFileSync(path.join(root, "scripts", "package.py"), "utf8");
+  ok("打包时按目标浏览器移除对方专用字段",
+    packageSource.indexOf('background.pop("scripts", None)') >= 0 &&
+    packageSource.indexOf('manifest.pop("browser_specific_settings", None)') >= 0 &&
+    packageSource.indexOf('background.pop("service_worker", None)') >= 0 &&
+    packageSource.indexOf('manifest.pop("version_name", None)') >= 0 &&
+    packageSource.indexOf('manifest.pop("minimum_chrome_version", None)') >= 0);
 }
 
 function testUiCssContracts() {

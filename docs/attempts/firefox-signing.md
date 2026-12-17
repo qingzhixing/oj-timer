@@ -1,8 +1,8 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
 > 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi）
-> 最后核对：2026-12-08
-> 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.firefox.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
+> 最后核对：2026-12-17
+> 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
@@ -12,7 +12,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 
 - 当时要解决的问题：Firefox 用户只能 `about:debugging#/runtime/this-firefox` 临时载入 `dist/oj-timer-<version>-firefox.zip`，重启浏览器即消失。
 - 用户可观察到的症状：每次重启 Firefox 都要重新载入；想长期使用只能等 AMO 签名。
-- 约束：仓库没有 npm install 和构建步骤，`web-ext` 只允许在 CI 用 `npx` 临时下载；版本号走 `docs/versioning.md`；`manifest.firefox.json` 已带 `browser_specific_settings.gecko.id` 与 `data_collection_permissions`（AMO 自 Firefox 140 起强制），清单不能再改。
+- 约束：仓库没有 npm install 和构建步骤，`web-ext` 只允许在 CI 用 `npx` 临时下载；版本号走 `docs/versioning.md`；仓库根 `manifest.json`（Chrome/Firefox 共用清单）已带 `browser_specific_settings.gecko.id` 与 `data_collection_permissions`（AMO 自 Firefox 140 起强制）；打包 Firefox 包时只移除 Chrome 专用字段，签名时必须保留这些 Firefox 字段。
 
 ## 尝试过的方案
 
@@ -62,7 +62,7 @@ Firefox 正式版只安装 AMO 签名的包；签名由 `release.yml` 在打 tag
 
 ## 验证
 
-- 本地可跑：`node --check common.js polling.js background.js content.js popup.js`、`node tests/run-tests.js`、`python scripts/package.py`。
+- 本地可跑：`for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done`、`node tests/run-tests.js`、`python scripts/package.py`。
 - 本地可跑：把 `生成校验和` 与 `创建 GitHub Release` 里的 `files=` / `args=` 片段抽到临时脚本，在只有 zip、以及 zip+xpi 两种场景下各跑一次，行数相差 1。
 - 本地不可跑：本机沙箱拒绝 npm 写入缓存（`EPERM ... _cacache`），`npx web-ext lint` 只能由 CI 执行；本地不要为了跑 lint 去装全局依赖。
 - 已验证（1.3.1，2026-12-05）：手动上传 `-firefox.zip` 到 AMO，unlisted 自动验证 0 error / 14 warning（2 条来自 `strict_min_version` 115，12 条 `innerHTML`），人工审核通过后拿到 `9ff86a33a14a4d6ca905-1.3.1.xpi`；xpi 含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`，内容与仓库 zip 一致（只差版本字符串），已挂到 v1.3.1 Release 并写入 `SHA256SUMS.txt`。

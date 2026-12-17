@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GUID = json.loads((ROOT / "manifest.firefox.json").read_text(encoding="utf-8"))[
+GUID = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))[
     "browser_specific_settings"
 ]["gecko"]["id"]
 API = "https://addons.mozilla.org/api/v5/addons/addon"

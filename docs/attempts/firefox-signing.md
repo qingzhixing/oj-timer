@@ -1,12 +1,12 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过））
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过）；`v1.10.0` 正式版已于 2026-12-17 发布，首次 listed 手动提交待审核，Release 暂无 xpi，审核通过后用 `sign-firefox.yml` 补挂）
 > 最后核对：2026-12-17
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
-Firefox 正式版只安装 AMO 签名的包。现有 add-on 当前是 unlisted，1.10.0 起改为 listed（公开上架）：首次由维护者在 AMO 控制台用现有 add-on 的 Upload a New Version 上传 `dist/oj-timer-1.10.0-firefox.zip`，并在上传窗口把 On your own 改成 On this site；之后正式版由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 提交 AMO listed。脚本先带 JWT 查该版本是否已存在（首次手动上传或重复运行会跳过），再匿名查 add-on 是否已公开上架（未上架会跳过），结果写入 `build/signed/.amo-sign-status`；脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。listed 版本要人工审核，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml`（`submit=false`）用 AMO API 把已签名 xpi 补挂到同一个 Release。发布 workflow 把 secrets 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，脚本同时接受 `AMO_JWT_*` 与 `WEB_EXT_*`，避免变量名错配后静默跳过签名。
+Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.10.0 起改为 listed（公开上架）：1.10.0 已由维护者在 AMO 控制台用现有 add-on 的 Upload a New Version 上传 `dist/oj-timer-1.10.0-firefox.zip`，并在上传窗口把 On your own 改成 On this site（审核中）；之后正式版由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 提交 AMO listed。脚本先带 JWT 查该版本是否已存在（首次手动上传或重复运行会跳过），再匿名查 add-on 是否已公开上架（未上架会跳过），结果写入 `build/signed/.amo-sign-status`；脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。listed 版本要人工审核，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml`（`submit=false`）用 AMO API 把已签名 xpi 补挂到同一个 Release。发布 workflow 把 secrets 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，脚本同时接受 `AMO_JWT_*` 与 `WEB_EXT_*`，避免变量名错配后静默跳过签名。`v1.10.0` Release（run 50019962677）的自动提交因版本已存在按设计跳过（`skipped:version-exists`），只发未签名 zip；1.10.0 listed 审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。
 
 ## 背景
 
@@ -50,11 +50,11 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 当前是 unlisted�
 2. 匿名 `GET /api/v5/addons/addon/{gecko.id}/`：401/403/404 表示 add-on 尚未公开上架 → 写 `skipped:not-listed` notice 跳过；非 200 → `skipped:api-unavailable`。
 3. 只有两次检查都通过才动态 import `web-ext/util/submit-addon`，调用 `signAddon(..., channel: "listed")`；成功写 `signed`，异常或下载为空写 `error`。`release.yml` 将无 xpi 且状态为 `skipped:*` 的发布视为预期，输出 notice 而不是 warning。
 
-首次 1.10.0 手动上传并在 AMO 审核公开前，CI 的匿名查询会返回 401/403/404，所以自动提交会跳过；这正好避免与手动上传冲突。版本号一旦被 AMO 占用（包括手动提交但尚未审核），带 JWT 的版本查询也会返回该版本，因此后续重跑也会跳过。
+1.10.0 手动提交后，带 JWT 的版本查询已能找到该版本，所以自动提交会跳过（2026-12-17 的 Release run 50019962677 即如此）；如果版本查询异常或未找到，匿名查询在审核公开前返回 401/403/404 也会跳过。版本号一旦被 AMO 占用（包括手动提交但尚未审核），后续重跑都会跳过。
 
-### 首次 listed 上架（1.10.0，手动一次）
+### 首次 listed 上架（1.10.0，已手动提交，审核中）
 
-现有 add-on 仍是 unlisted（公开 API 匿名查询返回 401，hash `9ff86a33a14a4d6ca905`）。**不要重新 Submit a New Add-on**（会报 `Duplicate add-on ID found`）；用现有 add-on 升级版本：
+现有 add-on 原为 unlisted（公开 API 匿名查询返回 401，hash `9ff86a33a14a4d6ca905`），2026-12-17 已由维护者按以下步骤手动提交 1.10.0 listed（审核中）。**不要重新 Submit a New Add-on**（会报 `Duplicate add-on ID found`）；以后用现有 add-on 升级版本：
 
 1. 打开 addons.mozilla.org 开发者中心 → My Add-ons → OJ Timer → Manage Status & Versions → Upload a New Version。
 2. 在上传窗口顶部点 **Change**，把 **On your own (unlisted)** 改成 **On this site (listed)**；上传 `dist/oj-timer-1.10.0-firefox.zip`（不是 xpi）。
@@ -62,7 +62,7 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 当前是 unlisted�
 4. 填 Describe Add-on：名称/摘要/详细说明/支持链接/隐私政策 URL/许可证用 `store/listing-zh.md` 与 `store/listing-en.md`；Add-on URL 建议 `oj-timer`（被占用再换）；分类选 **Alerts & Updates**（AMO 没有 Productivity，第二分类可选 Web Development）；截图用 `store/assets/screenshot-*.png` 三张 1280x800。
 5. 数据披露：AMO 把“传输”定义为在扩展或本机浏览器之外处理；提交记录查询把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ，所以 `required` 含 `personallyIdentifyingInfo` 与 `browsingActivity`；跨设备同步启用后可选 GitHub Token 会发送给 `api.github.com`，所以还要 `authenticationInfo`（三项见 `manifest.json` 的 `data_collection_permissions`）。Token 不写入 Gist。
 6. Notes for Reviewers：无远程代码、源码未压缩、无需 source upload；不收集遥测、无开发者后端。
-7. 提交并等待人工审核；审核通过后版本变为 `public`。之后打 `v1.10.0` 标签发布时，CI 检测到版本已存在会跳过自动提交；若 Release 无 xpi，用 `sign-firefox.yml` （`submit=false`）补挂。
+7. 提交并等待人工审核（1.10.0 已完成此步）；审核通过后版本变为 `public`。`v1.10.0` 发布时 CI 检测到版本已存在会跳过自动提交（已如此）；若 Release 无 xpi，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂。
 
 ### 审核慢时的补签名
 
@@ -108,6 +108,7 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 当前是 unlisted�
 - 已验证（v1.6.1，2026-12-05）：Release run 47528662332 成功（4m49s，非 prerelease），「AMO 签名（unlisted，仅正式版）」自动通过并附 `oj-timer-1.6.1-firefox.xpi`（2199722 B，sha256 `1a7500b0…`）；xpi 内 `manifest.json` 的 `version` 与 `version_name` 都是 1.6.1，下载后 `sha256sum -c` 三个产物全 OK。
 - 已验证（v1.7.0，2026-12-08）：Release run 47629094686 成功（30m28s，非 prerelease），「AMO 签名（unlisted，仅正式版）」等待人工审核超时，按设计先只发布两个 zip 与 `SHA256SUMS.txt`、无 xpi；AMO version id `6816163`（approval URL `https://addons.mozilla.org/en-US/developers/addon/9ff86a33a14a4d6ca905/versions/6816163`）审核约 40 小时后变为 `public`，补签名 run 47960970521 下载 `oj-timer-1.7.0-firefox.xpi`（2202429 B，sha256 `46981ae4…`）并附到 Release，`SHA256SUMS.txt` 更新为 278 B（sha256 `82c2b61b…`）；三个资产 `sha256sum -c` 全 OK，xpi 共 80 个条目，manifest 的 `version` 与 `version_name` 都是 1.7.0，含 `META-INF/cose.manifest`、`cose.sig`、`manifest.mf`、`mozilla.sf`、`mozilla.rsa`。
 - 已验证（Firefox 162.0.1，2026-12-17 本地）：临时载入 1.9.1 Firefox 包（zip 或解压目录）控制台 0 条清单警告，扩展策略正常；仓库根清单也能加载且不再出现 `version_name` 警告。正式版 Firefox 从 AMO 商店安装需上架后再确认。
+- 已验证（v1.10.0，2026-12-17）：Release run 50019962677 成功（约 20 秒，非 prerelease），AMO 签名步日志输出「AMO 已存在版本 1.10.0，跳过自动提交」，`.amo-sign-status` 为 `skipped:version-exists`，Release 只含两个 zip 与 `SHA256SUMS.txt`、无 xpi（1.10.0 listed 手动提交待审核）；CI run 50019783698 成功。审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。
 
 ## 下次不要
 

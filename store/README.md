@@ -119,7 +119,7 @@ python scripts/package.py
 
 - [ ] `dist/oj-timer-1.10.0-chrome.zip` 与 `dist/oj-timer-1.10.0-firefox.zip` 都是最新构建
 - [ ] Firefox 正式版：`release.yml` 按 listed 自动提交或按预期跳过；若 30 分钟内未返回 xpi，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂；RC 不签名，只发 zip
-- [ ] 首次 listed 上传：1.10.0 由维护者手动上传 `dist/oj-timer-1.10.0-firefox.zip`，上传窗口选 On this site
+- [ ] 首次 listed 上传（已完成）：1.10.0 已由维护者手动提交（上传窗口选 On this site），审核中；审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] 两个 zip 内的 `manifest.json` 都由仓库根共用清单按目标浏览器剔除对方专用字段生成；包内同名
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
@@ -129,9 +129,9 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.10.0（正式版，本地已升版本与截图；尚未打 tag/发布；待首次手动上传 AMO listed）
+- 版本：1.10.0（正式版，`v1.10.0` 已于 2026-12-17 发布；Firefox AMO listed 1.10.0 已手动提交，审核中，Release 暂无 xpi）
 - 1.10.0 新增与修复：跨设备同步包含设置，按最近修改时间以较新一方为准；Firefox 弹窗滚动条改用自绘常显滚动条；统一下拉框样式；Firefox 清单不再包含 version_name；Firefox 数据收集声明补 `authenticationInfo`（GitHub Token）；AMO 从 unlisted 改为 listed 自动提交（首次 1.10.0 手动上传，已有版本或尚未上架自动跳过）
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备（截图版本 v1.10.0）
-- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 unlisted add-on（`9ff86a33a14a4d6ca905`），需要走现有 add-on 的 Upload a New Version 切到 listed，不要新建
+- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 add-on（`9ff86a33a14a4d6ca905`）：1.10.0 已通过现有 add-on 的 Upload a New Version 切到 listed 并提交，审核中，不要新建
 - Chrome / Edge 使用同一份 Chromium 包；两个 zip 的 `manifest.json` 都由仓库根共用清单按目标浏览器生成
-- Firefox 历史：`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本；`1.3.3` 到 `1.9.1` 一直为 unlisted，1.10.0 起准备改为 listed。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名
+- Firefox 历史：`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本；`1.3.3` 到 `1.9.1` 一直为 unlisted；1.10.0 由维护者首次手动提交 listed（审核中），`v1.10.0` Release 的 AMO 自动提交因版本已存在按设计跳过，只发未签名 zip，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

@@ -2349,16 +2349,48 @@ async function testSyncDraft() {
   ok("清空草稿", okClear === true && got3.token === "" && got3.gist === "", got3);
 }
 
+function testFirefoxScrollbar() {
+  section("Firefox 弹窗自定义滚动条");
+  var src = fs.readFileSync(path.join(root, "popup-scrollbar.js"), "utf8");
+  function makeScrollbar(support) {
+    var ctx = { window: { CSS: { supports: function () { return support; } } } };
+    vm.runInNewContext(src, ctx);
+    return ctx.window.OJScrollbar;
+  }
+  var chrome = makeScrollbar(true);
+  ok("Chrome 支持 ::-webkit-scrollbar 时不启用自绘", chrome.enabled === false && typeof chrome.metrics === "function" && typeof chrome.offset === "function");
+  var chromeNoCss = { window: {} };
+  vm.runInNewContext(src, chromeNoCss);
+  ok("缺少 CSS.supports 时默认启用自绘", chromeNoCss.window.OJScrollbar.enabled === true);
+  var firefox = makeScrollbar(false);
+  ok("Firefox 不支持 ::-webkit-scrollbar 时启用自绘", firefox.enabled === true);
+  ok("自绘滚动条覆盖设置、记录、时间轨道与备份输入框",
+    src.indexOf("\"#viewSettings, #detailScroll, #statsScroll, .timeRail, .backupText\"") >= 0);
+  var m = firefox.metrics(300, 200, 400);
+  ok("可见时按比例计算滑块与行程", m.visible === true && m.thumbHeight === 150 && m.travel === 150, m);
+  var hidden = firefox.metrics(300, 200, 200);
+  ok("不溢出时隐藏滑块", hidden.visible === false && hidden.thumbHeight === 0 && hidden.travel === 0, hidden);
+  var min = firefox.metrics(300, 100, 1000);
+  ok("最小滑块 48px", min.visible === true && min.thumbHeight === 48 && min.travel === 252, min);
+  var cap = firefox.metrics(100, 50, 55);
+  ok("滑块不超过轨道", cap.visible === true && cap.thumbHeight === 91 && cap.travel === 9, cap);
+  ok("滑块偏移按比例映射并钳制",
+    firefox.offset(0, 200, 100) === 0 &&
+    firefox.offset(100, 200, 100) === 50 &&
+    firefox.offset(999, 200, 100) === 100 &&
+    firefox.offset(-5, 200, 100) === 0 &&
+    firefox.offset(10, 0, 100) === 0 &&
+    firefox.offset(10, 200, 0) === 0);
+}
+
 function testScriptLoadingContracts() {
   section("脚本加载约定");
-  var chromeManifest = readJsonFile("manifest.json");
-  var firefoxManifest = readJsonFile("manifest.firefox.json");
+  var manifest = readJsonFile("manifest.json");
   var packageFiles = readPackageWhitelist();
-  var firefoxBg = readFirefoxBackgroundScripts();
+  var backgroundScripts = readBackgroundScripts();
   var chromeDeps = readChromeImportScripts();
   var popupScripts = readPopupScripts();
-  var contentScripts = readContentScripts(chromeManifest);
-  var firefoxContentScripts = readContentScripts(firefoxManifest);
+  var contentScripts = readContentScripts(manifest);
   var runtimeModules = fs.readdirSync(root).filter(function (name) {
     return /\.js$/.test(name) && /^(common-|background-|popup-)/.test(name);
   });
@@ -2543,6 +2575,19 @@ function testUiCssContracts() {
   var firefoxBlock = popupCss.match(/@supports not selector\(::-webkit-scrollbar\) \{\s*html \{ width: 372px;[^}]*\}\s*body \{ width: 372px; padding: 8px;[^}]*\}\s*\}/);
   ok("Firefox 弹窗在圆角外壳内保留 8px 安全边距", !!firefoxBlock);
   ok("Firefox 弹窗安全边距保留扩展背景（非透明）", !!firefoxBlock && !/background:\s*transparent/.test(firefoxBlock[0]));
+  var firefoxScrollbarBlock = popupCss.match(/@supports not selector\(::-webkit-scrollbar\) \{\s*\.view,\s*\.timeRail \{\s*scrollbar-width: auto;\s*scrollbar-color: #cbccd4 #9a9fb4;\s*\}\s*\}/);
+  ok("Firefox 滚动条轨道使用规范槽色 #9a9fb4",
+    !!firefoxScrollbarBlock &&
+    popupCss.indexOf("scrollbar-color: #cbccd4 #878fa5") < 0);
+  ok("Firefox 弹窗使用常显的 18px 自绘滚动条",
+    popupCss.indexOf(".fxScrollTarget { scrollbar-width: none; }") >= 0 &&
+    /\.fxScrollTarget\.hasFxScrollbar\.view,\s*\.fxScrollTarget\.hasFxScrollbar\.detailScroll,\s*\.fxScrollTarget\.hasFxScrollbar\.statsScroll \{ padding-right: 21px; \}/.test(popupCss) &&
+    popupCss.indexOf(".fxScrollTarget.hasFxScrollbar.backupText { padding-right: 24px; }") >= 0 &&
+    /\.fxScrollbar \{[^}]*width: 18px;[^}]*background-color: #cbccd4;/.test(popupCss) &&
+    /\.fxScrollbar\.isOn \{ display: block; \}/.test(popupCss) &&
+    /\.fxScrollThumb \{[^}]*min-height: 48px;[^}]*background-color: #878fa5;[^}]*border: 2px solid #413f54;/.test(popupCss));
+  ok("Firefox 自绘滚动条脚本随弹窗加载",
+    popupHtml.indexOf('<script src="popup-scrollbar.js"></script>') >= 0);
   ok("同步输入框内容写入会话草稿并在成功/断开后清理",
     popupJs.indexOf('syncDraft: { token: "", gist: "" }') >= 0 &&
     popupJs.indexOf("function rememberSyncDraft()") >= 0 &&
@@ -2552,6 +2597,17 @@ function testUiCssContracts() {
     popupJs.indexOf('$("syncToken").addEventListener("input", rememberSyncDraft);') >= 0 &&
     popupJs.indexOf('$("syncGist").addEventListener("input", rememberSyncDraft);') >= 0 &&
     popupJs.indexOf('window.addEventListener("pagehide", function () {') >= 0);
+  var selectStyleBlock = popupCss.match(/\.field select,\s*\.statsSince select \{([^}]*)\}/);
+  ok("三个下拉框统一使用旧统计页下拉框样式",
+    !!selectStyleBlock &&
+    /height: 24px;/.test(selectStyleBlock[1]) &&
+    /padding: 0 4px;/.test(selectStyleBlock[1]) &&
+    /font: 600 11px\/1 var\(--font\);/.test(selectStyleBlock[1]) &&
+    /background-color: var\(--recess\);/.test(selectStyleBlock[1]) &&
+    /border: 2px solid var\(--rim\);/.test(selectStyleBlock[1]) &&
+    !/appearance: none;/.test(selectStyleBlock[1]) &&
+    !/background-image:/.test(selectStyleBlock[1]) &&
+    !/background-size: 7px 5px;/.test(popupCss));
 }
 (async function main() {
   await testParsing();
@@ -2590,6 +2646,7 @@ function testUiCssContracts() {
   testBrowserManifests();
   testScriptLoadingContracts();
   await testSyncDraft();
+  testFirefoxScrollbar();
   testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

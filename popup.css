@@ -449,7 +449,7 @@ textarea {
   .view,
   .timeRail {
     scrollbar-width: auto;
-    scrollbar-color: #cbccd4 #878fa5;
+    scrollbar-color: #cbccd4 #9a9fb4;
   }
 }
 /* Firefox 弹窗外壳自带圆角：留 8px 安全边距，避免圆角裁切内部界面。
@@ -457,6 +457,49 @@ textarea {
 @supports not selector(::-webkit-scrollbar) {
   html { width: 372px; }
   body { width: 372px; padding: 8px; }
+}
+
+/* Firefox 原生滚动条会以 overlay 自动隐藏：脚本启用后隐藏原生滚动条，
+   由 popup-scrollbar.js 在旁侧渲染常显的 18px 按钮式滚动条。 */
+.fxScrollTarget { scrollbar-width: none; }
+.fxScrollTarget.hasFxScrollbar.view,
+.fxScrollTarget.hasFxScrollbar.detailScroll,
+.fxScrollTarget.hasFxScrollbar.statsScroll { padding-right: 21px; }
+.fxScrollTarget.hasFxScrollbar.backupText { padding-right: 24px; }
+.fxScrollbar {
+  position: fixed;
+  display: none;
+  z-index: 50;
+  width: 18px;
+  background-color: #cbccd4;
+  background-image:
+    linear-gradient(#9a9fb4, #9a9fb4),
+    linear-gradient(#f2f2f2, #f2f2f2);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size:
+    8px calc(100% - 16px),
+    12px calc(100% - 12px);
+  user-select: none;
+}
+.fxScrollbar.isOn { display: block; }
+.fxScrollThumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  min-height: 48px;
+  background-color: #878fa5;
+  background-image:
+    linear-gradient(#cbccd4, #cbccd4),
+    linear-gradient(#f2f2f2, #f2f2f2);
+  background-repeat: no-repeat;
+  background-position: left 2px top 2px, left top;
+  background-size:
+    calc(100% - 4px) calc(100% - 8px),
+    100% calc(100% - 4px);
+  border: 2px solid #413f54;
+  box-shadow: none;
 }
 
 /* ---------- 设置表单 ---------- */
@@ -479,6 +522,9 @@ textarea {
 .field input[type="password"],
 .field select {
   width: 100%;
+}
+.field input[type="text"],
+.field input[type="password"] {
   padding: 5px 7px;
   font: inherit;
   font-size: 11px;
@@ -491,17 +537,20 @@ textarea {
   -webkit-appearance: none;
   appearance: none;
 }
+.field select,
+.statsSince select {
+  height: 24px;
+  padding: 0 4px;
+  font: 600 11px/1 var(--font);
+  color: #fcfcfc;
+  background-color: var(--recess);
+  border: 2px solid var(--rim);
+  border-radius: 0;
+  outline: none;
+  box-shadow: inset 0 4px 0 var(--recess-shadow);
+}
 .field input[type="text"]::placeholder,
 .field input[type="password"]::placeholder { color: #5a5868; }
-
-.field select {
-  padding-right: 24px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23413f54' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
-  background-position: calc(100% - 10px) 50%;
-  background-repeat: no-repeat;
-  background-size: 7px 5px;
-  background-color: var(--recess);
-}
 
 .field.inline {
   display: flex;
@@ -1261,6 +1310,7 @@ textarea {
 .field input[type=text],
 .field input[type=password],
 .field select,
+.statsSince select,
 .ojHandle input {
   color: #fcfcfc;
   caret-color: #fcfcfc;
@@ -1294,9 +1344,6 @@ textarea {
   outline: 2px solid var(--edge);
   outline-offset: 0;
   box-shadow: inset 0 4px 0 var(--recess-shadow);
-}
-.field select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2f2f2' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
 }
 .field input:disabled,
 .field select:disabled,
@@ -1914,14 +1961,6 @@ textarea {
 .statsSince select {
   flex: 1 1 auto;
   min-width: 0;
-  height: 24px;
-  padding: 0 4px;
-  font: 600 11px/1 var(--font);
-  color: #fcfcfc;
-  background-color: var(--recess);
-  border: 2px solid var(--rim);
-  box-shadow: inset 0 4px 0 var(--recess-shadow);
-  outline: none;
 }
 .statsGrid {
   display: grid;

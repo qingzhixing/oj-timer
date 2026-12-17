@@ -1808,6 +1808,57 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runSelectStyleTest() {
+    function fail(message) { document.title = "SELECT_STYLE_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var settingsTab = d.querySelector('.tab[data-view="settings"]');
+      if (settingsTab) settingsTab.click();
+      var autoPause = d.getElementById("autoPause");
+      var autoSync = d.getElementById("autoSync");
+      if (!autoPause || !autoSync) return fail("missing settings select");
+      var keys = ["appearance", "backgroundImage", "backgroundPosition", "backgroundRepeat",
+        "backgroundSize", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor",
+        "borderRadius", "boxShadow", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+        "fontFamily", "fontSize", "fontWeight"];
+      function snap(el) {
+        var cs = w.getComputedStyle(el);
+        var o = {};
+        for (var i = 0; i < keys.length; i++) o[keys[i]] = cs[keys[i]];
+        o.height = Math.round(el.getBoundingClientRect().height * 10) / 10;
+        return o;
+      }
+      var pauseSnap = snap(autoPause);
+      var syncSnap = snap(autoSync);
+      for (var p = 0; p < keys.length; p++) {
+        if (pauseSnap[keys[p]] !== syncSnap[keys[p]]) {
+          return fail("settings mismatch " + keys[p] + "=" + pauseSnap[keys[p]] + "/" + syncSnap[keys[p]]);
+        }
+      }
+      if (pauseSnap.appearance === "none") return fail("native appearance removed");
+      if (pauseSnap.backgroundImage !== "none") return fail("custom arrow=" + pauseSnap.backgroundImage);
+      if (pauseSnap.height !== 24) return fail("height=" + pauseSnap.height);
+      var historyTab = d.querySelector('.tab[data-view="history"]');
+      if (!historyTab) return fail("missing history tab");
+      historyTab.click();
+      var toggle = d.getElementById("recordMode");
+      if (toggle && toggle.getAttribute("aria-checked") !== "true") toggle.click();
+      var statsSince = d.getElementById("statsSince");
+      if (!statsSince) return fail("missing stats select");
+      var statsSnap = snap(statsSince);
+      for (var s = 0; s < keys.length; s++) {
+        if (pauseSnap[keys[s]] !== statsSnap[keys[s]]) {
+          return fail("stats mismatch " + keys[s] + "=" + pauseSnap[keys[s]] + "/" + statsSnap[keys[s]]);
+        }
+      }
+      if (pauseSnap.height !== statsSnap.height) {
+        return fail("height=" + pauseSnap.height + "/" + statsSnap.height);
+      }
+      document.title = "SELECT_STYLE_PASS height=" + pauseSnap.height + " padding=4";
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -1871,6 +1922,7 @@
       if (params.get("dragtest") === "1") setTimeout(runDragTest, 300);
       if (params.get("pausedtest") === "1") setTimeout(runPausedColorTest, 300);
       if (params.get("settingslayouttest") === "1") setTimeout(runSettingsLayoutTest, 300);
+      if (params.get("selectstyletest") === "1") setTimeout(runSelectStyleTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
       if (scrollTitle) {

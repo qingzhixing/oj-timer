@@ -34,6 +34,7 @@ COMMON_FILES = [
     "popup.css",
     "popup.js",
     "popup-backup.js",
+    "popup-scrollbar.js",
     "popup-stats.js",
     "popup-sync.js",
     "popup-time-editor.js",

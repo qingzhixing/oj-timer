@@ -2,11 +2,11 @@
 
 给后续 agent / 对话的入口：
 
-- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)。已发布标签不可移动；预发布用 `-rc.N`；当前 main 是 `1.10.0-rc.1`（`v1.10.0-rc.1` 候选，2026-12-17；`v1.9.1` 正式版已发布）。在 `1.10.0` 线上修 Bug 用下一个 `-rc.N`（当前下一序号为 `1.10.0-rc.2`）；正式版为 `1.10.0`。加入新功能时开新的 MINOR；新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 曾误发撤回，`1.7.0` 线从 `-rc.2` 起，正式版为 `1.7.0`）。
+- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)。已发布标签不可移动；预发布用 `-rc.N`；当前 main 是 `1.10.0`（本地已升为正式版并更新截图/打包，尚未打 tag 发布；`v1.10.0-rc.1` 已于 2026-12-17 发布；`v1.9.1` 正式版已发布）。在 `1.10.0` 线上修 Bug 用下一个 `-rc.N`（当前下一序号为 `1.10.0-rc.2`）；正式版为 `1.10.0`。加入新功能时开新的 MINOR；新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 曾误发撤回，`1.7.0` 线从 `-rc.2` 起，正式版为 `1.7.0`）。
 - 发布操作和同尺寸版本号被 Git 忽略的坑见 [docs/attempts/release-and-git.md](docs/attempts/release-and-git.md)。
-- 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)；RC 不签名，只有正式版提交 AMO，审核慢时用 `.github/workflows/sign-firefox.yml` 补签名。
+- 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)；RC 不签名，只有正式版提交 AMO listed（已有版本或尚未公开上架会自动跳过）；首次 listed 1.10.0 由维护者手动上传；审核慢时用 `.github/workflows/sign-firefox.yml` 补签名。
 - 更新检查读仓库 `main` 分支的 `version.json`；发布正式版前按 [docs/release-version-json.md](docs/release-version-json.md) 更新并推送 `main`，`release.yml` 会校验（RC 跳过）。
-- 项目本身没有构建步骤；日常验证不需要 npm install，只有 `release.yml` 的 AMO 签名步骤会临时安装 `web-ext@8`。验证命令：`for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done`、`node tests/run-tests.js`、`python scripts/package.py`。
+- 项目本身没有构建步骤；日常验证不需要 npm install，只有 `release.yml` / `sign-firefox.yml` 的 AMO 签名步骤会临时安装 `web-ext@8`。验证命令：`for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done`、`node tests/run-tests.js`、`python scripts/package.py`。
 - `scripts/package.py` 只用运行期文件白名单；`tests/`、`scripts/`、文档和 `dist/` 不进扩展包。
 - 运行期脚本的拆分结构、加载顺序与所有必须同步的入口见 [docs/architecture.md](docs/architecture.md)；新增或移动脚本后先过「脚本加载约定」测试。仓库根 `manifest.json` 是 Chrome/Firefox 共用清单（同时含 Chrome `background.service_worker` 与 Firefox `background.scripts`）；`scripts/package.py` 打包时按目标浏览器移除对方专用字段（Chrome 去掉 `background.scripts` 与 `browser_specific_settings`，并把 `version-name.txt` 的完整版本写入 `version_name`；Firefox 去掉 `background.service_worker`、`version_name` 与 `minimum_chrome_version`），两个 zip 内的清单都叫 `manifest.json`；仓库根清单不含 `version_name`，Firefox 可在 about:debugging 直接临时加载且不再出现该字段警告。
 - 界面控件焦点：下拉框与文本输入框（`select`、`input[type=text]`/`[type=password]`、`textarea`、`.timeField`）在鼠标点击或键盘聚焦时必须显示黑框焦点（`border-color:#fcfcfc; outline:2px solid #413f54; outline-offset:0; box-shadow: inset 0 4px 0 #696d88`），不能只写 `outline:none` 去掉默认焦点；详细规范见 `orthogonal-light-industrial-ui` 技能文档第 7 节。

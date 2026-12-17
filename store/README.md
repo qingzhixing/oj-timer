@@ -51,27 +51,35 @@
 
 ### Firefox AMO
 
-当前策略是 **unlisted 自托管**：不上架公开列表，签名由 `.github/workflows/release.yml` 调用 `.github/scripts/amo-sign.mjs` 在打 tag 时自动完成，产物是 `dist/oj-timer-<version>-firefox.xpi`。首次 unlisted 提交会进人工审核（可能几小时到几天），`release.yml` 等 30 分钟没回来就先只发 zip；审核通过后手动运行 `Firefox 补签名` workflow（`.github/workflows/sign-firefox.yml`）把签名 xpi 补挂到 Release。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
+当前策略是 **listed 公开上架（首次手动，之后自动）**：现有 unlisted add-on 的首次 listed 上传由维护者完成——在 AMO Developer Hub 用现有 add-on（不要新建）上传 `dist/oj-timer-1.10.0-firefox.zip`，在版本上传窗口把发布方式从 **On your own (unlisted)** 改为 **On this site (listed)** 并填写商店信息；首次 listed 版本和后续正式版都要人工审核，审核通过后用户可在 AMO 搜索安装并由 AMO 自动更新。
+
+之后的正式版（`-rc.N` 不提交）由 `.github/workflows/release.yml` 调用 `.github/scripts/amo-sign.mjs` 自动提交到 AMO listed：脚本先带 JWT 查该版本是否存在（首次手动上传或重复运行则跳过），再匿名查 add-on 是否已公开上架（尚未上架则跳过），并把结果写入 `build/signed/.amo-sign-status`；通过才用 `web-ext` 提交 `listed` 版本，最多等 30 分钟。审核常超过 30 分钟，此时 Release 只发未签名 zip；审核通过后手动运行 `Firefox 补签名` workflow（`.github/workflows/sign-firefox.yml`，`submit=false`）把 AMO 已签名的 xpi 补挂到 Release。最低支持 Firefox 140（`data_collection_permissions` 从 140 才有）。流程细节见 [../docs/attempts/firefox-signing.md](../docs/attempts/firefox-signing.md)。
 
 一次性准备：
 
 - [ ] 注册免费 Mozilla 账号（此后长期持有该 add-on 的账号）
 - [ ] 开发者中心生成 API key，写入仓库 Secrets `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`
-- [ ] 确认 `browser_specific_settings.gecko.data_collection_permissions.required = ["personallyIdentifyingInfo", "browsingActivity"]`
+- [ ] 确认 `browser_specific_settings.gecko.data_collection_permissions.required = ["personallyIdentifyingInfo", "browsingActivity", "authenticationInfo"]`
 
 每次发布核对：
 
-- [ ] Release 里出现 `oj-timer-<version>-firefox.xpi`，且 `SHA256SUMS.txt` 含该行
-- [ ] 用正式版 Firefox 安装该 xpi，无「未经验证」提示
-- [ ] 预期安装时出现 Firefox 数据收集提示；文案与隐私政策已同步说明
+- [ ] Chrome：`dist/oj-timer-1.10.0-chrome.zip` 是最新构建且 `manifest.version_name` 与截图版本号一致
+- [ ] Firefox：未签名 `dist/oj-timer-1.10.0-firefox.zip` 是最新构建；正式版由 CI 自动提交 listed（或首次已手动上传）；Release 是否含 `oj-timer-<version>-firefox.xpi` 取决于审核是否完成
+- [ ] 如果 CI 日志显示 `skipped:`，确认是「版本已存在（首次已手动上传或重复运行）」或「add-on 尚未公开上架」；这是预期跳过，不是失败
+- [ ] 审核通过后如 Release 尚无 xpi，运行 `Firefox 补签名` workflow（tag 填对应版本，`submit=false`）附上 `oj-timer-<version>-firefox.xpi`，确认 `SHA256SUMS.txt` 含该行
+- [ ] 用正式版 Firefox 安装已签名的 xpi（或从 AMO 安装已上架版本），无「未经验证」提示
+- [ ] 预期安装时出现 Firefox 数据收集提示；文案与隐私政策已同步说明（数据收集三项）
 
-若将来改为公开上架（listed），再补：
+首次公开上架（listed）上传清单：
 
-- [ ] 名称、摘要、描述、分类（Productivity）、MIT 许可证
-- [ ] 隐私政策 URL
-- [ ] 截图（1280x800 可直接使用）
-- [ ] 审核说明：无远程代码、源码未压缩、无需 source upload
-- [ ] 说明理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理；查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应的 OJ，因此不能声明 `none`。扩展无开发者后端、无遥测、无分析、无出售，且只发给该 OJ（AtCoder 为公开的 kenkoooo.com API）。
+- [ ] AMO 路径：Developer Hub → My Add-ons → OJ Timer → Manage Status & Versions → Upload a New Version → 顶部 Change → 选择 **On this site (listed)**（不要重新 Submit a New Add-on，会报 `Duplicate add-on ID found`）
+- [ ] 上传 `dist/oj-timer-1.10.0-firefox.zip`（不是 xpi）
+- [ ] 名称、摘要、详细说明、支持链接、隐私政策 URL、许可证（MIT）按 `listing-zh.md` / `listing-en.md` 填写
+- [ ] AMO Add-on URL 建议用 `oj-timer`（上传时在 Describe Add-on 里确认可用；若被占用再换）
+- [ ] 分类选 **Alerts & Updates**（AMO 当前没有 Productivity；第二分类可选 **Web Development**）
+- [ ] 截图用 `assets/screenshot-1-now-1280x800.png`、`assets/screenshot-2-stats-1280x800.png`、`assets/screenshot-3-backup-1280x800.png`（1280x800 可直接上传）
+- [ ] 审核说明：无远程代码、源码未压缩、无需 source upload；不收集遥测、无开发者后端
+- [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。
 
 ## 截图重新生成
 
@@ -98,7 +106,7 @@ python store/build_assets.py --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 截图中的版本号必须是 `v1.10.0-rc.1`，与 manifest 的 `version_name` 一致。
+- 截图中的版本号必须是 `v1.10.0`；Chrome 包由 `version-name.txt` 注入 `version_name=1.10.0`，Firefox 包不含 `version_name`。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -110,7 +118,8 @@ python scripts/package.py
 ```
 
 - [ ] `dist/oj-timer-1.10.0-chrome.zip` 与 `dist/oj-timer-1.10.0-firefox.zip` 都是最新构建
-- [ ] Firefox 已签名 `dist/oj-timer-<version>-firefox.xpi` 随 Release 发布（仅正式版；RC 不签名，只发 zip）；若本次缺 AMO 凭据，确认日志里的未签名警告是有意为之
+- [ ] Firefox 正式版：`release.yml` 按 listed 自动提交或按预期跳过；若 30 分钟内未返回 xpi，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂；RC 不签名，只发 zip
+- [ ] 首次 listed 上传：1.10.0 由维护者手动上传 `dist/oj-timer-1.10.0-firefox.zip`，上传窗口选 On this site
 - [ ] 两个 zip 都包含 `LICENSE`
 - [ ] 两个 zip 内的 `manifest.json` 都由仓库根共用清单按目标浏览器剔除对方专用字段生成；包内同名
 - [ ] 隐私政策 URL 返回 200，内容与 manifest / 商店披露一致
@@ -120,9 +129,9 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.10.0-rc.1（候选版，尚未提交商店）
-- 1.10.0-rc.1 新增与修复：跨设备同步包含设置，按最近修改时间以较新一方为准；Firefox 弹窗滚动条改用自绘常显滚动条；统一下拉框样式；Firefox 清单不再包含 version_name。
-- 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备
-- 尚未注册商店账号、尚未提交审核
+- 版本：1.10.0（正式版，本地已升版本与截图；尚未打 tag/发布；待首次手动上传 AMO listed）
+- 1.10.0 新增与修复：跨设备同步包含设置，按最近修改时间以较新一方为准；Firefox 弹窗滚动条改用自绘常显滚动条；统一下拉框样式；Firefox 清单不再包含 version_name；Firefox 数据收集声明补 `authenticationInfo`（GitHub Token）；AMO 从 unlisted 改为 listed 自动提交（首次 1.10.0 手动上传，已有版本或尚未上架自动跳过）
+- 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备（截图版本 v1.10.0）
+- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 unlisted add-on（`9ff86a33a14a4d6ca905`），需要走现有 add-on 的 Upload a New Version 切到 listed，不要新建
 - Chrome / Edge 使用同一份 Chromium 包；两个 zip 的 `manifest.json` 都由仓库根共用清单按目标浏览器生成
-- Firefox 采用 unlisted 自托管签名；`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名
+- Firefox 历史：`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本；`1.3.3` 到 `1.9.1` 一直为 unlisted，1.10.0 起准备改为 listed。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

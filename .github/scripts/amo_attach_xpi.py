@@ -48,7 +48,7 @@ def make_jwt(issuer: str, secret: str) -> str:
                 "iss": issuer,
                 "jti": "".join(random.choices(string.ascii_letters + string.digits, k=32)),
                 "iat": now,
-                "exp": now + 300,
+                "exp": now + 240,
             }
         ).encode()
     )

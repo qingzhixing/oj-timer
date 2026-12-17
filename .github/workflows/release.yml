@@ -36,7 +36,7 @@ jobs:
           if [[ "$tag" =~ ^(.+)-rc\.[0-9]+$ ]]; then base="${BASH_REMATCH[1]}"; fi
           ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
           echo "tag=$tag base=$base manifest=$ver"
-          test "$base" = "$ver" || { echo "::error::tag $tag（版本基 $base）与清单版本 $ver 不一致；RC tag 只允许 vX.Y.Z-rc.N 形式，打 tag 前请先同步两个清单的 version"; exit 1; }
+          test "$base" = "$ver" || { echo "::error::tag $tag（版本基 $base）与清单版本 $ver 不一致；RC tag 只允许 vX.Y.Z-rc.N 形式，打 tag 前请先同步 manifest.json 的 version"; exit 1; }
 
       - name: 正式版 version.json 必须与清单一致（RC 跳过）
         run: |
@@ -60,7 +60,7 @@ jobs:
       - name: 用 AMO 规则校验 Firefox 包
         run: npx --yes "$WEB_EXT" lint --source-dir build/firefox
 
-      - name: AMO 签名（unlisted，仅正式版）
+      - name: AMO 签名（listed，仅正式版）
         if: env.WEB_EXT_API_KEY != '' && env.WEB_EXT_API_SECRET != '' && !contains(github.ref_name, '-rc.')
         continue-on-error: true
         run: |
@@ -71,8 +71,10 @@ jobs:
           if ls build/signed/*.xpi >/dev/null 2>&1; then
             ver=$(python -c "import json;print(json.load(open('manifest.json'))['version'])")
             mv build/signed/*.xpi "dist/oj-timer-${ver}-firefox.xpi"
+          elif grep -q '^skipped:' build/signed/.amo-sign-status 2>/dev/null; then
+            echo "::notice::AMO listed 自动提交已跳过（版本已存在或 add-on 尚未公开上架，详情见上一步日志）；本次只发布未签名 zip"
           else
-            echo "::warning::AMO 未在 30 分钟内返回已签名包（首次提交要人工审核），本次只发布未签名 zip；审核通过后运行 Firefox 补签名 workflow"
+            echo "::warning::AMO listed 提交未在 30 分钟内返回已签名包（人工审核可能更久），本次只发布未签名 zip；审核通过后运行 Firefox 补签名 workflow"
           fi
 
       - name: 说明本次未签名

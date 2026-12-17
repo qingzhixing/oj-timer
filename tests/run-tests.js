@@ -2592,6 +2592,14 @@ function testBrowserManifests() {
   ok("共用清单不含 Firefox 会警告的 version_name，保留最低版本字段",
     !("version_name" in manifest) &&
     typeof manifest.minimum_chrome_version === "string");
+  var dataPermissions = manifest.browser_specific_settings && manifest.browser_specific_settings.gecko &&
+    manifest.browser_specific_settings.gecko.data_collection_permissions &&
+    manifest.browser_specific_settings.gecko.data_collection_permissions.required;
+  ok("Firefox 数据收集声明覆盖 OJ 查询与 GitHub 同步",
+    Array.isArray(dataPermissions) &&
+    ["personallyIdentifyingInfo", "browsingActivity", "authenticationInfo"].every(function (name) {
+      return dataPermissions.indexOf(name) >= 0;
+    }));
   var versionName = fs.existsSync(path.join(root, "version-name.txt"))
     ? fs.readFileSync(path.join(root, "version-name.txt"), "utf8").trim()
     : "";
@@ -2620,6 +2628,119 @@ function testBrowserManifests() {
     packageSource.indexOf('manifest.pop("minimum_chrome_version", None)') >= 0 &&
     packageSource.indexOf('VERSION_NAME_FILE = "version-name.txt"') >= 0 &&
     packageSource.indexOf('manifest["version_name"] = version_name()') >= 0);
+}
+
+async function testAmoSignGuards() {
+  section("AMO listed 自动提交守卫");
+  var http = require("http");
+  var os = require("os");
+  var childProcess = require("child_process");
+
+  var signerSource = fs.readFileSync(path.join(root, ".github/scripts/amo-sign.mjs"), "utf8");
+  ok("AMO 签名默认提交 listed，并先检查版本与公开上架状态",
+    /process\.env\.AMO_CHANNEL \|\| "listed"/.test(signerSource) &&
+    signerSource.indexOf("skipped:version-exists") >= 0 &&
+    signerSource.indexOf("skipped:not-listed") >= 0 &&
+    signerSource.indexOf(".amo-sign-status") >= 0);
+
+  var manifest = readJsonFile("manifest.json");
+  var version = manifest.version;
+  var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "oj-amo-test-"));
+  var moduleDir = path.join(tmp, "web-ext-module");
+  var stubDir = path.join(moduleDir, "node_modules", "web-ext");
+  fs.mkdirSync(path.join(stubDir, "util"), { recursive: true });
+  fs.writeFileSync(path.join(moduleDir, "package.json"), JSON.stringify({ name: "oj-timer-test", private: true }));
+  fs.writeFileSync(path.join(stubDir, "package.json"), JSON.stringify({
+    name: "web-ext",
+    version: "8.0.0",
+    type: "module",
+    exports: { "./util/submit-addon": "./util/submit-addon.mjs" }
+  }));
+  fs.writeFileSync(path.join(stubDir, "util", "submit-addon.mjs"), [
+    'import { writeFileSync } from "node:fs";',
+    'import { join } from "node:path";',
+    "export class JwtApiAuth {}",
+    "export async function signAddon(options) {",
+    "  writeFileSync(process.env.AMO_TEST_CAPTURE, JSON.stringify(options));",
+    '  writeFileSync(join(options.downloadDir, "stub.xpi"), "signed");',
+    '  return { downloadedFiles: ["stub.xpi"] };',
+    "}"
+  ].join("\n"));
+  var xpiPath = path.join(tmp, "unsigned.zip");
+  fs.writeFileSync(xpiPath, "zip");
+  var state = { versionStatus: 404, addonStatus: 401 };
+  var server = http.createServer(function (req, res) {
+    req.resume();
+    if (/\/versions\/[^/]+\/$/.test(req.url || "")) {
+      res.writeHead(state.versionStatus, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ version: version }));
+      return;
+    }
+    if (/\/addons\/addon\/[^/]+\/$/.test(req.url || "")) {
+      res.writeHead(state.addonStatus, { "Content-Type": "application/json" });
+      res.end("{}");
+      return;
+    }
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end("{}");
+  });
+  await new Promise(function (resolve) { server.listen(0, "127.0.0.1", resolve); });
+  var port = server.address().port;
+  var script = path.join(root, ".github", "scripts", "amo-sign.mjs");
+
+  function runSigner(name) {
+    var outDir = path.join(tmp, "out-" + name);
+    var capture = path.join(tmp, "capture-" + name + ".json");
+    return new Promise(function (resolve) {
+      childProcess.execFile(process.execPath, [script, xpiPath, outDir, "0"], {
+        cwd: root,
+        env: Object.assign({}, process.env, {
+          AMO_API_BASE: "http://127.0.0.1:" + port + "/api/v5/",
+          AMO_JWT_ISSUER: "issuer",
+          AMO_JWT_SECRET: "secret",
+          WEB_EXT_MODULE_DIR: moduleDir,
+          AMO_TEST_CAPTURE: capture
+        })
+      }, function (error, stdout, stderr) {
+        var statusFile = path.join(outDir, ".amo-sign-status");
+        resolve({
+          code: error ? error.code : 0,
+          stdout: String(stdout || ""),
+          stderr: String(stderr || ""),
+          status: fs.existsSync(statusFile) ? fs.readFileSync(statusFile, "utf8").trim() : "",
+          capture: fs.existsSync(capture) ? JSON.parse(fs.readFileSync(capture, "utf8")) : null,
+          outDir: outDir
+        });
+      });
+    });
+  }
+
+  try {
+    state.versionStatus = 200;
+    state.addonStatus = 401;
+    var existing = await runSigner("existing");
+    ok("AMO 已有同版本时跳过提交，不加载 web-ext",
+      existing.code === 0 && existing.status === "skipped:version-exists" &&
+      existing.capture === null && existing.stdout.indexOf("跳过自动提交") >= 0);
+
+    state.versionStatus = 404;
+    state.addonStatus = 401;
+    var unlisted = await runSigner("unlisted");
+    ok("add-on 尚未公开上架时跳过提交",
+      unlisted.code === 0 && unlisted.status === "skipped:not-listed" &&
+      unlisted.capture === null && unlisted.stdout.indexOf("尚未公开上架") >= 0);
+
+    state.versionStatus = 404;
+    state.addonStatus = 200;
+    var listed = await runSigner("listed");
+    ok("已公开上架的 add-on 以 listed 频道提交并产出 xpi",
+      listed.code === 0 && listed.status === "signed" && listed.capture !== null &&
+      listed.capture.channel === "listed" &&
+      fs.existsSync(path.join(listed.outDir, "oj-timer-" + version + "-firefox.xpi")));
+  } finally {
+    await new Promise(function (resolve) { server.close(resolve); });
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 function testUiCssContracts() {
@@ -2808,6 +2929,7 @@ function testUiCssContracts() {
   await testProblemHistory();
   await testStatsFor();
   testCapacity();
+  await testAmoSignGuards();
   testBrowserManifests();
   testScriptLoadingContracts();
   await testSyncDraft();

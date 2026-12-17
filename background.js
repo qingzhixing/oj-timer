@@ -6,6 +6,8 @@ if (typeof importScripts === "function" && typeof OJ === "undefined") {
   importScripts("common.js", "common-backup.js", "common-i18n.js", "common-icons.js", "common-timer.js", "polling.js", "background-store.js", "background-sync.js", "background-poll.js");
 }
 
+var i18nReady = Promise.resolve(OJ.i18n && typeof OJ.i18n.init === "function" ? OJ.i18n.init() : null);
+
 async function syncTab(tab) {
   if (!tab || tab.id == null) return null;
   return withStore(function (s) {
@@ -33,6 +35,7 @@ function senderIsActive(sender) {
 }
 
 async function handleMessage(msg, sender) {
+  await i18nReady;
   var tabId = sender && sender.tab ? sender.tab.id : null;
   switch (msg && msg.type) {
     case "hello": return enterProblem(msg.problem, tabId, senderIsActive(sender));
@@ -85,10 +88,12 @@ ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 });
 
 ext.alarms.onAlarm.addListener(function (alarm) {
-  if (alarm && alarm.name === AUTO_SYNC_ALARM) {
-    return autoGistSync().catch(function () { return { ok: false }; });
-  }
-  if (alarm && alarm.name === "oj-poll") tick(false);
+  return i18nReady.then(function () {
+    if (alarm && alarm.name === AUTO_SYNC_ALARM) {
+      return autoGistSync().catch(function () { return { ok: false }; });
+    }
+    if (alarm && alarm.name === "oj-poll") return tick(false);
+  });
 });
 
 if (ext.tabs && ext.tabs.onRemoved) {

@@ -2848,6 +2848,9 @@ async function testCapsuleRecordsRefresh() {
     personalBest: function (recs) { return recs[0] || null; },
     fmtRel: function () { return "刚刚"; },
     i18n: {
+      apply: function () {},
+      locale: function () { return "zh-CN"; },
+      setPreference: function () { return "zh-CN"; },
       t: function (key, params) {
         return String(key).replace(/\{(\w+)\}/g, function (m, k) {
           return params && params[k] != null ? params[k] : m;
@@ -3001,6 +3004,8 @@ function testUiCssContracts() {
   ok("平台账号行补齐账号与提示占位",
     popupJs.indexOf("body.setAttribute(\"aria-hidden\", \"true\")") >= 0 &&
     popupJs.indexOf("hint.setAttribute(\"aria-hidden\", \"true\")") >= 0);
+  ok("语言选择框宽度足以容纳自动选项",
+    /#language \{ width: 176px; \}/.test(popupCss));
   ok("主导航只保留当前/记录/设置",
     (popupHtml.match(/<button class="tab[^"]*"[^>]*data-view="/g) || []).length === 3 &&
     popupHtml.indexOf('<button class="tab active" type="button" role="tab" data-view="now"') >= 0 &&
@@ -3153,7 +3158,7 @@ function testI18nResources() {
     packageFiles.indexOf("_locales/zh_CN/messages.json") >= 0);
 }
 
-function testI18nRuntime() {
+async function testI18nRuntime() {
   section("中英文 i18n 运行期");
   var sourceFiles = fs.readdirSync(root).filter(function (name) {
     return /\.js$/.test(name) &&
@@ -3173,6 +3178,15 @@ function testI18nRuntime() {
     vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), enCtx, { filename: f });
   });
   var en = enCtx.OJ.i18n;
+  var OJEn = enCtx.OJ;
+  ok("默认语言设置为 auto，设置归一化只接受 auto/en/zh-CN",
+    OJEn.DEFAULT_SETTINGS.language === "auto" &&
+    OJEn.mergeSettings({ language: "en" }).language === "en" &&
+    OJEn.mergeSettings({ language: "zh-CN" }).language === "zh-CN" &&
+    OJEn.mergeSettings({ language: "bad" }).language === "auto" &&
+    OJEn.mergeSettings({ language: "zh-TW" }).language === "auto", {
+      def: OJEn.DEFAULT_SETTINGS.language
+    });
   ok("英文环境 locale 为 en", en.locale() === "en", en.locale());
   ok("英文下返回英文翻译与占位符替换",
     en.t("开始") === "Start" &&
@@ -3204,6 +3218,38 @@ function testI18nRuntime() {
       locale: OJ.i18n.locale(), luogu: OJ.PLATFORMS.luogu.name
     });
 
+  enCtx.chrome.storage = {
+    local: {
+      get: function () { return Promise.resolve({ settings: { language: "zh-CN" } }); }
+    }
+  };
+  await en.init();
+  ok("init 读取手动语言设置并切换界面语言",
+    en.preference() === "zh-CN" && en.locale() === "zh-CN" &&
+    en.t("开始") === "开始" && OJEn.PLATFORMS.luogu.name === "洛谷" &&
+    OJEn.PLATFORMS.nowcoder.short === "牛客", {
+      pref: en.preference(), locale: en.locale(), luogu: OJEn.PLATFORMS.luogu.name
+    });
+  en.setPreference("en");
+  ok("手动切到 English 时文案与平台名恢复英文",
+    en.preference() === "en" && en.locale() === "en" &&
+    en.t("开始") === "Start" && OJEn.PLATFORMS.luogu.name === "Luogu" &&
+    OJEn.PLATFORMS.nowcoder.short === "NC" && OJEn.PLATFORMS.nowcoder.name === "NowCoder", {
+      pref: en.preference(), locale: en.locale(), luogu: OJEn.PLATFORMS.luogu.name
+    });
+  en.setPreference("zh-CN");
+  ok("手动切回简体中文时平台名可从英文恢复中文",
+    en.locale() === "zh-CN" && OJEn.PLATFORMS.luogu.name === "洛谷" &&
+    OJEn.PLATFORMS.nowcoder.short === "牛客" && OJEn.PLATFORMS.nowcoder.name === "牛客", {
+      lo: OJEn.PLATFORMS.luogu.name, nc: OJEn.PLATFORMS.nowcoder.name
+    });
+  en.setPreference("auto");
+  ok("自动模式跟随浏览器语言并保留可逆平台名",
+    en.preference() === "auto" && en.locale() === "en" &&
+    en.t("开始") === "Start" && OJEn.PLATFORMS.luogu.name === "Luogu", {
+      pref: en.preference(), locale: en.locale()
+    });
+
   var dict = en.EN || {};
   var dictKeys = Object.keys(dict);
   var badValue = dictKeys.filter(function (key) { return hasHan(String(dict[key])); });
@@ -3230,13 +3276,53 @@ function testI18nRuntime() {
     }
   });
   var popupHtml = fs.readFileSync(path.join(root, "popup.html"), "utf8");
-  var attrRe = /data-i18n(?:-[a-z-]+)?="([^"]+)"/g;
-  var am;
-  while ((am = attrRe.exec(popupHtml))) {
-    var attrKey = am[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-    if (!(attrKey in dict)) missing.push("popup.html: " + attrKey);
-  }
-  ok("运行期 t()/tr() 与 popup data-i18n 的键都有英文翻译", missing.length === 0, missing);
+  ["popup.html", "content-ui.js"].forEach(function (name) {
+    var source = fs.readFileSync(path.join(root, name), "utf8");
+    var attrRe = /data-i18n(?:-[a-z-]+)?="([^"]+)"/g;
+    var am;
+    while ((am = attrRe.exec(source))) {
+      var attrKey = am[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      if (!(attrKey in dict)) missing.push(name + ": " + attrKey);
+    }
+  });
+  ok("运行期 t()/tr() 与 popup/content-ui data-i18n 的键都有英文翻译", missing.length === 0, missing);
+  ok("设置页提供语言选择，语言名称用自身语言显示",
+    /<select id="language"/.test(popupHtml) &&
+    /<option value="auto"[^>]*data-i18n="自动（跟随浏览器）"/.test(popupHtml) &&
+    /<option value="en">English<\/option>/.test(popupHtml) &&
+    /<option value="zh-CN">简体中文<\/option>/.test(popupHtml), "language select");
+}
+
+async function testLanguageSetting() {
+  section("界面语言设置与后台持久化");
+  var r1 = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { language: "en" } });
+  ok("保存英文设置后运行期切到英文",
+    r1 && r1.ok && r1.settings && r1.settings.language === "en" &&
+    store.settings.language === "en" && OJ.i18n.locale() === "en" &&
+    OJ.i18n.t("开始") === "Start" && OJ.PLATFORMS.luogu.name === "Luogu", {
+      res: r1 && r1.settings && r1.settings.language, locale: OJ.i18n.locale()
+    });
+  var r2 = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { language: "zh-CN" } });
+  ok("保存中文设置后运行期切回中文",
+    r2 && r2.ok && r2.settings.language === "zh-CN" &&
+    store.settings.language === "zh-CN" && OJ.i18n.locale() === "zh-CN" &&
+    OJ.i18n.t("开始") === "开始" && OJ.PLATFORMS.luogu.name === "洛谷", {
+      locale: OJ.i18n.locale(), luogu: OJ.PLATFORMS.luogu.name
+    });
+  var r3 = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { language: "auto" } });
+  ok("保存自动设置后跟随浏览器语言",
+    r3 && r3.ok && r3.settings.language === "auto" &&
+    store.settings.language === "auto" && OJ.i18n.preference() === "auto" &&
+    OJ.i18n.locale() === "zh-CN", { pref: OJ.i18n.preference(), locale: OJ.i18n.locale() });
+  var r4 = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { language: "fr-FR" } });
+  ok("非法语言设置归一化为 auto",
+    r4 && r4.ok && r4.settings.language === "auto" &&
+    store.settings.language === "auto" && OJ.i18n.preference() === "auto", {
+      lang: r4 && r4.settings && r4.settings.language
+    });
+  ok("设置清洗保留合法语言并回退 auto",
+    OJ.sanitizeSettings({ language: "zh-CN" }).language === "zh-CN" &&
+    OJ.sanitizeSettings({ language: "fr-FR" }).language === "auto");
 }
 
 (async function main() {
@@ -3277,7 +3363,8 @@ function testI18nRuntime() {
   await testAmoSignGuards();
   testBrowserManifests();
   testI18nResources();
-  testI18nRuntime();
+  await testI18nRuntime();
+  await testLanguageSetting();
   testScriptLoadingContracts();
   await testSyncDraft();
   testFirefoxScrollbar();

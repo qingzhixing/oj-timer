@@ -38,7 +38,7 @@ OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times probl
 
 Release notes are on [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases).
 
-The interface follows your browser language: English and Simplified Chinese are bundled, and other languages fall back to English.
+The interface follows your browser language by default: English and Simplified Chinese are bundled, and other languages fall back to English. You can also switch languages manually in Settings; options are shown in their own language.
 
 ## Features
 

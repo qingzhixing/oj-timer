@@ -42,12 +42,15 @@
         tabId: 1, at: Date.now() }
     },
     settings: { cfHandle: "qingzhixing", atcoderHandle: "qzx_coder", luoguUid: "153956",
-      autoPauseMinutes: 5, notify: true,
+      autoPauseMinutes: 5, notify: true, language: "auto",
       autoStartByPlatform: { codeforces: false, atcoder: false, luogu: false } }
   };
 
   var STUB = [
     'var store = window.__SAMPLE__;',
+    'var saved = null;',
+    'try { saved = JSON.parse(sessionStorage.getItem("__OJ_PREVIEW_SETTINGS__") || "null"); } catch (e) {}',
+    'if (saved) store.settings = Object.assign({}, store.settings, saved);',
     'var changeListeners = [];',
     'window.chrome = {',
     '  runtime: {',
@@ -56,6 +59,7 @@
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',
+    '        try { sessionStorage.setItem("__OJ_PREVIEW_SETTINGS__", JSON.stringify(store.settings)); } catch (e) {}',
     '        return Promise.resolve({ ok: true, state: "pending", settings: store.settings });',
     '      }',
     '      if (msg && msg.type === "editTimer") {',

@@ -459,6 +459,7 @@
 
   function renderSettings() {
     var s = state.settings;
+    if ($("language")) $("language").value = OJ.i18n.preference();
     $("showPill").checked = s.showPill !== false;
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
@@ -854,6 +855,7 @@
     return OJ.Msg.send({ type: OJ.Msg.SETTINGS_SAVE, settings: patch }).then(function (r) {
       if (r && r.ok && r.settings) state.settings = r.settings;
       if (r && r.ok) flash(OJ.i18n.t("已保存"));
+      return r;
     });
   }
 
@@ -1081,6 +1083,20 @@
       var minutes = OJ.normalizeAutoSyncMinutes(this.value);
       saveSettings({ autoSyncMinutes: minutes }).then(function () { return load(); });
     });
+    var language = $("language");
+    if (language) language.addEventListener("change", function () {
+      var sel = this;
+      var nextPref = OJ.i18n.normalizePreference(sel.value);
+      flushSave();
+      saveSettings({ language: nextPref }).then(function (r) {
+        if (r && r.ok) {
+          OJ.i18n.setPreference(nextPref);
+          location.reload();
+        } else {
+          sel.value = OJ.i18n.preference();
+        }
+      }).catch(function () { sel.value = OJ.i18n.preference(); });
+    });
 
     var autos = document.querySelectorAll("[data-auto]");
     for (var ai = 0; ai < autos.length; ai++) {
@@ -1172,6 +1188,10 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    OJ.i18n.init().then(initPopup);
+  });
+
+  function initPopup() {
     OJ.i18n.apply(document);
     buildOjToggles();
     bindTimeEditor();
@@ -1195,7 +1215,14 @@
     setInterval(tick, 500);
     ext.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
+      if (changes.settings) {
+        var nextPref = OJ.i18n.normalizePreference((changes.settings.newValue || {}).language);
+        if (nextPref !== OJ.i18n.preference()) {
+          location.reload();
+          return;
+        }
+      }
       if (changes.timers || changes.history || changes.settings || changes.ui || changes.sync) load();
     });
-  });
+  }
 })();

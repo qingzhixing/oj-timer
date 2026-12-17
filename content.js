@@ -93,6 +93,7 @@
     host.style.cssText = "all: initial !important; position: fixed !important; z-index: 2147483647 !important; right: 20px !important; bottom: 20px !important;";
     rootEl = host.attachShadow({ mode: "open" });
     rootEl.innerHTML = "<style>" + CSS + "</style>" + HTML;
+    OJ.i18n.apply(rootEl);
     document.documentElement.appendChild(host);
 
     els.pill = rootEl.getElementById("pill");
@@ -600,8 +601,23 @@
       if (area !== "local") return;
       if (changes.settings) {
         settings = OJ.mergeSettings(changes.settings.newValue || {});
+        var prevLocale = OJ.i18n.locale();
+        OJ.i18n.setPreference(settings.language);
         pollMs = Math.max(5000, (Number(settings.pollSeconds) || 10) * 1000);
         applyPillVisibility();
+        if (OJ.i18n.locale() !== prevLocale && rootEl) {
+          OJ.i18n.apply(rootEl);
+          render();
+          if (pendingAction) {
+            var conf = OJ.Timer.confirmFor(pendingAction);
+            if (conf) els.confirmText.textContent = conf.title + " " + conf.text;
+          }
+          if (panelOpen) {
+            OJ.readState().then(function (s) {
+              if (panelOpen) renderRecords(s);
+            }).catch(function () { /* 忽略 */ });
+          }
+        }
       }
       if (changes.timers) {
         var timers = changes.timers.newValue || {};

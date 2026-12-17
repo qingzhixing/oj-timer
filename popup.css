@@ -560,6 +560,7 @@ textarea {
 }
 .field.inline > span { margin-bottom: 0; }
 .field.inline select { width: 112px; }
+#language { width: 176px; }
 
 .switch {
   display: flex;

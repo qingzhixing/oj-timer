@@ -349,6 +349,9 @@ OJ.i18n = (function () {
     "这个 Gist 是公开的，请换成 secret Gist": "This Gist is public; use a secret Gist instead",
     "同步正在进行中": "Sync is already in progress",
     "请先填写 GitHub Token": "Enter a GitHub Token first",
+    "界面语言": "Interface language",
+    "自动（跟随浏览器）": "Auto (follow browser)",
+    "自动会跟随浏览器语言；手动选择后固定使用该语言。": "Auto follows your browser language; a manual choice stays fixed.",
   };
 
   function normalize(lang) {
@@ -374,7 +377,9 @@ OJ.i18n = (function () {
     return normalize(lang);
   }
 
+  var PREFERENCE = "auto";
   var LOCALE = detect();
+  var PLATFORM_SOURCE = null;
 
   function has(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -448,28 +453,90 @@ OJ.i18n = (function () {
     }
   }
 
+  function capturePlatforms() {
+    if (PLATFORM_SOURCE || typeof OJ === "undefined" || !OJ.PLATFORMS) return;
+    var P = OJ.PLATFORMS;
+    PLATFORM_SOURCE = {};
+    for (var id in P) {
+      if (!has(P, id)) continue;
+      var p = P[id];
+      var raw = {};
+      if (p.name) raw.name = p.name;
+      if (p.short) raw.short = p.short;
+      if (p.accountLabel) raw.accountLabel = p.accountLabel;
+      if (p.placeholder) raw.placeholder = p.placeholder;
+      if (p.hint) raw.hint = p.hint;
+      PLATFORM_SOURCE[id] = raw;
+    }
+  }
+
+  function applyPlatforms() {
+    capturePlatforms();
+    if (!PLATFORM_SOURCE || typeof OJ === "undefined" || !OJ.PLATFORMS) return;
+    var P = OJ.PLATFORMS;
+    var zh = LOCALE === "zh-CN";
+    for (var id in PLATFORM_SOURCE) {
+      if (!has(PLATFORM_SOURCE, id) || !P[id]) continue;
+      var p = P[id];
+      var raw = PLATFORM_SOURCE[id];
+      if (raw.name) p.name = message(raw.name, LOCALE);
+      if (raw.accountLabel) p.accountLabel = message(raw.accountLabel, LOCALE);
+      if (raw.placeholder) p.placeholder = message(raw.placeholder, LOCALE);
+      if (raw.hint) p.hint = message(raw.hint, LOCALE);
+      if (raw.short) p.short = id === "nowcoder" ? (zh ? "牛客" : "NC") : message(raw.short, LOCALE);
+    }
+  }
+
+  function normalizePreference(value) {
+    var s = String(value || "").toLowerCase().replace(/_/g, "-");
+    if (s === "en" || s.indexOf("en-") === 0) return "en";
+    if (s === "zh" || s === "zh-cn" || s === "zh-hans" || s === "zh-sg" || s.indexOf("zh-hans-") === 0) {
+      return "zh-CN";
+    }
+    return "auto";
+  }
+
+  function setPreference(pref) {
+    PREFERENCE = normalizePreference(pref);
+    LOCALE = PREFERENCE === "auto" ? detect() : PREFERENCE;
+    applyPlatforms();
+    return LOCALE;
+  }
+
+  var initPromise = null;
+  function init() {
+    if (initPromise) return initPromise;
+    initPromise = new Promise(function (resolve) {
+      var storage = null;
+      try {
+        if (typeof browser !== "undefined" && browser && browser.storage) storage = browser.storage;
+        else if (typeof chrome !== "undefined" && chrome && chrome.storage) storage = chrome.storage;
+      } catch (e) {}
+      if (!storage || !storage.local || typeof storage.local.get !== "function") {
+        resolve(LOCALE);
+        return;
+      }
+      Promise.resolve(storage.local.get({ settings: null })).then(function (raw) {
+        var s = raw && raw.settings;
+        setPreference(s && typeof s === "object" ? s.language : "auto");
+        resolve(LOCALE);
+      }).catch(function () { resolve(LOCALE); });
+    });
+    return initPromise;
+  }
+
+  applyPlatforms();
+
   return {
     t: t,
     tp: tp,
     apply: apply,
     locale: function () { return LOCALE; },
+    preference: function () { return PREFERENCE; },
+    setPreference: setPreference,
+    normalizePreference: normalizePreference,
+    init: init,
     normalize: normalize,
     EN: EN
   };
-})();
-
-(function localizePlatforms() {
-  if (!OJ.PLATFORMS) return;
-  var P = OJ.PLATFORMS;
-  var t = OJ.i18n.t;
-  var zh = OJ.i18n.locale() === "zh-CN";
-  for (var id in P) {
-    if (!Object.prototype.hasOwnProperty.call(P, id)) continue;
-    var p = P[id];
-    if (p.name) p.name = t(p.name);
-    if (p.accountLabel) p.accountLabel = t(p.accountLabel);
-    if (p.placeholder) p.placeholder = t(p.placeholder);
-    if (p.hint) p.hint = t(p.hint);
-    if (p.short) p.short = id === "nowcoder" ? (zh ? "牛客" : "NC") : t(p.short);
-  }
 })();

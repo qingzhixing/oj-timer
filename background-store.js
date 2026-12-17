@@ -15,6 +15,9 @@ function withStore(task) {
   var run = storeLock.then(async function () {
     var state = await readState();
     var result = await task(state);
+    if (OJ.i18n && typeof OJ.i18n.setPreference === "function") {
+      OJ.i18n.setPreference(state.settings && state.settings.language);
+    }
     await ext.storage.local.set({
       timers: state.timers,
       history: state.history,

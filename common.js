@@ -12,6 +12,15 @@ var OJ = (function () {
     return AUTO_SYNC_OPTIONS.indexOf(n) >= 0 ? n : 0;
   }
 
+  function normalizeLanguagePreference(value) {
+    var s = String(value || "").toLowerCase().replace(/_/g, "-");
+    if (s === "en" || s.indexOf("en-") === 0) return "en";
+    if (s === "zh" || s === "zh-cn" || s === "zh-hans" || s === "zh-sg" || s.indexOf("zh-hans-") === 0) {
+      return "zh-CN";
+    }
+    return "auto";
+  }
+
   var DEFAULT_SETTINGS = {
     cfHandle: "",
     atcoderHandle: "",
@@ -32,7 +41,8 @@ var OJ = (function () {
     pollSeconds: 10,
     notify: true,
     showPill: true,
-    autoSyncMinutes: 0
+    autoSyncMinutes: 0,
+    language: "auto"
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
@@ -108,11 +118,15 @@ var OJ = (function () {
   function readState() {
     return ext.storage.local.get(STATE_DEFAULTS).then(function (raw) {
       var st = raw || {};
+      var settings = mergeSettings(st.settings);
+      if (typeof OJ !== "undefined" && OJ.i18n && typeof OJ.i18n.setPreference === "function") {
+        OJ.i18n.setPreference(settings.language);
+      }
       return {
         timers: st.timers && typeof st.timers === "object" ? st.timers : {},
         history: Array.isArray(st.history) ? st.history : [],
         deletedHistory: Array.isArray(st.deletedHistory) ? st.deletedHistory : [],
-        settings: mergeSettings(st.settings),
+        settings: settings,
         ui: st.ui && typeof st.ui === "object" ? st.ui : {},
         sync: mergeSyncConfig(st.sync)
       };
@@ -172,6 +186,7 @@ var OJ = (function () {
       }
     });
     base.platformOrder = normalizePlatformOrder(base.platformOrder);
+    base.language = normalizeLanguagePreference(base.language);
     return base;
   }
 
@@ -1013,6 +1028,7 @@ var OJ = (function () {
     ext: ext,
     AUTO_SYNC_OPTIONS: AUTO_SYNC_OPTIONS,
     normalizeAutoSyncMinutes: normalizeAutoSyncMinutes,
+    normalizeLanguagePreference: normalizeLanguagePreference,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     PLATFORMS: PLATFORMS,
     mergeSettings: mergeSettings,

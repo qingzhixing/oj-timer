@@ -2,11 +2,11 @@
 
 > 状态：已定
 > 最后核对：2026-12-17
-> 影响文件：`manifest.json`、`.github/workflows/release.yml`
+> 影响文件：`manifest.json`、`version-name.txt`、`.github/workflows/release.yml`
 
 ## 一句话结论
 
-发布版本号改完后，不要相信 `git status`；必须用 `git diff` 和 `git diff --cached` 确认清单和 `version.json` 都真的进入提交，再打 tag。
+发布版本号改完后，不要相信 `git status`；必须用 `git diff` 和 `git diff --cached` 确认清单、`version-name.txt` 和 `version.json` 都真的进入提交，再打 tag。
 
 ## 背景
 
@@ -24,18 +24,18 @@
 
 ## 现行方案
 
-- 版本规则见 [语义化版本](../versioning.md)；发布前改共用清单 `manifest.json` 的 `version`，并同步 `version_name`（Firefox 包会移除该字段）；RC 形式为 `X.Y.Z-rc.N`，正式版为 `X.Y.Z`。
-- 正常路径：先 `git diff -- manifest.json version.json`，确认两个文件都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json version.json`，两个文件都必须出现。正式版的 `version.json` 必须与清单同版本。
+- 版本规则见 [语义化版本](../versioning.md)；发布前改共用清单 `manifest.json` 的 `version`，并同步 `version-name.txt` 的完整版本（Chrome 包会注入 `version_name`，Firefox 包不包含该字段）；RC 形式为 `X.Y.Z-rc.N`，正式版为 `X.Y.Z`。
+- 正常路径：先 `git diff -- manifest.json version-name.txt version.json`，确认 `manifest.json` 与 `version-name.txt` 都有版本行；再 `git add`，最后 `git diff --cached --stat -- manifest.json version-name.txt version.json`，这两个文件都必须出现；正式版还要确认 `version.json` 也在暂存区。正式版的 `version.json` 必须与清单同版本。
 - RC 不签名，只有正式版提交 AMO；`release.yml` 对 `-rc.N` 跳过签名，所以 RC 不占版本号。历史例外 `v1.4.0-rc.1` 曾签名并占掉 `1.4.0`，那次正式版改为 `1.4.1`。规则见 [Firefox 签名](firefox-signing.md) 与 [语义化版本](../versioning.md)。
-- 如果 `git diff --cached` 为空：先 `touch` 清单 `manifest.json` 和 `version.json` 再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
+- 如果 `git diff --cached` 为空：先 `touch` 清单 `manifest.json`、`version-name.txt` 和 `version.json` 再 `git add`；仍为空才检查文件大小、mtime，并用 `git hash-object` 验证内容 hash。不要在看不清暂存内容时提交发布。
 - 提交前跑 `node tests/run-tests.js` 和 `python scripts/package.py`；推送 main 等 CI 通过后，再打 annotated tag。
 - `release.yml` 会跑测试、打包、生成 `SHA256SUMS.txt`、`gh release create`；只有 `-rc.N` 会加 `--prerelease`。
-- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）→ `v1.5.0-rc.1`（`cbdb7a5`）→ `v1.5.0`（`80bd28a`）→ `v1.5.1-rc.1`（`f8c05ac`）→ `v1.5.1-rc.2`（`4ab1caf`）→ `v1.5.1-rc.3`（`a600990`）→ `v1.5.1`（`f08a7be`）→ `v1.5.2-rc.1`（`6fbc9af`）→ `v1.5.2`（`a6629e9`）→ `v1.6.0-rc.1`（`9b1c746`）→ `v1.6.0-rc.2`（`86e65f4`）→ `v1.6.0-rc.3`（`e07b516`）→ `v1.6.0-rc.4`（`aab8ba9`）→ `v1.6.0`（`52e3b5e`，正式版，含已签名 xpi）→ `v1.6.1`（`4cf5c28`，正式版，含已签名 xpi；直接发正式版，无 RC）。`v1.7.0-rc.1`（`8c506cc`）是误把未发布的 `1.6.0` 新功能当成新 MINOR 发布，资产 0 下载，Release 与 tag 已撤回，改发 `v1.6.0-rc.2`（`86e65f4`）；之后 `v1.7.0-rc.2`（`2d4e9a8`，prerelease，无 xpi）、`v1.7.0-rc.3`（`8b183aa`，prerelease，无 xpi，修复键盘焦点下标签外轮廓）、`v1.7.0-rc.4`（`008e56e`，prerelease，无 xpi，暂停计时改为灰色并取消阴影）与 `v1.7.0-rc.5`（`36c93f2`，prerelease，无 xpi，同步 AC 后清理旧计时器、同步摘要常驻）已发布；`v1.7.0`（`0718ca5`，正式版，非 prerelease，含已签名 xpi）已发布；`v1.8.0-rc.1`（`1c4698c`，prerelease，无 xpi）与 `v1.8.0-rc.2`（`1dc5740`，prerelease，无 xpi）与 `v1.8.0`（`0c420bd`，正式版，非 prerelease，含已签名 xpi）与 `v1.9.0-rc.1`（`8a29de4`，prerelease，无 xpi）已发布；`v1.9.0-rc.2`（`2f02e44`，prerelease，无 xpi）与 `v1.9.0`（`180f0a7`，正式版，非 prerelease，含已签名 xpi）已发布；`v1.9.1`（`6846ecd`，正式版，非 prerelease，含已签名 xpi；按用户指定直接发正式版，没有 RC）已发布；当前 `main` 清单版本是 `1.9.1`（共用清单的 `version_name` 也是 `1.9.1`；Firefox 包会移除 `version_name`）。
+- 标签不可移动：`v1.3.0` 固定在 `3478fbb`；`v1.3.1-rc.1` 到 `-rc.6` 分别固定在 `664dc67`、`5c631da`、`c5f27d0`、`3830007`、`456606b`、`cb53e15`。`v1.3.1` 正式版固定在 `05009c0`（`release/1.3.1` 分支）；之后依次是 `v1.3.2-rc.2`（`2e90fd4`）→ `v1.3.2`（`894bd3c`，无 xpi）→ `v1.3.3`（`d21bb0a`）→ `v1.4.0-rc.1`（`07546a5`）→ `v1.4.1`（`d3fa28d`）→ `v1.5.0-rc.1`（`cbdb7a5`）→ `v1.5.0`（`80bd28a`）→ `v1.5.1-rc.1`（`f8c05ac`）→ `v1.5.1-rc.2`（`4ab1caf`）→ `v1.5.1-rc.3`（`a600990`）→ `v1.5.1`（`f08a7be`）→ `v1.5.2-rc.1`（`6fbc9af`）→ `v1.5.2`（`a6629e9`）→ `v1.6.0-rc.1`（`9b1c746`）→ `v1.6.0-rc.2`（`86e65f4`）→ `v1.6.0-rc.3`（`e07b516`）→ `v1.6.0-rc.4`（`aab8ba9`）→ `v1.6.0`（`52e3b5e`，正式版，含已签名 xpi）→ `v1.6.1`（`4cf5c28`，正式版，含已签名 xpi；直接发正式版，无 RC）。`v1.7.0-rc.1`（`8c506cc`）是误把未发布的 `1.6.0` 新功能当成新 MINOR 发布，资产 0 下载，Release 与 tag 已撤回，改发 `v1.6.0-rc.2`（`86e65f4`）；之后 `v1.7.0-rc.2`（`2d4e9a8`，prerelease，无 xpi）、`v1.7.0-rc.3`（`8b183aa`，prerelease，无 xpi，修复键盘焦点下标签外轮廓）、`v1.7.0-rc.4`（`008e56e`，prerelease，无 xpi，暂停计时改为灰色并取消阴影）与 `v1.7.0-rc.5`（`36c93f2`，prerelease，无 xpi，同步 AC 后清理旧计时器、同步摘要常驻）已发布；`v1.7.0`（`0718ca5`，正式版，非 prerelease，含已签名 xpi）已发布；`v1.8.0-rc.1`（`1c4698c`，prerelease，无 xpi）与 `v1.8.0-rc.2`（`1dc5740`，prerelease，无 xpi）与 `v1.8.0`（`0c420bd`，正式版，非 prerelease，含已签名 xpi）与 `v1.9.0-rc.1`（`8a29de4`，prerelease，无 xpi）已发布；`v1.9.0-rc.2`（`2f02e44`，prerelease，无 xpi）与 `v1.9.0`（`180f0a7`，正式版，非 prerelease，含已签名 xpi）已发布；`v1.9.1`（`6846ecd`，正式版，非 prerelease，含已签名 xpi；按用户指定直接发正式版，没有 RC）已发布；当前 `main` 清单版本是 `1.9.1`（`version-name.txt` 也是 `1.9.1`；Chrome 包会注入 `version_name`，Firefox 包不包含 `version_name`）。
 
 ## 验证
 
 - `git diff --cached --check` 无空白错误；`git diff --cached --stat` 的文件数符合预期。
-- `git show :manifest.json` 的 `version` 等于 tag 基版本；`version_name` 等于完整版本（Firefox 包会移除该字段）。
+- `git show :manifest.json` 的 `version` 等于 tag 基版本；`git show :version-name.txt` 的完整版本等于 tag 去掉 `v` 后的版本（Chrome 包会注入 `version_name`，Firefox 包不包含该字段）。
 - `node tests/run-tests.js` 全部通过；`python scripts/package.py` 生成两个 zip；Release workflow 成功。RC 发布后核对 Release 页面是 prerelease、三个资产（chrome zip、firefox zip、`SHA256SUMS.txt`）都存在即可，不必每次都下载 zip 复算哈希；正式版、或打包脚本/清单有改动时，再下载并 `sha256sum -c`、核对包内 manifest。`v1.8.0-rc.2` 除核对 Release 元数据与 `SHA256SUMS.txt` 外，还下载两个 zip 执行 `sha256sum -c`，并读取包内 `manifest.json` 确认 `1.8.0` / `1.8.0-rc.2`。`v1.8.0` 正式版下载了 chrome zip、firefox zip、已签名 xpi 与 `SHA256SUMS.txt`，`sha256sum -c` 全部通过；两个 zip 的 manifest 都是 `1.8.0` / `1.8.0`，xpi 的 manifest 也是 `1.8.0` / `1.8.0`，共 80 个条目并含 `META-INF/mozilla.rsa`。`v1.9.0` 正式版下载了 chrome zip、firefox zip、已签名 xpi 与 `SHA256SUMS.txt`，`sha256sum -c` 全部通过；两个 zip 的 manifest 都是 `1.9.0` / `1.9.0`，xpi 的 manifest 也是 `1.9.0` / `1.9.0`，共 80 个条目并含 `META-INF/mozilla.rsa`。`v1.9.1` 正式版下载了 chrome zip、firefox zip、已签名 xpi 与 `SHA256SUMS.txt`，`sha256sum -c` 全部通过；Chrome zip 的 manifest 是 `1.9.1` / `1.9.1`，Firefox zip 与 xpi 的 manifest 是 `1.9.1`（无 `version_name`），xpi 共 80 个条目并含 `META-INF/mozilla.rsa`。
 - 默认关闭全部 OJ 后，商店平台截图必须给 preview 传 `only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing`，否则截到的是空状态；`store/build_assets.py` 已固定该参数。
 - 需要核对包内容时，Windows MSYS 没有 `unzip`，用 `python -c` + `zipfile` 读取 zip 内 manifest，不要只凭文件名判断版本。
@@ -43,7 +43,7 @@
 ## 下次不要
 
 - [ ] 不要把 `git status` 干净当成版本号已经暂存。
-- [ ] 不要只改或只提交 `manifest.json` / `version.json` 中的一个。
+- [ ] 不要只改或只提交 `manifest.json` / `version-name.txt` / `version.json` 中的一个。
 - [ ] 不要在清单未确认进入提交时打 tag；tag 是公开的，不能移动。
 - [ ] 不要把版本号提交和功能提交混在一起；发布提交只放清单。
 - [ ] 不要在 CI 失败时删 tag 重打；先修 main，再按新版本重新发布。唯一例外是 Release 在创建前失败且已确认 `gh release view <tag>` 为 not found，此时可把 tag 移到修复提交；`v1.5.0` 首次发布就是这样处理的（tag `b81029c` → `80bd28a`），但不要把它当成常规流程。

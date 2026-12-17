@@ -87,7 +87,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 1. 下载 oj-timer-&lt;version&gt;-firefox.xpi，用 Firefox 打开该文件并按提示安装。这个包已由 Mozilla AMO 签名，重启浏览器后仍然存在。
 2. 首次安装时 Firefox 会列出扩展会访问的数据（受支持题目页与对应 OJ 的提交记录），接受后才启用完整功能。
-3. 调试未发布的改动时，打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」；建议先运行 `python scripts/package.py`，再解压并加载生成的 Firefox 包里的 `manifest.json`（已移除 Chrome 专用字段）。也可直接选择仓库根目录的 `manifest.json`，但 Firefox 会提示忽略不支持的 `version_name`；临时载入在重启 Firefox 后会消失。
+3. 调试未发布的改动时，打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」；建议先运行 `python scripts/package.py`，再解压并加载生成的 Firefox 包里的 `manifest.json`（已移除 Chrome 专用字段）。也可直接选择仓库根目录的 `manifest.json`（根清单不含 Firefox 不支持的 `version_name`）；临时载入在重启 Firefox 后会消失。
 
 ## 快速开始
 

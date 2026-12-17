@@ -2589,9 +2589,15 @@ function testBrowserManifests() {
     manifest.background.scripts.indexOf("background.js") >= 0 &&
     manifest.browser_specific_settings && manifest.browser_specific_settings.gecko &&
     typeof manifest.browser_specific_settings.gecko.id === "string");
-  ok("共用清单保留 Chrome 版本与最低版本字段",
-    typeof manifest.version_name === "string" &&
+  ok("共用清单不含 Firefox 会警告的 version_name，保留最低版本字段",
+    !("version_name" in manifest) &&
     typeof manifest.minimum_chrome_version === "string");
+  var versionName = fs.existsSync(path.join(root, "version-name.txt"))
+    ? fs.readFileSync(path.join(root, "version-name.txt"), "utf8").trim()
+    : "";
+  ok("version-name.txt 提供完整版本且核心版本与清单一致",
+    versionName.length > 0 && versionName.split("-")[0] === manifest.version,
+    versionName);
   ok("不再保留拆分的浏览器清单文件",
     !fs.existsSync(path.join(root, "manifest.chrome.json")) &&
     !fs.existsSync(path.join(root, "manifest.firefox.json")));
@@ -2611,7 +2617,9 @@ function testBrowserManifests() {
     packageSource.indexOf('manifest.pop("browser_specific_settings", None)') >= 0 &&
     packageSource.indexOf('background.pop("service_worker", None)') >= 0 &&
     packageSource.indexOf('manifest.pop("version_name", None)') >= 0 &&
-    packageSource.indexOf('manifest.pop("minimum_chrome_version", None)') >= 0);
+    packageSource.indexOf('manifest.pop("minimum_chrome_version", None)') >= 0 &&
+    packageSource.indexOf('VERSION_NAME_FILE = "version-name.txt"') >= 0 &&
+    packageSource.indexOf('manifest["version_name"] = version_name()') >= 0);
 }
 
 function testUiCssContracts() {

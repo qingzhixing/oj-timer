@@ -134,7 +134,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - 标签名：`v` + 完整 SemVer，例如 `v1.3.2-rc.1`、`v1.3.2`。
 - 必须打 annotated tag，不打 lightweight tag。
 - 标签不可移动、不可删除后重打。发布错了就发下一个版本；如果只是文档错误，改 main 文档，不要动标签。
-- 标签指向的提交必须让 `manifest.json` 的 `version` 等于标签去掉 `v` 后的核心版本；RC 后缀只出现在共用清单的 `version_name` 和标签里（Firefox 包会移除 `version_name`）。Release workflow 会检查这一点。
+- 标签指向的提交必须让 `manifest.json` 的 `version` 等于标签去掉 `v` 后的核心版本；RC 后缀只出现在 `version-name.txt` 的完整版本和标签里（Chrome 包会把它注入 `manifest` 的 `version_name`，Firefox 包不包含 `version_name`）。Release workflow 会检查这一点。
 
 ## 5. 版本号出现的位置
 
@@ -142,7 +142,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 | 位置 | 字段/内容 | 说明 |
 | --- | --- | --- |
-| `manifest.json:4-5` | `version` / `version_name` | Chrome/Firefox 共用清单；`version` 只写核心版本，如 `1.3.2`；`version_name` 写完整版本，如 `1.3.2-rc.1`；两个 zip 内的清单由它按目标浏览器生成（Firefox 包移除 `version_name`，包内同名） |
+| `manifest.json:4` | `version` | Chrome/Firefox 共用清单的核心版本；只写核心版本，如 `1.3.2` |
+| `version-name.txt:1` | 完整版本 | 如 `1.3.2-rc.1`；`scripts/package.py` 校验核心版本与清单一致，并在 Chrome 包注入 `version_name`；Firefox 包不包含 `version_name` |
 | `popup.html:20` | `#ver` | 标题栏版本徽标，显示 `v1.3.2-rc.1` |
 | `popup.html:126` | `#projectVersion` | 设置页项目信息卡，显示完整版本 |
 | `tests/preview.html:17` | `SAMPLE.versionName` | 预览页默认版本 |
@@ -156,7 +157,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 | `docs/privacy.html:127` | “适用版本” | 不随每次发版改；只有隐私政策范围变化才改 |
 | `docs/screenshot-popup.png` | 截图内版本 | 由 headless Chrome 重新截图，不是手改 |
 | `store/assets/*.png` | 商店截图/宣传图内版本 | 由 `store/build_assets.py` 重新生成 |
-| `scripts/package.py` | 无硬编码 | 共用清单的 `version` 决定两个 zip 名，两个 zip 内的清单也由共用清单按目标浏览器生成，不用手改 |
+| `scripts/package.py` | 无硬编码 | 共用清单的 `version` 决定两个 zip 名，`version-name.txt` 的完整版本写入 Chrome 包的 `version_name`；两个 zip 内的清单由共用清单按目标浏览器生成，不用手改 |
 | `tests/run-tests.js:1241` | 备份测试夹具里的 `1.3.1` | 测试数据，不是发布面；除非夹具语义需要，不要为发版改它 |
 
 生成物 `dist/*.zip` 是构建产物，不进版本提交。
@@ -164,8 +165,8 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 ## 6. 发布检查清单
 
 1. **定版本**：按第 3 节判断 MAJOR/MINOR/PATCH；先写目标核心版本，再开 `-rc.1`。
-2. **改所有版本面**：按第 5 节逐项改；共用清单、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
-3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :version.json` 确认暂存内容，不要只看 `git status`。`1.4.1` → `1.5.0` 的 `version.json` 就是同尺寸改动，v1.5.0 首次打 tag 时因它没进提交而失败。
+2. **改所有版本面**：按第 5 节逐项改；共用清单、`version-name.txt`、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
+3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :version-name.txt`、`git show :version.json` 确认暂存内容，不要只看 `git status`。`1.4.1` → `1.5.0` 的 `version.json` 就是同尺寸改动，v1.5.0 首次打 tag 时因它没进提交而失败。
 4. **跑验证**：
    ```bash
    for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done
@@ -223,7 +224,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.7.0-rc.3` 已发布（提交 `8b183aa`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176004 B，sha256 `a0c42c76…`）、`oj-timer-1.7.0-firefox.zip`（2176133 B，sha256 `84897f68…`）与 `SHA256SUMS.txt`（185 B，sha256 `624c80a3…`），无 xpi；CI run 47618730576 与 Release run 47618799609 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.4` 已发布（提交 `008e56e`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176055 B，sha256 `7c2aff1d…`）、`oj-timer-1.7.0-firefox.zip`（2176183 B，sha256 `2b7af4ea…`）与 `SHA256SUMS.txt`（185 B，sha256 `b479a1c7…`），无 xpi；CI run 47624571403 与 Release run 47624709092 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.5` 已发布（提交 `36c93f2`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176594 B，sha256 `5f6a3781…`）、`oj-timer-1.7.0-firefox.zip`（2176722 B，sha256 `5452943b…`）与 `SHA256SUMS.txt`（185 B，sha256 `0412c055…`），无 xpi；CI run 47628118482 与 Release run 47628178857 均成功；按当前 RC 流程只核对 Release 元数据与三个资产。
-- 当前 `main` 清单版本 `1.9.1`（共用清单的 `version` 与 `version_name` 均为 `1.9.1`；打包时 Chrome 移除 `background.scripts` 等 Firefox 专用字段，Firefox 移除 `version_name` 等 Chrome 专用字段；含 Firefox 弹窗安全边距、同步输入草稿保留、Gist 设置同步、Firefox 自绘滚动条与统一清单等改动），`version.json` 指向 `v1.9.1`；`v1.9.1` 正式版已发布（2026-12-17），修复 Firefox 弹窗圆角裁切与关闭后输入草稿丢失，当时从 Firefox 清单移除 `version_name` 并补充 Firefox 临时加载说明；`v1.9.0` 正式版已发布（2026-12-15），汇总记录页统计视图与同题历史、记录页内明细/统计拨码切换、容量管理与胶囊/记录页交互打磨；`v1.9.0-rc.2` 是正式版前最后一个候选（2026-12-15），收尾统计布局与动作按钮语义色；`v1.9.0-rc.1` 已发布（2026-12-14），引入记录页统计视图、同题历史与 PB 及容量管理；`v1.8.0` 正式版已发布（2026-12-08），汇总自动同步、Gist ID 锁定、悬停提亮与点击复制，以及三行同步状态；`v1.8.0-rc.2` 是正式版前最后一个候选（2026-12-07），在 `-rc.1` 的自动同步基础上锁定已绑定的 Gist ID、保留悬停提亮与点击复制，并把同步状态拆成三行；`v1.8.0-rc.1` 已发布（2026-12-07），新增 Gist 自动同步（可选 5/15/30/60 分钟，默认关闭）与下次同步时间显示，手动同步会重新计时；`v1.7.0` 正式版已发布，汇总 `-rc.2` 到 `-rc.5` 的功能与修复；`v1.7.0-rc.4` 已发布，在 `-rc.3` 基础上把暂停计时改为灰色并取消文字阴影；`v1.7.0-rc.3` 已发布，在 `-rc.2` 基础上修复键盘焦点下顶部标签与平台标签的异常外轮廓；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
+- 当前 `main` 清单版本 `1.9.1`（共用清单的 `version` 与 `version-name.txt` 均为 `1.9.1`；打包时 Chrome 移除 `background.scripts` 等 Firefox 专用字段并注入 `version_name`，Firefox 移除 `version_name` 等 Chrome 专用字段；含 Firefox 弹窗安全边距、同步输入草稿保留、Gist 设置同步、Firefox 自绘滚动条与统一清单等改动），`version.json` 指向 `v1.9.1`；`v1.9.1` 正式版已发布（2026-12-17），修复 Firefox 弹窗圆角裁切与关闭后输入草稿丢失，当时从 Firefox 清单移除 `version_name` 并补充 Firefox 临时加载说明；`v1.9.0` 正式版已发布（2026-12-15），汇总记录页统计视图与同题历史、记录页内明细/统计拨码切换、容量管理与胶囊/记录页交互打磨；`v1.9.0-rc.2` 是正式版前最后一个候选（2026-12-15），收尾统计布局与动作按钮语义色；`v1.9.0-rc.1` 已发布（2026-12-14），引入记录页统计视图、同题历史与 PB 及容量管理；`v1.8.0` 正式版已发布（2026-12-08），汇总自动同步、Gist ID 锁定、悬停提亮与点击复制，以及三行同步状态；`v1.8.0-rc.2` 是正式版前最后一个候选（2026-12-07），在 `-rc.1` 的自动同步基础上锁定已绑定的 Gist ID、保留悬停提亮与点击复制，并把同步状态拆成三行；`v1.8.0-rc.1` 已发布（2026-12-07），新增 Gist 自动同步（可选 5/15/30/60 分钟，默认关闭）与下次同步时间显示，手动同步会重新计时；`v1.7.0` 正式版已发布，汇总 `-rc.2` 到 `-rc.5` 的功能与修复；`v1.7.0-rc.4` 已发布，在 `-rc.3` 基础上把暂停计时改为灰色并取消文字阴影；`v1.7.0-rc.3` 已发布，在 `-rc.2` 基础上修复键盘焦点下顶部标签与平台标签的异常外轮廓；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
 - 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 就继续当前核心版本的 `-rc.N`，加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR。新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 误发撤回后，`1.7.0` 线从 `-rc.2` 起，正式版 `1.7.0` 已发布；`1.8.0` 正式版已发布；`1.9.0` 与 `1.9.1` 正式版已发布，后续修复从 `1.9.2-rc.N` 起，新功能开 `1.10.0-rc.1`）。
 - 商店上架仍暂停；上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 

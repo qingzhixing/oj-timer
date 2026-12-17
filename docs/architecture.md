@@ -16,9 +16,9 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 - `popup-time-editor.js`、`popup-stats.js`、`popup-sync.js`、`popup-backup.js`：分别承载时间编辑器、统计、同步、备份与更新模块，挂到 `OJP`。
 
 ### 后台（Chrome service worker / Firefox background）
-- 仓库根 `manifest.json` 是 Chrome/Firefox 共用清单：同时声明 `background.service_worker: "background.js"`（Chrome 使用）与 `background.scripts`（Firefox 使用），并保留 Firefox 的 `browser_specific_settings`。`scripts/package.py` 打包时以它为源按目标浏览器剔除对方专用字段：Chrome 包移除 `background.scripts` 与 `browser_specific_settings`，Firefox 包移除 `background.service_worker`、`version_name` 与 `minimum_chrome_version`；zip 内清单都叫 `manifest.json`。
+- 仓库根 `manifest.json` 是 Chrome/Firefox 共用清单：同时声明 `background.service_worker: "background.js"`（Chrome 使用）与 `background.scripts`（Firefox 使用），并保留 Firefox 的 `browser_specific_settings`。`scripts/package.py` 打包时以它为源按目标浏览器剔除对方专用字段：Chrome 包移除 `background.scripts` 与 `browser_specific_settings` 并写入 `version-name.txt` 的完整 `version_name`，Firefox 包移除 `background.service_worker`、`version_name` 与 `minimum_chrome_version`；zip 内清单都叫 `manifest.json`。
 - Chrome 由 `background.js` 作为 service worker；它顶部在 `OJ` 未定义时用 `importScripts(...)` 加载其余后台依赖。
-- Firefox 读取 `background.scripts`，按顺序列出全部后台脚本；该清单也可直接在 about:debugging 作为临时附加组件加载（会提示忽略不支持的 `version_name`）。
+- Firefox 读取 `background.scripts`，按顺序列出全部后台脚本；根清单不含 `version_name`，该清单也可直接在 about:debugging 作为临时附加组件加载，不会有该字段警告。
 - 顺序：`common.js` → `common-*.js` → `polling.js` → `background-*.js`（字母序）→ `background.js`（最后）。
 - 后台文件共享顶层全局作用域（`ext`、`withStore`、`handleMessage` 等）；`background.js` 只负责引导与注册消息/事件监听，必须最后加载。
 

@@ -4,7 +4,7 @@
     python scripts/package.py
 
 产物：
-    dist/oj-timer-<version>-chrome.zip   manifest.json（由共用清单移除 Firefox 专用字段）
+    dist/oj-timer-<version>-chrome.zip   manifest.json（由共用清单移除 Firefox 专用字段，并注入 version_name）
     dist/oj-timer-<version>-firefox.zip  manifest.json（由共用清单移除 Chrome 专用字段）
 
 只打包运行期文件和许可证；tests/、scripts/、README.md 不进包，商店上传不需要它们。
@@ -16,6 +16,8 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
+# Chrome 完整版本（含 -rc.N）放在 version-name.txt；Firefox 不支持 version_name，根清单不包含它
+VERSION_NAME_FILE = "version-name.txt"
 
 # 运行期文件白名单：只有这些会进 zip
 COMMON_FILES = [
@@ -55,6 +57,16 @@ COMMON_FILES = [
 TARGETS = ("chrome", "firefox")
 
 
+def version_name():
+    path = ROOT / VERSION_NAME_FILE
+    if not path.is_file():
+        raise SystemExit("缺少文件：" + VERSION_NAME_FILE)
+    name = path.read_text(encoding="utf-8").strip()
+    if not re.match(r"^\d+(\.\d+){1,3}(?:-[0-9A-Za-z.-]+)?$", name):
+        raise SystemExit("%s 的版本不合法：%s" % (VERSION_NAME_FILE, name))
+    return name
+
+
 # Chrome 只接受 1-4 段点分整数版本号
 def check_versions():
     name = "manifest.json"
@@ -62,6 +74,9 @@ def check_versions():
     v = manifest["version"]
     if not re.match(r"^\d+(\.\d+){1,3}$", v):
         raise SystemExit("%s 的 version 不合法：%s（需 1-4 段点分数字）" % (name, v))
+    full = version_name()
+    if full.split("-", 1)[0] != v:
+        raise SystemExit("%s 的核心版本与 manifest.json 的 version 不一致：%s vs %s" % (VERSION_NAME_FILE, full, v))
     return v
 
 
@@ -72,6 +87,7 @@ def packaged_manifest(target):
     if target == "chrome":
         background.pop("scripts", None)
         manifest.pop("browser_specific_settings", None)
+        manifest["version_name"] = version_name()
     elif target == "firefox":
         background.pop("service_worker", None)
         manifest.pop("version_name", None)
@@ -117,6 +133,7 @@ def verify(path, target):
         assert background.get("service_worker") == "background.js", "background.service_worker 不符合预期"
         assert "scripts" not in background, "Chrome 包不能包含 background.scripts"
         assert "browser_specific_settings" not in manifest, "Chrome 包不能包含 gecko 配置"
+        assert manifest.get("version_name") == version_name(), "Chrome 包 version_name 不符合预期"
     else:
         assert isinstance(background.get("scripts"), list) and background["scripts"], "background.scripts 缺失"
         assert background["scripts"][-1] == "background.js", "background.scripts 必须以 background.js 收尾"

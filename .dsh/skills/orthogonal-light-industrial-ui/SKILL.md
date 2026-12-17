@@ -359,7 +359,31 @@ DOM 宿主只负责占位与接收事件，视觉完全由两个绝对定位伪�
 
 ---
 
-## 7. 交付前自检清单
+## 7. 表单控件焦点框（下拉框与文本输入框）
+
+下拉框与文本输入框在**鼠标点击**和键盘聚焦时都必须显示同一种“黑框”焦点，不能因为基础样式写了 `outline: none` 就在聚焦时没有反馈：
+
+- 覆盖控件：`<select>`（包括自定义容器里的下拉框，例如 `.statsSince select`）、`<input type="text">`、`<input type="password">`、`<textarea>`，以及按字符编辑的时间输入框（如 `.timeField`）。
+- 使用 `:focus`（不要只用 `:focus-visible`），保证鼠标点击即出现焦点框。
+- 焦点值：`border-color: #fcfcfc; outline: 2px solid #413f54; outline-offset: 0; box-shadow: inset 0 4px 0 #696d88;`。
+- 自定义容器里的下拉框，焦点规则要有足够的选择器优先级（例如 `.statsSince select:focus`），避免被后面基础样式的 `outline: none` 覆盖。
+- 复选框/开关等非文本控件仍使用现有的 `:focus-visible` 处理；禁用控件不参与焦点。
+
+```css
+select:focus,
+input[type="text"]:focus,
+input[type="password"]:focus,
+textarea:focus {
+  border-color: #fcfcfc;
+  outline: 2px solid #413f54;
+  outline-offset: 0;
+  box-shadow: inset 0 4px 0 #696d88;
+}
+```
+
+---
+
+## 8. 交付前自检清单
 
 每次编写或修改 UI 代码后，必须逐项确认：
 - [ ] 全局是否没有任何圆角（`border-radius: 0`）和模糊阴影？
@@ -370,3 +394,4 @@ DOM 宿主只负责占位与接收事件，视觉完全由两个绝对定位伪�
 - [ ] 激活标签页是否不绘制底部侧面，未激活标签页是否保留侧面？
 - [ ] 滚动条是否是正面色底、中央 `4u` 矩形短槽、槽四周 `1u` 白边且上下闭合，且滑块外轮廓包住顶面与 `2u` 侧面、接缝处没有横线？
 - [ ] 弹窗 / Toast / Tooltip 的侧面是否被外轮廓完整包住，没有用 `box-shadow: 0 Nu 0 side` 把侧面画到外框之外？
+- [ ] 下拉框和文本输入框在鼠标点击/聚焦时是否都有黑框焦点，而没有只写 `outline: none`？

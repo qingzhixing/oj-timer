@@ -3056,6 +3056,8 @@ function testUiCssContracts() {
     popupCss.indexOf("#viewHistory.mode-detail .statsOnly { display: none; }") >= 0 &&
     popupCss.indexOf("#viewHistory.mode-stats .detailOnly { display: none !important; }") >= 0 &&
     popupCss.indexOf("#viewStats") < 0);
+  ok("英文模式标签适配 96px 拨码开关",
+    popupCss.indexOf('html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }') >= 0);
   ok("统计滚动区与平台芯片栏留 5px 间隙且顶部内缩 4px",
     /\.statsScroll \{[^}]*gap: 5px;[^}]*margin-top: 5px;[^}]*padding: 4px 3px 0 0;[^}]*overflow-y: auto;/.test(popupCss) &&
     /\.statsSince \{[^}]*margin-top: 0;/.test(popupCss));

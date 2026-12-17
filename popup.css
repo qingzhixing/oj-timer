@@ -251,6 +251,8 @@ textarea {
 }
 .modeLabelDetail { left: 0; }
 .modeLabelStats { left: 46px; }
+/* 英文标签更宽：缩小 1px 并取消字距，保证 Details 在 46px 档位内不贴边。 */
+html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
 .modeSwitch[aria-checked="true"] .modeLabel { text-shadow: 0 1px 0 #382b4a; }
 .modeSwitch[aria-checked="false"] .modeLabelDetail,
 .modeSwitch[aria-checked="true"] .modeLabelStats {

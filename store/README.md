@@ -128,13 +128,13 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.11.0-rc.3（候选版待发布；尚未提交商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已手动提交，审核中）
+- 版本：1.11.0-rc.3（已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已手动提交，审核中）
 - 1.11.0-rc.1 新增：界面内置简体中文与英文并自动跟随浏览器语言（其他语言回退英文）；运行期全部用户可见文案、平台元数据与清单名称/描述本地化；同步摘要改为结构化本地化存储；新增英文 README、英文商店文案与 `store/assets/en/`
 - 1.11.0-rc.3 修复：设置页与统计栏的下拉框、输入框在鼠标悬停同排说明文字时也会触发黑色 hover 描边；现移除 `label` 关联，仅悬停控件本身时触发描边，无障碍名称由 `aria-labelledby` 保留
 - 1.11.0-rc.2 新增与修复：设置页语言默认 `auto` 自动跟随浏览器，可手动选 English / 简体中文（选项用母语名称，防止误切换后看不懂），手动选择持久化并同步到后台与内容脚本；英文模式开关标签缩小字号并取消字距，避免 `Details` 在 96px 拨码开关内贴边
 - 1.10.1 修复：胶囊本题记录面板重绘前先清空标题与列表，避免 AC 后 history 更新时重复追加标题、题号和记录行
 - 1.10.0 新增与修复：跨设备同步包含设置，按最近修改时间以较新一方为准；Firefox 弹窗滚动条改用自绘常显滚动条；统一下拉框样式；Firefox 清单不再包含 version_name；Firefox 数据收集声明补 `authenticationInfo`（GitHub Token）；AMO 从 unlisted 改为 listed 自动提交（首次 1.10.0 手动上传，已有版本或尚未上架自动跳过）
 - 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备（截图版本 v1.11.0-rc.3）
-- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 add-on（`9ff86a33a14a4d6ca905`）：1.10.0 已通过现有 add-on 的 Upload a New Version 切到 listed 并提交，审核中，不要新建；1.10.1 尚未上传：需在现有 add-on 手动上传 1.10.1，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.3 是本地候选，尚未提交商店或 AMO
+- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 add-on（`9ff86a33a14a4d6ca905`）：1.10.0 已通过现有 add-on 的 Upload a New Version 切到 listed 并提交，审核中，不要新建；1.10.1 尚未上传：需在现有 add-on 手动上传 1.10.1，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi，尚未提交商店或 AMO
 - Chrome / Edge 使用同一份 Chromium 包；两个 zip 的 `manifest.json` 都由仓库根共用清单按目标浏览器生成
 - Firefox 历史：`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本；`1.3.3` 到 `1.9.1` 一直为 unlisted；1.10.0 由维护者首次手动提交 listed（审核中），`v1.10.0` Release 的 AMO 自动提交因版本已存在按设计跳过，只发未签名 zip，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi；`v1.10.1` Release 的 AMO 自动提交因 add-on 尚未公开上架（匿名查询 HTTP 401）跳过，只发未签名 zip，需在现有 add-on 手动上传 1.10.1，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

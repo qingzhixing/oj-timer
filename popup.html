@@ -76,7 +76,7 @@
           </div>
           <div class="statsNav statsOnly" id="statsNav" role="tablist" aria-label="统计平台切换" data-i18n-aria-label="统计平台切换"></div>
           <div class="statsScroll statsOnly" id="statsScroll">
-            <label class="statsSince"><span data-i18n="时间范围">时间范围</span>
+            <div class="statsSince"><span data-i18n="时间范围">时间范围</span>
               <select id="statsSince" aria-label="统计时间范围" data-i18n-aria-label="统计时间范围">
                 <option value="1440" data-i18n="24 小时">24 小时</option>
                 <option value="4320" data-i18n="3 天">3 天</option>
@@ -88,7 +88,7 @@
                 <option value="525600" data-i18n="1 年">1 年</option>
                 <option value="all" data-i18n="全部">全部</option>
               </select>
-            </label>
+            </div>
             <div class="statsGrid" id="statsGrid">
               <div class="statCell"><span class="statLabel" data-i18n="AC 次数">AC 次数</span><span class="statValue" id="statAcs">–</span></div>
               <div class="statCell"><span class="statLabel" data-i18n="总用时">总用时</span><span class="statValue" id="statMs">–</span></div>
@@ -107,14 +107,14 @@
             <span class="hint" data-i18n="计时 / 记录 / 备份">计时 / 记录 / 备份</span>
           </div>
           <div class="form" id="settingsCard">
-            <label class="field inline">
-              <span data-i18n="界面语言">界面语言</span>
-              <select id="language">
+            <div class="field inline">
+              <span id="languageLabel" data-i18n="界面语言">界面语言</span>
+              <select id="language" aria-labelledby="languageLabel">
                 <option value="auto" data-i18n="自动（跟随浏览器）">自动（跟随浏览器）</option>
                 <option value="en">English</option>
                 <option value="zh-CN">简体中文</option>
               </select>
-            </label>
+            </div>
             <p class="formNote" data-i18n="自动会跟随浏览器语言；手动选择后固定使用该语言。">自动会跟随浏览器语言；手动选择后固定使用该语言。</p>
             <div class="formTitle" data-i18n="OJ 入口">OJ 入口</div>
             <div class="ojToggles" id="ojToggles"></div>
@@ -122,9 +122,9 @@
             <div class="formTitle" data-i18n="平台账号">平台账号</div>
             <div class="ojAccounts" id="ojAccounts"></div>
             <div class="formTitle" data-i18n="计时与通知">计时与通知</div>
-            <label class="field inline">
-              <span data-i18n="切到后台自动暂停">切到后台自动暂停</span>
-              <select id="autoPause">
+            <div class="field inline">
+              <span id="autoPauseLabel" data-i18n="切到后台自动暂停">切到后台自动暂停</span>
+              <select id="autoPause" aria-labelledby="autoPauseLabel">
                 <option value="0" data-i18n="关闭">关闭</option>
                 <option value="1" data-i18n="1 分钟">1 分钟</option>
                 <option value="3" data-i18n="3 分钟">3 分钟</option>
@@ -132,7 +132,7 @@
                 <option value="10" data-i18n="10 分钟">10 分钟</option>
                 <option value="30" data-i18n="30 分钟">30 分钟</option>
               </select>
-            </label>
+            </div>
             <label class="switch">
               <input type="checkbox" id="showPill">
               <span data-i18n="显示悬浮计时胶囊">显示悬浮计时胶囊</span>
@@ -158,27 +158,27 @@
             </div>
             <p class="formNote" data-i18n="只包含账号、平台开关与计时选项；导入会覆盖当前设置。">只包含账号、平台开关与计时选项；导入会覆盖当前设置。</p>
             <div class="formTitle" data-i18n="跨设备同步">跨设备同步</div>
-            <label class="field">
-              <span data-i18n="GitHub Token（只保存在本机）">GitHub Token（只保存在本机）</span>
-              <input type="password" id="syncToken" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub" data-i18n-placeholder="只保存在本机，不上传 GitHub">
-            </label>
+            <div class="field">
+              <span id="syncTokenLabel" data-i18n="GitHub Token（只保存在本机）">GitHub Token（只保存在本机）</span>
+              <input type="password" id="syncToken" aria-labelledby="syncTokenLabel" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub" data-i18n-placeholder="只保存在本机，不上传 GitHub">
+            </div>
             <div class="syncGistRow">
-              <label class="field">
-                <span data-i18n="Gist ID 或链接（留空则新建）">Gist ID 或链接（留空则新建）</span>
-                <input type="text" id="syncGist" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist" data-i18n-placeholder="留空会自动创建 secret gist">
-              </label>
+              <div class="field">
+                <span id="syncGistLabel" data-i18n="Gist ID 或链接（留空则新建）">Gist ID 或链接（留空则新建）</span>
+                <input type="text" id="syncGist" aria-labelledby="syncGistLabel" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist" data-i18n-placeholder="留空会自动创建 secret gist">
+              </div>
               <button class="ic" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" aria-label="在 GitHub 打开 Gist" data-i18n-title="同步创建 Gist 后可打开" data-i18n-aria-label="在 GitHub 打开 Gist" disabled></button>
             </div>
-            <label class="field">
-              <span data-i18n="自动同步">自动同步</span>
-              <select id="autoSync">
+            <div class="field">
+              <span id="autoSyncLabel" data-i18n="自动同步">自动同步</span>
+              <select id="autoSync" aria-labelledby="autoSyncLabel">
                 <option value="0" data-i18n="关闭">关闭</option>
                 <option value="5" data-i18n="每 5 分钟">每 5 分钟</option>
                 <option value="15" data-i18n="每 15 分钟">每 15 分钟</option>
                 <option value="30" data-i18n="每 30 分钟">每 30 分钟</option>
                 <option value="60" data-i18n="每 60 分钟">每 60 分钟</option>
               </select>
-            </label>
+            </div>
             <p class="formNote" data-i18n="仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。">仅在已连接 Gist 且本机有 Token 时生效；手动同步会重新计时。</p>
             <div class="dataActions">
               <button class="btn" id="syncRun" type="button" data-i18n="同步">同步</button>

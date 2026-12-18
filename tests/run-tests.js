@@ -2984,6 +2984,15 @@ function testUiCssContracts() {
     /\.backupText:hover:not\(:disabled\):not\(\[readonly\]\):not\(:focus\)/.test(popupCss) &&
     hoverRule && /outline: 2px solid var\(--edge\);/.test(hoverRule[0]) &&
     !/var\(--hi\)/.test(hoverRule[0]));
+  var labelBlocks = popupHtml.match(/<label\b[^>]*>[\s\S]*?<\/label>/g) || [];
+  ok("hover 描边控件不由 label 触发 hover",
+    labelBlocks.every(function (block) {
+      var inputs = block.match(/<input\b[^>]*>/g) || [];
+      return !/<select\b/.test(block) && !/<textarea\b/.test(block) &&
+        inputs.every(function (input) { return /type="checkbox"/.test(input); });
+    }) &&
+    !/<label\b[^>]*\bfor=/.test(popupHtml) &&
+    !/document\.createElement\("label"\);\s*label\.className = "ojHandle"/.test(popupJs));
   ok("胶囊时间 hover/按下/键盘焦点描边紧贴边框且按下不改内部阴影",
     /\.screen:hover \{ outline: 2px solid var\(--edge\); outline-offset: 0; \}/.test(contentJs) &&
     /\.screen:active \{ outline: 2px solid #413f54; outline-offset: 0; \}/.test(contentJs) &&

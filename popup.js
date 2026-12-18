@@ -805,20 +805,22 @@
       var body = document.createElement("div");
       body.className = "ojAccountBody";
       if (!meta.manualOnly) {
-        var label = document.createElement("label");
-        label.className = "ojHandle";
+        var handle = document.createElement("div");
+        handle.className = "ojHandle";
         var caption = document.createElement("span");
         caption.textContent = meta.accountLabel;
+        caption.id = "handleLabel-" + p;
         var input = document.createElement("input");
         input.type = "text";
         input.id = "handle-" + p;
         input.setAttribute("data-handle", p);
+        input.setAttribute("aria-labelledby", caption.id);
         input.autocomplete = "off";
         input.spellcheck = false;
         input.placeholder = handlePlaceholder(p);
-        label.appendChild(caption);
-        label.appendChild(input);
-        body.appendChild(label);
+        handle.appendChild(caption);
+        handle.appendChild(input);
+        body.appendChild(handle);
       } else {
         body.setAttribute("aria-hidden", "true");
       }

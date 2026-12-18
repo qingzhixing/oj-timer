@@ -30,7 +30,7 @@ ASSETS_EN = ASSETS / "en"
 PREVIEW = ROOT / "tests" / "preview.html"
 ICON = ROOT / "icons" / "icon128.png"
 
-VERSION = "1.11.0-rc.1"
+VERSION = "1.11.0-rc.2"
 
 BG = "#23232d"
 GRID = "#2a2a36"

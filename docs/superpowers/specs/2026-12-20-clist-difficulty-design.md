@@ -124,7 +124,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - rating 为 0/负数/NaN/Infinity 或 unrated 时不显示数字、不加 class，标题保持现有白色与阴影。
 - 当前题（`renderNow`）：给 `#nowTitle` 切换档位 class；在 `#nowPid` 后新增 `nowRatingSep` / `nowRating`（或等效 span），仅 rated 时显示 ` · <rating>`。每次只移除旧 `diff-*` class，不覆盖其他 class。
 - 记录行（`activeRow` / `histRow`）：给 `problemGrow` 生成的 `.title` 加档位 class；rated 时在 sub 的题号后（状态/相对时间之前）追加 ` · <rating>`；unrated 不加。空状态、计数等不变。
-- 着色与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位使用**深色高饱和**文字并加粗，取消数字自身的 text-shadow，确保在 `--recess: #9a9fb4` 上对比度达到 WCAG AA 正文 ≥4.5:1；候选色：gray `#30323f`、green `#14512a`、cyan `#0c4f5c`、blue `#143b82`、purple `#4a2675`、orange `#7a3d00`、red `#8e1c1c`，需在预览中核验后定稿。数字文本本身与颜色同时传达信息。
+- 着色与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位着色。用户反馈（m02569）后调整为更粗更亮：`font-weight: 900`、`-webkit-text-stroke: 0.35px currentColor`，配色 gray `#5a5e75`、green `#229c54`、cyan `#149cb3`、blue `#3568e5`、purple `#8a52dc`、orange `#d16b00`、red `#db3a3a`，保持 `text-shadow: none`。该配色在 `--recess: #9a9fb4` 上对比度低于 WCAG AA，以亮度优先；数字文本本身与颜色、粗体、描边共同传达信息。
 - 缓存更新：弹窗初始化时从 `storage.local` 读 `clistRatings` 到内存；监听 `storage.onChanged` 的 `clistRatings` 变化，更新内存后对已渲染的当前标题、列表标题/数字**就地**刷新，不重建操作按钮，避免打断编辑用时或确认气泡。重新渲染列表时从内存缓存读取。
 - 弹窗打开时调用 `clist:get` 取得安全摘要，决定是否启动补查；监听 `clistRuntime`（以及需要时的 `clistConfig`）变化，防抖刷新设置页状态行和补查条件。
 - 难度显示只覆盖“当前题 + 正在解题 + 首 40 条记录”；不改变旧记录 DOM 结构之外的行为，不涉及胶囊。

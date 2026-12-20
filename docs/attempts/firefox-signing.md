@@ -1,12 +1,12 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过）；`v1.10.0` 正式版已于 2026-12-17 发布，首次 listed 手动提交待审核，Release 暂无 xpi，审核通过后用 `sign-firefox.yml` 补挂；`v1.10.1` 正式版已于 2026-12-17 发布，AMO 自动提交因 add-on 尚未公开上架（匿名查询 HTTP 401）按设计跳过，Release 暂无 xpi，需在现有 add-on 手动上传 1.10.1，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂）
-> 最后核对：2026-12-17
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过）；`v1.10.0` 正式版已于 2026-12-17 发布，首次 listed 手动提交已于 2026-12-20 通过审核并公开上架；`v1.10.1` 正式版已于 2026-12-17 发布，AMO 自动提交因 add-on 当时尚未公开上架（匿名查询 HTTP 401）按设计跳过，Release 暂无 xpi，1.10.1 不再单独上传（由 1.11.0 覆盖））
+> 最后核对：2026-12-20
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
 
-Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.10.0 起改为 listed（公开上架）：1.10.0 已由维护者在 AMO 控制台用现有 add-on 的 Upload a New Version 上传 `dist/oj-timer-1.10.0-firefox.zip`，并在上传窗口把 On your own 改成 On this site（审核中）；之后正式版由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 提交 AMO listed。脚本先带 JWT 查该版本是否已存在（首次手动上传或重复运行会跳过），再匿名查 add-on 是否已公开上架（未上架会跳过），结果写入 `build/signed/.amo-sign-status`；脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。listed 版本要人工审核，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml`（`submit=false`）用 AMO API 把已签名 xpi 补挂到同一个 Release。发布 workflow 把 secrets 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，脚本同时接受 `AMO_JWT_*` 与 `WEB_EXT_*`，避免变量名错配后静默跳过签名。`v1.10.0` Release（run 50019962677）的自动提交因版本已存在按设计跳过（`skipped:version-exists`），只发未签名 zip；1.10.0 listed 审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi；`v1.10.1` Release（run 50053495368）的自动提交因 add-on 尚未公开上架（匿名查询 HTTP 401）按设计跳过，需在现有 add-on 手动上传 1.10.1，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。
+Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.10.0 起改为 listed（公开上架）：1.10.0 已由维护者在 AMO 控制台用现有 add-on 的 Upload a New Version 上传 `dist/oj-timer-1.10.0-firefox.zip`，并在上传窗口把 On your own 改成 On this site（已于 2026-12-20 通过审核并公开上架）；之后正式版由 `release.yml` 在打 tag 时用 `.github/scripts/amo-sign.mjs` 调用 `web-ext` 提交 AMO listed。脚本先带 JWT 查该版本是否已存在（首次手动上传或重复运行会跳过），再匿名查 add-on 是否已公开上架（未上架会跳过），结果写入 `build/signed/.amo-sign-status`；脚本把 JWT 有效期从 web-ext 默认的 300 秒缩短到 240 秒，避免 AMO 的 300 秒上限在秒边界上拒绝；缺凭据时降级为只发 zip，重签同一版本号必须先升版本。listed 版本要人工审核，签名不是即时的：`release.yml` 最多等 30 分钟，超时就只发 zip，之后手动运行 `sign-firefox.yml`（`submit=false`）用 AMO API 把已签名 xpi 补挂到同一个 Release。发布 workflow 把 secrets 映射成 `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`，脚本同时接受 `AMO_JWT_*` 与 `WEB_EXT_*`，避免变量名错配后静默跳过签名。`v1.10.0` Release（run 50019962677）的自动提交因版本已存在按设计跳过（`skipped:version-exists`），只发未签名 zip；1.10.0 listed 已于 2026-12-20 通过审核并公开上架；`v1.10.1` Release（run 50053495368）的自动提交因 add-on 当时尚未公开上架（匿名查询 HTTP 401）按设计跳过，1.10.1 不再单独上传（由 1.11.0 覆盖）。现在 add-on 已 public，`v1.11.0` 正式版会真正提交 listed；若 30 分钟内未返回签名包，之后用 `sign-firefox.yml`（`submit=false`）补挂 xpi。
 
 ## 背景
 
@@ -52,9 +52,9 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.
 
 1.10.0 手动提交后，带 JWT 的版本查询已能找到该版本，所以自动提交会跳过（2026-12-17 的 Release run 50019962677 即如此）；如果版本查询异常或未找到，匿名查询在审核公开前返回 401/403/404 也会跳过。版本号一旦被 AMO 占用（包括手动提交但尚未审核），后续重跑都会跳过。
 
-### 首次 listed 上架（1.10.0，已手动提交，审核中）
+### 首次 listed 上架（1.10.0，已通过审核并公开上架）
 
-现有 add-on 原为 unlisted（公开 API 匿名查询返回 401，hash `9ff86a33a14a4d6ca905`），2026-12-17 已由维护者按以下步骤手动提交 1.10.0 listed（审核中）。**不要重新 Submit a New Add-on**（会报 `Duplicate add-on ID found`）；以后用现有 add-on 升级版本：
+现有 add-on 原为 unlisted（公开 API 匿名查询返回 401，hash `9ff86a33a14a4d6ca905`），2026-12-17 已由维护者按以下步骤手动提交 1.10.0 listed，2026-12-20 通过审核并公开上架。**不要重新 Submit a New Add-on**（会报 `Duplicate add-on ID found`）；以后用现有 add-on 升级版本：
 
 1. 打开 addons.mozilla.org 开发者中心 → My Add-ons → OJ Timer → Manage Status & Versions → Upload a New Version。
 2. 在上传窗口顶部点 **Change**，把 **On your own (unlisted)** 改成 **On this site (listed)**；上传 `dist/oj-timer-1.10.0-firefox.zip`（不是 xpi）。

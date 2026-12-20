@@ -109,6 +109,7 @@
       state.sync = d.sync || OJ.SYNC_DEFAULTS;
       state.hasToken = !!(info && info.hasToken);
       render();
+      if (OJP.clist && typeof OJP.clist.onStateLoaded === "function") OJP.clist.onStateLoaded();
     }).catch(function () { /* 忽略 */ });
   }
 
@@ -224,7 +225,7 @@
     return row;
   }
 
-  function problemGrow(titleText, titleAttr, subText, subTitle) {
+  function problemGrow(titleText, titleAttr, subText, subTitle, key) {
     var grow = document.createElement("div");
     grow.className = "grow";
     var title = document.createElement("div");
@@ -233,10 +234,27 @@
     if (titleAttr) title.title = titleAttr;
     var sub = document.createElement("div");
     sub.className = "sub";
-    sub.textContent = subText || "";
+    if (Array.isArray(subText)) {
+      subText.forEach(function (part) {
+        if (part && typeof part === "object") {
+          if (part.ratingKey) {
+            var rating = document.createElement("span");
+            rating.className = "diffRating";
+            rating.setAttribute("data-clist-rating", part.ratingKey);
+            rating.hidden = true;
+            sub.appendChild(rating);
+          }
+          return;
+        }
+        sub.appendChild(document.createTextNode(String(part)));
+      });
+    } else {
+      sub.textContent = subText || "";
+    }
     if (subTitle) sub.title = subTitle;
     grow.appendChild(title);
     grow.appendChild(sub);
+    if (key && OJP.clist && typeof OJP.clist.decorateGrow === "function") OJP.clist.decorateGrow(grow, key);
     return grow;
   }
 
@@ -316,10 +334,10 @@
     var row = problemRow("item", t.status, t.key, t.url);
     var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
     var note = t.lastError ? OJ.i18n.t(" · 检测异常") : "";
-    var sub = platform + t.pid + " · " + OJ.Timer.statusText(t) + note;
-    if (t.lastError) sub += "：" + t.lastError;
+    var subParts = [platform + t.pid, { ratingKey: t.key }, " · " + OJ.Timer.statusText(t) + note];
+    if (t.lastError) subParts.push("：" + t.lastError);
     row.appendChild(problemGrow(t.title || t.pid,
-      t.pid + (t.title ? " · " + t.title : ""), sub, t.lastError || ""));
+      t.pid + (t.title ? " · " + t.title : ""), subParts, t.lastError || "", t.key));
 
     var dur = durationEl(OJ.elapsedMs(t), t.status);
     var durLine = document.createElement("div");
@@ -347,9 +365,9 @@
   function histRow(h, pbMarks) {
     var row = problemRow("item hist", "ac", h.key, h.url);
     var platform = (OJ.PLATFORMS[h.platform] || {}).name || h.platform;
-    var sub = platform + " · " + h.pid + " · " + OJ.fmtRel(h.acAt) + (h.manual ? OJ.i18n.t(" · 手动标记") : "");
+    var subParts = [platform + " · " + h.pid, { ratingKey: h.key }, " · " + OJ.fmtRel(h.acAt) + (h.manual ? OJ.i18n.t(" · 手动标记") : "")];
     row.appendChild(problemGrow(h.title || h.pid,
-      h.pid + (h.title ? " · " + h.title : ""), sub));
+      h.pid + (h.title ? " · " + h.title : ""), subParts, undefined, h.key));
 
     var dur = durationEl(h.durationMs, "ac");
     if (pbMarks && pbMarks[h.key + "@" + h.acAt]) {
@@ -391,6 +409,7 @@
     $("nowPlatform").textContent = platform.name;
     $("nowPid").textContent = cur.pid || "";
     $("nowTitle").textContent = cur.title || cur.pid || "";
+    if (OJP.clist && typeof OJP.clist.decorateNow === "function") OJP.clist.decorateNow(cur.key);
     $("nowState").textContent = OJ.Timer.statusText(t);
     $("nowState").dataset.status = t ? t.status : "idle";
 

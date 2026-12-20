@@ -29,6 +29,7 @@
       "common-icons.js",
       "common-timer.js",
       "polling.js",
+      "background-difficulty.js",
       "background-store.js",
       "background-sync.js",
       "background-poll.js",
@@ -77,7 +78,8 @@
     "https://ac.nowcoder.com/*",
     "https://www.acwing.com/*",
     "https://acwing.com/*",
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://clist.by/*"
   ],
   "minimum_chrome_version": "102",
   "browser_specific_settings": {

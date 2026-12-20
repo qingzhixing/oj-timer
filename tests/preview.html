@@ -74,6 +74,18 @@
     '      if (msg && msg.type === "sync:status") {',
     '        return Promise.resolve({ ok: true, hasToken: !!store.hasToken });',
     '      }',
+    '      if (msg && msg.type === "clist:get") {',
+    '        return Promise.resolve({ ok: true, enabled: !!store.clistEnabled, username: store.clistUsername || "", hasApiKey: !!store.clistHasKey, cache: store.clistCache || { rated: 0, unrated: 0 }, runtime: store.clistRuntime || { authFailed: false, backoffUntil: 0, lastError: "" } });',
+    '      }',
+    '      if (msg && msg.type === "clist:save") {',
+    '        if (msg.enabled !== undefined) store.clistEnabled = !!msg.enabled;',
+    '        if (msg.username !== undefined) store.clistUsername = String(msg.username).trim();',
+    '        if (msg.apiKey) store.clistHasKey = true;',
+    '        return Promise.resolve({ ok: true, enabled: !!store.clistEnabled, username: store.clistUsername || "", hasApiKey: !!store.clistHasKey, cache: store.clistCache || { rated: 0, unrated: 0 }, runtime: store.clistRuntime || { authFailed: false, backoffUntil: 0, lastError: "" } });',
+    '      }',
+    '      if (msg && msg.type === "clist:clearCredentials") { store.clistEnabled = false; store.clistUsername = ""; store.clistHasKey = false; return Promise.resolve({ ok: true, enabled: false, username: "", hasApiKey: false, cache: store.clistCache || { rated: 0, unrated: 0 }, runtime: store.clistRuntime || { authFailed: false, backoffUntil: 0, lastError: "" } }); }',
+    '      if (msg && msg.type === "clist:clearCache") { store.clistCache = { rated: 0, unrated: 0 }; store.clistRatings = { version: 1, entries: {} }; return Promise.resolve({ ok: true, enabled: !!store.clistEnabled, username: store.clistUsername || "", hasApiKey: !!store.clistHasKey, cache: store.clistCache, runtime: store.clistRuntime || { authFailed: false, backoffUntil: 0, lastError: "" } }); }',
+    '      if (msg && msg.type === "clist:ensure") { return Promise.resolve({ ok: true, queued: 0 }); }',
     '      if (msg && msg.type === "editHistory") {',
     '        for (var hi = 0; hi < store.history.length; hi++) {',
     '          if (store.history[hi].key === msg.key && Number(store.history[hi].acAt) === Number(msg.acAt)) {',
@@ -161,6 +173,22 @@
     SAMPLE.sync = SAMPLE.hasToken
       ? { gistId: "gist123", gistUrl: "https://gist.github.com/gist123", lastSyncAt: Date.now() - 60000, lastError: "" }
       : { gistId: "", gistUrl: "", lastSyncAt: 0, lastError: "" };
+  }
+  if (params.get("clistdifftest") === "1") {
+    SAMPLE.clistEnabled = true;
+    SAMPLE.clistUsername = "preview-user";
+    SAMPLE.clistHasKey = true;
+    SAMPLE.clistCache = { rated: 4, unrated: 1 };
+    SAMPLE.clistRuntime = { authFailed: false, backoffUntil: 0, lastError: "" };
+    SAMPLE.clistRatings = {
+      version: 1,
+      entries: {
+        "cf:1900A": { url: SAMPLE.timers["cf:1900A"].url, rating: 1200, status: "rated", fetchedAt: Date.now() },
+        "atc:abc350_c": { url: SAMPLE.history[0].url, rating: 1900, status: "rated", fetchedAt: Date.now() },
+        "cf:1899B": { url: SAMPLE.history[1].url, rating: 2500, status: "rated", fetchedAt: Date.now() },
+        "lg:P1046": { url: SAMPLE.history[2].url, rating: 1600, status: "rated", fetchedAt: Date.now() }
+      }
+    };
   }
   if (params.get("syncstatustest") === "1") {
     SAMPLE.hasToken = true;

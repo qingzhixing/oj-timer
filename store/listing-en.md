@@ -31,6 +31,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Interface language** — follows the browser language by default, with a manual switch in Settings; English and Simplified Chinese are bundled, and other languages fall back to English.
 - **Manual update check** — ask GitHub for the latest stable release from Settings; show the result and link to Releases, without downloading or installing anything automatically.
 - **Optional cross-device sync** — add your own GitHub token and manually or on a schedule write AC records, in-progress timers, and settings to a private Gist; settings merge by most recent modification time, and timers arrive paused on the other device. Click Sync on both devices to merge. The token stays on this device. Choose 5/15/30/60 minutes in Settings (off by default); scheduled sync runs only when a token is stored and a Gist is connected. There is no developer account system.
+- **Optional clist difficulty** — enter a clist.by username and API Key in Settings and enable the feature to show difficulty ratings for the current problem and recent records with rating-tier title colors. Off by default; credentials stay on this device and are excluded from backups, sync, and diagnostics. Ratings come from clist.by and may lag or be missing.
 
 ### Data and privacy
 
@@ -38,8 +39,9 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - Timers, AC records, and settings stay in local browser storage by default. Only when you click Sync or enable scheduled sync are AC records, in-progress timers, and settings written to a private Gist in your own GitHub account; settings merge by most recent modification time, and timers arrive paused.
 - Submission checks go only to the OJ site you are already using (AtCoder uses the public kenkoooo.com API); the extension never reads your password.
 - Manual or scheduled sync accesses api.github.com only when you click Sync or enable scheduled sync, using the token you entered to read and write your private Gist. The GitHub token stays on this device and is never included in backups or the Gist. Once connected with a stored token, the token field is locked; disconnect first to change it.
+- Only after you enable clist difficulty and enter a username and API Key does the extension access clist.by to look up ratings; it sends only the canonical problem URL and authentication header, never problem titles, timers, history, or other settings. The clist username, API Key, and difficulty cache stay on this device in plain text and are excluded from backups, sync, and diagnostics. Disabling the feature or clearing credentials stops new requests.
 - Only when you click Check for updates does the extension read a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback); only your IP address and browser user agent are sent, no timer or settings data, and the result is not stored.
-- The Firefox build declares collection of personally identifying information, browsing activity, and authentication information: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party; manual or scheduled sync also writes settings containing your OJ handle/UID and platform options to your own private Gist, and sends the GitHub token you entered to api.github.com for that sync.
+- The Firefox build declares collection of personally identifying information, browsing activity, and authentication information: submission checks send your OJ handle/UID and the problem or contest identifier only to the corresponding OJ (AtCoder uses kenkoooo.com), never to the developer or any other third party; manual or scheduled sync also writes settings containing your OJ handle/UID and platform options to your own private Gist, and sends the GitHub token you entered to api.github.com for that sync. If clist difficulty is enabled, the canonical problem URL and your clist username and API Key are sent to clist.by only to look up ratings; problem titles, timers, history, and other settings are not sent.
 - Note: Firefox's "browsing activity" category is broader than Chrome's "web browsing history" and covers visits to supported problem pages; the extension still does not collect full browsing history.
 - The clipboard is written only when you click Copy export. Pasted content is received only when you deliberately paste into the import box.
 - No remote code; every script ships inside the extension package.
@@ -73,6 +75,7 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |
 | `https://kenkoooo.com/*` | Read AtCoder's public submission API for AC detection. |
 | `https://api.github.com/*` | Read and write the user's private Gist only when the user clicks Sync or enables scheduled sync; no access otherwise. |
+| `https://clist.by/*` | Look up problem difficulty ratings only after the user enables clist difficulty and enters credentials; no new requests when disabled, after clearing credentials, or after authentication fails. |
 
 ## Remote code
 
@@ -80,14 +83,14 @@ No. The extension does not load or execute remotely hosted JavaScript or WebAsse
 
 ## Data disclosure (Chrome Web Store / Edge questionnaire)
 
-> All of this data is processed or stored locally by default; only a manual sync or an enabled scheduled sync writes AC records, in-progress timers, and settings to a private Gist in the user's own GitHub account. It is not uploaded to a developer server, sold, used for advertising or credit decisions, or used for anything unrelated to the single purpose.
+> All of this data is processed or stored locally by default; only a manual sync or an enabled scheduled sync writes AC records, in-progress timers, and settings to a private Gist in the user's own GitHub account, and only an enabled clist difficulty feature sends the canonical problem URL and clist username/API Key to clist.by to look up ratings. It is not uploaded to a developer server, sold, used for advertising or credit decisions, or used for anything unrelated to the single purpose.
 
 | Category | Involved | Explanation |
 | --- | --- | --- |
-| Website content | Yes | Reads the URL, title, problem ID, platform, and submission status on supported problem pages to identify the problem and detect AC. Processed locally. |
+| Website content | Yes | Reads the URL, title, problem ID, platform, and submission status on supported problem pages to identify the problem and detect AC. Processed locally by default; when clist difficulty is enabled, the canonical problem URL (not the title) is sent to clist.by for ratings. |
 | User activity | Yes | Timer state, elapsed time, and AC records; stored locally, and written to the user's own private Gist on manual or scheduled sync. |
-| Personally identifiable information | Yes | OJ handle/UID voluntarily entered by the user; stored locally and sent only to the corresponding OJ when checking submissions. It is also included in the user's own private Gist when settings are synced. |
-| Authentication information | Yes (optional) | An optional GitHub token entered by the user, stored locally and sent to api.github.com only for manual or scheduled private-Gist sync. OJ passwords are never read or stored. |
+| Personally identifiable information | Yes | OJ handle/UID and optional clist username voluntarily entered by the user; stored locally. OJ handles are sent only to the corresponding OJ when checking submissions and are included in the user's own private Gist when settings are synced; the clist username is sent to clist.by only when clist difficulty is enabled and is excluded from backups, sync, and diagnostics. |
+| Authentication information | Yes (optional) | Optional GitHub token and clist API Key entered by the user, both stored locally. The GitHub token is sent to api.github.com only for manual or scheduled private-Gist sync; the clist API Key is sent to clist.by only when clist difficulty is enabled (excluded from backups, sync, and diagnostics). OJ passwords are never read or stored. |
 | Financial and payment information | No | Not read. |
 | Health information | No | Not read. |
 | Location | No | Not read. |

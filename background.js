@@ -3,7 +3,7 @@
    依赖通过 importScripts（Chrome）或 manifest.json 的 background.scripts（Firefox）先加载。 */
 /* global OJ */
 if (typeof importScripts === "function" && typeof OJ === "undefined") {
-  importScripts("common.js", "common-backup.js", "common-i18n.js", "common-icons.js", "common-timer.js", "polling.js", "background-store.js", "background-sync.js", "background-poll.js");
+  importScripts("common.js", "common-backup.js", "common-i18n.js", "common-icons.js", "common-timer.js", "polling.js", "background-difficulty.js", "background-store.js", "background-sync.js", "background-poll.js");
 }
 
 var i18nReady = Promise.resolve(OJ.i18n && typeof OJ.i18n.init === "function" ? OJ.i18n.init() : null);
@@ -38,7 +38,12 @@ async function handleMessage(msg, sender) {
   await i18nReady;
   var tabId = sender && sender.tab ? sender.tab.id : null;
   switch (msg && msg.type) {
-    case "hello": return enterProblem(msg.problem, tabId, senderIsActive(sender));
+    case "hello": {
+      var helloActive = senderIsActive(sender);
+      var entered = await enterProblem(msg.problem, tabId, helloActive);
+      if (entered && entered.ok && helloActive) clistWarmProblem(msg.problem);
+      return entered;
+    }
     case "start": return startProblem(msg.problem, tabId, senderIsActive(sender));
     case "syncActive": return syncActiveTab();
     case "action": return applyAction(msg.key, msg.action);
@@ -55,6 +60,11 @@ async function handleMessage(msg, sender) {
     case OJ.Msg.SYNC_DISCONNECT: return disconnectGist();
     case OJ.Msg.SYNC_STATUS: return getSyncStatus();
     case OJ.Msg.UI_SAVE_PILL: return savePillUI(msg.pos);
+    case OJ.Msg.CLIST_GET: return clistHandleGet();
+    case OJ.Msg.CLIST_SAVE: return clistHandleSave(msg);
+    case OJ.Msg.CLIST_CLEAR_CREDENTIALS: return clistHandleClearCredentials();
+    case OJ.Msg.CLIST_CLEAR_CACHE: return clistHandleClearCache();
+    case OJ.Msg.CLIST_ENSURE: return clistHandleEnsure(msg);
     default: return { ok: false, error: "unknown message" };
   }
 }

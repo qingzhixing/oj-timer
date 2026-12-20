@@ -992,6 +992,21 @@ var OJ = (function () {
     return best;
   }
 
+  /* 题目难度档位：非正数/非有限数返回空字符串，阈值左闭右开。 */
+  function difficultyTier(rating) {
+    var n = Number(rating);
+    if (!isFinite(n) || n <= 0) return "";
+    var r = Math.round(n);
+    if (r <= 0) return "";
+    if (r < 1200) return "diff-gray";
+    if (r < 1400) return "diff-green";
+    if (r < 1600) return "diff-cyan";
+    if (r < 1900) return "diff-blue";
+    if (r < 2100) return "diff-purple";
+    if (r < 2400) return "diff-orange";
+    return "diff-red";
+  }
+
   /* ---------------- 共享消息 ---------------- */
 
   var Msg = {
@@ -1013,6 +1028,11 @@ var OJ = (function () {
     SYNC_STATUS: "sync:status",
     UI_SAVE_PILL: "ui:savePill",
     RELAY_FETCH: "relayFetch",
+    CLIST_GET: "clist:get",
+    CLIST_SAVE: "clist:save",
+    CLIST_CLEAR_CREDENTIALS: "clist:clearCredentials",
+    CLIST_CLEAR_CACHE: "clist:clearCache",
+    CLIST_ENSURE: "clist:ensure",
     send: function (msg) {
       try {
         var p = ext.runtime.sendMessage(msg);
@@ -1046,6 +1066,7 @@ var OJ = (function () {
     diagnosticsSnapshot: diagnosticsSnapshot,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
+    difficultyTier: difficultyTier,
     platformFromUrl: platformFromUrl,
     watchTarget: watchTarget,
     elapsedMs: elapsedMs,

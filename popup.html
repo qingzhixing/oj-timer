@@ -42,6 +42,8 @@
                 <span class="nowPlatform" id="nowPlatform"></span>
                 <span class="nowMetaSep" aria-hidden="true">·</span>
                 <span class="nowPid" id="nowPid"></span>
+                <span class="nowMetaSep" id="nowRatingSep" aria-hidden="true" hidden>·</span>
+                <span class="nowRating diffRating" id="nowRating" hidden></span>
               </div>
             </div>
             <div class="nowClock" id="nowClock" aria-live="off"></div>
@@ -187,6 +189,26 @@
             <p class="formNote" data-i18n="同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。">同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
             <p class="formNote" id="gistBudgetNote" hidden></p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
+            <div class="formTitle" data-i18n="clist 难度">clist 难度</div>
+            <label class="switch">
+              <input type="checkbox" id="clistEnabled">
+              <span data-i18n="启用 clist 难度标注">启用 clist 难度标注</span>
+            </label>
+            <div class="field">
+              <span id="clistUserLabel" data-i18n="clist.by 登录用户名">clist.by 登录用户名</span>
+              <input type="text" id="clistUsername" aria-labelledby="clistUserLabel" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="field">
+              <span id="clistApiKeyLabel" data-i18n="clist API Key（只保存在本机）">clist API Key（只保存在本机）</span>
+              <input type="password" id="clistApiKey" aria-labelledby="clistApiKeyLabel" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="输入 API Key" data-i18n-placeholder="输入 API Key">
+            </div>
+            <div class="dataActions">
+              <button class="btn" id="clistSave" type="button" data-i18n="保存">保存</button>
+              <button class="btn" id="clistClearCredentials" type="button" data-i18n="清除凭据">清除凭据</button>
+              <button class="btn" id="clistClearCache" type="button" data-i18n="清除缓存">清除缓存</button>
+            </div>
+            <p class="formNote" data-i18n="仅启用并填写用户名与 API Key 后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。">仅启用并填写用户名与 API Key 后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。</p>
+            <p class="backupStatus" id="clistStatus" role="status" aria-live="polite"></p>
             <div class="formTitle" data-i18n="反馈与诊断">反馈与诊断</div>
             <div class="dataActions">
               <button class="btn" id="exportDiagnostics" type="button" data-i18n="导出诊断信息">导出诊断信息</button>
@@ -303,6 +325,7 @@
   <script src="common-timer.js"></script>
   <script src="popup.js"></script>
   <script src="popup-backup.js"></script>
+  <script src="popup-clist.js"></script>
   <script src="popup-scrollbar.js"></script>
   <script src="popup-stats.js"></script>
   <script src="popup-sync.js"></script>

@@ -193,12 +193,24 @@ function stubFetch(url, options) {
   });
   return Promise.resolve().then(function () {
     if (!handler) throw new Error("no route for " + url);
-    var data = typeof handler === "function" ? handler(url, options) : handler;
+    return typeof handler === "function" ? handler(url, options) : handler;
+  }).then(function (data) {
     var status = data && typeof data === "object" && typeof data.__httpStatus === "number" ? data.__httpStatus : 200;
+    var headerMap = data && typeof data === "object" && data.__headers ? data.__headers : {};
     return {
       ok: status >= 200 && status < 300,
       status: status,
       url: url,
+      headers: {
+        get: function (name) {
+          var key = String(name).toLowerCase();
+          var found = null;
+          Object.keys(headerMap).forEach(function (k) {
+            if (String(k).toLowerCase() === key) found = String(headerMap[k]);
+          });
+          return found;
+        }
+      },
       json: function () { return Promise.resolve(data); },
       text: function () { return Promise.resolve(typeof data === "string" ? data : JSON.stringify(data)); }
     };
@@ -3336,6 +3348,331 @@ async function testLanguageSetting() {
     OJ.sanitizeSettings({ language: "fr-FR" }).language === "auto");
 }
 
+function waitForClist(fn, timeoutMs) {
+  var start = Date.now();
+  return new Promise(function (resolve) {
+    (function check() {
+      var value;
+      try { value = fn(); } catch (e) { value = false; }
+      if (value) return resolve(value);
+      if (Date.now() - start >= (timeoutMs || 1000)) return resolve(false);
+      setTimeout(check, 5);
+    })();
+  });
+}
+
+async function testClistDifficulty() {
+  section("clist 难度");
+  function reset() {
+    delete store.clistConfig;
+    delete store.clistRatings;
+    delete store.clistRuntime;
+    delete routes["https://clist.by/"];
+  }
+  function runtimeDefaults() {
+    store.clistRuntime = { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastError: "" };
+  }
+  function validUrl(n) {
+    return "https://codeforces.com/problemset/problem/" + n + "/A";
+  }
+  ok("clist 难度档位边界与颜色分级",
+    OJ.difficultyTier(100) === "diff-gray" &&
+    OJ.difficultyTier(1199) === "diff-gray" &&
+    OJ.difficultyTier(1200) === "diff-green" &&
+    OJ.difficultyTier(1399) === "diff-green" &&
+    OJ.difficultyTier(1400) === "diff-cyan" &&
+    OJ.difficultyTier(1599) === "diff-cyan" &&
+    OJ.difficultyTier(1600) === "diff-blue" &&
+    OJ.difficultyTier(1899) === "diff-blue" &&
+    OJ.difficultyTier(1900) === "diff-purple" &&
+    OJ.difficultyTier(2099) === "diff-purple" &&
+    OJ.difficultyTier(2100) === "diff-orange" &&
+    OJ.difficultyTier(2399) === "diff-orange" &&
+    OJ.difficultyTier(2400) === "diff-red" &&
+    OJ.difficultyTier(0) === "" && OJ.difficultyTier(-1) === "" &&
+    OJ.difficultyTier(NaN) === "" && OJ.difficultyTier(Infinity) === "" &&
+    OJ.difficultyTier("abc") === "", {
+      gray: OJ.difficultyTier(1199), green: OJ.difficultyTier(1200),
+      cyan: OJ.difficultyTier(1400), blue: OJ.difficultyTier(1600),
+      purple: OJ.difficultyTier(1900), orange: OJ.difficultyTier(2100),
+      red: OJ.difficultyTier(2400)
+    });
+  ok("clist 消息常量存在",
+    OJ.Msg.CLIST_GET === "clist:get" &&
+    OJ.Msg.CLIST_SAVE === "clist:save" &&
+    OJ.Msg.CLIST_CLEAR_CREDENTIALS === "clist:clearCredentials" &&
+    OJ.Msg.CLIST_CLEAR_CACHE === "clist:clearCache" &&
+    OJ.Msg.CLIST_ENSURE === "clist:ensure", OJ.Msg);
+
+  reset();
+  var g0 = await send({ type: "clist:get" });
+  ok("clist:get 默认关闭且返回安全摘要",
+    g0 && g0.ok === true && g0.enabled === false && g0.username === "" &&
+    g0.hasApiKey === false && g0.cache && g0.cache.rated === 0 && g0.cache.unrated === 0 &&
+    g0.runtime && g0.runtime.authFailed === false && g0.runtime.backoffUntil === 0 &&
+    g0.runtime.lastError === "" && g0.apiKey === undefined, g0);
+  var saved = await send({ type: "clist:save", enabled: true, username: " alice ", apiKey: " secret " });
+  ok("clist:save 清洗凭据并返回安全摘要，不写入设置",
+    saved && saved.ok && saved.enabled === true && saved.username === "alice" &&
+    saved.hasApiKey === true && saved.apiKey === undefined &&
+    store.clistConfig.apiKey === "secret" && !("clistConfig" in store.settings) &&
+    JSON.stringify(store.settings).indexOf("secret") < 0, { saved: saved, config: store.clistConfig });
+  var keep = await send({ type: "clist:save", username: "bob", apiKey: "" });
+  ok("clist:save 空 API Key 保持原值",
+    keep && keep.ok && keep.username === "bob" && keep.hasApiKey === true &&
+    store.clistConfig.apiKey === "secret", { keep: keep, config: store.clistConfig });
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  var calls = [];
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [{ url: validUrl(1), rating: 1600 }] };
+  };
+  var e1 = await send({ type: "clist:ensure", items: [
+    { key: "cf:2B", url: validUrl(1) },
+    { key: "cf:1A", url: validUrl(1) },
+    { key: "cf:1A", url: validUrl(1) },
+    { key: "bad", url: "https://example.com/problem/1" }
+  ] });
+  var got = await waitForClist(function () {
+    return store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["cf:1A"];
+  }, 1500);
+  ok("clist:ensure 校验 key/URL 且只排队一条",
+    e1 && e1.ok && e1.queued === 1 && calls.length === 1 && got, { e1: e1, calls: calls.length });
+  var reqUrl = (calls[0] && calls[0].url) || "";
+  var match = reqUrl.match(/url__regex=([^&]+)/);
+  var regexText = match ? decodeURIComponent(match[1]) : "";
+  ok("clist 请求使用规范 URL 锚定正则与 ApiKey 头",
+    reqUrl.indexOf("https://clist.by/api/v4/problem/?") === 0 &&
+    regexText === "^https://codeforces\\.com/problemset/problem/1/A/?$" &&
+    calls[0].options.headers.Authorization === "ApiKey alice:secret" &&
+    calls[0].options.credentials === "omit",
+    { reqUrl: reqUrl, regexText: regexText, headers: calls[0] && calls[0].options.headers });
+  ok("clist 响应写入 rated 缓存",
+    got && got.status === "rated" && got.rating === 1600 && got.url === validUrl(1), got);
+
+  runtimeDefaults();
+  var before = calls.length;
+  var e2 = await send({ type: "clist:ensure", items: [{ key: "cf:1A", url: validUrl(1) }] });
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  ok("clist rated 缓存命中不重复请求", e2 && e2.ok && e2.queued === 0 && calls.length === before, { e2: e2, calls: calls.length });
+
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [] };
+  };
+  runtimeDefaults();
+  var beforeU = calls.length;
+  var u1 = await send({ type: "clist:ensure", items: [{ key: "cf:2A", url: validUrl(2) }] });
+  var gotU = await waitForClist(function () {
+    return store.clistRatings.entries["cf:2A"];
+  }, 1500);
+  ok("clist 空响应记为 unrated",
+    u1 && u1.queued === 1 && gotU && gotU.status === "unrated" && gotU.rating === null, gotU);
+  runtimeDefaults();
+  var u2 = await send({ type: "clist:ensure", items: [{ key: "cf:2A", url: validUrl(2) }] });
+  await new Promise(function (resolve) { setTimeout(resolve, 30); });
+  ok("clist 未过期 unrated 不重复请求", u2.queued === 0 && calls.length === beforeU + 1, { u2: u2, calls: calls.length - beforeU });
+  store.clistRatings.entries["cf:2A"].fetchedAt = Date.now() - 7 * 24 * 3600 * 1000 - 1000;
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [{ url: validUrl(2), rating: 1300 }] };
+  };
+  runtimeDefaults();
+  var u3 = await send({ type: "clist:ensure", items: [{ key: "cf:2A", url: validUrl(2) }] });
+  var gotU2 = await waitForClist(function () {
+    return store.clistRatings.entries["cf:2A"] && store.clistRatings.entries["cf:2A"].status === "rated";
+  }, 1500);
+  ok("clist 过期 unrated 重新查询并更新",
+    u3 && u3.queued === 1 && gotU2 && store.clistRatings.entries["cf:2A"].rating === 1300,
+    store.clistRatings.entries["cf:2A"]);
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  calls = [];
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { __httpStatus: 429, __headers: { "Retry-After": "120" } };
+  };
+  var r429 = await send({ type: "clist:ensure", items: [{ key: "cf:5A", url: validUrl(5) }] });
+  var hit429 = await waitForClist(function () {
+    return store.clistRuntime && store.clistRuntime.lastError === "http_429";
+  }, 1000);
+  var rt = store.clistRuntime || {};
+  ok("clist 429 按 Retry-After 退避且不写缓存",
+    r429 && r429.queued === 1 && hit429 &&
+    rt.backoffUntil - Date.now() > 100000 && rt.backoffUntil - Date.now() <= 125000 &&
+    rt.authFailed === false &&
+    !(store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["cf:5A"]), rt);
+  var c429 = calls.length;
+  var rBlocked = await send({ type: "clist:ensure", items: [{ key: "cf:6A", url: validUrl(6) }] });
+  await new Promise(function (resolve) { setTimeout(resolve, 20); });
+  ok("clist 退避期间 ensure 不入队不发请求",
+    rBlocked && rBlocked.ok && rBlocked.queued === 0 && calls.length === c429, { rBlocked: rBlocked, calls: calls.length });
+
+  runtimeDefaults();
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { __httpStatus: 429 };
+  };
+  await send({ type: "clist:ensure", items: [{ key: "cf:6A", url: validUrl(6) }] });
+  var hit429b = await waitForClist(function () {
+    return store.clistRuntime && store.clistRuntime.lastError === "http_429";
+  }, 1000);
+  ok("clist 429 缺少 Retry-After 时默认退避约 60 秒",
+    hit429b && store.clistRuntime.backoffUntil - Date.now() > 50000 &&
+    store.clistRuntime.backoffUntil - Date.now() <= 65000, store.clistRuntime);
+
+  runtimeDefaults();
+  var pre401 = calls.length;
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { __httpStatus: 401 };
+  };
+  var r401 = await send({ type: "clist:ensure", items: [{ key: "cf:7A", url: validUrl(7) }] });
+  var hit401 = await waitForClist(function () {
+    return store.clistRuntime && store.clistRuntime.authFailed === true;
+  }, 1000);
+  ok("clist 401 停止队列并标记认证失败",
+    r401 && r401.queued === 1 && hit401 && store.clistRuntime.lastError === "http_401" &&
+    calls.length === pre401 + 1 &&
+    !(store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["cf:7A"]), store.clistRuntime);
+  var c401 = calls.length;
+  var r401b = await send({ type: "clist:ensure", items: [{ key: "cf:8A", url: validUrl(8) }] });
+  await new Promise(function (resolve) { setTimeout(resolve, 20); });
+  ok("clist 认证失败后 ensure 不入队", r401b.queued === 0 && calls.length === c401, r401b);
+  store.clistRuntime.lastRequestAt = 12345;
+  store.clistRuntime.backoffUntil = 67890;
+  var rs = await send({ type: "clist:save", username: "alice", apiKey: "" });
+  ok("clist 显式保存重置认证失败但保留限速时间",
+    rs && rs.ok && store.clistConfig.apiKey === "secret" &&
+    store.clistRuntime.authFailed === false && store.clistRuntime.lastError === "" &&
+    store.clistRuntime.lastRequestAt === 12345 && store.clistRuntime.backoffUntil === 67890, store.clistRuntime);
+
+  runtimeDefaults();
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { __httpStatus: 500 };
+  };
+  await send({ type: "clist:ensure", items: [{ key: "cf:9A", url: validUrl(9) }] });
+  var hit500 = await waitForClist(function () {
+    return store.clistRuntime && store.clistRuntime.lastError === "http_500";
+  }, 1000);
+  ok("clist 5xx 退避且不写缓存",
+    hit500 && store.clistRuntime.backoffUntil - Date.now() > 50000 &&
+    !(store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["cf:9A"]), store.clistRuntime);
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  var clock = 1000000000;
+  var oldDate = ctx.Date || Date;
+  ctx.Date = { now: function () { return clock; }, parse: Date.parse };
+  try {
+    runtimeDefaults();
+    calls = [];
+    var active = 0;
+    var maxActive = 0;
+    routes["https://clist.by/"] = function (url, options) {
+      var started = clock;
+      calls.push({ url: url, options: options, started: started });
+      active++;
+      if (active > maxActive) maxActive = active;
+      clock += 8000;
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          active--;
+          resolve({ objects: [
+            { url: validUrl(3), rating: 1500 },
+            { url: validUrl(4), rating: 1500 }
+          ] });
+        }, 5);
+      });
+    };
+    var eSp = await send({ type: "clist:ensure", items: [
+      { key: "cf:3A", url: validUrl(3) },
+      { key: "cf:4A", url: validUrl(4) }
+    ] });
+    var done = await waitForClist(function () {
+      var entries = store.clistRatings && store.clistRatings.entries;
+      return entries && entries["cf:3A"] && entries["cf:4A"];
+    }, 1500);
+    ok("clist 单飞且两次请求起点间隔至少 8000ms",
+      eSp && eSp.queued === 2 && done && calls.length === 2 && maxActive === 1 &&
+      calls[1].started - calls[0].started === 8000 &&
+      store.clistRuntime.lastRequestAt === calls[1].started,
+      { eSp: eSp, calls: calls.length, maxActive: maxActive,
+        starts: calls.map(function (c) { return c.started; }),
+        last: store.clistRuntime && store.clistRuntime.lastRequestAt });
+  } finally {
+    ctx.Date = oldDate;
+  }
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  store.clistRatings = { version: 1, entries: { "cf:1A": { url: validUrl(1), rating: 1600, status: "rated", fetchedAt: 1 } } };
+  var cc = await send({ type: "clist:clearCache" });
+  ok("clist:clearCache 清空评分缓存但保留凭据",
+    cc && cc.ok && cc.cache.rated === 0 && cc.cache.unrated === 0 &&
+    store.clistConfig.apiKey === "secret" && Object.keys(store.clistRatings.entries).length === 0,
+    { cc: cc, config: store.clistConfig });
+  store.clistRatings.entries["cf:1A"] = { url: validUrl(1), rating: 1600, status: "rated", fetchedAt: 1 };
+  store.clistRuntime = { lastRequestAt: 11111, backoffUntil: 22222, authFailed: true, lastError: "http_401" };
+  var cd = await send({ type: "clist:clearCredentials" });
+  ok("clist:clearCredentials 清凭据并关闭但保留缓存与限速时间",
+    cd && cd.ok && cd.enabled === false && cd.username === "" && cd.hasApiKey === false &&
+    store.clistConfig.enabled === false && store.clistConfig.username === "" && store.clistConfig.apiKey === "" &&
+    store.clistRatings.entries["cf:1A"].rating === 1600 &&
+    store.clistRuntime.lastRequestAt === 11111 && store.clistRuntime.backoffUntil === 22222 &&
+    store.clistRuntime.authFailed === false, { cd: cd, config: store.clistConfig, runtime: store.clistRuntime });
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  store.clistRatings = { version: 1, entries: {} };
+  for (var ci = 0; ci < 5000; ci++) {
+    store.clistRatings.entries["old:" + ci] = { url: "https://example.com/" + ci, rating: 1200, status: "rated", fetchedAt: ci + 1 };
+  }
+  routes["https://clist.by/"] = function () {
+    return { objects: [{ url: validUrl(10), rating: 1500 }] };
+  };
+  await send({ type: "clist:ensure", items: [{ key: "cf:10A", url: validUrl(10) }] });
+  var gotLim = await waitForClist(function () {
+    return store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["cf:10A"];
+  }, 1500);
+  ok("clist 缓存超过 5000 条时淘汰最旧条目",
+    gotLim && Object.keys(store.clistRatings.entries).length === 5000 &&
+    !store.clistRatings.entries["old:0"] && !!store.clistRatings.entries["old:1"],
+    { count: Object.keys(store.clistRatings.entries).length, hasOld0: !!store.clistRatings.entries["old:0"] });
+  reset();
+}
+
+function testClistUiContracts() {
+  section("clist 难度界面与隐私约定");
+  var readFile = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
+  var html = readFile("popup.html");
+  var css = readFile("popup.css");
+  var clistJs = readFile("popup-clist.js");
+  var manifest = readJsonFile("manifest.json");
+  var ids = ["clistEnabled", "clistUsername", "clistApiKey", "clistSave", "clistClearCredentials", "clistClearCache", "clistStatus", "nowRatingSep", "nowRating"];
+  ok("clist 设置区与当前题评分占位存在", ids.every(function (id) { return new RegExp('id="' + id + '"').test(html); }) && html.indexOf("popup-clist.js") >= 0);
+  var keyInput = (html.match(/<input[^>]*id="clistApiKey"[^>]*>/) || [""])[0];
+  ok("clist API Key 为密码框且不回填", /type="password"/.test(keyInput) && /autocomplete="off"/.test(keyInput) && !/\bvalue=/.test(keyInput) && /aria-labelledby="clistApiKeyLabel"/.test(keyInput));
+  var userInput = (html.match(/<input[^>]*id="clistUsername"[^>]*>/) || [""])[0];
+  ok("clist 用户名输入框用 aria-labelledby 关联标题", /aria-labelledby="clistUserLabel"/.test(userInput) && /<div class="field">\s*<span id="clistUserLabel"/.test(html));
+  ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist.by 登录用户名", "clist API Key（只保存在本机）", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }));
+  ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
+  var tiers = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];
+  ok("clist 档位样式完整且覆盖白色标题阴影", /\.diffRating\s*\{[^}]*font-weight:\s*800/.test(css) && tiers.every(function (tier) { return css.indexOf(".nowTitle.diff-" + tier) >= 0 && css.indexOf(".item .title.diff-" + tier) >= 0 && css.indexOf(".diffRating.diff-" + tier) >= 0; }) && (css.match(/\.diffRating\.diff-(gray|green|cyan|blue|purple|orange|red)\s*\{[^}]*text-shadow:\s*none/g) || []).length === 7);
+  ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);
+  var whitelist = readPackageWhitelist();
+  ok("clist 运行脚本进入打包白名单", whitelist.indexOf("background-difficulty.js") >= 0 && whitelist.indexOf("popup-clist.js") >= 0);
+  ok("clist 凭据与缓存不进入备份、同步、诊断模块", ["common-backup.js", "background-sync.js", "background-store.js", "popup-backup.js", "popup-sync.js", "popup-clist.js"].every(function (name) { return name === "popup-clist.js" || !/clist/i.test(readFile(name)); }));
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -3380,6 +3717,8 @@ async function testLanguageSetting() {
   await testSyncDraft();
   testFirefoxScrollbar();
   await testCapsuleRecordsRefresh();
+  await testClistDifficulty();
+  testClistUiContracts();
   testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

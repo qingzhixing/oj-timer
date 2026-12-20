@@ -80,7 +80,7 @@
 - [ ] 分类选 **Alerts & Updates**（AMO 当前没有 Productivity；第二分类可选 **Web Development**）
 - [ ] 截图用 `assets/screenshot-1-now-1280x800.png`、`assets/screenshot-2-stats-1280x800.png`、`assets/screenshot-3-backup-1280x800.png`（1280x800 可直接上传）
 - [ ] 审核说明：无远程代码、源码未压缩、无需 source upload；不收集遥测、无开发者后端
-- [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。
+- [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。启用 clist 难度后，题目规范 URL 与用户填写的 clist 用户名/API Key 会发送给 `clist.by` 仅用于查询难度评分；不发送题目标题、计时数据、历史用时或其他设置，clist 凭据与缓存只保存在本机，不进入备份、同步或诊断。
 
 ## 截图重新生成
 

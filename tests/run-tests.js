@@ -1999,6 +1999,196 @@ async function testGistSync() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testClistGistSync() {
+  section("跨设备同步：clist 难度缓存合并与 Gist 同步");
+  var loc = {
+    version: 1,
+    entries: {
+      "cf:1A": { url: "https://codeforces.com/problemset/problem/1/A", rating: 1500, status: "rated", fetchedAt: 100 },
+      "atc:x": { url: "https://atcoder.jp/contests/x/tasks/x_a", rating: null, status: "unrated", fetchedAt: 100 },
+      "lg:1": { url: "https://www.luogu.com.cn/problem/P1001", rating: 1200, status: "rated", fetchedAt: 500 }
+    }
+  };
+  var rem = {
+    version: 1,
+    entries: {
+      "cf:1A": { url: "https://codeforces.com/problemset/problem/1/A", rating: 1600, status: "rated", fetchedAt: 200 },
+      "atc:x": { url: "https://atcoder.jp/contests/x/tasks/x_a", rating: 1400, status: "rated", fetchedAt: 100 },
+      "cf:1B": { url: "https://codeforces.com/problemset/problem/1/B", rating: 1300, status: "rated", fetchedAt: 150 },
+      "bad": { url: "", rating: null, status: "weird", fetchedAt: 0 }
+    }
+  };
+  var cm = OJ.mergeSyncClistRatings(loc, rem);
+  ok("同步合并难度缓存：较新胜出、同时间 rated 优先",
+    cm.ratings.entries["cf:1A"].rating === 1600 &&
+    cm.ratings.entries["atc:x"].rating === 1400 &&
+    cm.ratings.entries["lg:1"].rating === 1200 &&
+    cm.ratings.entries["cf:1B"].rating === 1300 &&
+    !cm.ratings.entries.bad && cm.added === 1 && cm.updated === 2 &&
+    cm.invalid === 1 && cm.localCount === 3 && cm.remoteCount === 4, cm);
+  ok("同步合并难度缓存：不修改输入",
+    loc.entries["cf:1A"].rating === 1500 && loc.entries["atc:x"].status === "unrated", loc);
+  var oldTie = OJ.mergeSyncClistRatings(rem, {
+    version: 1,
+    entries: { "cf:1A": { url: "https://codeforces.com/problemset/problem/1/A", rating: 1500, status: "rated", fetchedAt: 200 } }
+  });
+  ok("同步合并难度缓存：同时间 rated 保留本地并跳过远端",
+    oldTie.ratings.entries["cf:1A"].rating === 1600 && oldTie.skipped === 1 && oldTie.updated === 0, oldTie);
+  var many = { version: 1, entries: {} };
+  for (var mi = 0; mi < 5000; mi++) {
+    many.entries["old:" + mi] = { url: "https://example.com/p/" + mi, rating: 1000, status: "rated", fetchedAt: mi + 1 };
+  }
+  var capped = OJ.mergeSyncClistRatings(many, {
+    version: 1,
+    entries: { "new:1": { url: "https://example.com/new", rating: 1900, status: "rated", fetchedAt: 9999999 } }
+  });
+  ok("同步合并难度缓存：按更新时间保留最新 5000 条",
+    Object.keys(capped.ratings.entries).length === 5000 && capped.ratings.entries["new:1"] &&
+    !capped.ratings.entries["old:0"] && capped.ratings.entries["old:1"], Object.keys(capped.ratings.entries).length);
+
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 1, history: [], timers: [],
+    clistRatings: {
+      version: 1,
+      entries: {
+        "cf:1A": rem.entries["cf:1A"],
+        "cf:1B": rem.entries["cf:1B"],
+        "atc:x": rem.entries["atc:x"]
+      }
+    }
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ url: url, method: method, body: opt && opt.body });
+    if (method === "POST") return { id: "gist-new", html_url: "https://gist.github.com/u/gist-new", public: false };
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+  store = {
+    settings: {}, history: [], timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok",
+    clistRatings: deepCopy(loc),
+    clistConfig: { enabled: true, username: "alice", apiKey: "secret-key" },
+    clistRuntime: { lastRequestAt: 123, backoffUntil: 0, authFailed: false, lastError: "" }
+  };
+  var created = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "" });
+  var postCall = calls.filter(function (c) { return c.method === "POST"; })[0];
+  var postedPayload = postCall && JSON.parse(postCall.body).files["oj-timer-sync.json"].content;
+  var posted = postedPayload && JSON.parse(postedPayload);
+  ok("创建 Gist 包含本机难度缓存且不含凭据",
+    created.ok === true && posted && posted.clistRatings &&
+    posted.clistRatings.entries["cf:1A"].rating === 1500 &&
+    posted.clistRatings.entries["atc:x"].status === "unrated" &&
+    postedPayload.indexOf("secret-key") === -1 &&
+    postedPayload.indexOf("clistConfig") === -1 &&
+    postedPayload.indexOf("clistRuntime") === -1,
+    posted && { clist: !!posted.clistRatings, text: postedPayload && postedPayload.slice(0, 120) });
+
+  calls.length = 0;
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  var patchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var patchPayload = patchCall && JSON.parse(patchCall.body).files["oj-timer-sync.json"].content;
+  var patch = patchPayload && JSON.parse(patchPayload);
+  ok("已有 Gist 合并难度缓存并回写",
+    synced.ok === true && synced.clistAdded === 1 && synced.clistUpdated === 2 &&
+    synced.clistInvalid === 0 &&
+    store.clistRatings.entries["cf:1A"].rating === 1600 &&
+    store.clistRatings.entries["atc:x"].rating === 1400 &&
+    store.clistRatings.entries["lg:1"].rating === 1200 &&
+    store.clistRatings.entries["cf:1B"].rating === 1300 &&
+    patch && patch.clistRatings && patch.clistRatings.entries["cf:1A"].rating === 1600 &&
+    patchPayload.indexOf("secret-key") === -1 && patchPayload.indexOf("clistConfig") === -1,
+    synced);
+  ok("同步后保留本地 clist 凭据与运行状态",
+    store.clistConfig.apiKey === "secret-key" && store.clistConfig.username === "alice" &&
+    store.clistRuntime.lastRequestAt === 123, { config: store.clistConfig, runtime: store.clistRuntime });
+
+  calls.length = 0;
+  remotePayload = { app: "OJ Timer", kind: "sync", version: 1, history: [], timers: [] };
+  var oldSync = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  var oldPatchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var oldPatch = oldPatchCall && JSON.parse(JSON.parse(oldPatchCall.body).files["oj-timer-sync.json"].content);
+  ok("旧 Gist 缺少难度缓存时保留本地并补写",
+    oldSync.ok === true && oldSync.clistAdded === 0 && oldSync.clistUpdated === 0 &&
+    oldPatch && oldPatch.clistRatings && oldPatch.clistRatings.entries["cf:1A"].rating === 1600 &&
+    store.clistRatings.entries["lg:1"].rating === 1200, oldSync);
+  delete routes["https://api.github.com/gists"];
+}
+
+async function testAiExportData() {
+  section("导出给 AI：统计、逐条记录与设置入口");
+  ok("AI 导出辅助函数已导出", typeof OJ.aiExportData === "function", typeof OJ.aiExportData);
+  if (typeof OJ.aiExportData !== "function") return;
+  var now = 1700000000000;
+  var hour = 3600000;
+  var day = 86400000;
+  var history = [
+    { key: "cf:new", platform: "codeforces", pid: "1A", title: "A. New", url: "https://codeforces.com/problemset/problem/1/A", durationMs: 3600000, acAt: now - hour, updatedAt: now - hour, manual: false },
+    { key: "atc:1", platform: "atcoder", pid: "abc350_c", title: "C - Sort", url: "https://atcoder.jp/contests/abc350/tasks/abc350_c", durationMs: 1800000, acAt: now - 2 * day, updatedAt: now - 2 * day, manual: false },
+    { key: "cf:old", platform: "codeforces", pid: "1B", title: "B. Old", url: "https://codeforces.com/problemset/problem/1/B", durationMs: 7200000, acAt: now - 60 * day, updatedAt: now - 60 * day, manual: true },
+    { key: "cf:future", platform: "codeforces", pid: "1C", title: "Future", durationMs: 1000, acAt: now + hour, updatedAt: now }
+  ];
+  var ratings = { version: 1, entries: {
+    "cf:new": { url: "https://codeforces.com/problemset/problem/1/A", rating: 1600, status: "rated", fetchedAt: now },
+    "atc:1": { url: "https://atcoder.jp/contests/abc350/tasks/abc350_c", rating: null, status: "unrated", fetchedAt: now },
+    "cf:old": { url: "https://codeforces.com/problemset/problem/1/B", rating: 1500, status: "rated", fetchedAt: now }
+  } };
+  var p7 = OJ.aiExportData(history, ratings, { minutes: 10080, now: now, appVersion: "1.12.0" });
+  ok("AI 导出格式与范围元数据",
+    p7.app === "OJ Timer" && p7.kind === "ai-data" && p7.version === 1 && p7.appVersion === "1.12.0" &&
+    p7.exportedAt === new Date(now).toISOString() && p7.range.minutes === 10080 &&
+    p7.range.from === new Date(now - 7 * day).toISOString() && p7.range.to === p7.exportedAt &&
+    Object.keys(p7).sort().join(",") === "app,appVersion,exportedAt,kind,range,records,stats,version", p7);
+  ok("AI 导出只含窗口内记录并附带难度评分",
+    p7.records.length === 2 && p7.records[0].key === "cf:new" && p7.records[0].rating === 1600 &&
+    p7.records[1].key === "atc:1" && p7.records[1].rating === null &&
+    p7.records[0].acAt === new Date(now - hour).toISOString() && p7.records[0].acAtMs === now - hour &&
+    p7.records[0].durationMs === 3600000 && p7.records[0].manual === false &&
+    p7.records[0].title === "A. New" && p7.records[0].url === "https://codeforces.com/problemset/problem/1/A" &&
+    Object.keys(p7.records[0]).sort().join(",") === "acAt,acAtMs,durationMs,key,manual,pid,platform,rating,title,updatedAt,url", p7.records);
+  ok("AI 导出统计只反映所选时间窗",
+    p7.stats.acs === 2 && p7.stats.problems === 2 && p7.stats.totalMs === 5400000 && p7.stats.avgMs === 2700000 &&
+    p7.stats.byPlatform.length === 2 &&
+    Object.keys(p7.stats).sort().join(",") === "acs,avgMs,buckets,byPlatform,problems,totalMs,unit", p7.stats);
+  var pAll = OJ.aiExportData(history, ratings, { minutes: null, now: now });
+  ok("AI 导出全部时间范围包含旧记录并排除未来记录",
+    pAll.range.minutes === null && pAll.range.from === null && pAll.records.length === 3 &&
+    pAll.records[2].key === "cf:old" && pAll.records[2].rating === 1500 && pAll.stats.acs === 3, pAll.range);
+  var text = JSON.stringify(p7);
+  ok("AI 导出不含提示词、设置或凭据字段",
+    !/"(prompt|instructions|settings|apiKey|token)"/i.test(text) &&
+    !Object.prototype.hasOwnProperty.call(p7, "prompt") && !Object.prototype.hasOwnProperty.call(p7, "settings"), text);
+
+  var readFile = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
+  var popupHtml = readFile("popup.html");
+  var backupJs = readFile("popup-backup.js");
+  var popupJsSrc = readFile("popup.js");
+  var aiSelect = /<select id="aiExportSince"[^>]*>([\s\S]*?)<\/select>/.exec(popupHtml);
+  var aiOptionsHtml = aiSelect ? aiSelect[1] : "";
+  var optionRe = /<option value="(10080|20160|43200|86400|129600|262800|525600|all)"/g;
+  var options = [];
+  var om;
+  while ((om = optionRe.exec(aiOptionsHtml))) options.push(om[1]);
+  ok("AI 导出提供独立时间范围下拉",
+    popupHtml.indexOf('id="aiExportSince"') >= 0 &&
+    options.join(",") === "10080,20160,43200,86400,129600,262800,525600,all" &&
+    /<option value="10080" selected/.test(aiOptionsHtml), options);
+  ok("AI 导出入口与按钮接线完整",
+    ["导出给 AI", "下载 AI 数据", "复制 AI 数据", "60 天", "90 天"].every(function (key) {
+      return popupHtml.indexOf('data-i18n="' + key + '"') >= 0;
+    }) &&
+    popupHtml.indexOf('id="exportAi"') >= 0 && popupHtml.indexOf('id="copyAi"') >= 0 &&
+    backupJs.indexOf("OJ.aiExportData") >= 0 && backupJs.indexOf("clistRatings") >= 0 &&
+    popupJsSrc.indexOf('$("exportAi").addEventListener("click", exportAiData)') >= 0 &&
+    popupJsSrc.indexOf('$("copyAi").addEventListener("click", copyAiData)') >= 0);
+}
+
 async function testAutoSyncAlarm() {
   section("自动同步闹钟");
   alarms = {};
@@ -3800,7 +3990,7 @@ function testClistUiContracts() {
   ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);
   var whitelist = readPackageWhitelist();
   ok("clist 运行脚本进入打包白名单", whitelist.indexOf("background-difficulty.js") >= 0 && whitelist.indexOf("popup-clist.js") >= 0);
-  ok("clist 凭据与缓存不进入备份、同步、诊断模块", ["common-backup.js", "background-sync.js", "background-store.js", "popup-backup.js", "popup-sync.js", "popup-clist.js"].every(function (name) { return name === "popup-clist.js" || !/clist/i.test(readFile(name)); }));
+  ok("clist 凭据与运行态不进入备份、同步、诊断模块", ["common-backup.js", "background-sync.js", "background-store.js", "popup-backup.js", "popup-sync.js"].every(function (name) { return !/apiKey|clistConfig|clistRuntime/i.test(readFile(name)); }));
 }
 
 (async function main() {
@@ -3827,6 +4017,8 @@ function testClistUiContracts() {
   await testBackupImportExport();
   testSyncResultSummary();
   await testGistSync();
+  await testClistGistSync();
+  await testAiExportData();
   await testAutoSyncAlarm();
   await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();

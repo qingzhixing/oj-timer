@@ -86,6 +86,8 @@
   function copyTimerData() { return OJP.copyTimerData.apply(OJP, arguments); }
   function exportSettings() { return OJP.exportSettings.apply(OJP, arguments); }
   function copySettings() { return OJP.copySettings.apply(OJP, arguments); }
+  function exportAiData() { return OJP.exportAiData.apply(OJP, arguments); }
+  function copyAiData() { return OJP.copyAiData.apply(OJP, arguments); }
   function bindBackupDrop() { return OJP.bindBackupDrop.apply(OJP, arguments); }
   function openBackupImport() { return OJP.openBackupImport.apply(OJP, arguments); }
   function closeBackupImport() { return OJP.closeBackupImport.apply(OJP, arguments); }
@@ -1164,6 +1166,8 @@
     $("importTimers").addEventListener("click", function () { openBackupImport("timer-data"); });
     $("exportSettings").addEventListener("click", exportSettings);
     $("copySettings").addEventListener("click", copySettings);
+    $("exportAi").addEventListener("click", exportAiData);
+    $("copyAi").addEventListener("click", copyAiData);
     $("importSettings").addEventListener("click", function () { openBackupImport("settings"); });
     $("syncRun").addEventListener("click", runSync);
     $("syncDisconnect").addEventListener("click", disconnectSync);

@@ -186,7 +186,7 @@
               <button class="btn" id="syncRun" type="button" data-i18n="同步">同步</button>
               <button class="btn" id="syncDisconnect" type="button" data-i18n="断开">断开</button>
             </div>
-            <p class="formNote" data-i18n="同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。">同步会合并 AC 记录、进行中的计时器与设置；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
+            <p class="formNote" data-i18n="同步会合并 AC 记录、进行中的计时器、设置与 clist 难度缓存（不含凭据）；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。">同步会合并 AC 记录、进行中的计时器、设置与 clist 难度缓存（不含凭据）；设置按最近修改时间以较新的一方为准。云端只保存最近 3000 条 AC 记录，换设备时同样只恢复这一批。计时器会以暂停状态恢复，Token 不写入备份或 Gist。</p>
             <p class="formNote" id="gistBudgetNote" hidden></p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
             <div class="formTitle" data-i18n="clist 难度">clist 难度</div>
@@ -204,8 +204,27 @@
               <button class="btn" id="clistClearCache" type="button" data-i18n="清除缓存">清除缓存</button>
             </div>
             <p class="formNote" data-i18n="在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。">在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。</p>
-            <p class="formNote" data-i18n="仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。">仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。</p>
+            <p class="formNote" data-i18n="仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或 AI 导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。">仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或 AI 导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。</p>
             <p class="backupStatus" id="clistStatus" role="status" aria-live="polite"></p>
+            <div class="formTitle" data-i18n="导出给 AI">导出给 AI</div>
+            <div class="field">
+              <span id="aiExportSinceLabel" data-i18n="时间范围">时间范围</span>
+              <select id="aiExportSince" aria-labelledby="aiExportSinceLabel">
+                <option value="10080" selected data-i18n="7 天">7 天</option>
+                <option value="20160" data-i18n="14 天">14 天</option>
+                <option value="43200" data-i18n="30 天">30 天</option>
+                <option value="86400" data-i18n="60 天">60 天</option>
+                <option value="129600" data-i18n="90 天">90 天</option>
+                <option value="262800" data-i18n="半年">半年</option>
+                <option value="525600" data-i18n="1 年">1 年</option>
+                <option value="all" data-i18n="全部">全部</option>
+              </select>
+            </div>
+            <div class="dataActions">
+              <button class="btn" id="exportAi" type="button" data-i18n="下载 AI 数据">下载 AI 数据</button>
+              <button class="btn" id="copyAi" type="button" data-i18n="复制 AI 数据">复制 AI 数据</button>
+            </div>
+            <p class="formNote" data-i18n="只包含所选时间范围内的统计与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。">只包含所选时间范围内的统计与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。</p>
             <div class="formTitle" data-i18n="反馈与诊断">反馈与诊断</div>
             <div class="dataActions">
               <button class="btn" id="exportDiagnostics" type="button" data-i18n="导出诊断信息">导出诊断信息</button>

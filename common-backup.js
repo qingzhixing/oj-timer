@@ -7,6 +7,7 @@
   var SYNC_HISTORY_LIMIT = OJ.SYNC_HISTORY_LIMIT;
   var SYNC_TIMER_LIMIT = OJ.SYNC_TIMER_LIMIT;
   var SYNC_DELETED_LIMIT = OJ.SYNC_DELETED_LIMIT;
+  var SYNC_CLIST_LIMIT = 5000;
   var mergeSettings = OJ.mergeSettings;
   var PLATFORMS = OJ.PLATFORMS;
   var normalizePlatformOrder = OJ.normalizePlatformOrder;
@@ -390,6 +391,78 @@
     };
   }
 
+  function normalizeSyncClistEntry(raw, key) {
+    if (!key || !backupSafeKey(key) || key.length > 200) return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var url = backupText(raw.url, 1000).trim();
+    if (!/^https?:\/\//i.test(url)) return null;
+    var status = raw.status === "rated" || raw.status === "unrated" ? raw.status : "";
+    if (!status) return null;
+    var fetchedAt = backupNumber(raw.fetchedAt, 0);
+    if (!isFinite(fetchedAt) || fetchedAt <= 0) return null;
+    var rating = null;
+    if (status === "rated") {
+      var n = Number(raw.rating);
+      if (!isFinite(n) || n <= 0) return null;
+      rating = Math.round(n);
+    }
+    return { url: url, rating: rating, status: status, fetchedAt: Math.floor(fetchedAt) };
+  }
+
+  function clistEntriesOf(raw) {
+    var entries = raw && typeof raw === "object" && !Array.isArray(raw) ? raw.entries : null;
+    return entries && typeof entries === "object" && !Array.isArray(entries) ? entries : {};
+  }
+
+  /** 合并两端的 clist 难度缓存：同一题取 fetchedAt 较新的一条，同时间 rated 优先；保留本地独有并限制总量。 */
+  function mergeSyncClistRatings(localRatings, remoteRatings) {
+    var local = clistEntriesOf(localRatings);
+    var remote = clistEntriesOf(remoteRatings);
+    var localKeys = Object.keys(local);
+    var remoteKeys = Object.keys(remote);
+    var out = Object.create(null);
+    localKeys.forEach(function (key) {
+      var e = normalizeSyncClistEntry(local[key], key);
+      if (e) out[key] = e;
+    });
+    var added = 0;
+    var updated = 0;
+    var skipped = 0;
+    var invalid = 0;
+    remoteKeys.forEach(function (key) {
+      var e = normalizeSyncClistEntry(remote[key], key);
+      if (!e) { invalid++; return; }
+      var cur = out[key];
+      if (!cur) {
+        out[key] = e;
+        added++;
+        return;
+      }
+      if (e.fetchedAt > cur.fetchedAt || (e.fetchedAt === cur.fetchedAt && cur.status === "unrated" && e.status === "rated")) {
+        out[key] = e;
+        updated++;
+      } else {
+        skipped++;
+      }
+    });
+    var keys = Object.keys(out);
+    if (keys.length > SYNC_CLIST_LIMIT) {
+      keys.sort(function (a, b) { return out[a].fetchedAt - out[b].fetchedAt; });
+      keys.slice(0, keys.length - SYNC_CLIST_LIMIT).forEach(function (key) { delete out[key]; });
+    }
+    var entries = {};
+    Object.keys(out).forEach(function (key) { entries[key] = out[key]; });
+    return {
+      ratings: { version: 1, entries: entries },
+      added: added,
+      updated: updated,
+      skipped: skipped,
+      invalid: invalid,
+      localCount: localKeys.length,
+      remoteCount: remoteKeys.length
+    };
+  }
+
   function isSyncTimerActive(status) {
     return status === "running" || status === "paused";
   }
@@ -523,7 +596,7 @@
   /** 提取可重算摘要的字段，供语言切换后重新生成摘要。 */
   function syncResultSummaryData(res) {
     res = res && typeof res === "object" ? res : {};
-    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount"];
+    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount", "clistAdded", "clistUpdated", "clistSkipped", "clistInvalid", "clistCount"];
     var out = {};
     var any = false;
     keys.forEach(function (k) {
@@ -551,9 +624,13 @@
     if (res.historyUpdated) parts.push(tr("更新 {n} 条 AC", { n: res.historyUpdated }));
     if (res.historyDeleted) parts.push(tr("删除 {n} 条 AC", { n: res.historyDeleted }));
     if (res.historyInvalid) parts.push(tr("跳过 {n} 条损坏记录", { n: res.historyInvalid }));
+    if (res.clistAdded) parts.push(tr("新增 {n} 条难度缓存", { n: res.clistAdded }));
+    if (res.clistUpdated) parts.push(tr("更新 {n} 条难度缓存", { n: res.clistUpdated }));
+    if (res.clistInvalid) parts.push(tr("跳过 {n} 条损坏难度缓存", { n: res.clistInvalid }));
     if (!parts.length) parts.push(tr("已是最新"));
     if (res.timerCount != null) parts.push(tr("共 {n} 个进行中", { n: res.timerCount }));
     if (res.historyCount != null) parts.push(tr("共 {n} 条 AC", { n: res.historyCount }));
+    if (res.clistCount) parts.push(tr("共 {n} 条难度缓存", { n: res.clistCount }));
     return parts.join(" · ");
   }
 
@@ -696,7 +773,70 @@
     };
   }
 
+  /** 导出给 AI 的纯数据：只含所选时间窗的统计与逐条 AC 记录，不含提示词、设置或凭据。 */
+  function aiExportData(history, ratings, opts) {
+    var options = opts || {};
+    var now = Number(options.now);
+    if (!isFinite(now)) now = Date.now();
+    var minutes = options.minutes == null || options.minutes === "" || options.minutes === "all" ? null : Number(options.minutes);
+    if (minutes != null && (!isFinite(minutes) || minutes <= 0)) minutes = null;
+    var rows = OJ.historyInWindow(history, { minutes: minutes, now: now });
+    var entries = clistEntriesOf(ratings);
+    var records = rows.map(function (h) {
+      var at = Number(h.acAt);
+      var rating = null;
+      var cached = entries[h.key];
+      if (cached && cached.status === "rated") {
+        var n = Number(cached.rating);
+        if (isFinite(n) && n > 0) rating = Math.round(n);
+      }
+      var duration = Number(h.durationMs);
+      if (!isFinite(duration) || duration <= 0) duration = 0;
+      var updated = Number(h.updatedAt);
+      return {
+        key: String(h.key == null ? "" : h.key),
+        platform: String(h.platform == null ? "" : h.platform),
+        pid: String(h.pid == null ? "" : h.pid),
+        title: String(h.title == null ? "" : h.title),
+        url: String(h.url == null ? "" : h.url),
+        acAt: OJ.isoTime(at),
+        acAtMs: at,
+        durationMs: duration,
+        updatedAt: isFinite(updated) ? OJ.isoTime(updated) : "",
+        manual: h.manual === true,
+        rating: rating
+      };
+    });
+    var full = OJ.statsFor(history, { minutes: minutes, now: now });
+    var stats = {
+      acs: full.acs,
+      problems: full.problems,
+      totalMs: full.totalMs,
+      avgMs: full.avgMs,
+      unit: full.unit,
+      buckets: full.buckets,
+      byPlatform: full.byPlatform
+    };
+    var exportedAt = OJ.isoTime(now);
+    return {
+      app: "OJ Timer",
+      kind: "ai-data",
+      version: 1,
+      appVersion: options.appVersion == null ? "" : String(options.appVersion),
+      exportedAt: exportedAt,
+      range: {
+        minutes: minutes,
+        from: minutes == null ? null : OJ.isoTime(now - minutes * 60000),
+        to: exportedAt
+      },
+      stats: stats,
+      records: records
+    };
+  }
+
+  OJ.aiExportData = aiExportData;
   OJ.mergeSyncHistory = mergeSyncHistory;
+  OJ.mergeSyncClistRatings = mergeSyncClistRatings;
   OJ.syncTimerSnapshot = syncTimerSnapshot;
   OJ.mergeSyncTimers = mergeSyncTimers;
   OJ.syncResultSummary = syncResultSummary;

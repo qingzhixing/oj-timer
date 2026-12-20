@@ -369,6 +369,24 @@ function clistWriteCache(item, rating, epoch) {
   });
 }
 
+function clistSyncSnapshot() {
+  return clistSerialize(function () {
+    return clistReadRaw().then(function (raw) {
+      return OJ.mergeSyncClistRatings({ version: 1, entries: {} }, clistNormalizeRatings(raw.clistRatings)).ratings;
+    });
+  });
+}
+
+function clistSyncMerge(remoteRatings) {
+  return clistSerialize(function () {
+    return clistReadRaw().then(function (raw) {
+      var local = clistNormalizeRatings(raw.clistRatings);
+      var merged = OJ.mergeSyncClistRatings(local, remoteRatings);
+      return OJ.ext.storage.local.set({ clistRatings: merged.ratings }).then(function () { return merged; });
+    });
+  });
+}
+
 async function clistRunLoop() {
   if (clistState.busy) return;
   clistState.busy = true;

@@ -73,6 +73,35 @@
     });
   }
 
+  function aiExportPayload() {
+    return OJ.ext.storage.local.get({ clistRatings: { version: 1, entries: {} } }).then(function (raw) {
+      var rangeEl = $("aiExportSince");
+      var value = rangeEl ? rangeEl.value : "10080";
+      var minutes = value === "all" ? null : Number(value);
+      if (minutes != null && (!isFinite(minutes) || minutes <= 0)) minutes = 10080;
+      return OJ.aiExportData(state.history || [], raw ? raw.clistRatings : null, {
+        minutes: minutes,
+        now: Date.now(),
+        appVersion: appVersion()
+      });
+    });
+  }
+
+  function exportAiData() {
+    aiExportPayload().then(function (payload) {
+      download("oj-timer-ai-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
+      flash(OJ.i18n.t("已下载 AI 数据"));
+    }).catch(function () { flash(OJ.i18n.t("导出 AI 数据失败")); });
+  }
+
+  function copyAiData() {
+    aiExportPayload().then(function (payload) {
+      return copyText(JSON.stringify(payload, null, 2));
+    }).then(function (ok) {
+      flash(ok ? OJ.i18n.t("已复制 AI 数据，可直接粘贴给 AI") : OJ.i18n.t("复制 AI 数据失败"));
+    }).catch(function () { flash(OJ.i18n.t("复制 AI 数据失败")); });
+  }
+
   function showBackupStatus(text, tone) {
     var el = $("backupImportStatus");
     el.textContent = text || "";
@@ -206,6 +235,8 @@
   OJP.copyTimerData = copyTimerData;
   OJP.exportSettings = exportSettings;
   OJP.copySettings = copySettings;
+  OJP.exportAiData = exportAiData;
+  OJP.copyAiData = copyAiData;
   OJP.bindBackupDrop = bindBackupDrop;
   OJP.openBackupImport = openBackupImport;
   OJP.closeBackupImport = closeBackupImport;

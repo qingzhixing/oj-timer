@@ -80,7 +80,7 @@
 - [ ] 分类选 **Alerts & Updates**（AMO 当前没有 Productivity；第二分类可选 **Web Development**）
 - [ ] 截图用 `assets/screenshot-1-now-1280x800.png`、`assets/screenshot-2-stats-1280x800.png`、`assets/screenshot-3-backup-1280x800.png`（1280x800 可直接上传）
 - [ ] 审核说明：无远程代码、源码未压缩、无需 source upload；不收集遥测、无开发者后端
-- [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。启用 clist 难度后，题目规范 URL 与用户填写的 clist 用户名/API Key 会发送给 `clist.by` 仅用于查询难度评分；不发送题目标题、计时数据、历史用时或其他设置，clist 凭据与缓存只保存在本机，不进入备份、同步或诊断。
+- [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。启用 clist 难度后，由题目规范 URL 映射的查询正则（含必要的等价 URL 形式）与用户填写的 clist 用户名/API Key 会发送给 `clist.by` 仅用于查询难度评分；不发送题目标题、计时数据、历史用时或其他设置。clist 用户名与 API Key 只保存在本机，不进入备份、同步、诊断或 AI 导出；难度缓存条目（题目 URL、评分、状态、抓取时间）会随用户主动的 Gist 同步写入私有 Gist，仅含缓存、不含凭据。点击「导出给 AI」时只在用户本机生成所选范围的统计与记录 JSON，不会自动上传。
 
 ## 截图重新生成
 
@@ -129,6 +129,7 @@ python scripts/package.py
 ## 当前状态
 
 - 版本：1.12.0-rc.1（已于 2026-12-20 发布 GitHub prerelease，无 xpi；核心版本 1.12.0；1.11.0 正式版已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.11.0 已公开上架；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交 Chrome/Edge 商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已于 2026-12-20 通过审核并公开上架）
+- 未发布（main）：clist 凭据改为单框粘贴「用户名:API Key」并逐行显示状态；修复 clist 平台 URL 匹配（Codeforces 三形态、Luogu/LeetCode archive URL）；仅 Rating 数字按档位加粗、提亮并加白色轮廓；难度缓存纳入 Gist 同步（仅缓存条目，凭据与运行态仍排除）；设置页新增「导出给 AI」（7/14/30/60/90 天、半年、1 年、全部，默认 7 天；下载/复制 JSON，无提示词，含所选范围的统计与逐条 AC 记录及已缓存难度评分）
 - 1.12.0-rc.1 新增：clist 难度标注——后台统一请求 clist.by 并按 ≥8 秒间隔限速，持久缓存 7 天、最多 5000 条；弹窗当前题与记录行按 7 档难度着色并显示 rating；设置页保存 clist 用户名与 API Key（仅本机明文，不进备份、同步或诊断），弹窗只读后台缓存、不直接请求；新增 clist.by 主机权限与隐私说明
 - 1.11.0-rc.1 新增：界面内置简体中文与英文并自动跟随浏览器语言（其他语言回退英文）；运行期全部用户可见文案、平台元数据与清单名称/描述本地化；同步摘要改为结构化本地化存储；新增英文 README、英文商店文案与 `store/assets/en/`
 - 1.11.0-rc.3 修复：设置页与统计栏的下拉框、输入框在鼠标悬停同排说明文字时也会触发黑色 hover 描边；现移除 `label` 关联，仅悬停控件本身时触发描边，无障碍名称由 `aria-labelledby` 保留

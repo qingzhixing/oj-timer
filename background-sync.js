@@ -121,6 +121,15 @@ function parseGistPayload(gist) {
   }
   if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError(trSync("Gist 计时器数据格式不正确"), "format");
   if (raw.current != null && typeof raw.current !== "string") throw syncError(trSync("Gist 当前题目数据格式不正确"), "format");
+  if (raw.clistRatings != null) {
+    if (typeof raw.clistRatings !== "object" || Array.isArray(raw.clistRatings)) {
+      throw syncError(trSync("Gist 难度缓存格式不正确"), "format");
+    }
+    if (Number(raw.clistRatings.version) > 1) throw syncError(trSync("Gist 难度缓存版本过新，请先更新扩展"), "format");
+    if (raw.clistRatings.entries != null && (typeof raw.clistRatings.entries !== "object" || Array.isArray(raw.clistRatings.entries))) {
+      throw syncError(trSync("Gist 难度缓存格式不正确"), "format");
+    }
+  }
   return raw;
 }
 
@@ -128,11 +137,12 @@ function appVersion() {
   try { return ext.runtime.getManifest().version || ""; } catch (e) { return ""; }
 }
 
-function buildSyncPayload(s) {
+function buildSyncPayload(s, clistRatings) {
   var normalized = OJ.mergeSyncHistory(s.history, [], null, s.deletedHistory, []);
   var now = Date.now();
   var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
   var timers = OJ.syncTimerSnapshot(s.timers, currentKey, now);
+  var cleanRatings = OJ.mergeSyncClistRatings({ version: 1, entries: {} }, clistRatings).ratings;
   return {
     app: "OJ Timer",
     kind: "sync",
@@ -144,7 +154,8 @@ function buildSyncPayload(s) {
     history: normalized.history.slice(0, OJ.SYNC_HISTORY_LIMIT),
     deletedHistory: normalized.deletedHistory,
     settings: OJ.sanitizeSettings(s.settings),
-    settingsUpdatedAt: Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0
+    settingsUpdatedAt: Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0,
+    clistRatings: cleanRatings
   };
 }
 
@@ -170,8 +181,10 @@ function gistBudgetOf(payload) {
 }
 
 async function createGist(token) {
+  var clistRatings = null;
+  try { clistRatings = await clistSyncSnapshot(); } catch (e) { clistRatings = null; }
   var s = await readState();
-  var payload = buildSyncPayload(s);
+  var payload = buildSyncPayload(s, clistRatings);
   var budget = gistBudgetOf(payload);
   var gist;
   try {
@@ -191,7 +204,9 @@ async function createGist(token) {
     lastSyncAt: now, historyCount: payload.history.length, remoteCount: 0,
     historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
     timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0, timersRemoved: 0,
-    timerCount: payload.timers.length, currentApplied: false, settingsApplied: false
+    clistAdded: 0, clistUpdated: 0, clistSkipped: 0, clistInvalid: 0,
+    timerCount: payload.timers.length, clistCount: Object.keys(payload.clistRatings.entries).length,
+    currentApplied: false, settingsApplied: false
   };
   result.lastSummary = OJ.syncResultSummary(result);
   result.lastSummaryData = OJ.syncResultSummaryData(result);
@@ -228,7 +243,7 @@ async function syncExistingGist(token, gistId) {
   var merged;
   var mergedBudget = null;
   try {
-    merged = await withStore(function (s) {
+    merged = await withStore(async function (s) {
       var now = Date.now();
       var localSettingsStamp = Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0;
       var remoteSettingsStamp = Number(remote.settingsUpdatedAt) > 0 ? Math.floor(Number(remote.settingsUpdatedAt)) : 0;
@@ -255,8 +270,9 @@ async function syncExistingGist(token, gistId) {
         s.ui.current = currentInfo(next, null, next);
         currentApplied = true;
       }
+      var clistMerge = await clistSyncMerge(remote.clistRatings);
       return {
-        payload: buildSyncPayload(s),
+        payload: buildSyncPayload(s, clistMerge.ratings),
         stats: {
           historyAdded: historyMerge.added,
           historyUpdated: historyMerge.updated,
@@ -271,6 +287,11 @@ async function syncExistingGist(token, gistId) {
           timersInvalid: timerMerge.invalid,
           timersRemoved: reconciled.removed,
           timerCount: reconciled.count,
+          clistAdded: clistMerge.added,
+          clistUpdated: clistMerge.updated,
+          clistSkipped: clistMerge.skipped,
+          clistInvalid: clistMerge.invalid,
+          clistCount: Object.keys(clistMerge.ratings.entries).length,
           currentApplied: currentApplied,
           settingsApplied: settingsApplied
         }

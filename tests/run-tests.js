@@ -4006,37 +4006,29 @@ function testClistUiContracts() {
   ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /parseClistCredential/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
   ok("clist 状态逐行显示并按行着色", /createElement\("span"\)/.test(clistJs) && /statusLine/.test(clistJs) && !/textContent\s*=\s*lines\.join/.test(clistJs) && /\.backupStatus \.statusLine\s*\{[^}]*display:\s*block/.test(css) && ["ok", "warn", "error"].every(function (tone) { return new RegExp('\\.backupStatus \\.statusLine\\[data-tone="' + tone + '"\\]').test(css); }));
   var tiers = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];
-  var diffColors = {};
+  var tierShadows = { gray: "#30323f", green: "#218544", cyan: "#0284c7", blue: "#356494", purple: "#5a189a", orange: "#a8550c", red: "#912424" };
+  var diffShadows = {};
   tiers.forEach(function (tier) {
-    var m = css.match(new RegExp("\\.diffRating\\.diff-" + tier + "\\s*\\{[^}]*color:\\s*(#[0-9a-fA-F]{6})"));
-    diffColors[tier] = m ? m[1] : "";
+    var m = css.match(new RegExp("\\.diffRating\\.diff-" + tier + "\\s*\\{[^}]*text-shadow:\\s*0 2px 0 (#[0-9a-fA-F]{6})"));
+    diffShadows[tier] = m ? m[1].toLowerCase() : "";
   });
-  function relLum(hex) {
-    var c = hex.replace("#", "").match(/[0-9a-f]{2}/gi).map(function (h) {
-      var v = parseInt(h, 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  }
-  var minDiffLum = Math.min.apply(null, tiers.map(function (tier) { return diffColors[tier] ? relLum(diffColors[tier]) : 0; }));
-  ok("clist 仅评分使用亮色档位数字与深色细描边，标题保持原样",
+  ok("clist 仅评分使用白字与档位色 Y 轴阴影，标题保持原样",
     /\.diffRating\s*\{[^}]*display:\s*inline-block/.test(css) &&
-    /\.diffRating\s*\{[^}]*font-weight:\s*900/.test(css) &&
+    /\.diffRating\s*\{[^}]*font-weight:\s*800/.test(css) &&
     /\.diffRating\s*\{[^}]*padding:\s*0;/.test(css) &&
+    /\.diffRating\s*\{[^}]*color:\s*#fcfcfc/i.test(css) &&
     /\.diffRating\s*\{[^}]*text-shadow:\s*0 2px 0 #30323f/i.test(css) &&
-    /\.diffRating\s*\{[^}]*\-webkit-text-stroke:\s*1\.25px #30323f/i.test(css) &&
-    /\.diffRating\s*\{[^}]*paint-order:\s*stroke fill/i.test(css) &&
     !/\.diffRating\s*\{[^}]*background:/i.test(css) &&
+    !/\-webkit-text-stroke/.test(css) && !/paint-order/.test(css) &&
     /\.diffRating\[hidden\]\s*\{\s*display:\s*none/.test(css) &&
     /\.diffRatingWrap\[hidden\]\s*\{\s*display:\s*none/.test(css) &&
-    tiers.every(function (tier) { return Boolean(diffColors[tier]); }) &&
-    minDiffLum >= 0.3 &&
+    tiers.every(function (tier) { return diffShadows[tier] === tierShadows[tier]; }) &&
     !/\.nowTitle\.diff-/.test(css) && !/\.item \.title\.diff-/.test(css) &&
     !/decorateTitle/.test(clistJs) &&
     /span\.classList\.add\(tier\)/.test(clistJs) &&
     !/el\.classList\.add\(tier\)/.test(clistJs) &&
     /diffRatingWrap/.test(clistJs) && /diffRatingWrap/.test(readFile("popup.js")),
-    { diffColors: diffColors, minDiffLum: minDiffLum });
+    { diffShadows: diffShadows });
   ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);
   var whitelist = readPackageWhitelist();
   ok("clist 运行脚本进入打包白名单", whitelist.indexOf("background-difficulty.js") >= 0 && whitelist.indexOf("popup-clist.js") >= 0);

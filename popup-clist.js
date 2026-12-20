@@ -36,15 +36,6 @@
     for (var i = 0; i < TIER_CLASSES.length; i++) el.classList.remove(TIER_CLASSES[i]);
   }
 
-  function decorateTitle(el, key) {
-    if (!el) return;
-    removeTierClasses(el);
-    var e = entryFor(key);
-    if (!e) return;
-    var tier = OJ.difficultyTier(e.rating);
-    if (tier) el.classList.add(tier);
-  }
-
   function fillRatingSpan(span, key) {
     if (!span) return;
     removeTierClasses(span);
@@ -62,13 +53,10 @@
 
   function decorateGrow(grow, key) {
     if (!grow) return;
-    decorateTitle(grow.querySelector(".title"), key);
     fillRatingSpan(grow.querySelector("[data-clist-rating]"), key);
   }
 
   function decorateNow(key) {
-    var title = $("nowTitle");
-    decorateTitle(title, key);
     var sep = $("nowRatingSep");
     var num = $("nowRating");
     if (!num) return;
@@ -94,7 +82,6 @@
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       var key = row.dataset.key;
-      decorateTitle(row.querySelector(".title"), key);
       fillRatingSpan(row.querySelector("[data-clist-rating]"), key);
     }
   }

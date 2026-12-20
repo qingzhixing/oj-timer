@@ -2143,26 +2143,12 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
   color: #6b6d7c;
 }
 
-/* ---------- clist 难度标注：档位配色（#9a9fb4 凹槽底上 AA） ---------- */
+/* ---------- clist 难度标注：仅 Rating 数字按档位配色（#9a9fb4 凹槽底上 AA） ---------- */
 .diffRating { font-weight: 800; }
-.nowTitle.diff-gray,
-.item .title.diff-gray,
 .diffRating.diff-gray { color: #30323f; text-shadow: none; }
-.nowTitle.diff-green,
-.item .title.diff-green,
 .diffRating.diff-green { color: #14512a; text-shadow: none; }
-.nowTitle.diff-cyan,
-.item .title.diff-cyan,
 .diffRating.diff-cyan { color: #0c4f5c; text-shadow: none; }
-.nowTitle.diff-blue,
-.item .title.diff-blue,
 .diffRating.diff-blue { color: #143b82; text-shadow: none; }
-.nowTitle.diff-purple,
-.item .title.diff-purple,
 .diffRating.diff-purple { color: #4a2675; text-shadow: none; }
-.nowTitle.diff-orange,
-.item .title.diff-orange,
 .diffRating.diff-orange { color: #7a3d00; text-shadow: none; }
-.nowTitle.diff-red,
-.item .title.diff-red,
 .diffRating.diff-red { color: #8e1c1c; text-shadow: none; }

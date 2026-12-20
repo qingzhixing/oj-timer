@@ -2,11 +2,11 @@
 
 > 日期：2026-12-20
 > 状态：设计已确认，待实现。
-> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页填写 clist 用户名和 API Key、标题按难度着色并显示数字；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档。
+> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页填写 clist 用户名和 API Key、显示数字并仅给 Rating 数字按难度着色（m02525 调整）；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档。
 
 ## 目标
 
-1. 启用并配置 clist 凭据后，弹窗当前题、正在解题列表和最近 40 条 AC 记录的标题按难度档位着色，并在题号后显示数字 rating。
+1. 启用并配置 clist 凭据后，弹窗当前题、正在解题列表和最近 40 条 AC 记录在题号后显示数字 rating，并且只给该数字按难度档位着色（标题保持原样）。
 2. 难度数据只由后台获取：进入当前题时触发；弹窗打开期间对可见且未缓存的题目补查；按题目 key 持久缓存，命中缓存不重复请求。
 3. 限速请求：一次只发一个请求，请求起点间隔 ≥8 秒（≤10 次/分钟）；429 按 `Retry-After` 暂停；401 停止并提示检查凭据；错误不写入缓存。
 4. 开关默认关闭；用户名与 API Key 只保存在本机 `storage.local`，不出现在设置备份、Gist 同步、诊断、导出、日志或已保存页面值中。
@@ -32,7 +32,7 @@
 | 场景 | 现状 | 改后 |
 | --- | --- | --- |
 | 未启用或未填凭据 | 无难度信息 | 不请求 clist；无难度数字，标题保持原样 |
-| 当前题已收录 | 无难度信息 | 标题按档位着色，题号后显示数字；进入题目时后台立即查 |
+| 当前题已收录 | 无难度信息 | 题号后显示数字并按档位给数字着色（标题保持原色）；进入题目时后台立即查 |
 | 当前题未收录 | 无难度信息 | 请求一次，缓存 unrated 7 天；不显示数字，标题保持原色 |
 | 命中 rated 缓存 | 无难度信息 | 不发请求，直接显示 |
 | 记录列表 40 条 | 无难度信息 | 弹窗打开期间补齐已缓存/缺失项；当前题优先；按缓存逐条显示 |
@@ -124,7 +124,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - rating 为 0/负数/NaN/Infinity 或 unrated 时不显示数字、不加 class，标题保持现有白色与阴影。
 - 当前题（`renderNow`）：给 `#nowTitle` 切换档位 class；在 `#nowPid` 后新增 `nowRatingSep` / `nowRating`（或等效 span），仅 rated 时显示 ` · <rating>`。每次只移除旧 `diff-*` class，不覆盖其他 class。
 - 记录行（`activeRow` / `histRow`）：给 `problemGrow` 生成的 `.title` 加档位 class；rated 时在 sub 的题号后（状态/相对时间之前）追加 ` · <rating>`；unrated 不加。空状态、计数等不变。
-- 着色与可读性：现有标题为白色字 + 深色阴影，面板底色 `--recess: #9a9fb4`。档位标题改用**深色高饱和**文字，并调整/取消原来的深色 text-shadow（可改浅色硬阴影或去掉），确保在 `#9a9fb4` 上文字对比度达到 WCAG AA 正文 ≥4.5:1；候选色：gray `#30323f`、green `#14512a`、cyan `#0c4f5c`、blue `#143b82`、purple `#4a2675`、orange `#7a3d00`、red `#8e1c1c`，需在预览中核验后定稿。数字 rating 同样用对应档位深色并加粗，保证不只靠颜色传达信息。
+- 着色与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位使用**深色高饱和**文字并加粗，取消数字自身的 text-shadow，确保在 `--recess: #9a9fb4` 上对比度达到 WCAG AA 正文 ≥4.5:1；候选色：gray `#30323f`、green `#14512a`、cyan `#0c4f5c`、blue `#143b82`、purple `#4a2675`、orange `#7a3d00`、red `#8e1c1c`，需在预览中核验后定稿。数字文本本身与颜色同时传达信息。
 - 缓存更新：弹窗初始化时从 `storage.local` 读 `clistRatings` 到内存；监听 `storage.onChanged` 的 `clistRatings` 变化，更新内存后对已渲染的当前标题、列表标题/数字**就地**刷新，不重建操作按钮，避免打断编辑用时或确认气泡。重新渲染列表时从内存缓存读取。
 - 弹窗打开时调用 `clist:get` 取得安全摘要，决定是否启动补查；监听 `clistRuntime`（以及需要时的 `clistConfig`）变化，防抖刷新设置页状态行和补查条件。
 - 难度显示只覆盖“当前题 + 正在解题 + 首 40 条记录”；不改变旧记录 DOM 结构之外的行为，不涉及胶囊。
@@ -157,7 +157,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - `common.js`：`OJ.Msg` 增加 clist 消息常量；增加 `OJ.difficultyTier`（以及必要的档位常量）。
 - `popup.html`：当前题 meta 增加 rating 占位节点；设置页新增 clist 区块。
 - `popup.js`：加载/监听缓存与配置摘要；当前题/记录行应用难度 class 和数字；设置页读写、状态行、可见项收集与 10 秒补查。
-- `popup.css`：7 个档位 class、`diffRating`、当前题/记录标题档位覆盖；不改动现有布局几何。
+- `popup.css`：7 个档位 class 仅作用于 `diffRating`，不覆盖当前题/记录标题颜色；不改动现有布局几何。
 - `common-i18n.js`：新增中文文案对应的英文词典。
 - `tests/run-tests.js`、`tests/preview.html`：新增测试与预览场景（可用 `?clistdifftest=1` 注入假评分/配置状态）。
 - 文档：`docs/architecture.md`（脚本加载约定）、`docs/privacy.html`、`README.md`、`README.en.md`、`store/listing-zh.md`、`store/listing-en.md`、`store/README.md`。

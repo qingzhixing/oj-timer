@@ -31,7 +31,7 @@ OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, L
 - **Interface language** — follows the browser language by default, with a manual switch in Settings; English and Simplified Chinese are bundled, and other languages fall back to English.
 - **Manual update check** — ask GitHub for the latest stable release from Settings; show the result and link to Releases, without downloading or installing anything automatically.
 - **Optional cross-device sync** — add your own GitHub token and manually or on a schedule write AC records, in-progress timers, and settings to a private Gist; settings merge by most recent modification time, and timers arrive paused on the other device. Click Sync on both devices to merge. The token stays on this device. Choose 5/15/30/60 minutes in Settings (off by default); scheduled sync runs only when a token is stored and a Gist is connected. There is no developer account system.
-- **Optional clist difficulty** — paste a clist credential (username:API Key) in Settings and enable the feature to show difficulty ratings for the current problem and recent records with rating-tier title colors. Off by default; credentials stay on this device and are excluded from backups, sync, and diagnostics. Ratings come from clist.by and may lag or be missing.
+- **Optional clist difficulty** — paste a clist credential (username:API Key) in Settings and enable the feature to show difficulty ratings for the current problem and recent records with the rating number colored by tier. Off by default; credentials stay on this device and are excluded from backups, sync, and diagnostics. Ratings come from clist.by and may lag or be missing.
 
 ### Data and privacy
 

@@ -199,7 +199,14 @@ function clistHandleEnsure(msg) {
       }
       if (clistState.inflight[key]) return;
       if (clistQueueHas(key)) return;
-      fresh.push({ key: key, url: p.url });
+      fresh.push({
+        key: key,
+        url: p.url,
+        platform: p.platform,
+        contestId: p.contestId,
+        index: p.index,
+        pid: p.pid
+      });
     });
     if (!fresh.length) return { ok: true, queued: 0 };
     clistState.queue = fresh.concat(clistState.queue);
@@ -223,10 +230,52 @@ function clistDelay(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms > 0 ? ms : 0); });
 }
 
-function clistBuildRequestUrl(url) {
-  var escaped = String(url).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  var regex = "^" + escaped + "/?$";
-  return CLIST_API_BASE + "?url__regex=" + encodeURIComponent(regex) + "&limit=5";
+function clistEscapeRegex(text) {
+  var bs = String.fromCharCode(92);
+  var special = ".*+?^$()[]{}|" + bs;
+  var out = "";
+  String(text).split("").forEach(function (ch) {
+    out += special.indexOf(ch) >= 0 ? bs + ch : ch;
+  });
+  return out;
+}
+
+function clistUrlPattern(url) {
+  var u;
+  try { u = new URL(url); } catch (e) { return ""; }
+  var host = u.hostname.toLowerCase();
+  if (host.indexOf("www.") === 0) host = host.slice(4);
+  var path = u.pathname;
+  while (path.length > 1 && path.charAt(path.length - 1) === "/") path = path.slice(0, -1);
+  if (!host || !path) return "";
+  return "https://(?:www[.])?" + clistEscapeRegex(host) + clistEscapeRegex(path) + "/?";
+}
+
+/* clist 保存的 URL 形态因平台而异：Codeforces 用 contest URL、Luogu 带 contestId 查询串、
+   LeetCode 只有 archive_url/slug，因此按平台选择查询字段与候选 URL；匹配时同时检查 url 与 archive_url。 */
+function clistLookupCandidates(item) {
+  if (item.platform === "codeforces" && item.contestId && item.index) {
+    return [
+      "https://codeforces.com/contest/" + item.contestId + "/problem/" + item.index,
+      "https://codeforces.com/problemset/problem/" + item.contestId + "/" + item.index,
+      "https://codeforces.com/gym/" + item.contestId + "/problem/" + item.index
+    ];
+  }
+  if (item.platform === "leetcode" && item.pid) {
+    return ["https://leetcode.com/problems/" + item.pid + "/"];
+  }
+  return [item.url];
+}
+
+function clistBuildRequestUrl(item) {
+  var field = item.platform === "luogu" || item.platform === "leetcode" ? "archive_url__regex" : "url__regex";
+  var patterns = [];
+  clistLookupCandidates(item).forEach(function (url) {
+    var pattern = clistUrlPattern(url);
+    if (pattern && patterns.indexOf(pattern) < 0) patterns.push(pattern);
+  });
+  var regex = "^(?:" + patterns.join("|") + ")$";
+  return CLIST_API_BASE + "?" + field + "=" + encodeURIComponent(regex) + "&limit=5";
 }
 
 function clistRetryAfterMs(res) {
@@ -267,17 +316,24 @@ function clistNormUrl(value) {
   }
 }
 
-function clistExtractRating(data, targetUrl) {
+function clistExtractRating(data, item) {
   var list = null;
   if (data && typeof data === "object" && !Array.isArray(data) && Array.isArray(data.objects)) list = data.objects;
   else if (Array.isArray(data)) list = data;
   if (!list) return { bad: true };
-  var want = clistNormUrl(targetUrl);
+  var wants = {};
+  clistLookupCandidates(item).concat([item.url]).forEach(function (url) {
+    var key = clistNormUrl(url);
+    if (key) wants[key] = true;
+  });
+  var wantSlug = item.platform === "leetcode" && item.pid ? String(item.pid).toLowerCase() : "";
   var rating = null;
   for (var i = 0; i < list.length; i++) {
     var obj = list[i];
     if (!obj || typeof obj !== "object") continue;
-    if (!want || clistNormUrl(obj.url) !== want) continue;
+    var matched = !!(wants[clistNormUrl(obj.url)] || wants[clistNormUrl(obj.archive_url)]);
+    if (!matched && wantSlug && typeof obj.slug === "string" && obj.slug.toLowerCase() === wantSlug) matched = true;
+    if (!matched) continue;
     var n = Number(obj.rating);
     if (isFinite(n) && n > 0) {
       rating = Math.round(n);
@@ -353,7 +409,7 @@ async function clistRunLoop() {
 
         var res;
         try {
-          res = await fetch(clistBuildRequestUrl(item.url), {
+          res = await fetch(clistBuildRequestUrl(item), {
             method: "GET",
             headers: {
               "Authorization": "ApiKey " + config.username + ":" + config.apiKey,
@@ -395,7 +451,7 @@ async function clistRunLoop() {
           payload = null;
         }
         if (epoch !== clistState.epoch) continue;
-        var parsed = clistExtractRating(payload, item.url);
+        var parsed = clistExtractRating(payload, item);
         if (parsed.bad) {
           await clistUpdateRuntime({ lastError: "bad_response", backoffUntil: Date.now() + CLIST_DEFAULT_BACKOFF }, epoch);
           clistState.queue = [];

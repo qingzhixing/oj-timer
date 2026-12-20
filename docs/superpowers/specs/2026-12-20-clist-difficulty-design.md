@@ -90,9 +90,9 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 
 ### 请求
 
-- 仅后台发 GET：`https://clist.by/api/v4/problem/?url__regex=<encodeURIComponent(regex)>&limit=5`，请求头 `Authorization: ApiKey <username>:<apiKey>`、`Accept: application/json`，设置 `credentials: "omit"`，不读取/发送浏览器 Cookie。
+- 仅后台发 GET：`https://clist.by/api/v4/problem/?<字段>=<encodeURIComponent(regex)>&limit=5`。按平台选择查询字段与候选 URL：Codeforces / AtCoder / Nowcoder / Acwing 用 `url__regex`；Luogu / LeetCode 用 `archive_url__regex`（LeetCode 按 `leetcode.com` 的 slug 查询，`leetcode.cn` 映射到 `leetcode.com`）。Codeforces 的候选同时包含 `/contest/<cid>/problem/<idx>`、`/problemset/problem/<cid>/<idx>`、`/gym/<cid>/problem/<idx>`。请求头 `Authorization: ApiKey <username>:<apiKey>`、`Accept: application/json`，设置 `credentials: "omit"`，不读取/发送浏览器 Cookie。
 - 从 `OJ.parseProblem(url).url` 构造正则：转义所有正则元字符，锚定 `^<规范 URL>/?$`。先只用规范 URL（可选尾斜杠）。首次用真实 Key 实测后，如某平台因 `http/https` 或 `www.` 差异查不到，只允许扩展为**固定的每平台候选 URL 列表**（仍由 `parseProblem` 规范 URL 映射，仍锚定，仍不接收任意 URL）。
-- 解析响应：支持 DRF 风格的 `{ objects: [...] }` 与裸数组；只取有限正数的 `rating`。返回对象需与请求题目的 URL 规范化后匹配（忽略 scheme、host 大小写、`www.` 与尾斜杠）；命中取第一个 rating 并四舍五入。HTTP 200 且 JSON 结构合法但没有 rated 对象（包括空数组）记为 `unrated`。非 JSON 或结构不合法记为 `bad_response`，不写缓存。
+- 解析响应：支持 DRF 风格的 `{ objects: [...] }` 与裸数组；只取有限正数的 `rating`。返回对象需与请求题目的候选 URL 规范化后匹配（同时检查 `url` 与 `archive_url`，忽略 scheme、host 大小写、`www.`、查询串与尾斜杠；LeetCode 可用 `slug` 兜底）；命中取第一个 rating 并四舍五入。HTTP 200 且 JSON 结构合法但没有 rated 对象（包括空数组）记为 `unrated`。非 JSON 或结构不合法记为 `bad_response`，不写缓存。
 - 队列单飞：同一时刻最多一个在途请求。每次请求**开始前**把 `lastRequestAt = Date.now()` 写入 `clistRuntime`；与上一请求开始时间至少间隔 8000ms；同时满足 `backoffUntil`。
 - 429：读取 `Retry-After`（秒数或 HTTP 日期），设 `backoffUntil = now + 解析时长`，缺失/非法时用 60 秒兜底；记录 `http_429`，不写缓存，清空队列并停止本轮循环。
 - 401：设 `authFailed = true`，记录 `http_401`，不写缓存，清空队列并停止；在用户显式保存/清除凭据前不再请求。
@@ -164,7 +164,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 
 ## 待实测项（实现后首次用真实 Key 验证）
 
-1. `GET https://clist.by/api/v4/problem/?url__regex=...&limit=5` 的端点、鉴权头、`url__regex` 参数与响应结构（`objects` / 裸数组）是否符合预期；若不符，只改后台请求/解析层，保持消息与 UI 不变。
+1. `GET https://clist.by/api/v4/problem/` 端点、鉴权头、`url__regex` / `archive_url__regex` 参数与响应结构（`objects` / 裸数组）是否符合预期；若不符，只改后台请求/解析层，保持消息与 UI 不变。
 2. 六个平台规范 URL 在 clist 中的收录形式（`http/https`、`www.`、尾斜杠、AtCoder/Nowcoder/LeetCode 变体）；用真实评分题确认后再决定是否需要扩展固定的每平台候选 URL 列表。
 3. 429 的 `Retry-After` 实际格式、401 实际状态码/响应；用测试 fixture 覆盖秒数、HTTP 日期、缺失三种情况。
 4. 颜色在 `#9a9fb4` 上的对比度与阴影效果，用 `tests/preview.html` 截图/人工核对；必要时调整候选色但保持档位阈值和数字冗余。
@@ -172,7 +172,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 ## 测试计划
 
 - 档位边界：0/负数/NaN/Infinity 返回空；1199/1200、1399/1400、1599/1600、1899/1900、2099/2100、2399/2400 及大于 2400 的映射。
-- URL 与校验：六个平台 `OJ.parseProblem` 规范 URL/key；正则非法字符转义（LeetCode 连字符等）与首尾锚定；无效 URL、非题目页、key 不匹配、不支持的平台在 `clist:ensure` 中被忽略；不触发任意 URL 请求。
+- URL 与校验：六个平台 `OJ.parseProblem` 规范 URL/key；按平台生成候选 URL 与查询字段（Codeforces 三形态、Luogu/LeetCode archive_url、leetcode.cn → leetcode.com）；正则非法字符转义与首尾锚定；无效 URL、非题目页、key 不匹配、不支持的平台在 `clist:ensure` 中被忽略；不触发任意 URL 请求。
 - 缓存：rated 命中不发请求；未过期 unrated 不发请求；7 天后 unrated 重查；错误不缓存；5000 条上限淘汰最旧 `fetchedAt`；清除缓存后重查；重新加载后台后缓存与限速时间仍生效。
 - 网络/限速：`Authorization` 与请求 URL 正确；`objects` 与裸数组都能解析；200 空/无匹配为 unrated；忽略非正/非有限 rating；单飞且请求起点间隔 ≥8000ms（假时钟）；429 秒数/HTTP 日期/缺失的退避；401 置 `authFailed` 并清队列；5xx/网络错误退避且不写缓存；凭据变更/关闭后旧在途响应被丢弃；`clist:get` 响应不含 `apiKey`。
 - 消息语义：空 `apiKey` 保存保持旧 Key；显式保存重置 `authFailed` 但保留 `lastRequestAt/backoffUntil`；清除凭据保留缓存；清除缓存保留凭据；开关关闭后 ensure 不入队。
@@ -183,7 +183,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 ## 风险与边界
 
 - **API 未实测**：仓库没有 clist Key，端点/参数/响应形式以官方文档和本次调研为准，必须按「待实测项」先验证后再发布；测试用 fixture 锁定解析逻辑。
-- **URL 覆盖率**：clist 对六个平台的收录和 URL 形式可能不一致；未匹配的题会缓存 unrated 7 天，过期后或清缓存可重试。扩展候选 URL 时必须在后台用白名单映射，不能让调用方传入任意 URL。
+- **URL 覆盖率**：clist 对六个平台的收录和 URL 形式不一致；已实测 Codeforces 只存 contest URL、Luogu 的 url 带 contestId 查询串、LeetCode 只有 archive_url/slug，因此后台按平台白名单生成候选；未匹配的题会缓存 unrated 7 天，过期后或清缓存可重试。扩展候选 URL 时必须在后台用白名单映射，不能让调用方传入任意 URL。
 - **MV3 休眠**：后台不带持久闹钟；关闭弹窗后剩余的批量补查停止，已在途请求可能完成，队列丢失由下次 ensure 重建，缓存不会丢。40 条约 5.5 分钟，属于限速下的正常耗时。
 - **隐私与密钥**：Key 以明文保存在本机 `storage.local`，用户需自行保护设备；关闭开关不取消已在途请求，但会丢弃响应且不再发新请求。文档需如实说明。
 - **视觉**：档位色在 `#9a9fb4` 上必须验证对比度，数字与颜色同时提供信息；若某档颜色区分度不足，优先调深/调饱和而不改阈值。

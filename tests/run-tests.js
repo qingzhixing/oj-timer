@@ -3375,6 +3375,24 @@ async function testClistDifficulty() {
   function validUrl(n) {
     return "https://codeforces.com/problemset/problem/" + n + "/A";
   }
+  function queryParam(url, name) {
+    var query = String(url || "").split("?")[1] || "";
+    var parts = query.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var at = parts[i].indexOf("=");
+      var key = at < 0 ? parts[i] : parts[i].slice(0, at);
+      if (key === name) return decodeURIComponent(at < 0 ? "" : parts[i].slice(at + 1));
+    }
+    return "";
+  }
+  function regexAccepts(pattern, cases) {
+    try {
+      var re = new RegExp(pattern);
+      return cases.every(function (entry) { return re.test(entry[0]) === entry[1]; });
+    } catch (e) {
+      return false;
+    }
+  }
   ok("clist 难度档位边界与颜色分级",
     OJ.difficultyTier(100) === "diff-gray" &&
     OJ.difficultyTier(1199) === "diff-gray" &&
@@ -3428,7 +3446,7 @@ async function testClistDifficulty() {
   var calls = [];
   routes["https://clist.by/"] = function (url, options) {
     calls.push({ url: url, options: options });
-    return { objects: [{ url: validUrl(1), rating: 1600 }] };
+    return { objects: [{ url: "https://codeforces.com/contest/1/problem/A", rating: 1600 }] };
   };
   var e1 = await send({ type: "clist:ensure", items: [
     { key: "cf:2B", url: validUrl(1) },
@@ -3442,11 +3460,17 @@ async function testClistDifficulty() {
   ok("clist:ensure 校验 key/URL 且只排队一条",
     e1 && e1.ok && e1.queued === 1 && calls.length === 1 && got, { e1: e1, calls: calls.length });
   var reqUrl = (calls[0] && calls[0].url) || "";
-  var match = reqUrl.match(/url__regex=([^&]+)/);
-  var regexText = match ? decodeURIComponent(match[1]) : "";
-  ok("clist 请求使用规范 URL 锚定正则与 ApiKey 头",
+  var regexText = queryParam(reqUrl, "url__regex");
+  var cfRegex = null;
+  try { cfRegex = new RegExp(regexText); } catch (e) { cfRegex = null; }
+  ok("clist codeforces 请求使用 contest/problemset/gym 交替正则与 ApiKey 头",
     reqUrl.indexOf("https://clist.by/api/v4/problem/?") === 0 &&
-    regexText === "^https://codeforces\\.com/problemset/problem/1/A/?$" &&
+    queryParam(reqUrl, "archive_url__regex") === "" &&
+    !!cfRegex &&
+    cfRegex.test("https://codeforces.com/contest/1/problem/A") &&
+    cfRegex.test("https://codeforces.com/problemset/problem/1/A") &&
+    cfRegex.test("https://codeforces.com/gym/1/problem/A") &&
+    !cfRegex.test("https://codeforces.com/problemset/problem/2/A") &&
     calls[0].options.headers.Authorization === "ApiKey alice:secret" &&
     calls[0].options.credentials === "omit",
     { reqUrl: reqUrl, regexText: regexText, headers: calls[0] && calls[0].options.headers });
@@ -3488,6 +3512,93 @@ async function testClistDifficulty() {
   ok("clist 过期 unrated 重新查询并更新",
     u3 && u3.queued === 1 && gotU2 && store.clistRatings.entries["cf:2A"].rating === 1300,
     store.clistRatings.entries["cf:2A"]);
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  calls = [];
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [{
+      url: "https://www.luogu.com.cn/problem/P9659?contestId=134300",
+      archive_url: "https://www.luogu.com.cn/problem/P9659",
+      rating: 1966
+    }] };
+  };
+  var eL = await send({ type: "clist:ensure", items: [
+    { key: "lg:P9659", url: "https://www.luogu.com.cn/problem/P9659" }
+  ] });
+  var gotL = await waitForClist(function () {
+    return store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["lg:P9659"];
+  }, 1500);
+  var luoguUrl = (calls[0] && calls[0].url) || "";
+  ok("clist luogu 使用 archive_url 查询并命中带查询串的对象",
+    eL && eL.queued === 1 && gotL && gotL.status === "rated" && gotL.rating === 1966 &&
+    gotL.url === "https://www.luogu.com.cn/problem/P9659" &&
+    queryParam(luoguUrl, "url__regex") === "" &&
+    regexAccepts(queryParam(luoguUrl, "archive_url__regex"), [
+      ["https://www.luogu.com.cn/problem/P9659", true],
+      ["https://luogu.com.cn/problem/P9659", true],
+      ["https://www.luogu.com.cn/problem/P1046", false]
+    ]),
+    { eL: eL, gotL: gotL, reqUrl: luoguUrl, regex: queryParam(luoguUrl, "archive_url__regex") });
+
+  reset();
+  await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });
+  runtimeDefaults();
+  calls = [];
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [{
+      url: null,
+      archive_url: "https://leetcode.com/problems/two-sum/",
+      slug: "two-sum",
+      rating: 1200
+    }] };
+  };
+  var eC = await send({ type: "clist:ensure", items: [
+    { key: "lc:two-sum", url: "https://leetcode.com/problems/two-sum/" }
+  ] });
+  var gotC = await waitForClist(function () {
+    return store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["lc:two-sum"];
+  }, 1500);
+  var lcUrl = (calls[0] && calls[0].url) || "";
+  ok("clist leetcode 使用 archive_url 查询并忽略 url=null",
+    eC && eC.queued === 1 && gotC && gotC.status === "rated" && gotC.rating === 1200 &&
+    queryParam(lcUrl, "url__regex") === "" &&
+    regexAccepts(queryParam(lcUrl, "archive_url__regex"), [
+      ["https://leetcode.com/problems/two-sum", true],
+      ["https://www.leetcode.com/problems/two-sum/", true],
+      ["https://leetcode.com/problems/another", false]
+    ]),
+    { eC: eC, gotC: gotC, reqUrl: lcUrl, regex: queryParam(lcUrl, "archive_url__regex") });
+
+  runtimeDefaults();
+  calls = [];
+  routes["https://clist.by/"] = function (url, options) {
+    calls.push({ url: url, options: options });
+    return { objects: [{
+      url: null,
+      archive_url: "https://leetcode.com/problems/add-two-numbers/",
+      slug: "add-two-numbers",
+      rating: 1300
+    }] };
+  };
+  var eCn = await send({ type: "clist:ensure", items: [
+    { key: "lc:add-two-numbers", url: "https://leetcode.cn/problems/add-two-numbers/" }
+  ] });
+  var gotCn = await waitForClist(function () {
+    return store.clistRatings && store.clistRatings.entries && store.clistRatings.entries["lc:add-two-numbers"];
+  }, 1500);
+  var lcCnUrl = (calls[0] && calls[0].url) || "";
+  ok("clist leetcode.cn 映射到 leetcode.com 查询",
+    eCn && eCn.queued === 1 && gotCn && gotCn.status === "rated" && gotCn.rating === 1300 &&
+    gotCn.url === "https://leetcode.cn/problems/add-two-numbers/" &&
+    regexAccepts(queryParam(lcCnUrl, "archive_url__regex"), [
+      ["https://leetcode.com/problems/add-two-numbers", true],
+      ["https://leetcode.cn/problems/add-two-numbers", false]
+    ]),
+    { eCn: eCn, gotCn: gotCn, reqUrl: lcCnUrl, regex: queryParam(lcCnUrl, "archive_url__regex") });
 
   reset();
   await send({ type: "clist:save", enabled: true, username: "alice", apiKey: "secret" });

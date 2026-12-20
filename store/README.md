@@ -24,7 +24,7 @@
 ### Chrome Web Store
 
 - [ ] 注册 Chrome Web Store 开发者账号并支付一次性注册费
-- [ ] 上传 `dist/oj-timer-1.11.0-chrome.zip`
+- [ ] 上传 `dist/oj-timer-1.12.0-chrome.zip`
 - [ ] 商店名称、简短说明、详细说明（用 `listing-zh.md`）
 - [ ] 至少 1 张、最多 5 张 1280x800 截图（本目录 3 张）
 - [ ] 440x280 小型宣传图
@@ -39,7 +39,7 @@
 ### Microsoft Edge Add-ons
 
 - [ ] 注册 Microsoft Partner Center 账号
-- [ ] 新建扩展并上传 `dist/oj-timer-1.11.0-chrome.zip`
+- [ ] 新建扩展并上传 `dist/oj-timer-1.12.0-chrome.zip`
 - [ ] 可用性：Public；市场默认全部
 - [ ] 分类：Productivity
 - [ ] 商店列表：描述、截图（最多 6 张，1280x800 可用）
@@ -64,8 +64,8 @@
 
 每次发布核对：
 
-- [ ] Chrome：`dist/oj-timer-1.11.0-chrome.zip` 是最新构建且 `manifest.version_name` 与截图版本号一致
-- [ ] Firefox：未签名 `dist/oj-timer-1.11.0-firefox.zip` 是最新构建；正式版由 CI 自动提交 listed（或首次已手动上传）；Release 是否含 `oj-timer-<version>-firefox.xpi` 取决于审核是否完成
+- [ ] Chrome：`dist/oj-timer-1.12.0-chrome.zip` 是最新构建且 `manifest.version_name` 与截图版本号一致
+- [ ] Firefox：未签名 `dist/oj-timer-1.12.0-firefox.zip` 是最新构建；正式版由 CI 自动提交 listed（或首次已手动上传）；Release 是否含 `oj-timer-<version>-firefox.xpi` 取决于审核是否完成
 - [ ] 如果 CI 日志显示 `skipped:`，确认是「版本已存在（首次已手动上传或重复运行）」或「add-on 尚未公开上架」；这是预期跳过，不是失败
 - [ ] 审核通过后如 Release 尚无 xpi，运行 `Firefox 补签名` workflow（tag 填对应版本，`submit=false`）附上 `oj-timer-<version>-firefox.xpi`，确认 `SHA256SUMS.txt` 含该行
 - [ ] 用正式版 Firefox 安装已签名的 xpi（或从 AMO 安装已上架版本），无「未经验证」提示
@@ -105,7 +105,7 @@ python store/build_assets.py --lang zh --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 英文素材与中文素材同一版式，文案为英文；版本号由 `build_assets.py` 的 `VERSION` 统一生成（当前是 `v1.11.0`；Chrome 包由 `version-name.txt` 注入 `version_name=1.11.0`，Firefox 包不含 `version_name`）。
+- 英文素材与中文素材同一版式，文案为英文；版本号由 `build_assets.py` 的 `VERSION` 统一生成（当前是 `v1.12.0-rc.1`；Chrome 包由 `version-name.txt` 注入 `version_name=1.12.0-rc.1`，Firefox 包不含 `version_name`）。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -116,7 +116,7 @@ node tests/run-tests.js
 python scripts/package.py
 ```
 
-- [ ] `dist/oj-timer-1.11.0-chrome.zip` 与 `dist/oj-timer-1.11.0-firefox.zip` 都是最新构建
+- [ ] `dist/oj-timer-1.12.0-chrome.zip` 与 `dist/oj-timer-1.12.0-firefox.zip` 都是最新构建
 - [ ] Firefox 正式版：`release.yml` 按 listed 自动提交或按预期跳过；若 30 分钟内未返回 xpi，审核通过后用 `sign-firefox.yml`（`submit=false`）补挂；RC 不签名，只发 zip
 - [ ] 首次 listed 上传（已完成）：1.10.0 已由维护者手动提交并切到 On this site，已于 2026-12-20 通过审核并公开上架；后续版本由 CI 自动提交 listed，30 分钟内未返回 xpi 时用 `sign-firefox.yml`（`submit=false`）补挂
 - [ ] 两个 zip 都包含 `LICENSE`
@@ -128,13 +128,14 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.11.0（正式版已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.11.0 已公开上架；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交 Chrome/Edge 商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已于 2026-12-20 通过审核并公开上架）
+- 版本：1.12.0-rc.1（候选，待发布；核心版本 1.12.0；1.11.0 正式版已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.11.0 已公开上架；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交 Chrome/Edge 商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已于 2026-12-20 通过审核并公开上架）
+- 1.12.0-rc.1 新增：clist 难度标注——后台统一请求 clist.by 并按 ≥8 秒间隔限速，持久缓存 7 天、最多 5000 条；弹窗当前题与记录行按 7 档难度着色并显示 rating；设置页保存 clist 用户名与 API Key（仅本机明文，不进备份、同步或诊断），弹窗只读后台缓存、不直接请求；新增 clist.by 主机权限与隐私说明
 - 1.11.0-rc.1 新增：界面内置简体中文与英文并自动跟随浏览器语言（其他语言回退英文）；运行期全部用户可见文案、平台元数据与清单名称/描述本地化；同步摘要改为结构化本地化存储；新增英文 README、英文商店文案与 `store/assets/en/`
 - 1.11.0-rc.3 修复：设置页与统计栏的下拉框、输入框在鼠标悬停同排说明文字时也会触发黑色 hover 描边；现移除 `label` 关联，仅悬停控件本身时触发描边，无障碍名称由 `aria-labelledby` 保留
 - 1.11.0-rc.2 新增与修复：设置页语言默认 `auto` 自动跟随浏览器，可手动选 English / 简体中文（选项用母语名称，防止误切换后看不懂），手动选择持久化并同步到后台与内容脚本；英文模式开关标签缩小字号并取消字距，避免 `Details` 在 96px 拨码开关内贴边
 - 1.10.1 修复：胶囊本题记录面板重绘前先清空标题与列表，避免 AC 后 history 更新时重复追加标题、题号和记录行
 - 1.10.0 新增与修复：跨设备同步包含设置，按最近修改时间以较新一方为准；Firefox 弹窗滚动条改用自绘常显滚动条；统一下拉框样式；Firefox 清单不再包含 version_name；Firefox 数据收集声明补 `authenticationInfo`（GitHub Token）；AMO 从 unlisted 改为 listed 自动提交（首次 1.10.0 手动上传，已有版本或尚未上架自动跳过）
-- 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备（截图版本 v1.11.0）
-- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 add-on（`9ff86a33a14a4d6ca905`）：1.10.0 已通过现有 add-on 的 Upload a New Version 切到 listed 并提交，已于 2026-12-20 通过审核并公开上架（线上仅此一版），不要新建；1.10.1 从未上传 AMO，不再单独上传（1.11.0 已包含其修复）；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0 正式版已于 2026-12-20 由 CI 自动提交 AMO listed 成功、已公开上架并返回已签名 xpi；Chrome/Edge 尚未提交审核
+- 截图、宣传图、Edge Logo、隐私政策、中文/英文文案已准备（截图版本 v1.12.0-rc.1）
+- Chrome/Edge 尚未注册商店账号、尚未提交审核；Firefox 已有 add-on（`9ff86a33a14a4d6ca905`）：1.10.0 已通过现有 add-on 的 Upload a New Version 切到 listed 并提交，已于 2026-12-20 通过审核并公开上架（线上仅此一版），不要新建；1.10.1 从未上传 AMO，不再单独上传（1.11.0 已包含其修复）；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.12.0-rc.1 为当前候选、尚未发布（RC 不提交 AMO）；1.11.0 正式版已于 2026-12-20 由 CI 自动提交 AMO listed 成功、已公开上架并返回已签名 xpi；Chrome/Edge 尚未提交审核
 - Chrome / Edge 使用同一份 Chromium 包；两个 zip 的 `manifest.json` 都由仓库根共用清单按目标浏览器生成
 - Firefox 历史：`1.5.0` 的 xpi 由 `release.yml` 自动签名并挂到 Release；`1.5.1` 的签名步因 web-ext 默认 JWT 300 秒边界失败，已用 `sign-firefox.yml` 补上 xpi，并把签名脚本改为 240 秒 JWT；`1.5.2` 起统一走该脚本；`1.3.3` 到 `1.9.1` 一直为 unlisted；1.10.0 由维护者首次手动提交 listed，已于 2026-12-20 通过审核并公开上架，`v1.10.0` Release 的 AMO 自动提交因版本已存在按设计跳过，只发未签名 zip；`v1.10.1` Release 的 AMO 自动提交因 add-on 尚未公开上架（匿名查询 HTTP 401）跳过，只发未签名 zip，1.10.1 不再单独上传、由 1.11.0 覆盖；`v1.11.0` Release 的 AMO listed 自动提交成功、已公开上架并产出已签名 xpi。仓库 Secrets 已配 `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`；签名失败或超时只发布未签名 zip，不阻断发布，可用 `sign-firefox.yml` 补签名

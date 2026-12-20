@@ -1,15 +1,15 @@
 # clist 难度标注与缓存
 
 > 日期：2026-12-20
-> 状态：已实现并迭代（后台限速缓存、单框凭据、白色轮廓、Gist 缓存同步、AI 导出）。
-> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页凭据、显示数字并仅给 Rating 数字按难度着色（m02525 调整）；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档；m02398 改为单框粘贴凭据并逐行显示状态；m02685 要求给评分数字加白色轮廓并将 clistRatings 纳入 Gist 备份；m02686 要求导出无提示词、含统计与逐条记录、可选时间范围的数据给 AI。
+> 状态：已实现并迭代（后台限速缓存、单框凭据与保存后锁定、深色底牌高对比评分徽标、Gist 缓存同步、分析数据导出）。
+> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页凭据、显示数字并仅给 Rating 数字按难度着色（m02525 调整）；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档；m02398 改为单框粘贴凭据并逐行显示状态；m02685 要求给评分数字加轮廓并将 clistRatings 纳入 Gist 备份；m02686 要求导出无提示词、含统计与逐条记录、可选时间范围的数据给 AI；m03425 要求保存凭据后锁定输入框直到清除；m03444 要求移除难看清的白色描边评分；m03494 要求改名“导出分析数据”并加入预计算分析、过滤空分桶。
 
 ## 目标
 
 1. 启用并配置 clist 凭据后，弹窗当前题、正在解题列表和最近 40 条 AC 记录在题号后显示数字 rating，并且只给该数字按难度档位着色（标题保持原样）。
 2. 难度数据只由后台获取：进入当前题时触发；弹窗打开期间对可见且未缓存的题目补查；按题目 key 持久缓存，命中缓存不重复请求。
 3. 限速请求：一次只发一个请求，请求起点间隔 ≥8 秒（≤10 次/分钟）；429 按 `Retry-After` 暂停；401 停止并提示检查凭据；错误不写入缓存。
-4. 开关默认关闭；用户名与 API Key 只保存在本机 `storage.local`，不出现在设置备份、Gist 同步、诊断、AI 导出、日志或已保存页面值中；题目难度缓存（不含凭据）可随用户主动的 Gist 同步合并。
+4. 开关默认关闭；用户名与 API Key 只保存在本机 `storage.local`，不出现在设置备份、Gist 同步、诊断、分析数据导出、日志或已保存页面值中；题目难度缓存（不含凭据）可随用户主动的 Gist 同步合并。
 5. 只向 `clist.by` 发送由题目规范 URL 映射的查询正则与鉴权信息，且仅限 OJ Timer 已支持的六个平台题目。
 
 ## 非目标
@@ -36,7 +36,7 @@
 | 当前题未收录 | 无难度信息 | 请求一次，缓存 unrated 7 天；不显示数字，标题保持原色 |
 | 命中 rated 缓存 | 无难度信息 | 不发请求，直接显示 |
 | 记录列表 40 条 | 无难度信息 | 弹窗打开期间补齐已缓存/缺失项；当前题优先；按缓存逐条显示 |
-| API 返回 401 | 无难度信息 | 停止队列，状态行逐行提示重新粘贴完整凭据（用户名:API Key） |
+| API 返回 401 | 无难度信息 | 停止队列，状态行逐行提示先清除凭据再重新粘贴完整凭据（用户名:API Key） |
 | API 返回 429 | 无难度信息 | 按 Retry-After 暂停，期间不发新请求 |
 | 清除缓存 | 无 | 删除评分缓存，下次打开弹窗按需重查 |
 | 清除凭据 | 无 | 清空用户名/Key 并关闭开关，保留评分缓存和限速时间 |
@@ -67,7 +67,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - `clistRatings` 上限 5000 条，超限按 `fetchedAt` 淘汰最旧（rated/unrated 都算）；rated 命中永久不再请求；unrated 有效期 7 天，过期后允许重查；请求失败不写条目。清除缓存即删除整个 `clistRatings`（或写回空的 `entries`）。
 - `clistRuntime` 持久化 `lastRequestAt`、`backoffUntil`、`authFailed`、`lastError`。`lastError` 只存错误码（如 `network`、`http_429`、`http_500`、`bad_response`），不存本地化文本或响应正文。
 - `lastRequestAt` 落盘，保证 service worker 重启后不会绕过 8 秒间隔；`authFailed` 保留到用户显式保存或清除凭据；保存凭据保留 `lastRequestAt` 和 `backoffUntil`（429 是 IP 级限流）。
-- 三个键都不属于 `withStore` 管理的 `settings/timers/history/deletedHistory/ui/sync`，不加入 `DEFAULT_SETTINGS` 或 `sanitizeSettings`。clistConfig 与 clistRuntime 不得被设置备份、Gist 同步、诊断或 AI 导出读取/写入；clistRatings 可被 Gist 同步（经 clistSyncSnapshot/clistSyncMerge）与 AI 导出读取，并随用户主动的 Gist 同步写入合并后的条目。测试需证明凭据与运行态不进入这些模块与载荷。
+- 三个键都不属于 `withStore` 管理的 `settings/timers/history/deletedHistory/ui/sync`，不加入 `DEFAULT_SETTINGS` 或 `sanitizeSettings`。clistConfig 与 clistRuntime 不得被设置备份、Gist 同步、诊断或分析数据导出读取/写入；clistRatings 可被 Gist 同步（经 clistSyncSnapshot/clistSyncMerge）与分析数据导出读取，并随用户主动的 Gist 同步写入合并后的条目。测试需证明凭据与运行态不进入这些模块与载荷。
 - `storage.local` 是扩展本地明文存储，不加密；clistConfig 与 clistRuntime 不跨设备同步，clistRatings 可经用户主动的 Gist 同步合并；设置页与隐私政策都要明确说明。
 - 弹窗不直接读 `apiKey`：配置和运行状态通过 `clist:get` 安全摘要获取；`clistRatings` 可以读取用于显示。
 
@@ -122,9 +122,9 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 | ≥ 2400 | `diff-red` | 红 |
 
 - rating 为 0/负数/NaN/Infinity 或 unrated 时不显示数字、不加 class，标题保持现有白色与阴影。
-- 当前题（`renderNow`）：在 `#nowPid` 后新增 `nowRatingSep` / `nowRating`（或等效 span），仅 rated 时显示 ` · <rating>` 并只给 `#nowRating` 加档位 class；`#nowTitle` 保持原白色与阴影，不加档位 class。每次只移除旧 `diff-*` class，不覆盖其他 class。
-- 记录行（`activeRow` / `histRow`）：`.title` 保持原样，不加档位 class；rated 时在 sub 的题号后（状态/相对时间之前）追加带 `data-clist-rating` 的 ` · <rating>` span，由 `fillRatingSpan` 只给该 span 加档位 class；unrated 不加。空状态、计数等不变。
-- 着色与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位着色。当前实现 `.diffRating { font-weight: 900; -webkit-text-stroke: 2px #fcfcfc; paint-order: stroke fill; }`，配色 gray `#5a5e75`、green `#229c54`、cyan `#149cb3`、blue `#3568e5`、purple `#8a52dc`、orange `#d16b00`、red `#db3a3a`，均 `text-shadow: none`。该亮色在 `--recess: #9a9fb4` 上对比度低于 WCAG AA，以亮度优先；数字文本本身与颜色、粗体、白色描边共同传达信息。
+- 当前题（`renderNow`）：在 `#nowPid` 后新增 `nowRatingSep` / `nowRating`，仅 rated 时显示 ` · <rating>` 并只给 `#nowRating` 加 `diffRating` 与档位 class；`#nowTitle` 保持原白色与阴影，不加档位 class。每次只移除旧 `diff-*` class，不覆盖其他 class。
+- 记录行（`activeRow` / `histRow`）：`.title` 保持原样，不加档位 class；rated 时在 sub 的题号后（状态/相对时间之前）追加 `.diffRatingWrap`（默认 hidden，内含 ` · ` 文本节点与带 `data-clist-rating` 的 `.diffRating` span），由 `fillRatingSpan` 只给该 span 加档位 class 并同步切换 wrapper 与 span 的显隐；unrated 时 wrapper 不占位。空状态、计数等不变。
+- 评分徽标与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位着色，置于深色底牌 `#30323f` 上。当前实现 `.diffRating { display:inline-block; padding:0 4px; background:#30323f; font-weight:900; line-height:14px; letter-spacing:0.02em; text-shadow:none; }`，并保留 `.diffRating[hidden]{display:none}` 与 `.diffRatingWrap[hidden]{display:none}`；七档颜色为 gray `#c4c8dc`、green `#7be08f`、cyan `#66d9e8`、blue `#82aaff`、purple `#c9a0ff`、orange `#ffb86c`、red `#ff8686`，均 `text-shadow:none`；与 `#30323f` 的对比度均达到 WCAG AA（≥4.5:1），不再使用 `-webkit-text-stroke` 或白色描边。数字文本、深色底牌与颜色共同传达信息，并以加粗数字冗余表达。
 - 缓存更新：弹窗初始化时从 `storage.local` 读 `clistRatings` 到内存；监听 `storage.onChanged` 的 `clistRatings` 变化，更新内存后对已渲染的当前标题、列表标题/数字**就地**刷新，不重建操作按钮，避免打断编辑用时或确认气泡。重新渲染列表时从内存缓存读取。
 - 弹窗打开时调用 `clist:get` 取得安全摘要，决定是否启动补查；监听 `clistRuntime`（以及需要时的 `clistConfig`）变化，防抖刷新设置页状态行和补查条件。
 - 难度显示只覆盖“当前题 + 正在解题 + 首 40 条记录”；不改变旧记录 DOM 结构之外的行为，不涉及胶囊。
@@ -133,18 +133,18 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 
 - 在 `#viewSettings` 新增「clist 难度」区块，沿用 `.formTitle`、`.formNote`、`.field`、`.dataActions`、`.backupStatus` 和 `.switch`：
   - 启用开关：`<label class="switch"><input type="checkbox" id="clistEnabled"><span>...启用...</span></label>`，change 时立即 `clist:save { enabled }`。
-  - 单一凭据输入框：`<div class="field"><span id="clistCredLabel">...</span><input id="clistCredential" type="password" aria-labelledby="clistCredLabel" autocomplete="off" spellcheck="false" autocapitalize="off"></div>`；不预填已存凭据。有已存 Key 时 placeholder 为「已保存（用户名），留空不变」或「已保存，留空不变」，否则「粘贴 用户名:API Key」。说明文字提示可在 clist.by 登录后查看用户名和 API Key，直接粘贴「用户名:API Key」，也接受整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」，只粘贴 API Key 时沿用已保存的用户名。
-  - 保存时用 `OJ.parseClistCredential(raw, 已存用户名)` 拆分：trim、去引号、去 `Authorization:` / `ApiKey` 前缀、按第一个冒号拆用户名和 Key；无法识别用户名或缺少 Key 时在状态区报错且不发送；拆分成功后 `clist:save { username, apiKey }`，成功后清空输入框并刷新 placeholder/状态。
-  - 按钮组：保存、清除凭据、清除缓存。保存不会自动打开开关；清除凭据清空输入框与凭据、不删缓存；清除缓存不删凭据。不弹浏览器原生 `confirm`。
-  - 状态区逐行显示：每行一个 `<span class="statusLine">` 并按行着色（`ok` / `warn` / `error`）；依次显示当前状态（禁用 / 待填写凭据 / 就绪 / 认证失败请重新粘贴完整凭据（用户名:API Key）/ 暂停到某时间）、最近错误（非 401 时翻译后说明）、缓存计数（已评分、未收录）。不显示 Key。
-  - 说明文字：只向 clist.by 发送由题目规范 URL 映射的查询正则和鉴权信息；用户名与 Key 仅保存在本机、不进入备份、同步、诊断或 AI 导出，本地明文存储；难度缓存会随主动 Gist 同步写入私有 Gist（不含凭据）；默认关闭。
+  - 单一凭据输入框：`<div class="field"><span id="clistCredLabel">...</span><input id="clistCredential" type="password" aria-labelledby="clistCredLabel" autocomplete="off" spellcheck="false" autocapitalize="off"></div>`；不预填已存凭据。有已存 Key 时输入框与保存按钮 `disabled`，输入框清空，placeholder 为「已保存（{username}），清除凭据后可重新设置」或「已保存，清除凭据后可重新设置」；无已存 Key 时 placeholder 为「粘贴 用户名:API Key」。说明文字提示可在 clist.by 登录后查看用户名和 API Key，直接粘贴「用户名:API Key」，也接受整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」，只粘贴 API Key 时沿用已保存的用户名；保存后凭据输入框会锁定，需要更换时先点「清除凭据」。
+  - 保存时用 `OJ.parseClistCredential(raw, 已存用户名)` 拆分：trim、去引号、去 `Authorization:` / `ApiKey` 前缀、按第一个冒号拆用户名和 Key；无法识别用户名或缺少 Key 时在状态区报错且不发送；已保存完整凭据时忽略再次保存（输入框与保存按钮已锁定）；拆分成功后 `clist:save { username, apiKey }`，成功后清空输入框并锁定输入框与保存按钮，刷新 placeholder/状态。
+  - 按钮组：保存、清除凭据、清除缓存。保存不会自动打开开关；清除凭据清空输入框与凭据（解除锁定并聚焦输入框）、不删缓存；清除缓存不删凭据。不弹浏览器原生 `confirm`。
+  - 状态区逐行显示：每行一个 `<span class="statusLine">` 并按行着色（`ok` / `warn` / `error`）；依次显示当前状态（禁用 / 待填写凭据 / 就绪 / 认证失败请清除凭据后重新粘贴完整凭据（用户名:API Key）/ 暂停到某时间）、最近错误（非 401 时翻译后说明）、缓存计数（已评分、未收录）。不显示 Key。
+  - 说明文字：只向 clist.by 发送由题目规范 URL 映射的查询正则和鉴权信息；用户名与 Key 仅保存在本机、不进入备份、同步、诊断或分析数据导出，本地明文存储；难度缓存会随主动 Gist 同步写入私有 Gist（不含凭据）；默认关闭。
 - 所有新增可见文案走 `OJ.i18n.t/tp` 或 `data-i18n*`；同步 `common-i18n.js` 的英文词典、`store/listing-en.md`、`README.en.md`。测试会扫描未翻译键和占位符一致性。
 - 新增输入框自动继承现有 `.field input[type=text]/[type=password]` 的 hover/focus 黑框；如增加自定义样式，不得改变几何或去掉焦点框。
 
 ## 隐私与发布资料
 
 - `manifest.json` 的 `host_permissions` 增加 `https://clist.by/*`；检查 `browser_specific_settings.gecko.data_collection_permissions`（当前已含 `personallyIdentifyingInfo`、`browsingActivity`、`authenticationInfo`）是否已覆盖新增的外部查询，必要时在商店数据披露中补充，不擅自减少已有声明。
-- `docs/privacy.html`（中英文）：权限表补充 clist.by；数据表补充 clist 用户名与 API Key（仅本机、不进入备份/同步/诊断/AI 导出、发往 clist.by 用于鉴权）及难度缓存（本地明文，随主动 Gist 同步写入私有 Gist，不含凭据）；说明启用后会把由题目规范 URL 映射的查询正则发给 clist.by，不发送题目标题、计时器、历史用时等；补充 AI 导出仅在本机生成 JSON、不上传；更新生效日期/适用版本。
+- `docs/privacy.html`（中英文）：权限表补充 clist.by；数据表补充 clist 用户名与 API Key（仅本机、不进入备份/同步/诊断/分析数据导出、发往 clist.by 用于鉴权）及难度缓存（本地明文，随主动 Gist 同步写入私有 Gist，不含凭据）；说明启用后会把由题目规范 URL 映射的查询正则发给 clist.by，不发送题目标题、计时器、历史用时等；补充分析数据导出仅在本机生成 JSON、不上传；更新生效日期/适用版本。
 - 同步更新 `README.md`、`README.en.md`、`store/listing-zh.md`、`store/listing-en.md`、`store/README.md` 中的功能与数据披露；设置备份不写 clist；Gist 同步只写 clistRatings 缓存条目（不含 clistConfig/clistRuntime/凭据）；示例备份不包含 clist。
 - 文案不承诺实时：难度来自 clist.by，可能滞后或未收录；需用户自行申请 Key 并遵守 clist 服务条款。
 
@@ -156,7 +156,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - `scripts/package.py`：运行期白名单加入 `background-difficulty.js`。
 - `common.js`：`OJ.Msg` 增加 clist 消息常量；增加 `OJ.difficultyTier`（以及必要的档位常量）。
 - `popup.html`：当前题 meta 增加 rating 占位节点；设置页新增 clist 区块。
-- `popup.js`：加载/监听缓存与配置摘要；当前题/记录行应用难度数字与评分档位 class（标题保持原样）；设置页读写、状态行、可见项收集与 10 秒补查；绑定 AI 导出按钮。
+- `popup.js`：加载/监听缓存与配置摘要；当前题/记录行应用难度数字与评分档位 class（标题保持原样）；设置页读写、状态行、可见项收集与 10 秒补查；绑定分析数据导出按钮。
 - `popup.css`：7 个档位 class 仅作用于 `diffRating`，不覆盖当前题/记录标题颜色；不改动现有布局几何。
 - `common-i18n.js`：新增中文文案对应的英文词典。
 - `tests/run-tests.js`、`tests/preview.html`：新增测试与预览场景（可用 `?clistdifftest=1` 注入假评分/配置状态）。
@@ -167,7 +167,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 1. 实测 `GET https://clist.by/api/v4/problem/` 与 `Authorization: ApiKey <username>:<apiKey>` 鉴权有效；响应为 `{ objects: [...] }`；`url__regex` 与 `archive_url__regex` 过滤可用；`meta.estimated_count` 不可靠，只看 `objects`。
 2. 平台收录形式：Codeforces 只存 `/contest/<cid>/problem/<idx>`（候选三形态可匹配），AtCoder/Nowcoder 按 `url` 可查，Luogu 的 `url` 带 `contestId` 查询串而 `archive_url` 为规范地址，LeetCode 的 `url` 为 null、需用 `archive_url`（或 `slug`），`leetcode.cn` 映射到 `leetcode.com`；clist 资源列表没有 AcWing，预计始终 unrated。
 3. 真实 Key 快速探测时未遇到 429/401 的响应细节；退避与 401 逻辑仍由测试 fixture 覆盖秒数、HTTP 日期、缺失与 401 三种情况。
-4. 颜色已用 `tests/preview.html` 与系统 Chrome 截图人工核对，最终采用高饱和亮色 + 白色轮廓 + 900 字重；对比度低于 WCAG AA 是亮度优先的取舍。
+4. 评分徽标已用 `tests/preview.html` 与系统 Chrome 截图人工核对：早期「亮色 + 白色描边」版本被用户认为难看清且不美观（m03444），最终改为深色底牌 `#30323f` + 高对比档位色 + 900 字重，七档对比度均 ≥4.5:1（WCAG AA），不使用白色描边。
 
 ## 测试计划
 
@@ -176,8 +176,8 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - 缓存：rated 命中不发请求；未过期 unrated 不发请求；7 天后 unrated 重查；错误不缓存；5000 条上限淘汰最旧 `fetchedAt`；清除缓存后重查；重新加载后台后缓存与限速时间仍生效。
 - 网络/限速：`Authorization` 与请求 URL 正确；`objects` 与裸数组都能解析；200 空/无匹配为 unrated；忽略非正/非有限 rating；单飞且请求起点间隔 ≥8000ms（假时钟）；429 秒数/HTTP 日期/缺失的退避；401 置 `authFailed` 并清队列；5xx/网络错误退避且不写缓存；凭据变更/关闭后旧在途响应被丢弃；`clist:get` 响应不含 `apiKey`。
 - 消息语义：空 `apiKey` 保存保持旧 Key；显式保存重置 `authFailed` 但保留 `lastRequestAt/backoffUntil`；清除凭据保留缓存；清除缓存保留凭据；开关关闭后 ensure 不入队。
-- 设置页/展示：DOM 结构不含多余 `<label>` 关联输入框；单一密码框支持整段凭据自动拆分、保存后清空且不回填已存 Key；状态行逐行显示并按行着色，文案全走 i18n；当前题/记录评分数字与档位 class 正确，标题不加档位 class，unrated 保持原样；只处理首 40 条历史；缓存变化就地刷新且不打断按钮；设置页 `?settingslayouttest=1` 不回归。
-- 约束/打包/文档：脚本加载约定测试通过；`python scripts/package.py` 生成的两个 zip 都含 `background-difficulty.js` 与 `popup-clist.js`，不含 `tests/`、`scripts/`、文档；设置备份/诊断/AI 导出禁止包含凭据与运行态（测试断言）；Gist 同步只含 clistRatings 缓存条目（不含 clistConfig/clistRuntime/apiKey），并覆盖旧 Gist 兼容、合并与 5000 上限；隐私政策/README/商店文案更新检查。
+- 设置页/展示：DOM 结构不含多余 `<label>` 关联输入框；单一密码框支持整段凭据自动拆分、保存后清空且不回填已存 Key，保存后输入框与保存按钮锁定、清除凭据后解锁；状态行逐行显示并按行着色，文案全走 i18n；当前题/记录评分数字仅使用深色底牌与高对比档位色（对比度 ≥4.5:1），标题不加档位 class，unrated 保持原样；只处理首 40 条历史；缓存变化就地刷新且不打断按钮；设置页 `?settingslayouttest=1` 不回归。
+- 约束/打包/文档：脚本加载约定测试通过；`python scripts/package.py` 生成的两个 zip 都含 `background-difficulty.js` 与 `popup-clist.js`，不含 `tests/`、`scripts/`、文档；设置备份/诊断/分析数据导出禁止包含凭据与运行态（测试断言）；Gist 同步只含 clistRatings 缓存条目（不含 clistConfig/clistRuntime/apiKey），并覆盖旧 Gist 兼容、合并与 5000 上限；隐私政策/README/商店文案更新检查。
 - 验证命令（实现完成后）：`for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done`、`node tests/run-tests.js`、`python scripts/package.py`。真实 Key 冒烟需手工在 Chrome/Firefox 临时加载扩展后验证。
 
 ## 风险与边界
@@ -186,7 +186,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - **URL 覆盖率**：clist 对六个平台的收录和 URL 形式不一致；已实测 Codeforces 只存 contest URL、Luogu 的 url 带 contestId 查询串、LeetCode 只有 archive_url/slug，因此后台按平台白名单生成候选；未匹配的题会缓存 unrated 7 天，过期后或清缓存可重试。扩展候选 URL 时必须在后台用白名单映射，不能让调用方传入任意 URL。
 - **MV3 休眠**：后台不带持久闹钟；关闭弹窗后剩余的批量补查停止，已在途请求可能完成，队列丢失由下次 ensure 重建，缓存不会丢。40 条约 5.5 分钟，属于限速下的正常耗时。
 - **隐私与密钥**：Key 以明文保存在本机 `storage.local`，用户需自行保护设备；关闭开关不取消已在途请求，但会丢弃响应且不再发新请求。文档需如实说明。
-- **视觉**：最终选用高饱和亮色 + `-webkit-text-stroke: 2px #fcfcfc` + 900 字重；在 `#9a9fb4` 上对比度低于 WCAG AA，以亮度与可读性优先，数字文本本身、颜色与白色描边共同提供信息，不改档位阈值。
+- **视觉**：最终选用深色底牌 `#30323f` + 高对比档位色 + 900 字重，七档对比度均 ≥4.5:1（WCAG AA），不使用白色描边；标题保持原色；不改档位阈值。
 - **限流与配额**：8 秒间隔只是本客户端保守值，仍可能遇到服务端更低限额；遇到 429 严格退避，不绕过。用户需遵守 clist 服务条款。
 
 ## 后续扩展（2026-12-20）
@@ -198,8 +198,9 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - `background-difficulty.js` 提供 `clistSyncSnapshot()` 与 `clistSyncMerge(remoteRatings)`，在 `clistSerialize` 串行锁内读写，避免与后台限速查询的缓存写入竞争；`background-sync.js` 在创建 Gist 时打包快照，在合并已有 Gist 时先合并缓存再构建新负载；`withStore` 不管理 clist 键。
 - 同步摘要/结果新增 `clistAdded`、`clistUpdated`、`clistSkipped`、`clistInvalid`、`clistCount`，并新增对应英文文案。
 
-### 导出给 AI
+### 导出分析数据
 
-- 纯函数 `OJ.aiExportData(history, ratings, opts)`（`common-backup.js`）：按 `historyInWindow` 筛选所选范围（`acAt > now - minutes` 且 `<= now`，不含未来记录；`minutes: null` 为全部）；`records` 字段为 `key, platform, pid, title, url, acAt, acAtMs, durationMs, updatedAt, manual, rating`，`rating` 仅取 `status === "rated"` 的有限正值并四舍五入，否则 `null`；`stats` 复用 `OJ.statsFor` 但剔除依赖全量历史的 `streakDays`，只保留 `acs, problems, totalMs, avgMs, unit, buckets, byPlatform`。
-- 输出 JSON：`{ app: "OJ Timer", kind: "ai-data", version: 1, appVersion, exportedAt, range: { minutes, from, to }, stats, records }`；`from` 为 `now - minutes*60000` 的 ISO 时间（全部时为 `null`），`to` 为 `exportedAt`。不含提示词、指令、设置、账号、令牌或 clist 凭据。
-- 设置页新增“导出给 AI”区块：独立下拉 `#aiExportSince`（7/14/30/60/90 天、半年、1 年、全部，默认 7 天），按钮 `#exportAi`（下载 `oj-timer-ai-<stamp>.json`）与 `#copyAi`（复制 JSON）。逻辑在 `popup-backup.js`，只读本机 `clistRatings` 与本机历史，不发起网络请求、不自动上传；与设置备份、统计页范围互相独立。
+- 纯函数 `OJ.analysisExportData(history, ratings, opts)`（`common-backup.js`）：按 `historyInWindow` 筛选所选范围（`acAt > now - minutes` 且 `<= now`，不含未来记录；`minutes: null` 为全部）；`records` 字段为 `key, platform, pid, title, url, acAt, acAtMs, durationMs, updatedAt, manual, rating`，`rating` 仅取 `status === "rated"` 的有限正值并四舍五入，否则 `null`；`stats` 复用 `OJ.statsFor` 但剔除依赖全量历史的 `streakDays`，只保留 `acs, problems, totalMs, avgMs, unit, buckets, byPlatform`，并过滤 `count` 与 `ms` 均为 0 的空分桶（buckets 只保留有记录的时间段，不改变统计图表自身用于时间轴补齐的空桶）。
+- `analysis` 为预计算分析，避免 AI 重复汇总：`activeDays`、`avgAcsPerActiveDay`（2 位小数）、`avgMsPerActiveDay`、`firstAcAt`/`lastAcAt`（ISO 或 `null`）、`platforms`（按 AC 数降序、总用时降序、平台名升序排列的 `{ platform, acs, sharePct, totalMs, avgMs }`）、`difficulty`（`rated`、`unrated`、`avgRating`（1 位小数或 `null`）、按 gray→red 仅列出计数 >0 的 `tiers: [{ tier, count }]`）、`highlights`（`fastest`/`slowest`：仅 `durationMs > 0` 的 `{ key, platform, pid, title, durationMs, acAt, rating }`，并列取 records 中先出现者；`busiestBucket`：`count` 最大，同 `count` 取 `ms` 更大者；`busiestDay`：按本地日历日统计 `{ date, count, ms }`，同 `count` 取最早；`topPlatform`：`platforms[0]` 或 `null`）。
+- 输出 JSON：`{ app: "OJ Timer", kind: "analysis-data", version: 1, appVersion, exportedAt, range: { minutes, from, to }, stats, analysis, records }`；`from` 为 `now - minutes*60000` 的 ISO 时间（全部时为 `null`），`to` 为 `exportedAt`。不含提示词、指令、设置、账号、令牌或 clist 凭据。
+- 设置页新增“导出分析数据”区块：独立下拉 `#analysisExportSince`（7/14/30/60/90 天、半年、1 年、全部，默认 7 天），按钮 `#exportAnalysis`（下载 `oj-timer-analysis-<stamp>.json`）与 `#copyAnalysis`（复制 JSON）。逻辑在 `popup-backup.js`，只读本机 `clistRatings` 与本机历史，不发起网络请求、不自动上传；与设置备份、统计页范围互相独立。

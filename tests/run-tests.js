@@ -2121,10 +2121,10 @@ async function testClistGistSync() {
   delete routes["https://api.github.com/gists"];
 }
 
-async function testAiExportData() {
-  section("导出给 AI：统计、逐条记录与设置入口");
-  ok("AI 导出辅助函数已导出", typeof OJ.aiExportData === "function", typeof OJ.aiExportData);
-  if (typeof OJ.aiExportData !== "function") return;
+async function testAnalysisExportData() {
+  section("导出分析数据：统计、分析结果、逐条记录与设置入口");
+  ok("分析数据导出辅助函数已导出", typeof OJ.analysisExportData === "function", typeof OJ.analysisExportData);
+  if (typeof OJ.analysisExportData !== "function") return;
   var now = 1700000000000;
   var hour = 3600000;
   var day = 86400000;
@@ -2139,29 +2139,47 @@ async function testAiExportData() {
     "atc:1": { url: "https://atcoder.jp/contests/abc350/tasks/abc350_c", rating: null, status: "unrated", fetchedAt: now },
     "cf:old": { url: "https://codeforces.com/problemset/problem/1/B", rating: 1500, status: "rated", fetchedAt: now }
   } };
-  var p7 = OJ.aiExportData(history, ratings, { minutes: 10080, now: now, appVersion: "1.12.0" });
-  ok("AI 导出格式与范围元数据",
-    p7.app === "OJ Timer" && p7.kind === "ai-data" && p7.version === 1 && p7.appVersion === "1.12.0" &&
+  var p7 = OJ.analysisExportData(history, ratings, { minutes: 10080, now: now, appVersion: "1.12.0" });
+  ok("分析数据导出格式与范围元数据",
+    p7.app === "OJ Timer" && p7.kind === "analysis-data" && p7.version === 1 && p7.appVersion === "1.12.0" &&
     p7.exportedAt === new Date(now).toISOString() && p7.range.minutes === 10080 &&
     p7.range.from === new Date(now - 7 * day).toISOString() && p7.range.to === p7.exportedAt &&
-    Object.keys(p7).sort().join(",") === "app,appVersion,exportedAt,kind,range,records,stats,version", p7);
-  ok("AI 导出只含窗口内记录并附带难度评分",
+    Object.keys(p7).sort().join(",") === "analysis,app,appVersion,exportedAt,kind,range,records,stats,version", p7);
+  ok("分析数据导出只含窗口内记录并附带难度评分",
     p7.records.length === 2 && p7.records[0].key === "cf:new" && p7.records[0].rating === 1600 &&
     p7.records[1].key === "atc:1" && p7.records[1].rating === null &&
     p7.records[0].acAt === new Date(now - hour).toISOString() && p7.records[0].acAtMs === now - hour &&
     p7.records[0].durationMs === 3600000 && p7.records[0].manual === false &&
     p7.records[0].title === "A. New" && p7.records[0].url === "https://codeforces.com/problemset/problem/1/A" &&
     Object.keys(p7.records[0]).sort().join(",") === "acAt,acAtMs,durationMs,key,manual,pid,platform,rating,title,updatedAt,url", p7.records);
-  ok("AI 导出统计只反映所选时间窗",
+  ok("分析数据导出统计只反映所选时间窗且不含空分桶",
     p7.stats.acs === 2 && p7.stats.problems === 2 && p7.stats.totalMs === 5400000 && p7.stats.avgMs === 2700000 &&
     p7.stats.byPlatform.length === 2 &&
+    p7.stats.buckets.length > 0 && p7.stats.buckets.every(function (b) { return b.count > 0 || b.ms > 0; }) &&
+    p7.stats.buckets.reduce(function (n, b) { return n + b.count; }, 0) === 2 &&
     Object.keys(p7.stats).sort().join(",") === "acs,avgMs,buckets,byPlatform,problems,totalMs,unit", p7.stats);
-  var pAll = OJ.aiExportData(history, ratings, { minutes: null, now: now });
-  ok("AI 导出全部时间范围包含旧记录并排除未来记录",
+  var a7 = p7.analysis || {};
+  ok("分析数据导出包含预计算的数据分析",
+    a7.activeDays === 2 && a7.avgAcsPerActiveDay === 1 && a7.avgMsPerActiveDay === 2700000 &&
+    a7.firstAcAt === new Date(now - 2 * day).toISOString() && a7.lastAcAt === new Date(now - hour).toISOString() &&
+    Array.isArray(a7.platforms) && a7.platforms.length === 2 &&
+    a7.platforms[0].platform === "codeforces" && a7.platforms[0].acs === 1 && a7.platforms[0].sharePct === 50 &&
+    a7.platforms[0].totalMs === 3600000 && a7.platforms[0].avgMs === 3600000 &&
+    a7.platforms[1].platform === "atcoder" && a7.platforms[1].sharePct === 50 && a7.platforms[1].avgMs === 1800000 &&
+    a7.difficulty.rated === 1 && a7.difficulty.unrated === 1 && a7.difficulty.avgRating === 1600 &&
+    a7.difficulty.tiers.length === 1 && a7.difficulty.tiers[0].tier === "blue" && a7.difficulty.tiers[0].count === 1 &&
+    a7.highlights.fastest.key === "atc:1" && a7.highlights.slowest.key === "cf:new" &&
+    a7.highlights.busiestBucket.count === 1 && a7.highlights.busiestDay.count === 1 &&
+    a7.highlights.topPlatform.platform === "codeforces", a7);
+  var pAll = OJ.analysisExportData(history, ratings, { minutes: null, now: now });
+  ok("分析数据导出全部时间范围包含旧记录并排除未来记录",
     pAll.range.minutes === null && pAll.range.from === null && pAll.records.length === 3 &&
-    pAll.records[2].key === "cf:old" && pAll.records[2].rating === 1500 && pAll.stats.acs === 3, pAll.range);
+    pAll.records[2].key === "cf:old" && pAll.records[2].rating === 1500 && pAll.stats.acs === 3 &&
+    pAll.stats.buckets.every(function (b) { return b.count > 0 || b.ms > 0; }) &&
+    pAll.analysis.activeDays === 3 && pAll.analysis.difficulty.rated === 2 && pAll.analysis.difficulty.avgRating === 1550 &&
+    pAll.analysis.highlights.slowest.key === "cf:old", pAll.range);
   var text = JSON.stringify(p7);
-  ok("AI 导出不含提示词、设置或凭据字段",
+  ok("分析数据导出不含提示词、设置或凭据字段",
     !/"(prompt|instructions|settings|apiKey|token)"/i.test(text) &&
     !Object.prototype.hasOwnProperty.call(p7, "prompt") && !Object.prototype.hasOwnProperty.call(p7, "settings"), text);
 
@@ -2169,24 +2187,25 @@ async function testAiExportData() {
   var popupHtml = readFile("popup.html");
   var backupJs = readFile("popup-backup.js");
   var popupJsSrc = readFile("popup.js");
-  var aiSelect = /<select id="aiExportSince"[^>]*>([\s\S]*?)<\/select>/.exec(popupHtml);
-  var aiOptionsHtml = aiSelect ? aiSelect[1] : "";
+  var analysisSelect = /<select id="analysisExportSince"[^>]*>([\s\S]*?)<\/select>/.exec(popupHtml);
+  var analysisOptionsHtml = analysisSelect ? analysisSelect[1] : "";
   var optionRe = /<option value="(10080|20160|43200|86400|129600|262800|525600|all)"/g;
   var options = [];
   var om;
-  while ((om = optionRe.exec(aiOptionsHtml))) options.push(om[1]);
-  ok("AI 导出提供独立时间范围下拉",
-    popupHtml.indexOf('id="aiExportSince"') >= 0 &&
+  while ((om = optionRe.exec(analysisOptionsHtml))) options.push(om[1]);
+  ok("分析数据导出提供独立时间范围下拉",
+    popupHtml.indexOf('id="analysisExportSince"') >= 0 &&
     options.join(",") === "10080,20160,43200,86400,129600,262800,525600,all" &&
-    /<option value="10080" selected/.test(aiOptionsHtml), options);
-  ok("AI 导出入口与按钮接线完整",
-    ["导出给 AI", "下载 AI 数据", "复制 AI 数据", "60 天", "90 天"].every(function (key) {
+    /<option value="10080" selected/.test(analysisOptionsHtml), options);
+  ok("分析数据导出入口与按钮接线完整",
+    ["导出分析数据", "下载分析数据", "复制分析数据", "60 天", "90 天"].every(function (key) {
       return popupHtml.indexOf('data-i18n="' + key + '"') >= 0;
     }) &&
-    popupHtml.indexOf('id="exportAi"') >= 0 && popupHtml.indexOf('id="copyAi"') >= 0 &&
-    backupJs.indexOf("OJ.aiExportData") >= 0 && backupJs.indexOf("clistRatings") >= 0 &&
-    popupJsSrc.indexOf('$("exportAi").addEventListener("click", exportAiData)') >= 0 &&
-    popupJsSrc.indexOf('$("copyAi").addEventListener("click", copyAiData)') >= 0);
+    popupHtml.indexOf('id="exportAnalysis"') >= 0 && popupHtml.indexOf('id="copyAnalysis"') >= 0 &&
+    backupJs.indexOf("OJ.analysisExportData") >= 0 && backupJs.indexOf("clistRatings") >= 0 &&
+    backupJs.indexOf("oj-timer-analysis-") >= 0 &&
+    popupJsSrc.indexOf('$("exportAnalysis").addEventListener("click", exportAnalysisData)') >= 0 &&
+    popupJsSrc.indexOf('$("copyAnalysis").addEventListener("click", copyAnalysisData)') >= 0);
 }
 
 async function testAutoSyncAlarm() {
@@ -3983,10 +4002,43 @@ function testClistUiContracts() {
   ok("clist 凭据为单个密码框且不回填", /type="password"/.test(credInput) && /autocomplete="off"/.test(credInput) && !/\bvalue=/.test(credInput) && /aria-labelledby="clistCredLabel"/.test(credInput) && !/id="clistUsername"/.test(html) && !/id="clistApiKey"/.test(html));
   ok("clist 凭据输入框用 aria-labelledby 关联标题", /<div class="field">\s*<span id="clistCredLabel"/.test(html));
   ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist 凭据（用户名:API Key，只保存在本机）", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }) && html.indexOf('data-i18n-placeholder="粘贴 用户名:API Key"') >= 0);
+  ok("clist 凭据保存后锁定、清除凭据后解锁", /credEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /saveEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /清除凭据后可重新设置/.test(clistJs) && /if\s*\(clist\.summary && clist\.summary\.hasApiKey\)\s*return;/.test(clistJs) && html.indexOf("保存后凭据输入框会锁定，需要更换时先点「清除凭据」。") >= 0);
   ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /parseClistCredential/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
   ok("clist 状态逐行显示并按行着色", /createElement\("span"\)/.test(clistJs) && /statusLine/.test(clistJs) && !/textContent\s*=\s*lines\.join/.test(clistJs) && /\.backupStatus \.statusLine\s*\{[^}]*display:\s*block/.test(css) && ["ok", "warn", "error"].every(function (tone) { return new RegExp('\\.backupStatus \\.statusLine\\[data-tone="' + tone + '"\\]').test(css); }));
   var tiers = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];
-  ok("clist 仅评分按档位着色、题目标题保持原样", /\.diffRating\s*\{[^}]*font-weight:\s*900/.test(css) && /\.diffRating\s*\{[^}]*-webkit-text-stroke:\s*2px\s+#fcfcfc/.test(css) && /\.diffRating\s*\{[^}]*paint-order:\s*stroke\s+fill/.test(css) && tiers.every(function (tier) { return css.indexOf(".diffRating.diff-" + tier) >= 0; }) && (css.match(/\.diffRating\.diff-(gray|green|cyan|blue|purple|orange|red)\s*\{[^}]*text-shadow:\s*none/g) || []).length === 7 && !/\.nowTitle\.diff-/.test(css) && !/\.item \.title\.diff-/.test(css) && !/decorateTitle/.test(clistJs) && /span\.classList\.add\(tier\)/.test(clistJs) && !/el\.classList\.add\(tier\)/.test(clistJs));
+  var diffBg = (css.match(/\.diffRating\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})/) || [])[1] || "";
+  var diffColors = {};
+  tiers.forEach(function (tier) {
+    var m = css.match(new RegExp("\\.diffRating\\.diff-" + tier + "\\s*\\{[^}]*color:\\s*(#[0-9a-fA-F]{6})"));
+    diffColors[tier] = m ? m[1] : "";
+  });
+  function relLum(hex) {
+    var c = hex.replace("#", "").match(/[0-9a-f]{2}/gi).map(function (h) {
+      var v = parseInt(h, 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrastRatio(a, b) {
+    var l1 = relLum(a), l2 = relLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  var minDiffContrast = Math.min.apply(null, tiers.map(function (tier) { return diffColors[tier] && diffBg ? contrastRatio(diffColors[tier], diffBg) : 0; }));
+  ok("clist 仅评分使用深色徽标与高对比档位色，标题保持原样",
+    /\.diffRating\s*\{[^}]*display:\s*inline-block/.test(css) &&
+    /\.diffRating\s*\{[^}]*font-weight:\s*900/.test(css) &&
+    /\.diffRating\s*\{[^}]*background:\s*#30323f/i.test(css) &&
+    /\.diffRating\[hidden\]\s*\{\s*display:\s*none/.test(css) &&
+    !/-webkit-text-stroke/.test(css) && !/paint-order/.test(css) &&
+    tiers.every(function (tier) { return Boolean(diffColors[tier]); }) &&
+    (css.match(/\.diffRating\.diff-(gray|green|cyan|blue|purple|orange|red)\s*\{[^}]*text-shadow:\s*none/g) || []).length === 7 &&
+    minDiffContrast >= 4.5 &&
+    !/\.nowTitle\.diff-/.test(css) && !/\.item \.title\.diff-/.test(css) &&
+    !/decorateTitle/.test(clistJs) &&
+    /span\.classList\.add\(tier\)/.test(clistJs) &&
+    !/el\.classList\.add\(tier\)/.test(clistJs) &&
+    /diffRatingWrap/.test(clistJs) && /diffRatingWrap/.test(readFile("popup.js")),
+    { diffBg: diffBg, diffColors: diffColors, minDiffContrast: minDiffContrast });
   ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);
   var whitelist = readPackageWhitelist();
   ok("clist 运行脚本进入打包白名单", whitelist.indexOf("background-difficulty.js") >= 0 && whitelist.indexOf("popup-clist.js") >= 0);
@@ -4018,7 +4070,7 @@ function testClistUiContracts() {
   testSyncResultSummary();
   await testGistSync();
   await testClistGistSync();
-  await testAiExportData();
+  await testAnalysisExportData();
   await testAutoSyncAlarm();
   await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();

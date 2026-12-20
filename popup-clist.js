@@ -39,15 +39,18 @@
   function fillRatingSpan(span, key) {
     if (!span) return;
     removeTierClasses(span);
+    var wrap = span.parentNode && span.parentNode.classList && span.parentNode.classList.contains("diffRatingWrap") ? span.parentNode : null;
     var e = entryFor(key);
     if (!e) {
       span.textContent = "";
       span.hidden = true;
+      if (wrap) wrap.hidden = true;
       return;
     }
     var tier = OJ.difficultyTier(e.rating);
-    span.textContent = " · " + Math.round(e.rating);
+    span.textContent = String(Math.round(e.rating));
     span.hidden = false;
+    if (wrap) wrap.hidden = false;
     if (tier) span.classList.add(tier);
   }
 
@@ -117,18 +120,22 @@
     var s = clist.summary;
     var enabledEl = $("clistEnabled");
     var credEl = $("clistCredential");
+    var saveEl = $("clistSave");
     var statusEl = $("clistStatus");
     if (!s) return;
     if (enabledEl) enabledEl.checked = !!s.enabled;
     if (credEl) {
+      credEl.disabled = !!s.hasApiKey;
       if (s.hasApiKey) {
+        credEl.value = "";
         credEl.placeholder = s.username
-          ? OJ.i18n.t("已保存（{username}），留空不变").replace("{username}", s.username)
-          : OJ.i18n.t("已保存，留空不变");
+          ? OJ.i18n.t("已保存（{username}），清除凭据后可重新设置").replace("{username}", s.username)
+          : OJ.i18n.t("已保存，清除凭据后可重新设置");
       } else {
         credEl.placeholder = OJ.i18n.t("粘贴 用户名:API Key");
       }
     }
+    if (saveEl) saveEl.disabled = !!s.hasApiKey;
     var lines = [];
     if (clist.inputError) lines.push({ text: clist.inputError, tone: "error" });
     var runtime = s.runtime || {};
@@ -137,7 +144,7 @@
     } else if (!s.username || !s.hasApiKey) {
       lines.push({ text: OJ.i18n.t("clist 待填写凭据"), tone: "warn" });
     } else if (runtime.authFailed) {
-      lines.push({ text: OJ.i18n.t("clist 认证失败，请重新粘贴完整凭据（用户名:API Key）"), tone: "error" });
+      lines.push({ text: OJ.i18n.t("clist 认证失败，请清除凭据后重新粘贴完整凭据（用户名:API Key）"), tone: "error" });
     } else if (runtime.backoffUntil && runtime.backoffUntil > Date.now()) {
       lines.push({ text: OJ.i18n.t("clist 限流暂停至 {time}").replace("{time}", formatTime(runtime.backoffUntil)), tone: "warn" });
     } else {
@@ -198,6 +205,7 @@
   }
 
   function saveCredentials() {
+    if (clist.summary && clist.summary.hasApiKey) return;
     var credEl = $("clistCredential");
     var s = clist.summary || {};
     var parsed = OJ.parseClistCredential(credEl ? credEl.value : "", s.username || "");
@@ -258,7 +266,11 @@
       }
       clist.summary = res;
       clist.inputError = "";
-      if ($("clistCredential")) $("clistCredential").value = "";
+      var credEl = $("clistCredential");
+      if (credEl) {
+        credEl.value = "";
+        if (typeof credEl.focus === "function") credEl.focus();
+      }
       renderSettings();
       refreshAll();
     }).catch(function () { flash(OJ.i18n.t("清除失败")); });

@@ -203,13 +203,13 @@
               <button class="btn" id="clistClearCredentials" type="button" data-i18n="清除凭据">清除凭据</button>
               <button class="btn" id="clistClearCache" type="button" data-i18n="清除缓存">清除缓存</button>
             </div>
-            <p class="formNote" data-i18n="在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。">在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。</p>
-            <p class="formNote" data-i18n="仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或 AI 导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。">仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或 AI 导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。</p>
+            <p class="formNote" data-i18n="在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。保存后凭据输入框会锁定，需要更换时先点「清除凭据」。">在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。保存后凭据输入框会锁定，需要更换时先点「清除凭据」。</p>
+            <p class="formNote" data-i18n="仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或分析数据导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。">仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步、诊断信息或分析数据导出。难度缓存会随你主动的 Gist 同步写入（不含凭据）。</p>
             <p class="backupStatus" id="clistStatus" role="status" aria-live="polite"></p>
-            <div class="formTitle" data-i18n="导出给 AI">导出给 AI</div>
+            <div class="formTitle" data-i18n="导出分析数据">导出分析数据</div>
             <div class="field">
-              <span id="aiExportSinceLabel" data-i18n="时间范围">时间范围</span>
-              <select id="aiExportSince" aria-labelledby="aiExportSinceLabel">
+              <span id="analysisExportSinceLabel" data-i18n="时间范围">时间范围</span>
+              <select id="analysisExportSince" aria-labelledby="analysisExportSinceLabel">
                 <option value="10080" selected data-i18n="7 天">7 天</option>
                 <option value="20160" data-i18n="14 天">14 天</option>
                 <option value="43200" data-i18n="30 天">30 天</option>
@@ -221,10 +221,10 @@
               </select>
             </div>
             <div class="dataActions">
-              <button class="btn" id="exportAi" type="button" data-i18n="下载 AI 数据">下载 AI 数据</button>
-              <button class="btn" id="copyAi" type="button" data-i18n="复制 AI 数据">复制 AI 数据</button>
+              <button class="btn" id="exportAnalysis" type="button" data-i18n="下载分析数据">下载分析数据</button>
+              <button class="btn" id="copyAnalysis" type="button" data-i18n="复制分析数据">复制分析数据</button>
             </div>
-            <p class="formNote" data-i18n="只包含所选时间范围内的统计与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。">只包含所选时间范围内的统计与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。</p>
+            <p class="formNote" data-i18n="只包含所选时间范围内的统计、分析结果与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。">只包含所选时间范围内的统计、分析结果与逐条 AC 记录（含难度评分）；不含提示词、设置、账号或凭据，可直接交给 AI 分析。</p>
             <div class="formTitle" data-i18n="反馈与诊断">反馈与诊断</div>
             <div class="dataActions">
               <button class="btn" id="exportDiagnostics" type="button" data-i18n="导出诊断信息">导出诊断信息</button>

@@ -2143,12 +2143,23 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
   color: #6b6d7c;
 }
 
-/* ---------- clist 难度标注：仅 Rating 数字按档位配色（加粗描边，亮度优先） ---------- */
-.diffRating { font-weight: 900; -webkit-text-stroke: 2px #fcfcfc; paint-order: stroke fill; }
-.diffRating.diff-gray { color: #5a5e75; text-shadow: none; }
-.diffRating.diff-green { color: #229c54; text-shadow: none; }
-.diffRating.diff-cyan { color: #149cb3; text-shadow: none; }
-.diffRating.diff-blue { color: #3568e5; text-shadow: none; }
-.diffRating.diff-purple { color: #8a52dc; text-shadow: none; }
-.diffRating.diff-orange { color: #d16b00; text-shadow: none; }
-.diffRating.diff-red { color: #db3a3a; text-shadow: none; }
+/* ---------- clist 难度标注：仅 Rating 数字使用深色徽标与高对比档位色 ---------- */
+.diffRating {
+  display: inline-block;
+  padding: 0 4px;
+  background: #30323f;
+  font-weight: 900;
+  line-height: 14px;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+.diffRating[hidden]{display:none;}
+.diffRatingWrap[hidden]{display:none;}
+.diffRating.diff-gray { color: #c4c8dc; text-shadow: none; }
+.diffRating.diff-green { color: #7be08f; text-shadow: none; }
+.diffRating.diff-cyan { color: #66d9e8; text-shadow: none; }
+.diffRating.diff-blue { color: #82aaff; text-shadow: none; }
+.diffRating.diff-purple { color: #c9a0ff; text-shadow: none; }
+.diffRating.diff-orange { color: #ffb86c; text-shadow: none; }
+.diffRating.diff-red { color: #ff8686; text-shadow: none; }
+#clistCredential:disabled::placeholder { color: #fcfcfc; }

@@ -773,8 +773,8 @@
     };
   }
 
-  /** 导出给 AI 的纯数据：只含所选时间窗的统计与逐条 AC 记录，不含提示词、设置或凭据。 */
-  function aiExportData(history, ratings, opts) {
+  /** 导出分析数据：只含所选时间窗的统计、预计算分析与逐条 AC 记录，不含提示词、设置或凭据。 */
+  function analysisExportData(history, ratings, opts) {
     var options = opts || {};
     var now = Number(options.now);
     if (!isFinite(now)) now = Date.now();
@@ -808,19 +808,141 @@
       };
     });
     var full = OJ.statsFor(history, { minutes: minutes, now: now });
+    var buckets = full.buckets.filter(function (b) { return b.count > 0 || b.ms > 0; });
     var stats = {
       acs: full.acs,
       problems: full.problems,
       totalMs: full.totalMs,
       avgMs: full.avgMs,
       unit: full.unit,
-      buckets: full.buckets,
+      buckets: buckets,
       byPlatform: full.byPlatform
+    };
+
+    function dayKey(ms) {
+      var d = new Date(ms);
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+    }
+    var platformMap = {};
+    var tierOrder = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];
+    var tierCounts = {};
+    var rated = 0;
+    var unrated = 0;
+    var ratingSum = 0;
+    var dayMap = {};
+    var minAt = Infinity;
+    var maxAt = -Infinity;
+    var fastest = null;
+    var slowest = null;
+    var fastestMs = Infinity;
+    var slowestMs = -1;
+    for (var i = 0; i < records.length; i++) {
+      var rec = records[i];
+      var platform = platformMap[rec.platform] || (platformMap[rec.platform] = { platform: rec.platform, acs: 0, totalMs: 0 });
+      platform.acs += 1;
+      platform.totalMs += rec.durationMs;
+      if (typeof rec.rating === "number" && rec.rating > 0) {
+        rated += 1;
+        ratingSum += rec.rating;
+        var tier = OJ.difficultyTier(rec.rating);
+        if (tier) {
+          var tierName = tier.replace(/^diff-/, "");
+          tierCounts[tierName] = (tierCounts[tierName] || 0) + 1;
+        }
+      } else {
+        unrated += 1;
+      }
+      var at = rec.acAtMs;
+      if (isFinite(at)) {
+        if (at < minAt) minAt = at;
+        if (at > maxAt) maxAt = at;
+        var dk = dayKey(at);
+        var day = dayMap[dk] || (dayMap[dk] = { date: dk, count: 0, ms: 0 });
+        day.count += 1;
+        day.ms += rec.durationMs;
+      }
+      if (rec.durationMs > 0) {
+        var summary = {
+          key: rec.key,
+          platform: rec.platform,
+          pid: rec.pid,
+          title: rec.title,
+          durationMs: rec.durationMs,
+          acAt: rec.acAt,
+          rating: rec.rating
+        };
+        if (rec.durationMs < fastestMs) {
+          fastestMs = rec.durationMs;
+          fastest = summary;
+        }
+        if (rec.durationMs > slowestMs) {
+          slowestMs = rec.durationMs;
+          slowest = summary;
+        }
+      }
+    }
+    var platforms = Object.keys(platformMap).map(function (name) {
+      var p = platformMap[name];
+      return {
+        platform: p.platform,
+        acs: p.acs,
+        sharePct: records.length ? Math.round(p.acs / records.length * 1000) / 10 : 0,
+        totalMs: p.totalMs,
+        avgMs: Math.round(p.totalMs / p.acs)
+      };
+    });
+    platforms.sort(function (a, b) {
+      return b.acs - a.acs || b.totalMs - a.totalMs || (a.platform < b.platform ? -1 : a.platform > b.platform ? 1 : 0);
+    });
+    var tiers = [];
+    for (var t = 0; t < tierOrder.length; t++) {
+      var tn = tierOrder[t];
+      if (tierCounts[tn]) tiers.push({ tier: tn, count: tierCounts[tn] });
+    }
+    var dayKeys = Object.keys(dayMap).sort();
+    var busiestDay = null;
+    for (var d = 0; d < dayKeys.length; d++) {
+      var ds = dayMap[dayKeys[d]];
+      if (!busiestDay || ds.count > busiestDay.count) {
+        busiestDay = { date: ds.date, count: ds.count, ms: ds.ms };
+      }
+    }
+    var busiestBucket = null;
+    for (var b = 0; b < buckets.length; b++) {
+      var bucket = buckets[b];
+      if (!busiestBucket || bucket.count > busiestBucket.count || (bucket.count === busiestBucket.count && bucket.ms > busiestBucket.ms)) {
+        busiestBucket = { label: bucket.label, count: bucket.count, ms: bucket.ms };
+      }
+    }
+    var activeDays = dayKeys.length;
+    var top = platforms.length ? platforms[0] : null;
+    var analysis = {
+      activeDays: activeDays,
+      avgAcsPerActiveDay: activeDays ? Math.round(records.length / activeDays * 100) / 100 : 0,
+      avgMsPerActiveDay: activeDays ? Math.round(stats.totalMs / activeDays) : 0,
+      firstAcAt: minAt === Infinity ? null : OJ.isoTime(minAt),
+      lastAcAt: maxAt === -Infinity ? null : OJ.isoTime(maxAt),
+      platforms: platforms,
+      difficulty: {
+        rated: rated,
+        unrated: unrated,
+        avgRating: rated ? Math.round(ratingSum / rated * 10) / 10 : null,
+        tiers: tiers
+      },
+      highlights: {
+        fastest: fastest,
+        slowest: slowest,
+        busiestBucket: busiestBucket,
+        busiestDay: busiestDay,
+        topPlatform: top ? { platform: top.platform, acs: top.acs, sharePct: top.sharePct, totalMs: top.totalMs, avgMs: top.avgMs } : null
+      }
     };
     var exportedAt = OJ.isoTime(now);
     return {
       app: "OJ Timer",
-      kind: "ai-data",
+      kind: "analysis-data",
       version: 1,
       appVersion: options.appVersion == null ? "" : String(options.appVersion),
       exportedAt: exportedAt,
@@ -830,11 +952,12 @@
         to: exportedAt
       },
       stats: stats,
+      analysis: analysis,
       records: records
     };
   }
 
-  OJ.aiExportData = aiExportData;
+  OJ.analysisExportData = analysisExportData;
   OJ.mergeSyncHistory = mergeSyncHistory;
   OJ.mergeSyncClistRatings = mergeSyncClistRatings;
   OJ.syncTimerSnapshot = syncTimerSnapshot;

@@ -3758,6 +3758,25 @@ async function testClistDifficulty() {
     gotLim && Object.keys(store.clistRatings.entries).length === 5000 &&
     !store.clistRatings.entries["old:0"] && !!store.clistRatings.entries["old:1"],
     { count: Object.keys(store.clistRatings.entries).length, hasOld0: !!store.clistRatings.entries["old:0"] });
+
+  var pc1 = OJ.parseClistCredential("alice:secret", "");
+  var pc2 = OJ.parseClistCredential("ApiKey alice:secret", "");
+  var pc3 = OJ.parseClistCredential("Authorization: ApiKey alice:secret", "");
+  var pc4 = OJ.parseClistCredential("alice:se:cret", "");
+  var pc5 = OJ.parseClistCredential(" rawkey ", "alice");
+  var pc6 = OJ.parseClistCredential("rawkey", "");
+  var pc7 = OJ.parseClistCredential("alice:", "");
+  var pc8 = OJ.parseClistCredential("   ", "alice");
+  ok("clist 凭据解析支持整段粘贴与裸 Key 沿用用户名",
+    pc1.ok && pc1.username === "alice" && pc1.apiKey === "secret" && pc1.empty === false &&
+    pc2.ok && pc2.username === "alice" && pc2.apiKey === "secret" &&
+    pc3.ok && pc3.username === "alice" && pc3.apiKey === "secret" &&
+    pc4.ok && pc4.username === "alice" && pc4.apiKey === "se:cret" &&
+    pc5.ok && pc5.username === "alice" && pc5.apiKey === "rawkey" &&
+    !pc6.ok && pc6.error === "need_username" &&
+    !pc7.ok && pc7.error === "missing_key" &&
+    pc8.ok && pc8.empty === true,
+    { pc1: pc1, pc2: pc2, pc3: pc3, pc4: pc4, pc5: pc5, pc6: pc6, pc7: pc7, pc8: pc8 });
   reset();
 }
 
@@ -3768,14 +3787,14 @@ function testClistUiContracts() {
   var css = readFile("popup.css");
   var clistJs = readFile("popup-clist.js");
   var manifest = readJsonFile("manifest.json");
-  var ids = ["clistEnabled", "clistUsername", "clistApiKey", "clistSave", "clistClearCredentials", "clistClearCache", "clistStatus", "nowRatingSep", "nowRating"];
+  var ids = ["clistEnabled", "clistCredential", "clistSave", "clistClearCredentials", "clistClearCache", "clistStatus", "nowRatingSep", "nowRating"];
   ok("clist 设置区与当前题评分占位存在", ids.every(function (id) { return new RegExp('id="' + id + '"').test(html); }) && html.indexOf("popup-clist.js") >= 0);
-  var keyInput = (html.match(/<input[^>]*id="clistApiKey"[^>]*>/) || [""])[0];
-  ok("clist API Key 为密码框且不回填", /type="password"/.test(keyInput) && /autocomplete="off"/.test(keyInput) && !/\bvalue=/.test(keyInput) && /aria-labelledby="clistApiKeyLabel"/.test(keyInput));
-  var userInput = (html.match(/<input[^>]*id="clistUsername"[^>]*>/) || [""])[0];
-  ok("clist 用户名输入框用 aria-labelledby 关联标题", /aria-labelledby="clistUserLabel"/.test(userInput) && /<div class="field">\s*<span id="clistUserLabel"/.test(html));
-  ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist.by 登录用户名", "clist API Key（只保存在本机）", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }));
-  ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
+  var credInput = (html.match(/<input[^>]*id="clistCredential"[^>]*>/) || [""])[0];
+  ok("clist 凭据为单个密码框且不回填", /type="password"/.test(credInput) && /autocomplete="off"/.test(credInput) && !/\bvalue=/.test(credInput) && /aria-labelledby="clistCredLabel"/.test(credInput) && !/id="clistUsername"/.test(html) && !/id="clistApiKey"/.test(html));
+  ok("clist 凭据输入框用 aria-labelledby 关联标题", /<div class="field">\s*<span id="clistCredLabel"/.test(html));
+  ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist 凭据（用户名:API Key，只保存在本机）", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }) && html.indexOf('data-i18n-placeholder="粘贴 用户名:API Key"') >= 0);
+  ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /parseClistCredential/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
+  ok("clist 状态逐行显示并按行着色", /createElement\("span"\)/.test(clistJs) && /statusLine/.test(clistJs) && !/textContent\s*=\s*lines\.join/.test(clistJs) && /\.backupStatus \.statusLine\s*\{[^}]*display:\s*block/.test(css) && ["ok", "warn", "error"].every(function (tone) { return new RegExp('\\.backupStatus \\.statusLine\\[data-tone="' + tone + '"\\]').test(css); }));
   var tiers = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];
   ok("clist 档位样式完整且覆盖白色标题阴影", /\.diffRating\s*\{[^}]*font-weight:\s*800/.test(css) && tiers.every(function (tier) { return css.indexOf(".nowTitle.diff-" + tier) >= 0 && css.indexOf(".item .title.diff-" + tier) >= 0 && css.indexOf(".diffRating.diff-" + tier) >= 0; }) && (css.match(/\.diffRating\.diff-(gray|green|cyan|blue|purple|orange|red)\s*\{[^}]*text-shadow:\s*none/g) || []).length === 7);
   ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);

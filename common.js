@@ -1007,6 +1007,29 @@ var OJ = (function () {
     return "diff-red";
   }
 
+  /* 解析 clist.by 凭据：支持 username:api_key、ApiKey 前缀、Authorization 整段，或裸 API Key 沿用已保存用户名。 */
+  function parseClistCredential(raw, fallbackUsername) {
+    var s = String(raw == null ? "" : raw).replace(/^\s+|\s+$/g, "");
+    if (!s) return { ok: true, empty: true, username: "", apiKey: "" };
+    if (s.length >= 2 && ((s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') || (s.charAt(0) === "'" && s.charAt(s.length - 1) === "'"))) {
+      s = String(s.slice(1, -1)).replace(/^\s+|\s+$/g, "");
+    }
+    s = s.replace(/^authorization\s*:\s*/i, "").replace(/^apikey(?:\s*:\s*|\s+)/i, "");
+    s = String(s).replace(/^\s+|\s+$/g, "");
+    if (!s) return { ok: true, empty: true, username: "", apiKey: "" };
+    var at = s.indexOf(":");
+    if (at >= 0) {
+      var username = String(s.slice(0, at)).replace(/^\s+|\s+$/g, "");
+      var apiKey = String(s.slice(at + 1)).replace(/^\s+|\s+$/g, "");
+      if (!username) return { ok: false, empty: false, username: "", apiKey: "", error: "need_username" };
+      if (!apiKey) return { ok: false, empty: false, username: "", apiKey: "", error: "missing_key" };
+      return { ok: true, empty: false, username: username, apiKey: apiKey };
+    }
+    var fallback = String(fallbackUsername == null ? "" : fallbackUsername).replace(/^\s+|\s+$/g, "");
+    if (!fallback) return { ok: false, empty: false, username: "", apiKey: "", error: "need_username" };
+    return { ok: true, empty: false, username: fallback, apiKey: s };
+  }
+
   /* ---------------- 共享消息 ---------------- */
 
   var Msg = {
@@ -1067,6 +1090,7 @@ var OJ = (function () {
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
     difficultyTier: difficultyTier,
+    parseClistCredential: parseClistCredential,
     platformFromUrl: platformFromUrl,
     watchTarget: watchTarget,
     elapsedMs: elapsedMs,

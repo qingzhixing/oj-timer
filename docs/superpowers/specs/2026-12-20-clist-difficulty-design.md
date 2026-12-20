@@ -36,7 +36,7 @@
 | 当前题未收录 | 无难度信息 | 请求一次，缓存 unrated 7 天；不显示数字，标题保持原色 |
 | 命中 rated 缓存 | 无难度信息 | 不发请求，直接显示 |
 | 记录列表 40 条 | 无难度信息 | 弹窗打开期间补齐已缓存/缺失项；当前题优先；按缓存逐条显示 |
-| API 返回 401 | 无难度信息 | 停止队列，状态行提示检查用户名与 API Key |
+| API 返回 401 | 无难度信息 | 停止队列，状态行逐行提示重新粘贴完整凭据（用户名:API Key） |
 | API 返回 429 | 无难度信息 | 按 Retry-After 暂停，期间不发新请求 |
 | 清除缓存 | 无 | 删除评分缓存，下次打开弹窗按需重查 |
 | 清除凭据 | 无 | 清空用户名/Key 并关闭开关，保留评分缓存和限速时间 |
@@ -133,10 +133,10 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 
 - 在 `#viewSettings` 新增「clist 难度」区块，沿用 `.formTitle`、`.formNote`、`.field`、`.dataActions`、`.backupStatus` 和 `.switch`：
   - 启用开关：`<label class="switch"><input type="checkbox" id="clistEnabled"><span>...启用...</span></label>`，change 时立即 `clist:save { enabled }`。
-  - clist 用户名：`<div class="field"><span id="clistUserLabel">...</span><input id="clistUsername" type="text" aria-labelledby="clistUserLabel"></div>`。
-  - clist API Key：同结构改为 `type="password"`，`autocomplete="off"`、`spellcheck="false"`、`autocapitalize="off"`，`aria-labelledby`；不预填已存 Key，有 Key 时 placeholder 为「已保存，留空不变」，否则「输入 API Key」。
-  - 按钮组：保存（`clist:save { username, apiKey }`，成功后清空 Key 输入框并刷新 placeholder/状态）、清除凭据、清除缓存。保存不会自动打开开关；清除凭据不删缓存；清除缓存不删凭据。清除类操作是否需要确认按现有设置页习惯，但不得弹浏览器原生 `confirm`。
-  - 状态行：显示禁用 / 待填写凭据 / 就绪 / 认证失败（请检查用户名和 API Key）/ 暂停到某时间 / 最近错误（翻译后的错误码说明）/ 缓存计数（已评分、未收录）。不显示 Key。
+  - 单一凭据输入框：`<div class="field"><span id="clistCredLabel">...</span><input id="clistCredential" type="password" aria-labelledby="clistCredLabel" autocomplete="off" spellcheck="false" autocapitalize="off"></div>`；不预填已存凭据。有已存 Key 时 placeholder 为「已保存（用户名），留空不变」或「已保存，留空不变」，否则「粘贴 用户名:API Key」。说明文字提示可在 clist.by 登录后查看用户名和 API Key，直接粘贴「用户名:API Key」，也接受整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」，只粘贴 API Key 时沿用已保存的用户名。
+  - 保存时用 `OJ.parseClistCredential(raw, 已存用户名)` 拆分：trim、去引号、去 `Authorization:` / `ApiKey` 前缀、按第一个冒号拆用户名和 Key；无法识别用户名或缺少 Key 时在状态区报错且不发送；拆分成功后 `clist:save { username, apiKey }`，成功后清空输入框并刷新 placeholder/状态。
+  - 按钮组：保存、清除凭据、清除缓存。保存不会自动打开开关；清除凭据清空输入框与凭据、不删缓存；清除缓存不删凭据。不弹浏览器原生 `confirm`。
+  - 状态区逐行显示：每行一个 `<span class="statusLine">` 并按行着色（`ok` / `warn` / `error`）；依次显示当前状态（禁用 / 待填写凭据 / 就绪 / 认证失败请重新粘贴完整凭据（用户名:API Key）/ 暂停到某时间）、最近错误（非 401 时翻译后说明）、缓存计数（已评分、未收录）。不显示 Key。
   - 说明文字：只向 clist.by 发送题目 URL 和鉴权信息；用户名与 Key 仅保存在本机、不进入备份和同步、本地明文存储；默认关闭。
 - 所有新增可见文案走 `OJ.i18n.t/tp` 或 `data-i18n*`；同步 `common-i18n.js` 的英文词典、`store/listing-en.md`、`README.en.md`。测试会扫描未翻译键和占位符一致性。
 - 新增输入框自动继承现有 `.field input[type=text]/[type=password]` 的 hover/focus 黑框；如增加自定义样式，不得改变几何或去掉焦点框。

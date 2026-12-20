@@ -195,19 +195,16 @@
               <span data-i18n="启用 clist 难度标注">启用 clist 难度标注</span>
             </label>
             <div class="field">
-              <span id="clistUserLabel" data-i18n="clist.by 登录用户名">clist.by 登录用户名</span>
-              <input type="text" id="clistUsername" aria-labelledby="clistUserLabel" spellcheck="false" autocomplete="off">
-            </div>
-            <div class="field">
-              <span id="clistApiKeyLabel" data-i18n="clist API Key（只保存在本机）">clist API Key（只保存在本机）</span>
-              <input type="password" id="clistApiKey" aria-labelledby="clistApiKeyLabel" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="输入 API Key" data-i18n-placeholder="输入 API Key">
+              <span id="clistCredLabel" data-i18n="clist 凭据（用户名:API Key，只保存在本机）">clist 凭据（用户名:API Key，只保存在本机）</span>
+              <input type="password" id="clistCredential" aria-labelledby="clistCredLabel" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="粘贴 用户名:API Key" data-i18n-placeholder="粘贴 用户名:API Key">
             </div>
             <div class="dataActions">
               <button class="btn" id="clistSave" type="button" data-i18n="保存">保存</button>
               <button class="btn" id="clistClearCredentials" type="button" data-i18n="清除凭据">清除凭据</button>
               <button class="btn" id="clistClearCache" type="button" data-i18n="清除缓存">清除缓存</button>
             </div>
-            <p class="formNote" data-i18n="仅启用并填写用户名与 API Key 后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。">仅启用并填写用户名与 API Key 后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。</p>
+            <p class="formNote" data-i18n="在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。">在 clist.by 登录后查看用户名和 API Key。直接粘贴「用户名:API Key」即可；整段「ApiKey 用户名:API Key」或「Authorization: ApiKey 用户名:API Key」也会自动拆分，只粘贴 API Key 时沿用已保存的用户名。</p>
+            <p class="formNote" data-i18n="仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。">仅启用并保存凭据后，才会向 clist.by 查询题目难度；凭据只保存在本机，不进入备份、同步或诊断信息。</p>
             <p class="backupStatus" id="clistStatus" role="status" aria-live="polite"></p>
             <div class="formTitle" data-i18n="反馈与诊断">反馈与诊断</div>
             <div class="dataActions">

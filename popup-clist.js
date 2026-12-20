@@ -13,8 +13,7 @@
   var clist = {
     entries: {},
     summary: null,
-    userDirty: false,
-    keyDirty: false
+    inputError: ""
   };
 
   function normalizeEntries(raw) {
@@ -114,44 +113,56 @@
     return OJ.i18n.t("未知错误");
   }
 
+  function renderStatus(statusEl, lines) {
+    if (!statusEl) return;
+    statusEl.textContent = "";
+    statusEl.removeAttribute("data-tone");
+    for (var i = 0; i < lines.length; i++) {
+      var span = document.createElement("span");
+      span.className = "statusLine";
+      if (lines[i].tone) span.setAttribute("data-tone", lines[i].tone);
+      span.textContent = lines[i].text;
+      statusEl.appendChild(span);
+    }
+  }
+
   function renderSettings() {
     var s = clist.summary;
     var enabledEl = $("clistEnabled");
-    var userEl = $("clistUsername");
-    var keyEl = $("clistApiKey");
+    var credEl = $("clistCredential");
     var statusEl = $("clistStatus");
     if (!s) return;
     if (enabledEl) enabledEl.checked = !!s.enabled;
-    if (userEl && !clist.userDirty && document.activeElement !== userEl) userEl.value = s.username || "";
-    if (keyEl) keyEl.placeholder = s.hasApiKey ? OJ.i18n.t("已保存，留空不变") : OJ.i18n.t("输入 API Key");
-    if (!statusEl) return;
+    if (credEl) {
+      if (s.hasApiKey) {
+        credEl.placeholder = s.username
+          ? OJ.i18n.t("已保存（{username}），留空不变").replace("{username}", s.username)
+          : OJ.i18n.t("已保存，留空不变");
+      } else {
+        credEl.placeholder = OJ.i18n.t("粘贴 用户名:API Key");
+      }
+    }
     var lines = [];
-    var tone = "";
+    if (clist.inputError) lines.push({ text: clist.inputError, tone: "error" });
+    var runtime = s.runtime || {};
     if (!s.enabled) {
-      lines.push(OJ.i18n.t("clist 未启用"));
+      lines.push({ text: OJ.i18n.t("clist 未启用") });
     } else if (!s.username || !s.hasApiKey) {
-      lines.push(OJ.i18n.t("clist 待填写用户名与 API Key"));
-      tone = "warn";
-    } else if (s.runtime.authFailed) {
-      lines.push(OJ.i18n.t("clist 认证失败，请检查用户名和 API Key"));
-      tone = "error";
-    } else if (s.runtime.backoffUntil && s.runtime.backoffUntil > Date.now()) {
-      lines.push(OJ.i18n.t("clist 限流暂停至 {time}").replace("{time}", formatTime(s.runtime.backoffUntil)));
-      tone = "warn";
+      lines.push({ text: OJ.i18n.t("clist 待填写凭据"), tone: "warn" });
+    } else if (runtime.authFailed) {
+      lines.push({ text: OJ.i18n.t("clist 认证失败，请重新粘贴完整凭据（用户名:API Key）"), tone: "error" });
+    } else if (runtime.backoffUntil && runtime.backoffUntil > Date.now()) {
+      lines.push({ text: OJ.i18n.t("clist 限流暂停至 {time}").replace("{time}", formatTime(runtime.backoffUntil)), tone: "warn" });
     } else {
-      lines.push(OJ.i18n.t("clist 已就绪"));
-      tone = "ok";
+      lines.push({ text: OJ.i18n.t("clist 已就绪"), tone: "ok" });
     }
-    if (s.runtime.lastError && !(s.runtime.authFailed && s.runtime.lastError === "http_401")) {
-      lines.push(OJ.i18n.t("clist 最近错误：{error}").replace("{error}", errorText(s.runtime.lastError)));
-      if (tone === "ok") tone = "error";
+    if (runtime.lastError && !(runtime.authFailed && runtime.lastError === "http_401")) {
+      lines.push({ text: OJ.i18n.t("clist 最近错误：{error}").replace("{error}", errorText(runtime.lastError)), tone: "error" });
     }
-    lines.push(OJ.i18n.t("clist 缓存：已评分 {rated}，未收录 {unrated}")
+    lines.push({ text: OJ.i18n.t("clist 缓存：已评分 {rated}，未收录 {unrated}")
       .replace("{rated}", s.cache ? s.cache.rated : 0)
-      .replace("{unrated}", s.cache ? s.cache.unrated : 0));
-    statusEl.textContent = lines.join("\n");
-    if (tone) statusEl.setAttribute("data-tone", tone);
-    else statusEl.removeAttribute("data-tone");
+      .replace("{unrated}", s.cache ? s.cache.unrated : 0) });
+    renderStatus(statusEl, lines);
   }
 
   function loadSummary() {
@@ -200,19 +211,32 @@
   }
 
   function saveCredentials() {
-    var userEl = $("clistUsername");
-    var keyEl = $("clistApiKey");
-    var username = userEl ? userEl.value : "";
-    var apiKey = keyEl ? keyEl.value : "";
-    send({ type: OJ.Msg.CLIST_SAVE, username: username, apiKey: apiKey }).then(function (res) {
+    var credEl = $("clistCredential");
+    var s = clist.summary || {};
+    var parsed = OJ.parseClistCredential(credEl ? credEl.value : "", s.username || "");
+    if (!parsed.ok) {
+      clist.inputError = parsed.error === "need_username"
+        ? OJ.i18n.t("无法识别用户名，请粘贴「用户名:API Key」或整段 ApiKey 凭据")
+        : OJ.i18n.t("凭据缺少 API Key，请按「用户名:API Key」粘贴");
+      renderSettings();
+      flash(clist.inputError);
+      return;
+    }
+    if (parsed.empty && !s.username && !s.hasApiKey) {
+      clist.inputError = OJ.i18n.t("请先粘贴 clist 凭据");
+      renderSettings();
+      flash(clist.inputError);
+      return;
+    }
+    var username = parsed.empty ? (s.username || "") : parsed.username;
+    send({ type: OJ.Msg.CLIST_SAVE, username: username, apiKey: parsed.empty ? "" : parsed.apiKey }).then(function (res) {
       if (!res || !res.ok) {
         flash(OJ.i18n.t("保存失败"));
         return;
       }
       clist.summary = res;
-      clist.userDirty = false;
-      clist.keyDirty = false;
-      if (keyEl) keyEl.value = "";
+      clist.inputError = "";
+      if (credEl) credEl.value = "";
       renderSettings();
       refreshAll();
       ensureVisible();
@@ -246,10 +270,8 @@
         return;
       }
       clist.summary = res;
-      clist.userDirty = false;
-      clist.keyDirty = false;
-      if ($("clistUsername")) $("clistUsername").value = "";
-      if ($("clistApiKey")) $("clistApiKey").value = "";
+      clist.inputError = "";
+      if ($("clistCredential")) $("clistCredential").value = "";
       renderSettings();
       refreshAll();
     }).catch(function () { flash(OJ.i18n.t("清除失败")); });
@@ -275,11 +297,20 @@
 
   function init() {
     var enabledEl = $("clistEnabled");
-    var userEl = $("clistUsername");
-    var keyEl = $("clistApiKey");
+    var credEl = $("clistCredential");
     if (enabledEl) enabledEl.addEventListener("change", toggleEnabled);
-    if (userEl) userEl.addEventListener("input", function () { clist.userDirty = true; });
-    if (keyEl) keyEl.addEventListener("input", function () { clist.keyDirty = true; });
+    if (credEl) {
+      credEl.addEventListener("input", function () {
+        if (!clist.inputError) return;
+        clist.inputError = "";
+        renderSettings();
+      });
+      credEl.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        saveCredentials();
+      });
+    }
     if ($("clistSave")) $("clistSave").addEventListener("click", saveCredentials);
     if ($("clistClearCredentials")) $("clistClearCredentials").addEventListener("click", clearCredentials);
     if ($("clistClearCache")) $("clistClearCache").addEventListener("click", clearCache);

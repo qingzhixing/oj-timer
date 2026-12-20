@@ -1745,6 +1745,10 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
 }
 .backupStatus[data-tone="ok"] { color: var(--ok); }
 .backupStatus[data-tone="error"] { color: var(--danger); }
+.backupStatus .statusLine { display: block; }
+.backupStatus .statusLine[data-tone="ok"] { color: var(--ok); }
+.backupStatus .statusLine[data-tone="warn"] { color: var(--warn); }
+.backupStatus .statusLine[data-tone="error"] { color: var(--danger); }
 
 /* ---------- 用时编辑：三列滚轮 + 直接输入 ---------- */
 .timeWheels {

@@ -130,7 +130,7 @@
     </div>
 
     <p class="lede">
-      OJ Timer 是一个默认在本机运行的浏览器扩展。它不运营开发者后端，不收集遥测、广告或分析数据，也不会把您的计时、记录、设置或浏览内容上传给开发者或出售给任何第三方。只有您在设置页主动点击“同步”或开启自动同步后，扩展才会使用您填写的 GitHub Token 把 AC 记录、进行中的计时器与设置写入您自己的私有 Gist。若您在设置页主动启用 clist 难度并填写凭据，扩展才会向 clist.by 查询题目难度评分。
+      OJ Timer 是一个默认在本机运行的浏览器扩展。它不运营开发者后端，不收集遥测、广告或分析数据，也不会把您的计时、记录、设置或浏览内容上传给开发者或出售给任何第三方。只有您在设置页主动点击“同步”或开启自动同步后，扩展才会使用您填写的 GitHub Token 把 AC 记录、进行中的计时器与设置写入您自己的私有 Gist。若您在设置页主动启用 clist 难度并粘贴凭据（用户名:API Key），扩展才会向 clist.by 查询题目难度评分。
     </p>
 
     <h2><span class="no">01</span>适用范围</h2>
@@ -144,7 +144,7 @@
         <tr><td>计时状态、开始/暂停时间、累计用时、AC 记录</td><td>显示计时、生成记录、导出备份</td><td>默认仅保存在本地；手动或自动同步时 AC 记录与进行中的计时器写入您自己的私有 Gist，计时器以暂停状态恢复</td></tr>
         <tr><td>您填写的 OJ 用户名 / UID、平台开关、计时选项</td><td>查询对应平台的提交结果，恢复您的设置</td><td>本地保存；查询时只发给对应 OJ（AtCoder 为 kenkoooo.com API）；手动或自动同步时也会写入您自己的私有 Gist，其中包含您填写的 OJ 用户名/UID、平台开关、平台顺序与计时选项</td></tr>
         <tr><td>可选的 GitHub Token</td><td>仅用于手动读写您自己的私有 Gist</td><td>只保存在本地；同步时发送给 api.github.com，不写入备份或 Gist</td></tr>
-        <tr><td>可选的 clist 用户名与 API Key</td><td>向 clist.by 查询题目难度评分</td><td>只保存在本地（明文），不写入备份、同步或诊断信息；仅在启用后发送给 clist.by 用于鉴权</td></tr>
+        <tr><td>可选的 clist 凭据（用户名与 API Key）</td><td>向 clist.by 查询题目难度评分</td><td>只保存在本地（明文），不写入备份、同步或诊断信息；仅在启用后发送给 clist.by 用于鉴权</td></tr>
         <tr><td>剪贴板写入</td><td>仅在您点击“复制”导出时写入备份 JSON</td><td>否</td></tr>
         <tr><td>通知</td><td>检测到 AC 时在本机弹出系统通知</td><td>否</td></tr>
         <tr><td>“检查更新”请求</td><td>手动查看是否有新版本</td><td>只访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；发送 IP 与浏览器 UA，不发送本地数据，结果不保存</td></tr>
@@ -168,7 +168,7 @@
       <li>为了检测 AC，扩展会使用您浏览器中对应 OJ 的登录状态，向该 OJ 站点请求提交记录；请求只发往您正在使用的平台（AtCoder 还会使用其公开的 kenkoooo.com API）。这是提供功能所必需的，不构成向开发者共享数据。</li>
       <li>只有在您点击“检查更新”时，扩展才会访问 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；请求只包含 IP 与浏览器 UA，不发送计时、记录或设置，结果只在界面展示，不保存。</li>
       <li>只有在您点击“同步”或开启自动同步后，扩展才会连接 api.github.com，用您填写的 Token 读取并写入您指定的 secret Gist。Gist 内容包含 AC 记录、进行中的计时器（题目与用时）和设置（含 OJ 用户名/UID、平台开关、平台顺序与计时选项），不包含 GitHub Token 或 clist 凭据。公开 Gist 会被拒绝。</li>
-      <li>只有在您启用 clist 难度并填写用户名与 API Key 后，扩展才会连接 clist.by 查询当前题、进行中的计时器和最近记录（首 40 条）的题目难度。请求只发送由题目地址映射的查询正则（含必要的等价 URL 形式）与鉴权头，不发送题目标题、计时数据、历史用时或其他设置；结果缓存在本地，受请求频率限制，遇到 429 会退避。</li>
+      <li>只有在您启用 clist 难度并粘贴凭据（用户名:API Key）后，扩展才会连接 clist.by 查询当前题、进行中的计时器和最近记录（首 40 条）的题目难度。请求只发送由题目地址映射的查询正则（含必要的等价 URL 形式）与鉴权头，不发送题目标题、计时数据、历史用时或其他设置；结果缓存在本地，受请求频率限制，遇到 429 会退避。</li>
       <li>扩展不会把数据出售、出租或共享给数据经纪商、广告商或其他第三方。</li>
       <li>扩展不加载远程代码；所有 JavaScript 都随扩展包一起分发。</li>
     </ul>
@@ -212,7 +212,7 @@
         <li><b>Page information:</b> the URL, title, problem ID, and platform of a supported problem page, used locally to identify the problem and match a timer.</li>
         <li><b>Timer and AC data:</b> timer state, start/pause times, elapsed time, and AC records, stored locally to display history and create backups.</li>
         <li><b>Optional OJ handle/UID and settings:</b> used to query submission results on the corresponding platform and to restore your preferences. They stay in local storage by default; submission checks send them only to that platform's public submission API (AtCoder uses kenkoooo.com), and manual or scheduled sync writes them to your own private Gist.</li>
-        <li><b>Optional clist username and API Key:</b> used only to look up problem difficulty ratings on clist.by. They are stored locally in plain text, are excluded from backups, sync, and diagnostics, and are sent to clist.by for authentication only after you enable the feature.</li>
+        <li><b>Optional clist credential (username and API Key):</b> used only to look up problem difficulty ratings on clist.by. They are stored locally in plain text, are excluded from backups, sync, and diagnostics, and are sent to clist.by for authentication only after you enable the feature.</li>
         <li><b>Clipboard:</b> written only when you click Copy export. The extension reads clipboard contents only when you deliberately paste a backup into the import box.</li>
         <li><b>Notifications:</b> generated locally when an AC is detected.</li>
         <li><b>Update check:</b> when you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; timer, records, and settings are not, and the result is not stored.</li>
@@ -224,7 +224,7 @@
       <h3>Transmission and sharing</h3>
       <p>There is no developer server, telemetry, crash reporting, or advertising. To detect AC, the extension uses your existing browser session to request submission data from the OJ site you are already using (AtCoder also uses its public kenkoooo.com API). The extension does not sell, rent, or share data with data brokers, advertisers, or other third parties, and it does not execute remote code.</p>
       <p>Only when you click Sync or enable scheduled sync does the extension contact api.github.com, using the token you entered, to read and write the secret Gist you specified. The Gist contains AC records, in-progress timers (problem and elapsed time), and settings (including OJ handles/UIDs, platform switches, platform order, and timing options), but not the GitHub token or clist credentials. Public Gists are rejected.</p>
-      <p>Only after you enable clist difficulty and enter a username and API Key does the extension contact clist.by to look up ratings for the current problem, in-progress timers, and the first 40 records. Requests include only a query regex derived from the problem address (including necessary equivalent URL forms) and the authentication header, not the problem title, timers, elapsed times, or other settings. Results are cached locally, rate-limited, and backed off on HTTP 429. Turn the switch off or clear credentials to stop new requests.</p>
+      <p>Only after you enable clist difficulty and paste a clist credential (username:API Key) does the extension contact clist.by to look up ratings for the current problem, in-progress timers, and the first 40 records. Requests include only a query regex derived from the problem address (including necessary equivalent URL forms) and the authentication header, not the problem title, timers, elapsed times, or other settings. Results are cached locally, rate-limited, and backed off on HTTP 429. Turn the switch off or clear credentials to stop new requests.</p>
       <p>When you click Check for updates, the extension reads a public version.json from raw.githubusercontent.com (with cdn.jsdelivr.net as a fallback). Only your IP address and browser user agent are sent; no local data is included, and the result is not stored.</p>
       <p class="note"><b>Firefox data declaration:</b> The Firefox build declares collection of personally identifying information, browsing activity, and authentication information. Submission checks send your OJ handle/UID and the current problem or contest identifier to the corresponding OJ site (AtCoder uses the public kenkoooo.com API), only to detect Accepted results; this is not sent to the developer or to any third party other than those sites, and is not used for advertising or analytics. On manual or scheduled sync, AC records, in-progress timers, and settings (including OJ handles/UIDs and platform options) are written to your own private Gist, and the GitHub token you entered is sent to api.github.com for that sync; the token is used only for that request and is never sent to the developer. If clist difficulty is enabled, a query regex derived from the problem address (including necessary equivalent URL forms) and your clist username and API Key are sent to clist.by only to look up ratings; problem titles, timers, history, and other settings are not sent, and no new requests are made after disabling the feature or clearing credentials.</p>
 

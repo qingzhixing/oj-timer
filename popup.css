@@ -2144,7 +2144,7 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
 }
 
 /* ---------- clist 难度标注：仅 Rating 数字按档位配色（加粗描边，亮度优先） ---------- */
-.diffRating { font-weight: 900; -webkit-text-stroke: 0.35px currentColor; }
+.diffRating { font-weight: 900; -webkit-text-stroke: 2px #fcfcfc; paint-order: stroke fill; }
 .diffRating.diff-gray { color: #5a5e75; text-shadow: none; }
 .diffRating.diff-green { color: #229c54; text-shadow: none; }
 .diffRating.diff-cyan { color: #149cb3; text-shadow: none; }

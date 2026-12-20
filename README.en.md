@@ -80,7 +80,7 @@ Accounts are only used to read submission records on the corresponding platform.
 
 ## Install
 
-OJ Timer is not yet listed in the Chrome Web Store. The Firefox build has been submitted for public (listed) review on AMO; once approved it can be installed from AMO. Until then, install from [Releases](https://github.com/qingzhixing/oj-timer/releases/latest): Chrome / Edge users load the extracted zip; for Firefox, 1.10.1 is available as an unsigned zip that can be loaded temporarily from about:debugging, or use the signed 1.9.1 xpi.
+OJ Timer is not yet listed in the Chrome Web Store. The Firefox build is available on [AMO](https://addons.mozilla.org/firefox/addon/oj-timer/) (1.11.0 is publicly listed). You can also install from [Releases](https://github.com/qingzhixing/oj-timer/releases/latest): Chrome / Edge users load the extracted zip; for Firefox, 1.11.0 is available as an AMO-signed xpi that can be opened directly with Firefox, or as an unsigned zip that can be loaded temporarily from about:debugging.
 
 ### Chrome / Edge
 
@@ -90,7 +90,7 @@ OJ Timer is not yet listed in the Chrome Web Store. The Firefox build has been s
 
 ### Firefox
 
-1. Once AMO review passes, install directly from the Firefox add-ons page. During review, the 1.10.1 Release only has an unsigned `oj-timer-1.10.1-firefox.zip` that can be loaded temporarily from about:debugging (below), or download the signed 1.9.1 xpi and open it with Firefox; Mozilla-signed packages survive browser restarts.
+1. Install 1.11.0 directly from the [Firefox add-ons page](https://addons.mozilla.org/firefox/addon/oj-timer/), or download `oj-timer-1.11.0-firefox.xpi` from Releases and open it with Firefox; Mozilla-signed packages survive browser restarts. The unsigned `oj-timer-1.11.0-firefox.zip` can be loaded temporarily from about:debugging (below).
 2. On first install, Firefox lists the data the extension can access (supported problem pages and submission records on those OJ sites); accept to enable full functionality.
 3. To test unreleased changes, open about:debugging#/runtime/this-firefox and click Load Temporary Add-on; run `python scripts/package.py` first, then load the manifest.json inside the generated Firefox zip (Chrome-only fields are removed). You can also select the repository root manifest.json directly (it omits Firefox-unsupported version_name); temporary add-ons disappear after Firefox restarts.
 

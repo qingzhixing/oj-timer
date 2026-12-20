@@ -1,8 +1,8 @@
 # clist 难度标注与缓存
 
 > 日期：2026-12-20
-> 状态：已实现并迭代（后台限速缓存、单框凭据与保存后锁定、深色底牌高对比评分徽标、Gist 缓存同步、分析数据导出）。
-> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页凭据、显示数字并仅给 Rating 数字按难度着色（m02525 调整）；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档；m02398 改为单框粘贴凭据并逐行显示状态；m02685 要求给评分数字加轮廓并将 clistRatings 纳入 Gist 备份；m02686 要求导出无提示词、含统计与逐条记录、可选时间范围的数据给 AI；m03425 要求保存凭据后锁定输入框直到清除；m03444 要求移除难看清的白色描边评分；m03494 要求改名“导出分析数据”并加入预计算分析、过滤空分桶。
+> 状态：已实现并迭代（后台限速缓存、单框凭据与保存后锁定、亮色描边评分数字、Gist 缓存同步、分析数据导出）。
+> 决策来源：用户提出用 clist.by 的 rating 标注题目难度（m00456）；确认范围为弹窗当前题与记录列表、勾选式启用、设置页凭据、显示数字并仅给 Rating 数字按难度着色（m02525 调整）；用户 m01165 同意方案 A（后台模块 + 持久缓存），要求先写设计文档；m02398 改为单框粘贴凭据并逐行显示状态；m02685 要求给评分数字加轮廓并将 clistRatings 纳入 Gist 备份；m02686 要求导出无提示词、含统计与逐条记录、可选时间范围的数据给 AI；m03425 要求保存凭据后锁定输入框直到清除；m03444 要求移除难看清的白色描边评分；m03494 要求改名“导出分析数据”并加入预计算分析、过滤空分桶；m03834 认为深色底牌与现有 UI 不搭，m03871 选定方案 C（亮色数字 + 深色细描边）。
 
 ## 目标
 
@@ -124,7 +124,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - rating 为 0/负数/NaN/Infinity 或 unrated 时不显示数字、不加 class，标题保持现有白色与阴影。
 - 当前题（`renderNow`）：在 `#nowPid` 后新增 `nowRatingSep` / `nowRating`，仅 rated 时显示 ` · <rating>` 并只给 `#nowRating` 加 `diffRating` 与档位 class；`#nowTitle` 保持原白色与阴影，不加档位 class。每次只移除旧 `diff-*` class，不覆盖其他 class。
 - 记录行（`activeRow` / `histRow`）：`.title` 保持原样，不加档位 class；rated 时在 sub 的题号后（状态/相对时间之前）追加 `.diffRatingWrap`（默认 hidden，内含 ` · ` 文本节点与带 `data-clist-rating` 的 `.diffRating` span），由 `fillRatingSpan` 只给该 span 加档位 class 并同步切换 wrapper 与 span 的显隐；unrated 时 wrapper 不占位。空状态、计数等不变。
-- 评分徽标与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位着色，置于深色底牌 `#30323f` 上。当前实现 `.diffRating { display:inline-block; padding:0 4px; background:#30323f; font-weight:900; line-height:14px; letter-spacing:0.02em; text-shadow:none; }`，并保留 `.diffRating[hidden]{display:none}` 与 `.diffRatingWrap[hidden]{display:none}`；七档颜色为 gray `#c4c8dc`、green `#7be08f`、cyan `#66d9e8`、blue `#82aaff`、purple `#c9a0ff`、orange `#ffb86c`、red `#ff8686`，均 `text-shadow:none`；与 `#30323f` 的对比度均达到 WCAG AA（≥4.5:1），不再使用 `-webkit-text-stroke` 或白色描边。数字文本、深色底牌与颜色共同传达信息，并以加粗数字冗余表达。
+- 评分样式与可读性：题目标题保持现有白色字 + 深色阴影，不按档位改色；只有 rating 数字按档位着色，不使用底牌或白色描边。当前实现（用户 m03871 选定的方案 C）`.diffRating { display:inline-block; padding:0; font-weight:900; line-height:14px; letter-spacing:0.02em; text-shadow: 0 2px 0 #30323f; -webkit-text-stroke: 1.25px #30323f; paint-order: stroke fill; }`，并保留 `.diffRating[hidden]{display:none}` 与 `.diffRatingWrap[hidden]{display:none}`；七档颜色为 gray `#c4c8dc`、green `#7be08f`、cyan `#66d9e8`、blue `#82aaff`、purple `#c9a0ff`、orange `#ffb86c`、red `#ff8686`。亮色填充在 `#9a9fb4` 上的纯文字对比度低于 WCAG AA，因此用 1.25px 深色硬描边 + 2px Y 轴硬阴影界定字形；该取舍优先保证档位亮色与现有硬边 UI 一致，不再使用底牌。
 - 缓存更新：弹窗初始化时从 `storage.local` 读 `clistRatings` 到内存；监听 `storage.onChanged` 的 `clistRatings` 变化，更新内存后对已渲染的当前标题、列表标题/数字**就地**刷新，不重建操作按钮，避免打断编辑用时或确认气泡。重新渲染列表时从内存缓存读取。
 - 弹窗打开时调用 `clist:get` 取得安全摘要，决定是否启动补查；监听 `clistRuntime`（以及需要时的 `clistConfig`）变化，防抖刷新设置页状态行和补查条件。
 - 难度显示只覆盖“当前题 + 正在解题 + 首 40 条记录”；不改变旧记录 DOM 结构之外的行为，不涉及胶囊。
@@ -167,7 +167,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 1. 实测 `GET https://clist.by/api/v4/problem/` 与 `Authorization: ApiKey <username>:<apiKey>` 鉴权有效；响应为 `{ objects: [...] }`；`url__regex` 与 `archive_url__regex` 过滤可用；`meta.estimated_count` 不可靠，只看 `objects`。
 2. 平台收录形式：Codeforces 只存 `/contest/<cid>/problem/<idx>`（候选三形态可匹配），AtCoder/Nowcoder 按 `url` 可查，Luogu 的 `url` 带 `contestId` 查询串而 `archive_url` 为规范地址，LeetCode 的 `url` 为 null、需用 `archive_url`（或 `slug`），`leetcode.cn` 映射到 `leetcode.com`；clist 资源列表没有 AcWing，预计始终 unrated。
 3. 真实 Key 快速探测时未遇到 429/401 的响应细节；退避与 401 逻辑仍由测试 fixture 覆盖秒数、HTTP 日期、缺失与 401 三种情况。
-4. 评分徽标已用 `tests/preview.html` 与系统 Chrome 截图人工核对：早期「亮色 + 白色描边」版本被用户认为难看清且不美观（m03444），最终改为深色底牌 `#30323f` + 高对比档位色 + 900 字重，七档对比度均 ≥4.5:1（WCAG AA），不使用白色描边。
+4. 评分样式已用 `tests/preview.html` 与系统 Chrome 截图人工核对：早期「亮色 + 白色描边」被用户认为难看清且不美观（m03444），改为深色底牌后又被认为与 UI 不搭（m03834）；最终在四个无底牌样稿中选定方案 C（m03871）——亮色档位数字 + 1.25px 深色硬描边 + 2px Y 轴硬阴影 + 900 字重，标题保持原色。
 
 ## 测试计划
 
@@ -176,7 +176,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - 缓存：rated 命中不发请求；未过期 unrated 不发请求；7 天后 unrated 重查；错误不缓存；5000 条上限淘汰最旧 `fetchedAt`；清除缓存后重查；重新加载后台后缓存与限速时间仍生效。
 - 网络/限速：`Authorization` 与请求 URL 正确；`objects` 与裸数组都能解析；200 空/无匹配为 unrated；忽略非正/非有限 rating；单飞且请求起点间隔 ≥8000ms（假时钟）；429 秒数/HTTP 日期/缺失的退避；401 置 `authFailed` 并清队列；5xx/网络错误退避且不写缓存；凭据变更/关闭后旧在途响应被丢弃；`clist:get` 响应不含 `apiKey`。
 - 消息语义：空 `apiKey` 保存保持旧 Key；显式保存重置 `authFailed` 但保留 `lastRequestAt/backoffUntil`；清除凭据保留缓存；清除缓存保留凭据；开关关闭后 ensure 不入队。
-- 设置页/展示：DOM 结构不含多余 `<label>` 关联输入框；单一密码框支持整段凭据自动拆分、保存后清空且不回填已存 Key，保存后输入框与保存按钮锁定、清除凭据后解锁；状态行逐行显示并按行着色，文案全走 i18n；当前题/记录评分数字仅使用深色底牌与高对比档位色（对比度 ≥4.5:1），标题不加档位 class，unrated 保持原样；只处理首 40 条历史；缓存变化就地刷新且不打断按钮；设置页 `?settingslayouttest=1` 不回归。
+- 设置页/展示：DOM 结构不含多余 `<label>` 关联输入框；单一密码框支持整段凭据自动拆分、保存后清空且不回填已存 Key，保存后输入框与保存按钮锁定、清除凭据后解锁；状态行逐行显示并按行着色，文案全走 i18n；当前题/记录评分数字使用亮色档位色 + 深色细描边，无底牌，标题不加档位 class，unrated 保持原样；只处理首 40 条历史；缓存变化就地刷新且不打断按钮；设置页 `?settingslayouttest=1` 不回归。
 - 约束/打包/文档：脚本加载约定测试通过；`python scripts/package.py` 生成的两个 zip 都含 `background-difficulty.js` 与 `popup-clist.js`，不含 `tests/`、`scripts/`、文档；设置备份/诊断/分析数据导出禁止包含凭据与运行态（测试断言）；Gist 同步只含 clistRatings 缓存条目（不含 clistConfig/clistRuntime/apiKey），并覆盖旧 Gist 兼容、合并与 5000 上限；隐私政策/README/商店文案更新检查。
 - 验证命令（实现完成后）：`for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done`、`node tests/run-tests.js`、`python scripts/package.py`。真实 Key 冒烟需手工在 Chrome/Firefox 临时加载扩展后验证。
 
@@ -186,7 +186,7 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
 - **URL 覆盖率**：clist 对六个平台的收录和 URL 形式不一致；已实测 Codeforces 只存 contest URL、Luogu 的 url 带 contestId 查询串、LeetCode 只有 archive_url/slug，因此后台按平台白名单生成候选；未匹配的题会缓存 unrated 7 天，过期后或清缓存可重试。扩展候选 URL 时必须在后台用白名单映射，不能让调用方传入任意 URL。
 - **MV3 休眠**：后台不带持久闹钟；关闭弹窗后剩余的批量补查停止，已在途请求可能完成，队列丢失由下次 ensure 重建，缓存不会丢。40 条约 5.5 分钟，属于限速下的正常耗时。
 - **隐私与密钥**：Key 以明文保存在本机 `storage.local`，用户需自行保护设备；关闭开关不取消已在途请求，但会丢弃响应且不再发新请求。文档需如实说明。
-- **视觉**：最终选用深色底牌 `#30323f` + 高对比档位色 + 900 字重，七档对比度均 ≥4.5:1（WCAG AA），不使用白色描边；标题保持原色；不改档位阈值。
+- **视觉**：最终选用亮色档位数字 + 1.25px 深色硬描边（`#30323f`）+ 2px Y 轴硬阴影 + 900 字重，不使用底牌或白色描边；标题保持原色；不改档位阈值。亮色对 `#9a9fb4` 的纯文字对比度低于 WCAG AA，以描边与阴影保障可读性，这是用户 m03871 选定的取舍。
 - **限流与配额**：8 秒间隔只是本客户端保守值，仍可能遇到服务端更低限额；遇到 429 严格退避，不绕过。用户需遵守 clist 服务条款。
 
 ## 后续扩展（2026-12-20）

@@ -15,6 +15,7 @@ recommended 16px transparent padding.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import tempfile
@@ -30,7 +31,15 @@ ASSETS_EN = ASSETS / "en"
 PREVIEW = ROOT / "tests" / "preview.html"
 ICON = ROOT / "icons" / "icon128.png"
 
-VERSION = "1.12.1"
+def repo_version() -> tuple[str, str]:
+    """核心版本取自共用清单，完整版本（含 -rc.N）取自 version-name.txt。"""
+    core = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["version"]
+    name_file = ROOT / "version-name.txt"
+    full = name_file.read_text(encoding="utf-8").strip() if name_file.is_file() else ""
+    return core, full or core
+
+
+VERSION, VERSION_NAME = repo_version()
 
 BG = "#23232d"
 GRID = "#2a2a36"
@@ -300,7 +309,7 @@ def find_chrome() -> str:
 
 def capture(lang: str, view: str, scrolltitle: str | None, tmp: Path, name: str, extra: str = "") -> Image.Image:
     locale = "en" if lang == "en" else "zh-CN"
-    query = f"doc=1&view={view}&lang={locale}" + extra
+    query = f"doc=1&view={view}&lang={locale}&version={urllib.parse.quote(VERSION_NAME)}" + extra
     if scrolltitle:
         query += "&scrolltitle=" + urllib.parse.quote(scrolltitle)
     url = PREVIEW.as_uri() + "?" + query

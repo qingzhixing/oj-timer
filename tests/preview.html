@@ -13,8 +13,9 @@
 <body>
 <iframe id="frame"></iframe>
 <script>
+  var PREVIEW_VERSION = new URLSearchParams(location.search).get("version") || "0.0.0-preview";
   var SAMPLE = {
-    versionName: "1.12.1-rc.2",
+    versionName: PREVIEW_VERSION,
     timers: {
       "cf:1900A": { key: "cf:1900A", platform: "codeforces", title: "A. Remove Smallest",
         url: "https://codeforces.com/contest/1900/problem/A", pid: "1900A",
@@ -55,7 +56,7 @@
     'window.chrome = {',
     '  runtime: {',
     '    id: "preview",',
-    '    getManifest: function () { return { version: "1.12.1", version_name: store.versionName || "1.12.1" }; },',
+    '    getManifest: function () { var name = store.versionName || "0.0.0-preview"; return { version: String(name).split("-")[0], version_name: name }; },',
     '    sendMessage: function (msg) {',
     '      if (msg && msg.type === "settings:save") {',
     '        store.settings = Object.assign({}, store.settings, msg.settings || {});',

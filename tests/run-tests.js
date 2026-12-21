@@ -4266,6 +4266,50 @@ function testClistUiContracts() {
   ok("clist 凭据与运行态不进入备份、同步、诊断模块", ["common-backup.js", "background-sync.js", "background-store.js", "popup-backup.js", "popup-sync.js"].every(function (name) { return !/apiKey|clistConfig|clistRuntime/i.test(readFile(name)); }));
 }
 
+/* ---------------- 文档版本面 ---------------- */
+
+function testDocVersionSingleSource() {
+  section("文档版本面：版本号只来自 manifest.json 与 version-name.txt");
+  var readText = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
+  var core = JSON.parse(readText("manifest.json")).version;
+  var full = readText("version-name.txt").trim();
+
+  var rules = [
+    ["README.md", /oj-timer-1\./, "zip/xpi 文件名写死版本"],
+    ["README.en.md", /oj-timer-1\./, "zip/xpi 文件名写死版本"],
+    ["store/README.md", /oj-timer-1\./, "zip/xpi 文件名写死版本"],
+    ["store/README.md", /version_name=1\./, "写死 version_name"],
+    ["store/build_assets.py", /VERSION\s*=\s*"1\./, "写死 VERSION"],
+    ["tests/preview.html", /versionName:\s*"1\./, "写死预览版本"],
+    ["tests/preview.html", /version:\s*"1\.\d+\.\d+"/, "写死 mock 清单版本"],
+    ["popup.html", /id="ver">v1\./, "写死标题栏版本"],
+    ["popup.html", /id="projectVersion">v1\./, "写死项目版本"]
+  ];
+  var hits = [];
+  rules.forEach(function (rule) {
+    if (rule[1].test(readText(rule[0]))) hits.push(rule[0] + "：" + rule[2]);
+  });
+  ok("版本面文件不写死版本号", hits.length === 0, hits);
+
+  var buildAssets = readText("store/build_assets.py");
+  ok("商店素材版本从仓库清单派生",
+    /manifest\.json/.test(buildAssets) && /version-name\.txt/.test(buildAssets) &&
+    !/VERSION\s*=\s*"1\./.test(buildAssets));
+
+  var preview = readText("tests/preview.html");
+  ok("预览页版本由查询参数注入",
+    /URLSearchParams/.test(preview) && /get\("version"\)/.test(preview));
+
+  var statusFile = path.join(root, "docs", "status.md");
+  var status = fs.existsSync(statusFile) ? fs.readFileSync(statusFile, "utf8") : "";
+  ok("docs/status.md 记录当前核心版本与完整版本",
+    status.indexOf(core) >= 0 && status.indexOf(full) >= 0);
+
+  ok("AGENTS.md 与 versioning.md 指向 docs/status.md",
+    /docs\/status\.md/.test(readText("AGENTS.md")) &&
+    /status\.md/.test(readText("docs/versioning.md")));
+}
+
 (async function main() {
   await testParsing();
   await testSharedContract();
@@ -4317,6 +4361,7 @@ function testClistUiContracts() {
   testClistUiContracts();
   testRecordLimitNotices();
   testUiCssContracts();
+  testDocVersionSingleSource();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);
   process.exit(fail === 0 ? 0 : 1);

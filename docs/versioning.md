@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前 `main` 是 `1.12.1`（`v1.12.1-rc.2` 已于 2026-12-21 发布（prerelease，无 xpi，修复商店英文描述超 132 字符）；`v1.12.1-rc.1` 已于 2026-12-21 发布（prerelease，无 xpi），核心版本 `1.12.1`；上一个正式版 `v1.12.0` 已于 2026-12-20 发布（含已签名 xpi，AMO listed 自动提交成功并已公开上架；`version.json` 已指向 `v1.12.0`），核心版本 `1.12.0`；`v1.12.0-rc.2` 已于 2026-12-20 发布（prerelease，无 xpi）；`v1.12.0-rc.1` 已于 2026-12-20 发布（prerelease，无 xpi）；上一个正式版 `v1.11.0` 已于 2026-12-20 发布（含已签名 xpi，AMO listed 已公开上架），核心版本 `1.11.0`；`v1.11.0-rc.3` 已于 2026-12-18 发布（prerelease，无 xpi）；`v1.11.0-rc.2` 已于 2026-12-18 发布（prerelease，无 xpi）；`v1.11.0-rc.1` 已于 2026-12-17 发布；`v1.10.1` 正式版已于 2026-12-17 发布；`v1.10.1-rc.1` 已于 2026-12-17 发布；`v1.10.0` 正式版已于 2026-12-17 发布；`1.9.1` 于 2026-12-17 发布正式版），这是「clist 难度标注」的 MINOR 版本线：后台 `background-difficulty.js` 统一请求 clist.by 并按 ≥8 秒间隔限速，缓存 7 天、最多 5000 条且按 `fetchedAt` 淘汰最旧；弹窗当前题与记录行只在 Rating 数字上使用白字配档位色 Y 轴硬阴影（标题保持原样），凭据改为单框粘贴「用户名:API Key」并逐行显示状态、保存后输入框锁定（清除凭据后才能重设）、凭据与运行态仅本机明文且不进备份/同步/诊断/分析数据导出，难度缓存随 Gist 同步（最多 5000 条），设置页「导出分析数据」按 7/14/30/60/90 天、半年、1 年或全部导出含统计、预计算分析与逐条 AC 记录的 JSON（无提示词、过滤空分桶），弹窗只读后台缓存、不直接请求；上一版本线 `1.11.0` 是「中英文国际化」的 MINOR 版本线：运行期用户可见文案、平台元数据与清单名称/描述支持简体中文与英文，默认自动跟随浏览器语言，并可在设置页手动切换（选项以母语名称 English / 简体中文显示，其他语言回退英文，默认 `en`），新增 `common-i18n.js`、`_locales/en`、`_locales/zh_CN`、英文 README（`README.en.md`）、英文商店文案与 `store/assets/en/`，并修复英文模式开关 `Details` 标签在 96px 拨码开关内贴边。上一版本线 `1.10.1` 是 `1.10.0` 正式版之后只修 Bug 的 PATCH 线：`v1.10.1` 汇总 `v1.10.1-rc.1` 的修复（胶囊本题记录面板重绘时重复堆叠，`renderRecords()` 重绘前先清空标题与列表，避免重复追加标题、题号与记录行）。上一版本线 `1.10.0` 是「同步设置与 Firefox 弹窗修复」的 MINOR 版本线：`v1.10.0-rc.1` 让 Gist 跨设备同步同时包含设置（按最近修改时间以较新一方为准，旧同步文件仍可读），并修复 Firefox 弹窗滚动条不可见、统一下拉框样式与 Firefox 加载清单时的 `version_name` 警告。上一版本线 `1.9.0` 已发布（2026-12-15），这是「记录页统计视图与同题历史」的 MINOR 版本线（`v1.9.0-rc.2` 是正式版前最后一个候选）：记录页每条 AC 一行、同题最快一条标 PB，页头可切到统计模式，按 24 小时到半年、1 年或全部的时间窗查看 AC 次数、用时、连续天数、柱状图与平台分布，点击胶囊时间展开本题记录，并按本机配额与 Gist 体积预算管理记录容量；`v1.9.0-rc.1` 引入记录页统计视图、同题历史与 PB 及容量管理，`v1.9.0-rc.2` 收尾统计布局与动作按钮语义色，`v1.9.0` 在正式版前把记录与统计合并为记录页内的明细/统计拨码开关并完成交互打磨。上一版本线「Gist 自动同步」：设置页可选 5/15/30/60 分钟自动同步，默认关闭；仅在已连接 Gist 且本机有 Token 时运行，手动同步会重新计时，状态行显示下次同步时间；`v1.8.0-rc.1` 加入自动同步，`v1.8.0-rc.2` 锁定已绑定的 Gist ID、保留悬停提亮与点击复制，并把同步状态拆成上次同步/同步信息/下次同步三行；`v1.8.0` 汇总以上改动。上一版本线 `1.7.0` 已发正式版（2026-12-06），这是「胶囊开关与反馈诊断」的 MINOR 版本线：设置页可关闭悬浮计时胶囊，记录页只统计已启用的 OJ，设置页可导出脱敏诊断并跳转反馈入口，首次安装默认关闭全部 OJ；`v1.7.0-rc.1` 曾误发撤回，`-rc.2` 重新发布上述功能，`-rc.3` 修复键盘焦点下标签外轮廓，`-rc.4` 让暂停计时显示为灰色并去掉文字阴影；`-rc.5` 修复跨设备同步 AC 后另一台设备残留旧计时器，并让同步结果摘要常驻设置页。上一版本线 `1.6.1` 已发布（2026-12-05），这是「跨设备同步」的 MINOR 版本线：手动把 AC 记录和进行中的计时器写入私有 Gist，不同步设置；计时器在另一台设备以暂停状态恢复，Gist JSON 以两空格缩进美化，Token 输入框在已连接且本机有 Token 时锁定。`v1.6.0-rc.1` 已发布（Gist 同步首版）；`-rc.2` 在正式版前加入进行中计时器同步并去掉设置同步；`-rc.3` 已发布，修复删除的 AC 被 Gist 历史复活（同步文件升到 version 2 并写入删除墓碑），同时改进同步输入框与 Gist 打开按钮；`-rc.4` 已发布，Gist 打开按钮缩到与输入框等高，已保存的 Gist ID 锁定为只读、点击即复制链接，仍留在 `1.6.0` 线内。`v1.6.0` 正式版已发布（2026-12-05），在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。`v1.6.1` 已发布（2026-12-05），修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；这次按用户指定直接发正式版，未开 RC。`1.7.0` 已发正式版；`1.8.0` 已于 2026-12-08 发布正式版；`1.9.0` 已于 2026-12-15 发布正式版；`1.9.1` 已于 2026-12-17 发布正式版，1.10.0 的候选从 `1.10.0-rc.1` 起；1.10.0 正式版已发布（2026-12-17）；1.10.1 正式版的 AMO listed 自动提交当时因 Firefox add-on 尚未公开上架（匿名查询 HTTP 401）按设计跳过，只发未签名 zip、暂无 xpi；Firefox AMO listed 首次由维护者手动提交 1.10.0，已于 2026-12-20 通过审核并公开上架，1.10.1 不再单独上传（由 1.11.0 覆盖）。1.11.0 是新增国际化功能的 MINOR 版本线，候选 `v1.11.0-rc.1` 已于 2026-12-17 发布（prerelease，无 xpi），`v1.11.0-rc.2` 已于 2026-12-18 发布（prerelease，无 xpi），`v1.11.0-rc.3` 已于 2026-12-18 发布（prerelease，无 xpi）；`version.json` 已指向 `v1.11.0`。上一版本线 `1.5.2` 已发布（LeetCode 中文站提交查询移除不存在的 `titleSlug`，修复自动 AC 的 HTTP 400；AMO 签名 JWT 缩短到 240 秒），再上一条 `1.5.1` 已发布（洛谷手动标记、AcWing 读页面 DOM、AtCoder 按提交时间收尾）。从 `v1.4.1` 起发布流程固定为 **RC 不签名、只有正式版签名**：`release.yml` 对 `-rc.N` 标签跳过 AMO 签名，RC 只发 zip，因此不会占用 AMO 版本号，正式版沿用 RC 的核心版本。
+当前版本线与商店状态见 [status.md](status.md)。`1.12.1` 只修 Bug 与容量提示（记录容量提示、「归档旧记录」）；上一版本线 `1.12.0` 是「clist 难度标注」的 MINOR（后台限速缓存、弹窗档位着色、设置页单框凭据与导出分析数据），再上一条 `1.11.0` 是「中英文国际化」的 MINOR。各版本的能力细节见 GitHub Release 说明与 `docs/attempts/`。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -142,29 +142,27 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 
 | 位置 | 字段/内容 | 说明 |
 | --- | --- | --- |
-| `manifest.json:4` | `version` | Chrome/Firefox 共用清单的核心版本；只写核心版本，如 `1.3.2` |
-| `version-name.txt:1` | 完整版本 | 如 `1.3.2-rc.1`；`scripts/package.py` 校验核心版本与清单一致，并在 Chrome 包注入 `version_name`；Firefox 包不包含 `version_name` |
-| `popup.html:20` | `#ver` | 标题栏版本徽标，显示 `v1.3.2-rc.1` |
-| `popup.html:126` | `#projectVersion` | 设置页项目信息卡，显示完整版本 |
-| `tests/preview.html:17` | `SAMPLE.versionName` | 预览页默认版本 |
-| `tests/preview.html:55` | mock `getManifest` 的 version/version_name | 预览页 mock 清单 |
-| `store/README.md` | 上传文件名、截图版本要求、当前版本 | 商店上架清单；行号会变，按内容搜索 |
-| `store/build_assets.py:118,142,161` | 商店图页脚版本 | 改完必须重新生成素材 |
-| `docs/attempts/README.md:5` | 代码基线 | 尝试记录索引的基线 |
-| `docs/attempts/release-and-git.md:33` | 当前 main 清单与标签历史 | 发布后补一行；历史标签不要删 |
-| `docs/attempts/release-and-git.md:56` | 版本历史链接 | 正式版发布后追加 |
-| `docs/privacy.html:127` | “适用版本” | 不随每次发版改；只有隐私政策范围变化才改 |
-| `docs/screenshot-popup.png` | 截图内版本 | 由 headless Chrome 重新截图，不是手改 |
-| `store/assets/*.png` | 商店截图/宣传图内版本 | 由 `store/build_assets.py` 重新生成 |
-| `scripts/package.py` | 无硬编码 | 共用清单的 `version` 决定两个 zip 名，`version-name.txt` 的完整版本写入 Chrome 包的 `version_name`；两个 zip 内的清单由共用清单按目标浏览器生成，不用手改 |
-| `tests/run-tests.js:1241` | 备份测试夹具里的 `1.3.1` | 测试数据，不是发布面；除非夹具语义需要，不要为发版改它 |
+| `manifest.json:4` | `version` | 核心版本，只在这里手改核心版本 |
+| `version-name.txt:1` | 完整版本 | 只在这里手改完整版本（含 `-rc.N`）；`scripts/package.py` 校验核心版本与清单一致，并给 Chrome 包注入 `version_name` |
+| `docs/status.md` | 当前版本线与商店状态 | 唯一的当前状态快照，发版后手改；守护测试校验它含当前核心版本与完整版本 |
+| `popup.html:20,126` | `#ver` / `#projectVersion` | 空元素，`popup.js` 运行时用 `getManifest()` 填充，不要写死 |
+| `tests/preview.html` | 预览版本 | 从 `?version=` 查询参数读取，`build_assets.py` 传入 `version-name.txt` 的完整版本 |
+| `store/build_assets.py` | `VERSION` / `VERSION_NAME` | 运行时从 `manifest.json` 与 `version-name.txt` 派生 |
+| `store/README.md` | 构建产物名 | 一律写 `oj-timer-<version>-*.zip`，不写具体版本 |
+| `scripts/package.py` | 无硬编码 | 两个 zip 名取自清单 `version`，Chrome 包的 `version_name` 取自 `version-name.txt` |
+| `docs/attempts/**` | 历史记录 | append-only，不随发版改 |
+| `docs/privacy.html:127` | 「适用版本」 | 只有隐私政策范围变化才改 |
+| `docs/screenshot-popup.png`、`store/assets/*.png` | 截图内版本 | 由 `build_assets.py` 重新生成，不手改 |
+| `tests/run-tests.js` 夹具 | 测试数据 | 不随发版改 |
+
+`tests/run-tests.js` 的「文档版本面」测试会拒绝这些文件里的硬编码版本号：README 与 `store/README.md` 里的 `oj-timer-1.x.y-*.zip`、`build_assets.py` 的 `VERSION = "1.x.y"`、`preview.html` 的 `versionName` 与 mock `version`、`popup.html` 的版本字面量。发版只需要改 `manifest.json`、`version-name.txt` 和 `docs/status.md`。
 
 生成物 `dist/*.zip` 是构建产物，不进版本提交。
 
 ## 6. 发布检查清单
 
 1. **定版本**：按第 3 节判断 MAJOR/MINOR/PATCH；先写目标核心版本，再开 `-rc.1`。
-2. **改所有版本面**：按第 5 节逐项改；共用清单、`version-name.txt`、界面、预览、商店文档、素材脚本、尝试记录都要同步。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
+2. **改版本号**：只改 `manifest.json` 的 `version` 与 `version-name.txt` 的完整版本，再更新 [status.md](status.md) 的版本线与商店状态；界面徽标、预览页、商店素材、README 与 `store/README.md` 都从这两处派生，不要写死。发布正式版还要按 [release-version-json.md](release-version-json.md) 把 `version.json` 的 `version` 改成核心版本并推送 `main`（RC 跳过校验）。
 3. **处理同尺寸改动**：版本号字节数经常相同，Git 可能认为文件没变。改完后触摸相关文件再 `git add`，并用 `git show :manifest.json`、`git show :version-name.txt`、`git show :version.json` 确认暂存内容，不要只看 `git status`。`1.4.1` → `1.5.0` 的 `version.json` 就是同尺寸改动，v1.5.0 首次打 tag 时因它没进提交而失败。
 4. **跑验证**：
    ```bash
@@ -191,8 +189,9 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - RC 说明要写清这是候选版；正式版说明不要写“测试版”。
 - 发布说明里的版本必须和标签、清单、界面一致。
 
-## 8. 当前状态
+## 8. 发布记录
 
+- 当前版本线与商店状态见 [status.md](status.md)；以下为历史发布记录。
 - 上一个候选：`v1.8.0-rc.2`，提交 `1dc5740`，标签与 GitHub Release 已发布（prerelease，2026-12-07）；`oj-timer-1.8.0-chrome.zip`（2177812 B，sha256 `55975e09…`）、`oj-timer-1.8.0-firefox.zip`（2177940 B，sha256 `e262c690…`）与 `SHA256SUMS.txt`（185 B，sha256 `40de2de5…`）已用 Release 资产元数据与 `SHA256SUMS.txt` 核对，并下载后 `sha256sum -c` 通过；CI run 47816106944 与 Release run 47816323503 均成功；无 xpi（RC 不签名），`version.json` 仍指向 `v1.7.0`。
 - 上一个候选：`v1.9.0-rc.1`，提交 `8a29de4`，标签与 GitHub Release 已发布（prerelease，2026-12-14）；`oj-timer-1.9.0-chrome.zip`（2185921 B，sha256 `87d3fde9…`）、`oj-timer-1.9.0-firefox.zip`（2186048 B，sha256 `3c2eca31…`）与 `SHA256SUMS.txt`（185 B，sha256 `94cce94f…`）已用 Release 资产元数据核对；Release run 49306861291 成功；无 xpi（RC 不签名），`version.json` 仍指向 `v1.8.0`。
 - 上一个候选：`v1.9.0-rc.2`，提交 `2f02e44`，标签与 GitHub Release 已发布（prerelease，2026-12-15）；`oj-timer-1.9.0-chrome.zip`（2187910 B，sha256 `364988ea…`）、`oj-timer-1.9.0-firefox.zip`（2188037 B，sha256 `8d18d781…`）与 `SHA256SUMS.txt`（185 B，sha256 `e69f53a8…`）已用 Release 资产元数据核对，并下载后 `sha256sum -c` 通过；CI run 49339989075 与 Release run 49340233556 均成功；无 xpi（RC 不签名），`version.json` 仍指向 `v1.8.0`。
@@ -234,9 +233,6 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 - `v1.7.0-rc.3` 已发布（提交 `8b183aa`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176004 B，sha256 `a0c42c76…`）、`oj-timer-1.7.0-firefox.zip`（2176133 B，sha256 `84897f68…`）与 `SHA256SUMS.txt`（185 B，sha256 `624c80a3…`），无 xpi；CI run 47618730576 与 Release run 47618799609 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.4` 已发布（提交 `008e56e`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176055 B，sha256 `7c2aff1d…`）、`oj-timer-1.7.0-firefox.zip`（2176183 B，sha256 `2b7af4ea…`）与 `SHA256SUMS.txt`（185 B，sha256 `b479a1c7…`），无 xpi；CI run 47624571403 与 Release run 47624709092 均成功，下载后 `sha256sum -c` 通过。
 - `v1.7.0-rc.5` 已发布（提交 `36c93f2`，prerelease，2026-12-06），只含 `oj-timer-1.7.0-chrome.zip`（2176594 B，sha256 `5f6a3781…`）、`oj-timer-1.7.0-firefox.zip`（2176722 B，sha256 `5452943b…`）与 `SHA256SUMS.txt`（185 B，sha256 `0412c055…`），无 xpi；CI run 47628118482 与 Release run 47628178857 均成功；按当前 RC 流程只核对 Release 元数据与三个资产。
-- 当前 `main` 清单版本 `1.12.0`（共用清单的 `version` 为 `1.12.0`，`version-name.txt` 为 `1.12.0`，`v1.12.0` 正式版已于 2026-12-20 发布（含已签名 xpi，AMO listed 自动提交成功并已公开上架；Release run 50625727483）；`v1.12.0-rc.2` 已于 2026-12-20 发布（prerelease，无 xpi；Release run 50624244341）；`v1.12.0-rc.1` 已于 2026-12-20 发布（prerelease，无 xpi；Release run 50607331871）；clist 难度 MINOR：后台限速与 7 天缓存、弹窗仅 Rating 数字白字配档位色 Y 轴硬阴影、设置页单框凭据逐行状态并在保存后锁定（清除凭据后重设）、凭据与运行态仅本机明文不进备份/同步/诊断/分析数据导出、难度缓存随 Gist 同步、设置页导出分析数据（统计+预计算分析+逐条记录，过滤空分桶）；RC 期间 `version.json` 仍指向 `v1.11.0`，正式版 `version.json` 已指向 `v1.12.0`；上一版清单版本 `1.11.0`（共用清单的 `version` 为 `1.11.0`，`version-name.txt` 为 `1.11.0`，`v1.11.0-rc.3` 已于 2026-12-18 发布（prerelease，无 xpi；Release run 50234020178）；`v1.11.0-rc.2` 已于 2026-12-18 发布（prerelease，无 xpi；Release run 50189411653）；`v1.11.0-rc.1` 已于 2026-12-17 发布（prerelease，无 xpi；Release run 50089429183）；中英文国际化 MINOR：运行期文案、平台元数据与清单名称/描述支持 en 与 zh_CN，默认自动跟随浏览器语言，并可在设置页手动切换（选项以母语名称 English / 简体中文显示，其他语言回退 en），新增 `common-i18n.js`、`_locales`、英文 README、英文商店文案与 `store/assets/en/`；英文模式开关标签缩小字号并取消字距，避免 `Details` 在 96px 拨码开关内贴边；`version.json` 已指向 `v1.11.0`；最新正式版 `v1.11.0` 已于 2026-12-20 发布（含已签名 xpi，AMO listed 自动提交成功并已公开上架）；上一正式版 `v1.10.1`（已于 2026-12-17 发布）是 `1.10.0` 正式版之后只修 Bug 的 PATCH 线，包含胶囊本题记录面板重绘时重复堆叠的修复；打包时 Chrome 移除 `background.scripts` 等 Firefox 专用字段并注入 `version_name`，Firefox 移除 `version_name` 等 Chrome 专用字段；含 Gist 设置同步、Firefox 自绘滚动条、统一下拉框样式与清单 `version_name` 拆分等改动；AMO 改为 listed 自动提交，首次 1.10.0 由维护者手动提交并切到 On this site，已于 2026-12-20 通过审核并公开上架，Release 的自动提交按设计跳过、暂无 xpi；Firefox 数据声明补 `authenticationInfo`；`v1.10.0` 正式版已发布（2026-12-17）；`v1.10.1` 正式版的 AMO 自动提交当时因 add-on 尚未公开上架（匿名查询 HTTP 401）跳过、暂无 xpi，1.10.1 不再单独上传（由 1.11.0 覆盖）），`version.json` 指向 `v1.11.0`；`v1.9.1` 正式版已发布（2026-12-17），修复 Firefox 弹窗圆角裁切与关闭后输入草稿丢失，当时从 Firefox 清单移除 `version_name` 并补充 Firefox 临时加载说明；`v1.9.0` 正式版已发布（2026-12-15），汇总记录页统计视图与同题历史、记录页内明细/统计拨码切换、容量管理与胶囊/记录页交互打磨；`v1.9.0-rc.2` 是正式版前最后一个候选（2026-12-15），收尾统计布局与动作按钮语义色；`v1.9.0-rc.1` 已发布（2026-12-14），引入记录页统计视图、同题历史与 PB 及容量管理；`v1.8.0` 正式版已发布（2026-12-08），汇总自动同步、Gist ID 锁定、悬停提亮与点击复制，以及三行同步状态；`v1.8.0-rc.2` 是正式版前最后一个候选（2026-12-07），在 `-rc.1` 的自动同步基础上锁定已绑定的 Gist ID、保留悬停提亮与点击复制，并把同步状态拆成三行；`v1.8.0-rc.1` 已发布（2026-12-07），新增 Gist 自动同步（可选 5/15/30/60 分钟，默认关闭）与下次同步时间显示，手动同步会重新计时；`v1.7.0` 正式版已发布，汇总 `-rc.2` 到 `-rc.5` 的功能与修复；`v1.7.0-rc.4` 已发布，在 `-rc.3` 基础上把暂停计时改为灰色并取消文字阴影；`v1.7.0-rc.3` 已发布，在 `-rc.2` 基础上修复键盘焦点下顶部标签与平台标签的异常外轮廓；`v1.7.0-rc.2` 已发布，新增悬浮胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ；`v1.6.1` 已发布，修复删除 AC 后同步误报新增，并给已锁定的 Gist ID 输入框增加悬停反馈；`v1.6.0` 正式版在 `-rc.4` 基础上把记录页提前到平台页之前，并让记录页 AC 统计显示平台全称。
-- 从 `v1.4.1` 起 `release.yml` 对 `-rc.N` 跳过 AMO 签名：RC 只发 zip，正式版沿用核心版本；只修 Bug 时，若当前核心版本尚未发正式版，继续当前核心版本的 `-rc.N`；若当前核心版本已发正式版，开下一个 PATCH 的 `-rc.1`（例如 `1.10.0` 正式版之后从 `1.10.1-rc.1` 起）。加入新功能前先确认核心版本是否已发正式版：未发就在同一核心版本下递增 `-rc.N`，已发才开新的 MINOR。新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用（`v1.7.0-rc.1` 误发撤回后，`1.7.0` 线从 `-rc.2` 起，正式版 `1.7.0` 已发布；`1.8.0` 正式版已发布；`1.9.0` 与 `1.9.1` 正式版已发布；`1.10.0-rc.1` 候选与 `1.10.0` 正式版均已发布；`1.10.1-rc.1` 候选与 `1.10.1` 正式版均已发布；`1.11.0` 是国际化新功能 MINOR，从 `1.11.0-rc.1` 起，`1.11.0-rc.2` 已于 2026-12-18 发布（prerelease，无 xpi），`1.11.0-rc.3` 已于 2026-12-18 发布（prerelease，无 xpi）；`1.11.0` 正式版已于 2026-12-20 发布；`1.12.0` 是 clist 难度新功能 MINOR，从 `1.12.0-rc.1` 起，`1.12.0-rc.1` 已于 2026-12-20 发布（prerelease，无 xpi），`1.12.0-rc.2` 已于 2026-12-20 发布（prerelease，无 xpi），`1.12.0` 正式版已于 2026-12-20 发布）。
-- 商店上架：Firefox AMO 1.10.0 已由维护者手动提交并从 unlisted 转 listed，已于 2026-12-20 通过审核并公开上架；`v1.10.1` 正式版的 CI 自动提交当时因 add-on 尚未公开上架（匿名查询 HTTP 401）跳过，1.10.1 不再单独上传（由 1.11.0 覆盖），之后正式版由 CI 自动提交 listed（30 分钟内未返回 xpi 时用 `sign-firefox.yml` 补挂），`v1.11.0` 正式版已于 2026-12-20 由 CI 自动提交 listed 成功、已公开上架并返回已签名 xpi；`v1.12.0` 正式版同样由 CI 自动提交 listed 成功、已公开上架并在 Release 内产出已签名 xpi（Release run 50625727483）；Chrome/Edge 仍暂停。上架材料在 `store/`，隐私政策在 `docs/privacy.html`，与版本规则分开维护。
 
 ## 9. 相关
 

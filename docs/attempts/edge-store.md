@@ -8,13 +8,14 @@
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
 - 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传（本次上架的是 `1.12.1-rc.2`，下一个候选为 `1.12.1`）。
+- 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
 
 ## Publish API v1.1（实测）
 
 - Endpoint 根：`https://api.addons.microsoftedge.microsoft.com`。
 - **v1.1 不改路径**，仍是 `/v1/products/{productId}/...`；版本由凭据决定。v1 用 `Authorization: Bearer <TOKEN>`（先换取 access token），v1.1 直接用 `Authorization: ApiKey <key>` + `X-ClientID: <clientId>`。
-- 上传草稿：`POST /v1/products/{productId}/submissions/draft/package`，另加 `Content-Type: application/zip`，body 为 zip 二进制。成功返回 **202**，`Location` 头指向 `.../submissions/draft/package/operations/{opId}`。
+- 上传草稿：`POST /v1/products/{productId}/submissions/draft/package`，另加 `Content-Type: application/zip`，body 为 zip 二进制。成功返回 **202**；文档说 `Location` 头指向 `.../submissions/draft/package/operations/{opId}`，但 2026-12-21 实测拿到的是 `.../submissions/draft/{submissionId}`（草稿提交资源，文档未列），对该地址 GET 一直是 404。
 - 查上传状态：`GET .../submissions/draft/package/operations/{opId}`，返回 `status` 为 `InProgress` / `Succeeded` / `Failed`。
 - 发布：`POST /v1/products/{productId}/submissions`，body 为 JSON，例如 `{"notes": "..."}`（给审核员的备注）。同样返回 202 + Location，指向 `.../submissions/operations/{opId}`。
 - 查发布状态：`GET .../submissions/operations/{opId}`。
@@ -33,15 +34,22 @@
 - 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run]`；只验证凭据用 `node .github/scripts/edge-upload.mjs --check`（不需要安装包，也不受 `EDGE_UPLOAD` 限制，因为它只读）。
 - 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传。
 - **防误触发**：仓库变量 `EDGE_UPLOAD` 必须严格等于 `on`，否则脚本打印 `skipped:` 并以 0 退出；缺少凭据时同样跳过而不是失败。
-- 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，值为 `off`。
-- `release.yml` 目前**不**提交 Edge：首次审核未完成，自动提交只会撤回提审。等 1.12.1 上架后再决定是否把脚本接进正式版流水线。
+- 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，2026-12-21T13:42:36Z 起为 `on`。
+- `release.yml` 目前**不**提交 Edge：自动上传脚本本身还没跑通（见「实测记录」），且上传草稿会撤回审核中的提交，所以仍保持手动 `workflow_dispatch`。
 
 ## 验证到什么程度
 
 - 工作流本身跑通过一次（手动触发、`dry_run=true`）：能读 Release、下载 Chrome 包、解包列表正常，最后一步按 `EDGE_UPLOAD=off` 打印 `skipped:` 并成功退出。
 - `--dry-run` 只校验本地包与凭据是否存在，**不发任何请求**，所以它不能证明 key 有效；证明 key 有效用 `--check`（读接口，看返回 404 还是 401/410），不需要上传。
 - 2026-12-21 凭据实测：在 Partner Center 重新生成凭据后跑工作流（`check=true`，run 50795601828），脚本打印「凭据可用：只读探测返回 HTTP 404，未改动草稿」——认证已通过（401/410 才会失败），路径与凭据版本都正确。
-- 真正上传仍要等 1.12.1 审核通过：上传草稿会撤回审核中的提交，且同版本号不能二次上传。
+- 上传草稿会撤回审核中的提交，且同版本号不能二次上传，所以只在没有待审提交时试跑。
+
+## 实测记录（2026-12-21，`1.12.1`）
+
+- run 50814654906（tag `v1.12.1`，`publish=true`）：upload 之后直接按文档轮询 operation，脚本未校验状态码就退出，报 `查询操作状态失败：HTTP 404 Resource not found`。随后修脚本：相对 Location 缺 `/v1` 时补齐、轮询遇 404 继续等到超时、打印上传返回码与操作地址（提交 `167a46a`）。
+- run 50815254781（重跑）：`POST .../submissions/draft/package` 返回 **202**，`Location: https://api.addons.microsoftedge.microsoft.com/v1/products/{productId}/submissions/draft/1bcdedd2-8f11-4317-b09a-c3ba8f993217`；对该地址 GET 连续 404，约 15 分钟后按 `EDGE_TIMEOUT_MS` 失败。productId 在 GitHub 日志里被掩码成 `***`。
+- 公开文档只有 4 个端点（upload、upload 状态、publish、publish 状态），没有「查询草稿提交」的接口；microsoft/MicrosoftEdge-Extensions discussion #139 的同症状根因是查询 URL 漏了 `/v1`，我们已补，但真实 Location 形状与文档不一致，所以仍 404。
+- 下一步候选：对 202 的 Location 依次探测 `GET {Location}`（原样）、去掉 `/draft` 的 `/submissions/{id}`、`/submissions/draft`、`/submissions`，用 `workflow_dispatch` 跑一次只读探测拿到真实语义；同时确认 `version_name` 的比较规则（线上 `1.12.1-rc.2` vs 提交 `1.12.1`）。
 
 ## 踩过的坑
 

@@ -12,6 +12,7 @@
 - 改当前题目标题区前，先读 [title-band.md](title-band.md)。
 - 改版本号、打标签、发布前，先读 [语义化版本](../versioning.md) 和 [release-and-git.md](release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 配置前，先读 [firefox-signing.md](firefox-signing.md)。
+- 提交 Chrome / Edge 商店，或改 Edge 自动上传前，先读 [edge-store.md](edge-store.md)。
 - 改更新检查或 GitHub API 访问前，先读 [update-check-403.md](update-check-403.md)。
 - 改洛谷手动标记、AtCoder / AcWing 的 AC 检测或标题识别前，先读 [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md)。
 - 改 LeetCode AC 检测或 GraphQL 查询前，先读 [leetcode-submission-query.md](leetcode-submission-query.md)。

@@ -1,0 +1,82 @@
+name: Edge 提交
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_url:
+        description: 安装包 URL（留空则按 tag 取 Release 里的 Chrome 包）
+        required: false
+      tag:
+        description: 取哪个 Release 的包，例如 v1.12.1
+        required: false
+      publish:
+        description: 上传后立即提交发布（否则只留在草稿）
+        type: boolean
+        default: false
+      dry_run:
+        description: 只校验包与凭据，不发起任何请求
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: 上传到 Edge 商店
+    runs-on: ubuntu-latest
+    env:
+      EDGE_UPLOAD: ${{ vars.EDGE_UPLOAD }}
+      EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_POLL_MS: "15000"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: 解析安装包地址
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_ZIP_URL: ${{ inputs.zip_url }}
+        run: |
+          if [ -n "$INPUT_ZIP_URL" ]; then
+            echo "url=$INPUT_ZIP_URL" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag="${INPUT_TAG:-}"
+          if [ -z "$tag" ]; then
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          url=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | select(.name | endswith("-chrome.zip")) | .url' | head -n 1)
+          if [ -z "$url" ]; then
+            echo "::error::发布 $tag 里没有 Chrome 安装包"
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: 下载安装包
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_URL: ${{ steps.package.outputs.url }}
+        run: |
+          mkdir -p build/edge
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$ZIP_URL" -o build/edge/edge-package.zip
+          unzip -l build/edge/edge-package.zip | head -n 5
+
+      - name: 上传到 Edge 商店
+        run: |
+          args="build/edge/edge-package.zip"
+          if [ "${{ inputs.publish }}" = "true" ]; then
+            args="$args --publish"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args="$args --dry-run"
+          fi
+          node .github/scripts/edge-upload.mjs $args

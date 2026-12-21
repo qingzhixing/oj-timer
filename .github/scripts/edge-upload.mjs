@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+// Upload an extension package to the Microsoft Edge Add-ons store (Publish API v1.1).
+//
+// Edge has no API for creating a product or editing listing metadata, so this
+// only ever updates an existing product. It also refuses to run unless the
+// repository variable EDGE_UPLOAD is exactly "on": the first submission has to
+// pass manual review, and pushing a new version while a submission is in
+// review withdraws that submission and the version number cannot be reused.
+//
+// Environment:
+//   EDGE_API_KEY   required  API key from Partner Center (Publish API page)
+//   EDGE_CLIENT_ID required  Client ID shown next to that key
+//   EDGE_PRODUCT_ID required product id (Partner Center product id, not the CRX id)
+//   EDGE_UPLOAD    required  must be the literal string "on"
+//   EDGE_API_BASE  optional  defaults to https://api.addons.microsoftedge.microsoft.com
+//   EDGE_POLL_MS   optional  delay between operation polls, default 5000
+//   EDGE_TIMEOUT_MS optional total wait for an operation, default 900000
+//
+// Usage: node edge-upload.mjs <package.zip> [--publish] [--dry-run]
+//
+// Exit codes: 0 done or intentionally skipped, 1 failure, 2 usage error.
+import { readFileSync } from "node:fs";
+
+const API_BASE = (process.env.EDGE_API_BASE || "https://api.addons.microsoftedge.microsoft.com").replace(/\/+$/, "");
+const API_VERSION = "v1.1.1";
+const DEFAULT_POLL_MS = 5000;
+const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
+
+class FinishSignal extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = "FinishSignal";
+    this.status = status;
+  }
+}
+
+function finish(status, message) {
+  throw new FinishSignal(status, message);
+}
+
+function skip(message) {
+  finish(0, "skipped: " + message);
+}
+
+function fail(message) {
+  finish(1, message);
+}
+
+function pollMs() {
+  const value = Number(process.env.EDGE_POLL_MS);
+  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_POLL_MS;
+}
+
+function timeoutMs() {
+  const value = Number(process.env.EDGE_TIMEOUT_MS);
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_TIMEOUT_MS;
+}
+
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function uploadEnabled(raw) {
+  return String(raw == null ? "" : raw).trim() === "on";
+}
+
+function requestHeaders(apiKey, clientId) {
+  return {
+    Authorization: "ApiKey " + apiKey,
+    "X-ClientID": clientId,
+    // 关闭长连接：否则残留的 keep-alive 套接字会让进程在退出时被 abort
+    // （Windows 上表现为 libuv 断言失败）。
+    Connection: "close"
+  };
+}
+
+function describeBody(body) {
+  if (!body) return "";
+  if (typeof body === "string") return body.slice(0, 400);
+  if (body.message) return String(body.message);
+  return JSON.stringify(body).slice(0, 400);
+}
+
+async function readBody(response) {
+  const text = await response.text();
+  if (!text) return "";
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    return text;
+  }
+}
+
+// The API answers 202 with a Location header pointing at the operation
+// resource. It may be absolute or relative, so resolve it against the request
+// URL and poll whatever it points at.
+function operationUrl(location, requestUrl) {
+  if (!location) return "";
+  try {
+    return new URL(String(location), requestUrl).href;
+  } catch (err) {
+    return "";
+  }
+}
+
+async function pollOperation(url, headers) {
+  const deadline = Date.now() + timeoutMs();
+  for (;;) {
+    const response = await fetch(url, { method: "GET", headers: headers });
+    const body = await readBody(response);
+    if (!response.ok) {
+      fail("查询操作状态失败：HTTP " + response.status + " " + describeBody(body));
+    }
+    const status = (body && typeof body === "object" ? body.status : "") || "";
+    if (status === "Succeeded") return body;
+    if (status === "Failed") {
+      fail("操作失败：" + describeBody(body) + (body && body.message ? "（" + body.message + "）" : ""));
+    }
+    if (Date.now() + pollMs() > deadline) {
+      fail("等待操作超时，最后状态：" + (status || "unknown"));
+    }
+    await sleep(pollMs());
+  }
+}
+
+async function uploadPackage(url, headers, zipBytes) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: Object.assign({ "Content-Type": "application/zip" }, headers),
+    body: zipBytes
+  });
+  const body = await readBody(response);
+  if (response.status === 410) {
+    fail("上传失败：HTTP 410 " + describeBody(body) + "（接口版本已停用或凭据仍绑定旧版界面，请确认 Partner Center 已启用 Publish API v1.1 并重新生成 API key）");
+  }
+  if (!response.ok) {
+    fail("上传失败：HTTP " + response.status + " " + describeBody(body));
+  }
+  const operationUrlValue = operationUrl(response.headers.get("location"), url);
+  if (!operationUrlValue) {
+    fail("上传响应缺少 Location 头，无法查询操作状态");
+  }
+  return operationUrlValue;
+}
+
+function packageBytes(zipPath) {
+  let bytes;
+  try {
+    bytes = readFileSync(zipPath);
+  } catch (err) {
+    fail("读取安装包失败：" + zipPath + "（" + err.message + "）");
+  }
+  if (!bytes || bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+    fail("安装包不是 zip：" + zipPath);
+  }
+  return bytes;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const zipPath = args.find(function (arg) { return !arg.startsWith("--"); });
+  const publish = args.includes("--publish");
+  const dryRun = args.includes("--dry-run");
+
+  if (!zipPath) {
+    console.log("usage: edge-upload.mjs <package.zip> [--publish] [--dry-run]");
+    return 2;
+  }
+
+  if (!uploadEnabled(process.env.EDGE_UPLOAD)) {
+    skip("EDGE_UPLOAD 不是 on，未提交 Edge 商店");
+  }
+
+  const apiKey = (process.env.EDGE_API_KEY || "").trim();
+  const clientId = (process.env.EDGE_CLIENT_ID || "").trim();
+  const productId = (process.env.EDGE_PRODUCT_ID || "").trim();
+  if (!apiKey || !clientId || !productId) {
+    skip("缺少 EDGE_API_KEY / EDGE_CLIENT_ID / EDGE_PRODUCT_ID，未提交 Edge 商店");
+  }
+
+  const bytes = packageBytes(zipPath);
+  const headers = requestHeaders(apiKey, clientId);
+  const basePath = "/" + API_VERSION + "/products/" + encodeURIComponent(productId);
+
+  if (dryRun) {
+    console.log("dry-run: 已有安装包 " + zipPath + "（" + bytes.length + " 字节），凭据与产品 ID 齐全，未发起任何请求");
+    return 0;
+  }
+
+  const uploadOpUrl = await uploadPackage(API_BASE + basePath + "/submissions/draft/package", headers, bytes);
+  await pollOperation(uploadOpUrl, headers);
+  console.log("安装包上传完成：" + zipPath + "（" + bytes.length + " 字节）");
+
+  if (!publish) {
+    console.log("未指定 --publish，草稿已上传但未发布");
+    return 0;
+  }
+
+  const publishOpUrl = await uploadPackage(API_BASE + basePath + "/submissions/publish", headers, Buffer.alloc(0));
+  await pollOperation(publishOpUrl, headers);
+  console.log("已提交 Edge 商店发布");
+  return 0;
+}
+
+// 不调用 process.exit：Windows 上在还有套接字收尾时强退会触发 libuv 断言。
+// 设置 exitCode 让事件循环自然排空即可。
+main().then(function (code) {
+  process.exitCode = typeof code === "number" ? code : 0;
+}, function (err) {
+  if (err instanceof FinishSignal) {
+    const label = err.status === 0 ? "::notice::" : "::error::";
+    console.log(label + err.message);
+    process.exitCode = err.status;
+    return;
+  }
+  console.log("::error::" + (err && err.message ? err.message : String(err)));
+  process.exitCode = 1;
+});

@@ -16,13 +16,20 @@
 //   EDGE_POLL_MS   optional  delay between operation polls, default 5000
 //   EDGE_TIMEOUT_MS optional total wait for an operation, default 900000
 //
-// Usage: node edge-upload.mjs <package.zip> [--publish] [--dry-run]
+// Usage: node edge-upload.mjs <package.zip> [--publish]
+//        node edge-upload.mjs --check
+//        node edge-upload.mjs <package.zip> --dry-run
+//
+// The API version is selected by the credentials, not by the path: v1.1 keeps
+// the /v1/products/... routes and authenticates with ApiKey + X-ClientID.
 //
 // Exit codes: 0 done or intentionally skipped, 1 failure, 2 usage error.
 import { readFileSync } from "node:fs";
 
 const API_BASE = (process.env.EDGE_API_BASE || "https://api.addons.microsoftedge.microsoft.com").replace(/\/+$/, "");
-const API_VERSION = "v1.1.1";
+// v1.1 does not add a version segment to the path; the auth headers pick the version.
+const API_PREFIX = "/v1/products/";
+const PROBE_OPERATION_ID = "00000000-0000-0000-0000-000000000000";
 const DEFAULT_POLL_MS = 5000;
 const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -123,6 +130,42 @@ async function pollOperation(url, headers) {
   }
 }
 
+// Read-only credential probe: ask for an operation id that does not exist.
+// A rejected key answers 401/403, a key bound to the retired v1 interface
+// answers 410, and a working key answers 404 (auth passed, resource missing).
+async function probeCredentials(basePath, headers) {
+  const url = API_BASE + basePath + "/submissions/draft/package/operations/" + PROBE_OPERATION_ID;
+  const response = await fetch(url, { method: "GET", headers: headers });
+  const body = await readBody(response);
+  if (response.status === 401 || response.status === 403) {
+    fail("凭据被拒绝：HTTP " + response.status + " " + describeBody(body) + "（请确认 EDGE_API_KEY 与 EDGE_CLIENT_ID 来自同一个 Publish API 页面）");
+  }
+  if (response.status === 410) {
+    fail("HTTP 410 " + describeBody(body) + "（凭据仍绑定已停用的 v1 接口，请在 Partner Center 点 Enable 切到 v1.1 后重新生成 API key）");
+  }
+  console.log("凭据可用：只读探测返回 HTTP " + response.status + " " + describeBody(body) + "，未改动草稿");
+}
+
+async function publishSubmission(url, headers) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: Object.assign({ "Content-Type": "application/json" }, headers),
+    body: JSON.stringify({ notes: "Automated publish from GitHub Actions." })
+  });
+  const body = await readBody(response);
+  if (response.status === 410) {
+    fail("发布失败：HTTP 410 " + describeBody(body) + "（凭据仍绑定已停用的 v1 接口，请重新生成 API key）");
+  }
+  if (!response.ok) {
+    fail("发布失败：HTTP " + response.status + " " + describeBody(body));
+  }
+  const operationUrlValue = operationUrl(response.headers.get("location"), url);
+  if (!operationUrlValue) {
+    fail("发布响应缺少 Location 头，无法查询发布状态");
+  }
+  return operationUrlValue;
+}
+
 async function uploadPackage(url, headers, zipBytes) {
   const response = await fetch(url, {
     method: "POST",
@@ -161,26 +204,37 @@ async function main() {
   const zipPath = args.find(function (arg) { return !arg.startsWith("--"); });
   const publish = args.includes("--publish");
   const dryRun = args.includes("--dry-run");
+  const check = args.includes("--check");
 
-  if (!zipPath) {
-    console.log("usage: edge-upload.mjs <package.zip> [--publish] [--dry-run]");
+  if (!zipPath && !check) {
+    console.log("usage: edge-upload.mjs <package.zip> [--publish] [--dry-run] | --check");
     return 2;
+  }
+
+  const apiKey = (process.env.EDGE_API_KEY || "").trim();
+  const clientId = (process.env.EDGE_CLIENT_ID || "").trim();
+  const productId = (process.env.EDGE_PRODUCT_ID || "").trim();
+  const headers = requestHeaders(apiKey, clientId);
+  const basePath = API_PREFIX + encodeURIComponent(productId);
+
+  // --check 只读，不需要 EDGE_UPLOAD 开关；上传与发布仍受开关保护。
+  if (check) {
+    if (!apiKey || !clientId || !productId) {
+      skip("缺少 EDGE_API_KEY / EDGE_CLIENT_ID / EDGE_PRODUCT_ID，无法探测凭据");
+    }
+    await probeCredentials(basePath, headers);
+    return 0;
   }
 
   if (!uploadEnabled(process.env.EDGE_UPLOAD)) {
     skip("EDGE_UPLOAD 不是 on，未提交 Edge 商店");
   }
 
-  const apiKey = (process.env.EDGE_API_KEY || "").trim();
-  const clientId = (process.env.EDGE_CLIENT_ID || "").trim();
-  const productId = (process.env.EDGE_PRODUCT_ID || "").trim();
   if (!apiKey || !clientId || !productId) {
     skip("缺少 EDGE_API_KEY / EDGE_CLIENT_ID / EDGE_PRODUCT_ID，未提交 Edge 商店");
   }
 
   const bytes = packageBytes(zipPath);
-  const headers = requestHeaders(apiKey, clientId);
-  const basePath = "/" + API_VERSION + "/products/" + encodeURIComponent(productId);
 
   if (dryRun) {
     console.log("dry-run: 已有安装包 " + zipPath + "（" + bytes.length + " 字节），凭据与产品 ID 齐全，未发起任何请求");
@@ -196,7 +250,7 @@ async function main() {
     return 0;
   }
 
-  const publishOpUrl = await uploadPackage(API_BASE + basePath + "/submissions/publish", headers, Buffer.alloc(0));
+  const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
   await pollOperation(publishOpUrl, headers);
   console.log("已提交 Edge 商店发布");
   return 0;

@@ -2865,10 +2865,12 @@ async function testEdgeUploadGuards() {
     /=== "on"/.test(uploaderSource) &&
     uploaderSource.indexOf("EDGE_UPLOAD 不是 on") >= 0);
   ok("Edge 上传默认只留草稿，发布与试运行需显式参数",
+    uploaderSource.indexOf('API_PREFIX = "/v1/products/"') >= 0 &&
     uploaderSource.indexOf("/submissions/draft/package") >= 0 &&
-    uploaderSource.indexOf("/submissions/publish") >= 0 &&
+    uploaderSource.indexOf("publishSubmission(API_BASE + basePath + \"/submissions\"") >= 0 &&
     uploaderSource.indexOf('args.includes("--publish")') >= 0 &&
     uploaderSource.indexOf("--dry-run") >= 0 &&
+    uploaderSource.indexOf("--check") >= 0 &&
     /if \(!publish\)/.test(uploaderSource));
   ok("Edge 上传说明接口不支持新建产品与元数据", /no API for creating a product/.test(uploaderSource));
 
@@ -2890,12 +2892,18 @@ async function testEdgeUploadGuards() {
   var uploads = [];
   var operations = { "upload-operation-id": 2, "publish-operation-id": 1 };
   var uploadStatus = { code: 202, body: {} };
+  var probeStatus = 404;
   var server = http.createServer(function (req, res) {
     // 一次性读完整请求体：子进程上传大包时会分块发送，事件式收集在本测试
     // 的同步等待期间不可靠。
     (function handle() {
       var url = req.url || "";
       var opMatch = url.match(/\/operations\/([^/?]+)$/);
+      if (req.method === "GET" && url.indexOf("00000000-0000-0000-0000-000000000000") >= 0) {
+        res.writeHead(probeStatus, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(probeStatus === 404 ? { statusCode: 404, message: "Resource not found" } : { statusCode: probeStatus, message: "Unauthorized" }));
+        return;
+      }
       if (req.method === "GET" && opMatch) {
         var name = opMatch[1];
         if ((operations[name] || 0) > 1) {
@@ -2921,8 +2929,9 @@ async function testEdgeUploadGuards() {
         res.end(JSON.stringify(uploadStatus.body));
         return;
       }
-      if (req.method === "POST" && /\/submissions\/publish$/.test(url)) {
+      if (req.method === "POST" && /\/submissions$/.test(url)) {
         uploads.push({ kind: "publish", path: url });
+        // 发布的 Location 指向 /submissions/operations/<id>，与草稿上传不同。
         res.writeHead(202, { Location: url + "/operations/publish-operation-id", "Content-Type": "application/json" });
         res.end("{}");
         return;
@@ -3001,6 +3010,22 @@ async function testEdgeUploadGuards() {
     uploadStatus = { code: 202, body: {} };
 
     uploads.length = 0;
+    probeStatus = 404;
+    var probeOk = await runUploader({}, ["--check"]);
+    ok("--check 零写入探测凭据，认证通过时返回 404 也算可用",
+      probeOk.code === 0 &&
+      uploads.length === 0 &&
+      /凭据可用/.test(probeOk.out));
+
+    probeStatus = 401;
+    var probeBad = await runUploader({}, ["--check"]);
+    ok("--check 遇到 401 时报凭据被拒绝",
+      probeBad.code === 1 &&
+      uploads.length === 0 &&
+      /凭据被拒绝/.test(probeBad.out));
+    probeStatus = 404;
+
+    uploads.length = 0;
     operations["upload-operation-id"] = 2;
     operations["publish-operation-id"] = 2;
     var publishRun = await runUploader({ EDGE_UPLOAD: "on" }, [zipPath, "--publish"]);
@@ -3009,7 +3034,7 @@ async function testEdgeUploadGuards() {
       uploads.length === 2 &&
       uploads[0].kind === "package" &&
       uploads[1].kind === "publish" &&
-      uploads[1].path.indexOf("/product-1/submissions/publish") >= 0 &&
+      uploads[1].path === "/v1/products/product-1/submissions" &&
       /已提交 Edge 商店发布/.test(publishRun.out) &&
       operations["upload-operation-id"] === 1 &&
       operations["publish-operation-id"] === 1);

@@ -13,21 +13,25 @@
 ## Publish API v1.1（实测）
 
 - Endpoint 根：`https://api.addons.microsoftedge.microsoft.com`。
-- 上传：`POST /v1.1.1/products/{productId}/submissions/draft/package`，头 `Authorization: ApiKey <key>`、`X-ClientID: <clientId>`、`Content-Type: application/zip`，body 为 zip 二进制。成功返回 **202**，`Location` 头指向操作资源。
-- 查状态：`GET <Location>`，返回 `status` 为 `InProgress` / `Succeeded` / `Failed`。
-- 发布：`POST /v1.1.1/products/{productId}/submissions/publish`，同样返回 202 + Location，需轮询到成功。
+- **v1.1 不改路径**，仍是 `/v1/products/{productId}/...`；版本由凭据决定。v1 用 `Authorization: Bearer <TOKEN>`（先换取 access token），v1.1 直接用 `Authorization: ApiKey <key>` + `X-ClientID: <clientId>`。
+- 上传草稿：`POST /v1/products/{productId}/submissions/draft/package`，另加 `Content-Type: application/zip`，body 为 zip 二进制。成功返回 **202**，`Location` 头指向 `.../submissions/draft/package/operations/{opId}`。
+- 查上传状态：`GET .../submissions/draft/package/operations/{opId}`，返回 `status` 为 `InProgress` / `Succeeded` / `Failed`。
+- 发布：`POST /v1/products/{productId}/submissions`，body 为 JSON，例如 `{"notes": "..."}`（给审核员的备注）。同样返回 202 + Location，指向 `.../submissions/operations/{opId}`。
+- 查发布状态：`GET .../submissions/operations/{opId}`。
 - **没有**新建产品、修改商店元数据（描述、截图、隐私声明）的接口；这些只能在 Partner Center 网页操作，API 仅用于「更新已有产品」。
-- v1 已于 2024-12-31 停用。
+- v1（Bearer + access token）已于 2024-12-31 停用；v1.1 需要在 Partner Center 的 Publish API 页面点 **Enable** 切到新界面，再 **Create API credentials** 生成 Client ID 与 API key。
 
-### 排查时的两个现象
+### 排查记录（含一次误判）
 
-- 用 v1 路径请求返回 `410 Gone` + 「API version deprecated」：说明打到旧版接口。
-- 用 v1.1 路径但服务端仍返回 `404 Resource not found`（连列产品的请求也 404，换假 Key 同样 404）：说明 `X-ClientID` 头没被识别，请求被当成匿名请求。根因通常是 Partner Center 的 Publish API 页面还没切到 v1.1 界面（页面上的 **Enable**），切之前生成的 key 仍绑定旧版；切换后需重新生成 key。
+- 第一次实测：`/v1/products/{id}/submissions/draft/package` 带 ApiKey + X-ClientID 返回 `410 Gone` + 「The API version you are currently using is deprecated」——路径是对的，是账号当时还绑在已停用的 v1 接口上。
+- 随后误以为 v1.1 要在路径里写版本，改用 `/v1.1.1/...` 与 `/v1.1/...` 探测，全部 `404 Resource not found`（换假 Key 也 404）。这是路径写错造成的噪声，不是服务端的问题。
+- 正确的判定顺序：路径始终保持 `/v1/...`；`401/403` 才是凭据错，`410` 是凭据仍绑旧版界面（回 Partner Center 点 Enable 后重新生成 key），`404` 在探测未知资源时属正常。
+- 脚本因此内置只读探测：`--check` 请求 `GET .../submissions/draft/package/operations/00000000-0000-0000-0000-000000000000`，按上面的状态码区分三种情况，零写入、不改动草稿。
 
 ## 本仓库的自动化
 
-- 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run]`。
-- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布。
+- 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run]`；只验证凭据用 `node .github/scripts/edge-upload.mjs --check`（不需要安装包，也不受 `EDGE_UPLOAD` 限制，因为它只读）。
+- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传。
 - **防误触发**：仓库变量 `EDGE_UPLOAD` 必须严格等于 `on`，否则脚本打印 `skipped:` 并以 0 退出；缺少凭据时同样跳过而不是失败。
 - 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，值为 `off`。
 - `release.yml` 目前**不**提交 Edge：首次审核未完成，自动提交只会撤回提审。等 1.12.1 上架后再决定是否把脚本接进正式版流水线。
@@ -35,7 +39,8 @@
 ## 验证到什么程度
 
 - 工作流本身跑通过一次（手动触发、`dry_run=true`）：能读 Release、下载 Chrome 包、解包列表正常，最后一步按 `EDGE_UPLOAD=off` 打印 `skipped:` 并成功退出。
-- `--dry-run` 只校验本地包与凭据是否存在，**不发任何请求**，所以它不能证明 key 有效；真正的凭据验证要等 1.12.1 上架后再做。
+- `--dry-run` 只校验本地包与凭据是否存在，**不发任何请求**，所以它不能证明 key 有效；证明 key 有效用 `--check`（读接口，看返回 404 还是 401/410），不需要上传。
+- 真正上传仍要等 1.12.1 审核通过：上传草稿会撤回审核中的提交，且同版本号不能二次上传。
 
 ## 踩过的坑
 

@@ -17,6 +17,10 @@ on:
         description: 只校验包与凭据，不发起任何请求
         type: boolean
         default: true
+      check:
+        description: 只读探测凭据是否可用（不改动草稿，不需要 EDGE_UPLOAD）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +42,12 @@ jobs:
         with:
           node-version: "22"
 
+      - name: 只读探测凭据
+        if: inputs.check
+        run: node .github/scripts/edge-upload.mjs --check
+
       - name: 解析安装包地址
+        if: ${{ !inputs.check }}
         id: package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +71,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: 下载安装包
+        if: ${{ !inputs.check }}
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP_URL: ${{ steps.package.outputs.url }}
@@ -71,6 +81,7 @@ jobs:
           unzip -l build/edge/edge-package.zip | head -n 5
 
       - name: 上传到 Edge 商店
+        if: ${{ !inputs.check }}
         run: |
           args="build/edge/edge-package.zip"
           if [ "${{ inputs.publish }}" = "true" ]; then

@@ -3418,6 +3418,12 @@ function testI18nResources() {
     }));
   ok("英文消息不含中文",
     !!enMessages && !hasHan(enMessages.extensionName.message) && !hasHan(enMessages.extensionDescription.message));
+  /* Chrome Web Store 拒绝 locale 描述超过 132 个字符，打包前就必须拦住。 */
+  ok("商店描述不超过 132 字符",
+    !!enMessages && !!zhMessages &&
+    enMessages.extensionDescription.message.length <= 132 &&
+    zhMessages.extensionDescription.message.length <= 132,
+    { en: enMessages && enMessages.extensionDescription.message.length, zh: zhMessages && zhMessages.extensionDescription.message.length });
   var packageFiles = readPackageWhitelist();
   ok("打包白名单包含 i18n 脚本与 _locales",
     packageFiles.indexOf("common-i18n.js") >= 0 &&

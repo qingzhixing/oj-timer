@@ -1,4 +1,4 @@
 {
   "extensionName": { "message": "OJ Timer — Competitive Programming Timer" },
-  "extensionDescription": { "message": "Automatically times your Codeforces, AtCoder, Luogu, LeetCode, NowCoder, and AcWing problems, stops and records each solve when AC is detected on supported platforms, and can sync manually or on a schedule to a private Gist." }
+  "extensionDescription": { "message": "Time Codeforces, AtCoder, Luogu, LeetCode, NowCoder and AcWing problems; stop on AC, keep each solve, sync to a private Gist." }
 }

@@ -18,7 +18,7 @@
 | --- | --- |
 | Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已由 CI listed 自动提交并返回签名 xpi，待审核通过后线上更新 |
 | Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
-| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；提交的是 rc.2 的 Chromium 包，商店版本显示的是 `version_name`；自动上传仍在排查（`1.12.1` 上传返回 202，但 Location 是未文档化的草稿提交地址，轮询 404），见 [attempts/edge-store.md](attempts/edge-store.md) |
+| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；Edge 记录的清单版本是 `1.12.1`（`version_name` 只用于展示）；自动上传已跑通到发布接口，但 `1.12.1` 正式版被 `SubmissionValidationError` 拒绝（要求清单版本严格高于 `1.12.1`），草稿留在 `In draft` 待手动丢弃；下次用更高核心版本提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
 
 ## 维护
 

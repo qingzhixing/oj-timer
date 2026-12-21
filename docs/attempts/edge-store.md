@@ -51,9 +51,13 @@
 - 公开文档只有 4 个端点（upload、upload 状态、publish、publish 状态），没有「查询草稿提交」的接口；microsoft/MicrosoftEdge-Extensions discussion #139 的同症状根因是查询 URL 漏了 `/v1`，我们已补，但真实 Location 形状与文档不一致，所以仍 404。
 - **真正的根因（2026-12-21 晚）：202 的 `Location` 里只有一个裸 `operationID`**，既不是完整 URL，也不是形如 `.../operations/{id}` 的地址。文档只说它「contains the operationID」，没写形状。脚本原来用 `new URL(location, requestUrl)` 解析，裸 ID 被当成相对路径，拼出 `/v1/products/{productId}/{operationId}` 这种不存在的地址，于是上传和发布的状态查询**都**一直 404。
 - 正确的状态地址要自己按端点拼：上传 `GET /v1/products/{pid}/submissions/draft/package/operations/{opId}`，发布 `GET /v1/products/{pid}/submissions/operations/{opId}`。
-- 所以「上传成功」的结论是对的（Partner Center 确实出现 `In draft` 的 `1.12.1` 草稿），但当时对 404 的解释错了：不是接口不存在，是我们查错了地址。版本比较没有问题（线上 `1.12.1-rc.2`，草稿 `1.12.1` 被接受）。
+- 所以「上传成功」的结论是对的（Partner Center 确实出现 `In draft` 的 `1.12.1` 草稿），但当时对 404 的解释错了：不是接口不存在，是我们查错了地址；当时以为「版本比较没问题」也被后面的实测推翻（见下）。
 - run 50820041325（`--publish-only`，tag `v1.12.1`）：`POST /submissions` 返回 202，但轮询的是错误地址，5 分钟后人工取消；随后复查 Partner Center **仍是 `In draft`**，说明那次发布没有被真正发起（或操作失败而我们看不到）。
 - 脚本据此修正：`operationUrl(location, requestUrl, operationBase)` 在 Location 没有路径分隔符时改用 `operationBase + id`，上传传 `.../submissions/draft/package/operations/`、发布传 `.../submissions/operations/`（提交 `691692c`）；测试用假服务器记录 GET 路径，断言轮询打到这两个文档地址。之前加的 `--publish-only`、`EDGE_UNRESOLVED_GRACE_MS` 兜底（提交 `55a52c1`/`7a63195`）保留，用于真正的异常形状。
+- run 50827451780（`--publish-only`，修正后的脚本）：终于拿到真实结论——操作状态接口可用，发布操作**失败**：`操作失败：Extension can't be published as there are submission validation failures. Fix these errors and try again later.`
+- run 50827706187（同上，额外打印原始响应体）给出准确原因：`"status":"Failed"`、`"errorCode":"SubmissionValidationError"`、`"errors":[{"message":"The Zip version number needs to be higher than previous version: 1.12.1"}]`。即 Edge 用**清单 `version`** 与「上一个已发布版本」比较，要求严格递增；`1.12.1-rc.2` 的包核心版本就是 `1.12.1`，所以商店记录的线上版本是 `1.12.1`，正式版 `1.12.1` 无法再发布（必须 `> 1.12.1`）。
+- **版本规则（务必遵守）：** 不要把 RC 包上传到 Edge。Edge 记录的版本是清单 `version`（`version_name` 只用于展示，且会被忽略），RC 与正式版共用核心版本时，先传的 RC 会把该核心版本永久占掉，之后同核心版本的正式版必然被 `SubmissionValidationError` 拒绝。需要更新 Edge 时，用第一个清单版本更高的正式版提交；若必须先传预发布，只能用 `CI` 之外的临时清单版本，且不再回头发同核心版本。
+- 现状（2026-12-21 22:57 +08:00）：`1.12.1` 草稿停在 Partner Center 的 `In draft`，无法发布，需要手动丢弃（Partner Center 的草稿可删除）；Edge 线上维持 rc.2 的内容（商店显示 `1.12.1-rc.2`）。下一次正式版（例如 `1.12.2`）可由 `.github/workflows/edge-upload.yml` 正常提交并触发审核。
 
 ## 踩过的坑
 

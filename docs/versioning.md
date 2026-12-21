@@ -178,7 +178,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
    git tag -a v1.3.2-rc.2 -m "v1.3.2-rc.2"
    git push github v1.3.2-rc.2
    ```
-8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本；正式版另确认 `main` 的 `version.json` 已指向该版本。Firefox 正式版由 `release.yml` 按 listed 自动提交（首次 listed 版本需先在 AMO 控制台手动上传），日志出现 `skipped:` 且只发 zip 属于预期；如果 AMO 已创建该版本但 Release 没有 xpi，用 `sign-firefox.yml`（`submit=false`）补挂，不要重新上传同版本号。首次 listed 上传见 `store/README.md` 与 `docs/attempts/firefox-signing.md`。
+8. **核对 Release**：确认 `-rc.N` 是 prerelease、正式版不是；确认两个 zip 和 `SHA256SUMS.txt` 都在，且 zip 内清单版本等于标签核心版本；正式版另确认 `main` 的 `version.json` 已指向该版本。Firefox 正式版由 `release.yml` 按 listed 自动提交（首次 listed 版本需先在 AMO 控制台手动上传），日志出现 `skipped:` 且只发 zip 属于预期；如果 AMO 已创建该版本但 Release 没有 xpi，用 `sign-firefox.yml`（`submit=false`）补挂，不要重新上传同版本号。首次 listed 上传见 `store/README.md` 与 `docs/attempts/firefox-signing.md`。Edge 不是每次发布都提交（`release.yml` 不管 Edge），需要时手动跑 `.github/workflows/edge-upload.yml`；Edge 要求清单 `version` **严格高于**线上版本，而 RC 与正式版共用核心版本，所以不要把 RC 包传到 Edge，详见 `docs/attempts/edge-store.md`。
 9. **补文档**：发布后在 `docs/attempts/release-and-git.md` 的标签历史和版本历史里各补一条，再提交一次文档。
 
 ## 7. 发布说明怎么写

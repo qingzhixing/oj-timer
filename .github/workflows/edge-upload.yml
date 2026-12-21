@@ -13,6 +13,10 @@ on:
         description: 上传后立即提交发布（否则只留在草稿）
         type: boolean
         default: false
+      publish_only:
+        description: 跳过上传，直接提交已有草稿发布（草稿版本必须与 tag 一致）
+        type: boolean
+        default: false
       dry_run:
         description: 只校验包与凭据，不发起任何请求
         type: boolean
@@ -47,7 +51,7 @@ jobs:
         run: node .github/scripts/edge-upload.mjs --check
 
       - name: 解析安装包地址
-        if: ${{ !inputs.check }}
+        if: ${{ !inputs.check && !inputs.publish_only }}
         id: package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +75,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: 下载安装包
-        if: ${{ !inputs.check }}
+        if: ${{ !inputs.check && !inputs.publish_only }}
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP_URL: ${{ steps.package.outputs.url }}
@@ -83,6 +87,10 @@ jobs:
       - name: 上传到 Edge 商店
         if: ${{ !inputs.check }}
         run: |
+          if [ "${{ inputs.publish_only }}" = "true" ]; then
+            node .github/scripts/edge-upload.mjs --publish-only
+            exit 0
+          fi
           args="build/edge/edge-package.zip"
           if [ "${{ inputs.publish }}" = "true" ]; then
             args="$args --publish"

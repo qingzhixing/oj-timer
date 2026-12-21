@@ -2880,6 +2880,9 @@ async function testEdgeUploadGuards() {
     workflowSource.indexOf("\n  push:") < 0 &&
     workflowSource.indexOf("vars.EDGE_UPLOAD") >= 0 &&
     workflowSource.indexOf("secrets.EDGE_API_KEY") >= 0);
+  ok("Edge workflow 提供只发布既有草稿的入口",
+    workflowSource.indexOf("publish_only:") >= 0 &&
+    workflowSource.indexOf("--publish-only") >= 0);
   var releaseSource = fs.readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
   ok("正式版流水线暂不自动提交 Edge（等待首次审核上架）",
     releaseSource.indexOf("edge-upload") < 0 &&
@@ -2892,6 +2895,8 @@ async function testEdgeUploadGuards() {
   var uploads = [];
   var operations = { "upload-operation-id": 2, "publish-operation-id": 1 };
   var uploadStatus = { code: 202, body: {} };
+  // 产品还没有草稿提交时，真实接口把 Location 指向草稿提交本身而不是 operations。
+  var uploadLocation = "";
   var probeStatus = 404;
   var server = http.createServer(function (req, res) {
     // 一次性读完整请求体：子进程上传大包时会分块发送，事件式收集在本测试
@@ -2925,7 +2930,7 @@ async function testEdgeUploadGuards() {
           contentType: req.headers["content-type"],
           bytes: Number(req.headers["content-length"] || 0)
         });
-        res.writeHead(uploadStatus.code, { Location: url + "/operations/upload-operation-id", "Content-Type": "application/json" });
+        res.writeHead(uploadStatus.code, { Location: uploadLocation || (url + "/operations/upload-operation-id"), "Content-Type": "application/json" });
         res.end(JSON.stringify(uploadStatus.body));
         return;
       }
@@ -3001,6 +3006,17 @@ async function testEdgeUploadGuards() {
       /草稿已上传但未发布/.test(uploadOnly.out));
 
     uploads.length = 0;
+    uploadLocation = "/v1/products/product-1/submissions/draft/1bcdedd2-8f11-4317-b09a-c3ba8f993217";
+    var draftLocationRun = await runUploader({ EDGE_UPLOAD: "on" });
+    ok("上传返回草稿提交地址时按已上传处理，不再轮询不存在的操作",
+      draftLocationRun.code === 0 &&
+      uploads.length === 1 &&
+      uploads[0].kind === "package" &&
+      /上传已受理并进入草稿提交/.test(draftLocationRun.out) &&
+      /草稿已上传但未发布/.test(draftLocationRun.out));
+    uploadLocation = "";
+
+    uploads.length = 0;
     uploadStatus = { code: 410, body: { message: "deprecated" } };
     var gone = await runUploader({ EDGE_UPLOAD: "on" });
     ok("接口返回 410 时给出可操作的提示",
@@ -3038,6 +3054,17 @@ async function testEdgeUploadGuards() {
       /已提交 Edge 商店发布/.test(publishRun.out) &&
       operations["upload-operation-id"] === 1 &&
       operations["publish-operation-id"] === 1);
+
+    uploads.length = 0;
+    operations["publish-operation-id"] = 2;
+    var publishOnlyRun = await runUploader({ EDGE_UPLOAD: "on" }, ["--publish-only"]);
+    ok("--publish-only 跳过上传，只提交已有草稿发布",
+      publishOnlyRun.code === 0 &&
+      uploads.length === 1 &&
+      uploads[0].kind === "publish" &&
+      uploads[0].path === "/v1/products/product-1/submissions" &&
+      /跳过上传，直接提交已有草稿发布/.test(publishOnlyRun.out) &&
+      /已提交 Edge 商店发布/.test(publishOnlyRun.out));
   } finally {
     await new Promise(function (resolve) { server.close(resolve); });
     fs.rmSync(tmp, { recursive: true, force: true });

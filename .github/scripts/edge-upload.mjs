@@ -17,6 +17,7 @@
 //   EDGE_TIMEOUT_MS optional total wait for an operation, default 900000
 //
 // Usage: node edge-upload.mjs <package.zip> [--publish]
+//        node edge-upload.mjs --publish-only
 //        node edge-upload.mjs --check
 //        node edge-upload.mjs <package.zip> --dry-run
 //
@@ -113,6 +114,19 @@ function operationUrl(location, requestUrl) {
   }
 }
 
+// The upload endpoint normally answers with a Location pointing at an
+// operation resource, but for a product without a draft submission it answers
+// 202 with the draft submission itself (undocumented, and GET on it is 404).
+// Only treat Location values that end in /operations/<id> as pollable.
+function isOperationUrl(value) {
+  if (!value) return false;
+  try {
+    return /\/operations\/[^/]+\/?$/.test(new URL(value).pathname);
+  } catch (err) {
+    return false;
+  }
+}
+
 async function pollOperation(url, headers) {
   const deadline = Date.now() + timeoutMs();
   for (;;) {
@@ -193,7 +207,7 @@ async function uploadPackage(url, headers, zipBytes) {
   if (!operationUrlValue) {
     fail("上传响应缺少 Location 头，无法查询操作状态");
   }
-  console.log("上传返回 HTTP " + response.status + "，操作地址：" + operationUrlValue);
+  console.log("上传返回 HTTP " + response.status + "，位置：" + operationUrlValue);
   return operationUrlValue;
 }
 
@@ -213,12 +227,17 @@ function packageBytes(zipPath) {
 async function main() {
   const args = process.argv.slice(2);
   const zipPath = args.find(function (arg) { return !arg.startsWith("--"); });
-  const publish = args.includes("--publish");
+  const publishOnly = args.includes("--publish-only");
+  const publish = publishOnly || args.includes("--publish");
   const dryRun = args.includes("--dry-run");
   const check = args.includes("--check");
 
-  if (!zipPath && !check) {
-    console.log("usage: edge-upload.mjs <package.zip> [--publish] [--dry-run] | --check");
+  if (!zipPath && !check && !publishOnly) {
+    console.log("usage: edge-upload.mjs <package.zip> [--publish] [--dry-run] | --publish-only | --check");
+    return 2;
+  }
+  if (publishOnly && (dryRun || check)) {
+    console.log("usage: --publish-only 不能与 --dry-run / --check 同时使用");
     return 2;
   }
 
@@ -245,6 +264,14 @@ async function main() {
     skip("缺少 EDGE_API_KEY / EDGE_CLIENT_ID / EDGE_PRODUCT_ID，未提交 Edge 商店");
   }
 
+  if (publishOnly) {
+    console.log("跳过上传，直接提交已有草稿发布");
+    const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
+    await pollOperation(publishOpUrl, headers);
+    console.log("已提交 Edge 商店发布");
+    return 0;
+  }
+
   const bytes = packageBytes(zipPath);
 
   if (dryRun) {
@@ -253,8 +280,14 @@ async function main() {
   }
 
   const uploadOpUrl = await uploadPackage(API_BASE + basePath + "/submissions/draft/package", headers, bytes);
-  await pollOperation(uploadOpUrl, headers);
-  console.log("安装包上传完成：" + zipPath + "（" + bytes.length + " 字节）");
+  if (isOperationUrl(uploadOpUrl)) {
+    await pollOperation(uploadOpUrl, headers);
+    console.log("安装包上传完成：" + zipPath + "（" + bytes.length + " 字节）");
+  } else {
+    // 202 已经表示受理；Location 指向草稿提交时没有可轮询的操作资源。
+    console.log("上传已受理并进入草稿提交，但 Edge 未返回可轮询的操作地址（" + uploadOpUrl + "），按已上传处理");
+    console.log("安装包已上传：" + zipPath + "（" + bytes.length + " 字节）");
+  }
 
   if (!publish) {
     console.log("未指定 --publish，草稿已上传但未发布");

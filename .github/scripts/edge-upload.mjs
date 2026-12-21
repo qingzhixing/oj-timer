@@ -104,13 +104,19 @@ async function readBody(response) {
   }
 }
 
-// The API answers 202 with a Location header pointing at the operation
-// resource. It may be absolute or relative, so resolve it against the request
-// URL and poll whatever it points at.
-function operationUrl(location, requestUrl) {
+// The API answers 202 with a Location header that carries the operation ID.
+// Real responses put the bare GUID there (the docs only say "contains the
+// operationID"), so when the value has no path separators, build the
+// documented operations URL from the request's own path. Absolute or relative
+// URLs are resolved against the request URL.
+function operationUrl(location, requestUrl, operationBase) {
   if (!location) return "";
+  const raw = String(location).trim();
+  if (operationBase && raw && raw.indexOf("/") < 0 && !/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
+    return operationBase + raw;
+  }
   try {
-    const url = new URL(String(location), requestUrl);
+    const url = new URL(raw, requestUrl);
     // 真实接口的 Location 偶尔给的是省略 /v1 的相对路径；按文档补回版本段。
     if (url.pathname.startsWith("/products/")) url.pathname = "/v1" + url.pathname;
     return url.href;
@@ -200,7 +206,7 @@ async function publishSubmission(url, headers) {
   if (!response.ok) {
     fail("发布失败：HTTP " + response.status + " " + describeBody(body));
   }
-  const operationUrlValue = operationUrl(response.headers.get("location"), url);
+  const operationUrlValue = operationUrl(response.headers.get("location"), url, url + "/operations/");
   if (!operationUrlValue) {
     fail("发布响应缺少 Location 头，无法查询发布状态");
   }
@@ -220,7 +226,7 @@ async function uploadPackage(url, headers, zipBytes) {
   if (!response.ok) {
     fail("上传失败：HTTP " + response.status + " " + describeBody(body));
   }
-  const operationUrlValue = operationUrl(response.headers.get("location"), url);
+  const operationUrlValue = operationUrl(response.headers.get("location"), url, url + "/operations/");
   if (!operationUrlValue) {
     fail("上传响应缺少 Location 头，无法查询操作状态");
   }

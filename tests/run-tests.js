@@ -2893,6 +2893,7 @@ async function testEdgeUploadGuards() {
   var zipPath = path.join(tmp, "edge-package.zip");
   fs.writeFileSync(zipPath, Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("package")]));
   var uploads = [];
+  var gets = [];
   var operations = { "upload-operation-id": 2, "publish-operation-id": 1 };
   var uploadStatus = { code: 202, body: {} };
   // 产品还没有草稿提交时，真实接口把 Location 指向草稿提交本身而不是 operations。
@@ -2905,6 +2906,7 @@ async function testEdgeUploadGuards() {
     // 的同步等待期间不可靠。
     (function handle() {
       var url = req.url || "";
+      if (req.method === "GET") gets.push(url);
       var opMatch = url.match(/\/operations\/([^/?]+)$/);
       if (req.method === "GET" && url.indexOf("00000000-0000-0000-0000-000000000000") >= 0) {
         res.writeHead(probeStatus, { "Content-Type": "application/json" });
@@ -3019,6 +3021,18 @@ async function testEdgeUploadGuards() {
     uploadLocation = "";
 
     uploads.length = 0;
+    // 真实接口的 Location 只放操作 ID（不带路径），必须按文档拼出 operations 地址。
+    uploadLocation = "upload-operation-id";
+    gets.length = 0;
+    var bareUploadRun = await runUploader({ EDGE_UPLOAD: "on" });
+    ok("上传 Location 只给操作 ID 时按文档路径轮询",
+      bareUploadRun.code === 0 &&
+      uploads.length === 1 &&
+      /草稿已上传但未发布/.test(bareUploadRun.out) &&
+      gets.indexOf("/v1/products/product-1/submissions/draft/package/operations/upload-operation-id") >= 0);
+    uploadLocation = "";
+
+    uploads.length = 0;
     uploadStatus = { code: 410, body: { message: "deprecated" } };
     var gone = await runUploader({ EDGE_UPLOAD: "on" });
     ok("接口返回 410 时给出可操作的提示",
@@ -3056,6 +3070,17 @@ async function testEdgeUploadGuards() {
       /已提交 Edge 商店发布/.test(publishRun.out) &&
       operations["upload-operation-id"] === 1 &&
       operations["publish-operation-id"] === 1);
+
+    uploads.length = 0;
+    publishLocation = "publish-operation-id";
+    gets.length = 0;
+    var barePublishRun = await runUploader({ EDGE_UPLOAD: "on" }, ["--publish-only"]);
+    ok("发布 Location 只给操作 ID 时按文档路径轮询",
+      barePublishRun.code === 0 &&
+      uploads.length === 1 &&
+      uploads[0].kind === "publish" &&
+      /已提交 Edge 商店发布/.test(barePublishRun.out) &&
+      gets.indexOf("/v1/products/product-1/submissions/operations/publish-operation-id") >= 0);
 
     uploads.length = 0;
     publishLocation = "/v1/products/product-1/50c375a3-6051-4832-a234-fb2cb6e07e75";

@@ -81,7 +81,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ## 安装
 
-目前尚未上架 Chrome Web Store；Firefox 可从 [AMO](https://addons.mozilla.org/firefox/addon/oj-timer/) 安装（1.11.0 已公开上架）。也可以从 [Releases](https://github.com/qingzhixing/oj-timer/releases/latest) 下载：Chrome / Edge 用 `zip` 解压加载；Firefox 1.11.0 提供 AMO 已签名的 `xpi`，打开即可安装，或解压未签名 `zip` 在 `about:debugging` 临时载入。
+目前尚未上架 Chrome Web Store；Firefox 可从 [AMO](https://addons.mozilla.org/firefox/addon/oj-timer/) 安装（1.12.0 已公开上架）。也可以从 [Releases](https://github.com/qingzhixing/oj-timer/releases/latest) 下载：Chrome / Edge 用 `zip` 解压加载；Firefox 1.12.0 提供 AMO 已签名的 `xpi`，打开即可安装，或解压未签名 `zip` 在 `about:debugging` 临时载入。
 
 ### Chrome / Edge
 
@@ -91,7 +91,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 ### Firefox
 
-1. 可直接在 [Firefox 附加组件页面](https://addons.mozilla.org/firefox/addon/oj-timer/) 安装 1.11.0；也可以从 Releases 下载 `oj-timer-1.11.0-firefox.xpi`，用 Firefox 打开并按提示安装；已由 Mozilla AMO 签名的包重启浏览器后仍然存在。未签名 `oj-timer-1.11.0-firefox.zip` 可解压后在 `about:debugging` 临时载入（见下）。
+1. 可直接在 [Firefox 附加组件页面](https://addons.mozilla.org/firefox/addon/oj-timer/) 安装 1.12.0；也可以从 Releases 下载 `oj-timer-1.12.0-firefox.xpi`，用 Firefox 打开并按提示安装；已由 Mozilla AMO 签名的包重启浏览器后仍然存在。未签名 `oj-timer-1.12.0-firefox.zip` 可解压后在 `about:debugging` 临时载入（见下）。
 2. 首次安装时 Firefox 会列出扩展会访问的数据（受支持题目页与对应 OJ 的提交记录），接受后才启用完整功能。
 3. 调试未发布的改动时，打开 about:debugging#/runtime/this-firefox，点「临时载入附加组件」；建议先运行 `python scripts/package.py`，再解压并加载生成的 Firefox 包里的 `manifest.json`（已移除 Chrome 专用字段）。也可直接选择仓库根目录的 `manifest.json`（根清单不含 Firefox 不支持的 `version_name`）；临时载入在重启 Firefox 后会消失。
 

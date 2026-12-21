@@ -51,7 +51,7 @@ The interface follows your browser language by default: English and Simplified C
 - **Cross-browser**: one codebase supports Chrome / Edge 102+ and Firefox 140+.
 - **Manual update check**: Settings → Project → Check for updates queries the latest stable GitHub release and links to Releases; it never downloads or installs anything automatically.
 - **Optional cross-device sync**: Settings → Cross-device sync uses your own GitHub token to write AC records, in-progress timers, settings, and cached clist difficulty ratings to your own private Gist. Sync is manual by default, with optional 5/15/30/60-minute intervals. Settings merge by most recent modification time, and timers restore paused on another device. The token stays on this device.
-- **Optional clist difficulty (beta)**: under Settings → clist difficulty, paste your clist credential (username:API Key) and enable it to show difficulty ratings for the current problem and recent records, with the rating number in a bright tier color and a thin dark outline while titles stay unchanged. It is off by default; after saving, the credential field locks until you clear the credentials; credentials stay on this device and are excluded from backups, sync, diagnostics, and analysis data export, while cached ratings sync with your Gist when you sync (without credentials). Ratings come from clist.by and may lag or be missing.
+- **Optional clist difficulty (beta)**: under Settings → clist difficulty, paste your clist credential (username:API Key) and enable it to show difficulty ratings for the current problem and recent records, with the rating number in white and a tier-colored Y-axis hard shadow while titles stay unchanged. It is off by default; after saving, the credential field locks until you clear the credentials; credentials stay on this device and are excluded from backups, sync, diagnostics, and analysis data export, while cached ratings sync with your Gist when you sync (without credentials). Ratings come from clist.by and may lag or be missing.
 - **Analysis data export**: under Settings → Export analysis data, choose a range of 7, 14, 30, 60, or 90 days, 6 months, 1 year, or all time (7 days by default) and download or copy a JSON file containing statistics, the precomputed analysis, and individual AC records (with cached difficulty ratings) for that range; no prompts, settings, accounts, or credentials are included, and you hand it to an AI yourself.
 - **Feedback and diagnostics**: export diagnostics (version, platform switches, timer state, and error summaries; no handles, tokens, Gists, problems, or URLs), or open the GitHub issue template directly. Diagnostic files are only downloaded locally and never uploaded automatically.
 
@@ -82,7 +82,7 @@ Accounts are only used to read submission records on the corresponding platform.
 
 ## Install
 
-OJ Timer is not yet listed in the Chrome Web Store. The Firefox build is available on [AMO](https://addons.mozilla.org/firefox/addon/oj-timer/) (1.11.0 is publicly listed). You can also install from [Releases](https://github.com/qingzhixing/oj-timer/releases/latest): Chrome / Edge users load the extracted zip; for Firefox, 1.11.0 is available as an AMO-signed xpi that can be opened directly with Firefox, or as an unsigned zip that can be loaded temporarily from about:debugging.
+OJ Timer is not yet listed in the Chrome Web Store. The Firefox build is available on [AMO](https://addons.mozilla.org/firefox/addon/oj-timer/) (1.12.0 is publicly listed). You can also install from [Releases](https://github.com/qingzhixing/oj-timer/releases/latest): Chrome / Edge users load the extracted zip; for Firefox, 1.12.0 is available as an AMO-signed xpi that can be opened directly with Firefox, or as an unsigned zip that can be loaded temporarily from about:debugging.
 
 ### Chrome / Edge
 
@@ -92,7 +92,7 @@ OJ Timer is not yet listed in the Chrome Web Store. The Firefox build is availab
 
 ### Firefox
 
-1. Install 1.11.0 directly from the [Firefox add-ons page](https://addons.mozilla.org/firefox/addon/oj-timer/), or download `oj-timer-1.11.0-firefox.xpi` from Releases and open it with Firefox; Mozilla-signed packages survive browser restarts. The unsigned `oj-timer-1.11.0-firefox.zip` can be loaded temporarily from about:debugging (below).
+1. Install 1.12.0 directly from the [Firefox add-ons page](https://addons.mozilla.org/firefox/addon/oj-timer/), or download `oj-timer-1.12.0-firefox.xpi` from Releases and open it with Firefox; Mozilla-signed packages survive browser restarts. The unsigned `oj-timer-1.12.0-firefox.zip` can be loaded temporarily from about:debugging (below).
 2. On first install, Firefox lists the data the extension can access (supported problem pages and submission records on those OJ sites); accept to enable full functionality.
 3. To test unreleased changes, open about:debugging#/runtime/this-firefox and click Load Temporary Add-on; run `python scripts/package.py` first, then load the manifest.json inside the generated Firefox zip (Chrome-only fields are removed). You can also select the repository root manifest.json directly (it omits Firefox-unsupported version_name); temporary add-ons disappear after Firefox restarts.
 

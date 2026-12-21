@@ -3185,6 +3185,41 @@ async function testCapsuleRecordsRefresh() {
     { head: head.children.length, list: list.children.length });
 }
 
+function testRecordLimitNotices() {
+  section("记录容量与同步条数提示");
+  var readFile = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
+  ok("mergeSync 结果给出保留记录的最旧时间", typeof OJ.mergeSyncHistory === "function");
+  var acAt = 1700000000000;
+  var many = [];
+  for (var i = 0; i < 3005; i++) {
+    many.push({ key: "cf:" + i, platform: "codeforces", pid: String(i), title: "t" + i, url: "https://codeforces.com/problemset/problem/1/" + i, durationMs: 60000, acAt: acAt - i * 1000, updatedAt: acAt - i * 1000, manual: false });
+  }
+  var merged = OJ.mergeSyncHistory(many, [], null, [], []);
+  ok("同步只保留最近 3000 条并给出最旧一条时间",
+    merged.history.length === OJ.SYNC_HISTORY_LIMIT && merged.oldestAcAt === acAt - 2999 * 1000,
+    { len: merged.history.length, oldest: merged.oldestAcAt });
+  var shortMerged = OJ.mergeSyncHistory(many.slice(0, 10), [], null, [], []);
+  ok("记录未超过上限时报告条数与最旧时间", shortMerged.oldestAcAt === acAt - 9 * 1000, shortMerged);
+  var db = OJ.syncHistoryInfo(many, [], null, [], []);
+  ok("syncHistoryInfo 报告总数、同步条数与被截断条数",
+    db.total === 3005 && db.synced === OJ.SYNC_HISTORY_LIMIT && db.dropped === 5 && db.limit === OJ.SYNC_HISTORY_LIMIT,
+    db);
+
+  var popupSync = readFile("popup-sync.js");
+  var popupBackup = readFile("popup-backup.js");
+  ok("设置页提示本机记录容量并提供归档入口",
+    /function renderHistoryCapacityNote/.test(popupSync) && /historyCapNote/.test(popupSync) &&
+    /function archiveOldRecords/.test(popupBackup) && /kind: "history-archive"/.test(popupBackup) &&
+    /historyCapArchive/.test(readFile("popup.js")));
+  ok("设置页提示同步条数上限", /function renderSyncLimitNote/.test(popupSync) && /syncLimitNote/.test(popupSync) && /syncHistoryInfo/.test(popupSync));
+  var html = readFile("popup.html");
+  ok("计时与记录区提供容量提示与归档按钮",
+    /id="historyCapNote"/.test(html) && /id="historyCapArchive"/.test(html) && /id="syncLimitNote"/.test(html));
+  var i18n = readFile("common-i18n.js");
+  ok("容量与同步提示文案有英文",
+    /本机已存 \{n\} 条 AC 记录/.test(i18n) && /同步只包含最近 \{n\} 条 AC 记录/.test(i18n) && /归档旧记录/.test(i18n));
+}
+
 function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
@@ -4083,6 +4118,7 @@ function testClistUiContracts() {
   await testCapsuleRecordsRefresh();
   await testClistDifficulty();
   testClistUiContracts();
+  testRecordLimitNotices();
   testUiCssContracts();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

@@ -17,7 +17,7 @@
           <h1 class="wordmark" id="brandTitle">OJ TIMER</h1>
           <p class="brandSub" data-i18n="OPEN JUDGE · 解题计时器">OPEN JUDGE · 解题计时器</p>
         </div>
-        <span class="ver" id="ver">v1.12.0</span>
+        <span class="ver" id="ver">v1.12.1-rc.1</span>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="面板切换" data-i18n-aria-label="面板切换">
@@ -149,9 +149,11 @@
               <button class="btn" id="exportTimers" type="button" data-i18n="导出计时数据">导出计时数据</button>
               <button class="btn" id="copyTimers" type="button" data-i18n="复制计时数据">复制计时数据</button>
               <button class="btn" id="importTimers" type="button" data-i18n="导入计时数据">导入计时数据</button>
+              <button class="btn" id="historyCapArchive" type="button" data-i18n="归档旧记录">归档旧记录</button>
             </div>
             <p class="formNote" data-i18n="包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。">包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
             <p class="formNote" id="historyFullNote" hidden></p>
+            <p class="formNote" id="historyCapNote" hidden></p>
             <div class="formTitle" data-i18n="设置备份">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button" data-i18n="导出设置">导出设置</button>
@@ -159,6 +161,7 @@
               <button class="btn" id="importSettings" type="button" data-i18n="导入设置">导入设置</button>
             </div>
             <p class="formNote" data-i18n="只包含账号、平台开关与计时选项；导入会覆盖当前设置。">只包含账号、平台开关与计时选项；导入会覆盖当前设置。</p>
+            <p class="formNote" id="syncLimitNote" hidden></p>
             <div class="formTitle" data-i18n="跨设备同步">跨设备同步</div>
             <div class="field">
               <span id="syncTokenLabel" data-i18n="GitHub Token（只保存在本机）">GitHub Token（只保存在本机）</span>
@@ -236,7 +239,7 @@
               <div class="projectPlate">
                 <div class="projectTop">
                   <span class="projectName">OJ Timer</span>
-                  <span class="projectVersion" id="projectVersion">v1.12.0</span>
+                  <span class="projectVersion" id="projectVersion">v1.12.1-rc.1</span>
                 </div>
                 <p class="projectDesc" data-i18n="在 OJ 题目页自动计时，AC 后记录每题用时">在 OJ 题目页自动计时，AC 后记录每题用时</p>
               </div>

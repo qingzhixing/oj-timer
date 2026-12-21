@@ -62,6 +62,29 @@
     });
   }
 
+  /* 归档超过同步与备份保留上限的旧记录：只导出、不动本机数据，交给用户自行清理。 */
+  function archiveOldRecords() {
+    var limit = OJ.SYNC_HISTORY_LIMIT;
+    var all = state.history || [];
+    var archived = all.slice(limit);
+    if (!archived.length) {
+      flash(OJ.i18n.t("没有超出 {limit} 条的旧记录可归档").replace("{limit}", limit));
+      return;
+    }
+    var payload = {
+      app: "OJ Timer",
+      kind: "history-archive",
+      version: 1,
+      appVersion: appVersion(),
+      exportedAt: OJ.isoTime(Date.now()),
+      limit: limit,
+      count: archived.length,
+      history: archived
+    };
+    download("oj-timer-archive-" + stamp() + ".json", JSON.stringify(payload, null, 2), "application/json");
+    flash(OJ.i18n.t("已归档 {n} 条旧记录").replace("{n}", archived.length));
+  }
+
   function exportSettings() {
     download("oj-timer-settings-" + stamp() + ".json", JSON.stringify(settingsBackupPayload(), null, 2), "application/json");
     flash(OJ.i18n.t("已下载设置"));
@@ -233,6 +256,7 @@
 
   OJP.exportTimerData = exportTimerData;
   OJP.copyTimerData = copyTimerData;
+  OJP.archiveOldRecords = archiveOldRecords;
   OJP.exportSettings = exportSettings;
   OJP.copySettings = copySettings;
   OJP.exportAnalysisData = exportAnalysisData;

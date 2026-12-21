@@ -61,6 +61,49 @@
     showSyncStatus(lines.join("\n"), tone);
   }
 
+  /* 本机记录容量：接近或超过上限时说明当前条数与覆盖范围，并提示可以归档。 */
+  function renderHistoryCapacityNote() {
+    var note = $("historyCapNote");
+    if (!note) return;
+    var total = (state.history || []).length;
+    var limit = OJ.SYNC_HISTORY_LIMIT;
+    var text = "";
+    var tone = "";
+    if (total >= limit) {
+      text = OJ.i18n.t("本机已存 {n} 条 AC 记录，已达到同步与备份保留上限：更早的记录不再参与同步和备份，最近的记录写入时也可能被浏览器存储配额挤掉。可以先「归档旧记录」再清理。").replace("{n}", total);
+      tone = "error";
+    } else if (total >= Math.floor(limit * 0.8)) {
+      text = OJ.i18n.t("本机已存 {n} 条 AC 记录，接近 {limit} 条同步上限：超出后最早的一条会逐渐不再参与同步和备份。可以先「归档旧记录」。").replace("{n}", total).replace("{limit}", limit);
+      tone = "warn";
+    }
+    note.hidden = !text;
+    note.textContent = text;
+    if (tone) note.setAttribute("data-tone", tone);
+    else note.removeAttribute("data-tone");
+  }
+
+  /* 同步条数：云端 Gist 只收发最近 SYNC_HISTORY_LIMIT 条，超出时说明首条记录时间。 */
+  function renderSyncLimitNote() {
+    var note = $("syncLimitNote");
+    if (!note) return;
+    var sy = state.sync || OJ.SYNC_DEFAULTS;
+    var total = (state.history || []).length;
+    var text = "";
+    var tone = "";
+    if (total > OJ.SYNC_HISTORY_LIMIT) {
+      var info = OJ.syncHistoryInfo(state.history, [], null, [], []);
+      text = OJ.i18n.t("同步只包含最近 {n} 条 AC 记录，更早的 {m} 条只保存在本机；需要保留请先「导出计时数据」。").replace("{n}", info.synced).replace("{m}", info.dropped);
+      tone = "warn";
+    } else if (sy && sy.gistId && total > OJ.SYNC_HISTORY_LIMIT * 0.8) {
+      text = OJ.i18n.t("本机记录 {n} 条，接近同步上限 {limit} 条：超出后更早的记录不会进入 Gist。").replace("{n}", total).replace("{limit}", OJ.SYNC_HISTORY_LIMIT);
+      tone = "warn";
+    }
+    note.hidden = !text;
+    note.textContent = text;
+    if (tone) note.setAttribute("data-tone", tone);
+    else note.removeAttribute("data-tone");
+  }
+
   function renderStorageNotes() {
     var ui = state.ui || {};
     var historyNote = $("historyFullNote");
@@ -73,6 +116,8 @@
       if (full) historyNote.setAttribute("data-tone", "warn");
       else historyNote.removeAttribute("data-tone");
     }
+    renderHistoryCapacityNote();
+    renderSyncLimitNote();
     var gistNote = $("gistBudgetNote");
     if (gistNote) {
       var level = ui.gistBudget;

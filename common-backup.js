@@ -387,7 +387,23 @@
       deletedCount: deletedHistory.length,
       deletedInvalid: tombstoneMerge.invalid,
       localCount: local.length,
-      remoteCount: remote.length
+      remoteCount: remote.length,
+      oldestAcAt: kept.length ? Number(kept[kept.length - 1].acAt) || 0 : 0
+    };
+  }
+
+  /** 同步前的记录概况：总数、实际同步条数、因上限被排除的条数与最旧保留时间。 */
+  function syncHistoryInfo(localHistory, remoteHistory, limit, localDeleted, remoteDeleted) {
+    var max = limit == null ? SYNC_HISTORY_LIMIT : limit;
+    var merged = mergeSyncHistory(localHistory, remoteHistory, limit, localDeleted, remoteDeleted);
+    var total = merged.localCount + merged.added;
+    var dropped = total > merged.history.length ? total - merged.history.length : 0;
+    return {
+      total: total,
+      synced: merged.history.length,
+      dropped: dropped,
+      limit: max,
+      oldestAcAt: merged.oldestAcAt
     };
   }
 
@@ -960,6 +976,7 @@
   OJ.analysisExportData = analysisExportData;
   OJ.mergeSyncHistory = mergeSyncHistory;
   OJ.mergeSyncClistRatings = mergeSyncClistRatings;
+  OJ.syncHistoryInfo = syncHistoryInfo;
   OJ.syncTimerSnapshot = syncTimerSnapshot;
   OJ.mergeSyncTimers = mergeSyncTimers;
   OJ.syncResultSummary = syncResultSummary;

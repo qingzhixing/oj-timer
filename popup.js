@@ -79,6 +79,7 @@
   function updateSyncOpenButton() { return OJP.updateSyncOpenButton.apply(OJP, arguments); }
   function renderSyncStatus() { return OJP.renderSyncStatus.apply(OJP, arguments); }
   function renderStorageNotes() { return OJP.renderStorageNotes.apply(OJP, arguments); }
+  function archiveOldRecords() { return OJP.archiveOldRecords.apply(OJP, arguments); }
   function runSync() { return OJP.runSync.apply(OJP, arguments); }
   function disconnectSync() { return OJP.disconnectSync.apply(OJP, arguments); }
   function syncGistUrl() { return OJP.syncGistUrl.apply(OJP, arguments); }
@@ -1169,6 +1170,7 @@
     $("exportTimers").addEventListener("click", exportTimerData);
     $("copyTimers").addEventListener("click", copyTimerData);
     $("importTimers").addEventListener("click", function () { openBackupImport("timer-data"); });
+    $("historyCapArchive").addEventListener("click", archiveOldRecords);
     $("exportSettings").addEventListener("click", exportSettings);
     $("copySettings").addEventListener("click", copySettings);
     $("exportAnalysis").addEventListener("click", exportAnalysisData);

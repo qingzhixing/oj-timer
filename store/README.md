@@ -105,7 +105,7 @@ python store/build_assets.py --lang zh --skip-capture
 - 画布：深色 `#23232d`，硬边网格，紫色 `#8a5cc4` 强调色。
 - 不圆角、不模糊阴影；弹窗使用产品本身的浅灰蓝面板和立体倒角。
 - 产品字体：中文 MiSans / 英文 OPPO Sans；素材用微软雅黑与 Segoe UI 近似。
-- 英文素材与中文素材同一版式，文案为英文；版本号由 `build_assets.py` 的 `VERSION` 统一生成（当前是 `v1.12.1`；Chrome 包由 `version-name.txt` 注入 `version_name=1.12.1-rc.1`，Firefox 包不含 `version_name`）。
+- 英文素材与中文素材同一版式，文案为英文；版本号由 `build_assets.py` 的 `VERSION` 统一生成（当前是 `v1.12.1`；Chrome 包由 `version-name.txt` 注入 `version_name=1.12.1-rc.2`，Firefox 包不含 `version_name`）。
 - 所有文案必须与实际功能一致；不要写“云端同步”“账号系统”等不存在的能力。
 
 ## 打包与提交前检查
@@ -128,7 +128,7 @@ python scripts/package.py
 
 ## 当前状态
 
-- 版本：1.12.1-rc.1（候选已于 2026-12-21 发布 GitHub prerelease，无 xpi；核心版本 1.12.1；上一个正式版 1.12.0 已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.12.0 已公开上架；核心版本 1.12.0；1.12.0-rc.2 已于 2026-12-20 发布 GitHub prerelease，无 xpi；1.12.0-rc.1 已于 2026-12-20 发布 GitHub prerelease，无 xpi；1.11.0 正式版已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.11.0 已公开上架；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交 Chrome/Edge 商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已于 2026-12-20 通过审核并公开上架）
+- 版本：1.12.1-rc.2（候选待发布；1.12.1-rc.1 已于 2026-12-21 发布 GitHub prerelease，无 xpi；核心版本 1.12.1；上一个正式版 1.12.0 已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.12.0 已公开上架；核心版本 1.12.0；1.12.0-rc.2 已于 2026-12-20 发布 GitHub prerelease，无 xpi；1.12.0-rc.1 已于 2026-12-20 发布 GitHub prerelease，无 xpi；1.11.0 正式版已于 2026-12-20 发布，含已签名 xpi，AMO listed 自动提交成功、1.11.0 已公开上架；1.11.0-rc.3 已于 2026-12-18 发布 GitHub prerelease，无 xpi；尚未提交 Chrome/Edge 商店；1.11.0-rc.2 已于 2026-12-18 发布 GitHub prerelease，无 xpi；1.11.0-rc.1 已于 2026-12-17 发布，prerelease、无 xpi；1.10.1 正式版已于 2026-12-17 发布，AMO listed 自动提交因 add-on 尚未公开上架跳过，Release 暂无 xpi；1.10.1-rc.1 已于 2026-12-17 发布；1.10.0 正式版已于 2026-12-17 发布，Firefox AMO listed 1.10.0 已于 2026-12-20 通过审核并公开上架）
 - 1.12.0 新增与修复：clist 凭据改为单框粘贴「用户名:API Key」并逐行显示状态，保存后输入框锁定、清除凭据后可重新设置；修复 clist 平台 URL 匹配（Codeforces 三形态、Luogu/LeetCode archive URL）；仅 Rating 数字使用白字与档位色 Y 轴硬阴影（标题保持原样）；难度缓存纳入 Gist 同步（仅缓存条目，凭据与运行态仍排除）；设置页新增「导出分析数据」（7/14/30/60/90 天、半年、1 年、全部，默认 7 天；下载/复制 JSON，无提示词，含所选范围的统计、预计算分析与逐条 AC 记录及已缓存难度评分，过滤空分桶）
 - 1.12.0-rc.1 新增：clist 难度标注——后台统一请求 clist.by 并按 ≥8 秒间隔限速，持久缓存 7 天、最多 5000 条；弹窗当前题与记录行按 7 档难度着色并显示 rating；设置页保存 clist 用户名与 API Key（仅本机明文，不进备份、同步或诊断），弹窗只读后台缓存、不直接请求；新增 clist.by 主机权限与隐私说明
 - 1.11.0-rc.1 新增：界面内置简体中文与英文并自动跟随浏览器语言（其他语言回退英文）；运行期全部用户可见文案、平台元数据与清单名称/描述本地化；同步摘要改为结构化本地化存储；新增英文 README、英文商店文案与 `store/assets/en/`

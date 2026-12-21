@@ -9,7 +9,7 @@
 - 最新候选 `v1.12.1-rc.3`（prerelease，无 xpi，2026-12-21，已发布；RC 不签名，Release 只含 zip 与 `SHA256SUMS.txt`）。
 - 上一候选 `v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
 - 最新正式版 `v1.12.0`（2026-12-20，含已签名 xpi，AMO listed 已公开上架）。
-- 更新检查读 `main` 的 `version.json`：RC 阶段仍指向 `v1.12.0`，发正式版前改成 `1.12.1`。
+- 更新检查读 `main` 的 `version.json`：已指向 `v1.12.1`。
 - `1.12.1` 只修 Bug 与容量提示（记录容量提示、归档旧记录）。
 
 ## 商店
@@ -17,8 +17,8 @@
 | 渠道 | 状态 |
 | --- | --- |
 | Firefox AMO | listed 已公开上架，线上版本 `1.12.0` |
-| Chrome Web Store | 未上架；首次上传因英文描述超 132 字符被拒，`1.12.1-rc.2` 已缩短描述，待重新提交 |
-| Microsoft Edge | `1.12.1` 已提交，In review（预计 7 个工作日）；仓库变量 `EDGE_UPLOAD` 为 `off`，通过前不要上传新包 |
+| Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
+| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；提交的是 rc.2 的 Chromium 包，商店版本显示的是 `version_name`；自动上传见 [attempts/edge-store.md](attempts/edge-store.md) |
 
 ## 维护
 

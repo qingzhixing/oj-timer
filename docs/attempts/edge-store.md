@@ -5,9 +5,9 @@
 
 ## 现状
 
-- Edge 扩展已在 Microsoft Partner Center 创建产品，1.12.1 已提交审核（状态 In review，预计 7 个工作日）。
+- Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 首次审核通过前**不要再提交新版本**：新提交会撤回当前提交，且同一版本号不能二次上传。
+- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传（本次上架的是 `1.12.1-rc.2`，下一个候选为 `1.12.1`）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
 
 ## Publish API v1.1（实测）

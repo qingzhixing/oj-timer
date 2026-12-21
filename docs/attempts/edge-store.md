@@ -49,10 +49,11 @@
 - run 50814654906（tag `v1.12.1`，`publish=true`）：upload 之后直接按文档轮询 operation，脚本未校验状态码就退出，报 `查询操作状态失败：HTTP 404 Resource not found`。随后修脚本：相对 Location 缺 `/v1` 时补齐、轮询遇 404 继续等到超时、打印上传返回码与操作地址（提交 `167a46a`）。
 - run 50815254781（重跑）：`POST .../submissions/draft/package` 返回 **202**，`Location: https://api.addons.microsoftedge.microsoft.com/v1/products/{productId}/submissions/draft/1bcdedd2-8f11-4317-b09a-c3ba8f993217`；对该地址 GET 连续 404，约 15 分钟后按 `EDGE_TIMEOUT_MS` 失败。productId 在 GitHub 日志里被掩码成 `***`。
 - 公开文档只有 4 个端点（upload、upload 状态、publish、publish 状态），没有「查询草稿提交」的接口；microsoft/MicrosoftEdge-Extensions discussion #139 的同症状根因是查询 URL 漏了 `/v1`，我们已补，但真实 Location 形状与文档不一致，所以仍 404。
-- **结论（2026-12-21 晚）：上传其实成功了。** Partner Center 显示 `UPDATE - OJ Timer — Competitive Programming Timer Version 1.12.1` 状态 `In draft`，即 202 的 `Location: .../submissions/draft/{submissionId}` 指的就是这次上传生成的草稿提交本身（未文档化），GET 它 404 只是没有对应查询接口，不是上传失败。版本比较也没问题：草稿 `1.12.1` 被正常接受（线上仍是 `1.12.1-rc.2`）。
-- 发布接口同病：`POST /submissions` 返回 202，Location 形如 `.../v1/products/{productId}/{operationId}`（也缺文档里的 `/submissions/operations/` 段），GET 同样一直 404（run 50820041325，已取消）。所以「发布成功」只能以 202 为准、状态去 Partner Center 看。
-- 脚本据此修正（提交 `55a52c1` 及后续）：`Location` 不是 `/operations/<id>` 形状时不再轮询，直接按「已受理并进入草稿提交」处理；新增 `--publish-only`（跳过上传，只 `POST /submissions` 发布已有草稿，workflow 对应输入 `publish_only`），用于发布已存在的草稿而不重复上传同一版本号；发布后轮询遇到持续 404 超过 45 秒（`EDGE_UNRESOLVED_GRACE_MS`）只打 `::warning::` 并按「已受理」继续，不再当失败。
-- run 50820041325（`--publish-only`，tag `v1.12.1`）：日志先打印「跳过上传，直接提交已有草稿发布」，随后 `POST /submissions` 返回 202 并给出 `.../products/{id}/50c375a3-...` 的 Location；轮询一直 404，人工在超时前取消。即**发布请求已受理**，最终状态（In review / 被拒）待 Partner Center 页面确认。
+- **真正的根因（2026-12-21 晚）：202 的 `Location` 里只有一个裸 `operationID`**，既不是完整 URL，也不是形如 `.../operations/{id}` 的地址。文档只说它「contains the operationID」，没写形状。脚本原来用 `new URL(location, requestUrl)` 解析，裸 ID 被当成相对路径，拼出 `/v1/products/{productId}/{operationId}` 这种不存在的地址，于是上传和发布的状态查询**都**一直 404。
+- 正确的状态地址要自己按端点拼：上传 `GET /v1/products/{pid}/submissions/draft/package/operations/{opId}`，发布 `GET /v1/products/{pid}/submissions/operations/{opId}`。
+- 所以「上传成功」的结论是对的（Partner Center 确实出现 `In draft` 的 `1.12.1` 草稿），但当时对 404 的解释错了：不是接口不存在，是我们查错了地址。版本比较没有问题（线上 `1.12.1-rc.2`，草稿 `1.12.1` 被接受）。
+- run 50820041325（`--publish-only`，tag `v1.12.1`）：`POST /submissions` 返回 202，但轮询的是错误地址，5 分钟后人工取消；随后复查 Partner Center **仍是 `In draft`**，说明那次发布没有被真正发起（或操作失败而我们看不到）。
+- 脚本据此修正：`operationUrl(location, requestUrl, operationBase)` 在 Location 没有路径分隔符时改用 `operationBase + id`，上传传 `.../submissions/draft/package/operations/`、发布传 `.../submissions/operations/`（提交 `691692c`）；测试用假服务器记录 GET 路径，断言轮询打到这两个文档地址。之前加的 `--publish-only`、`EDGE_UNRESOLVED_GRACE_MS` 兜底（提交 `55a52c1`/`7a63195`）保留，用于真正的异常形状。
 
 ## 踩过的坑
 

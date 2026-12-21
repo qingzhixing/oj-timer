@@ -168,7 +168,7 @@ async function pollOperation(url, headers, options) {
     const status = (body && typeof body === "object" ? body.status : "") || "";
     if (status === "Succeeded") return body;
     if (status === "Failed") {
-      fail("操作失败：" + describeBody(body) + (body && body.message ? "（" + body.message + "）" : ""));
+      fail("操作失败：" + describeBody(body) + "（原始响应：" + JSON.stringify(body).slice(0, 2000) + "）");
     }
     if (Date.now() + pollMs() > deadline) {
       fail("等待操作超时，最后状态：" + (status || "unknown"));

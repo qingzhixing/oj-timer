@@ -2897,6 +2897,8 @@ async function testEdgeUploadGuards() {
   var uploadStatus = { code: 202, body: {} };
   // 产品还没有草稿提交时，真实接口把 Location 指向草稿提交本身而不是 operations。
   var uploadLocation = "";
+  // 真实发布接口同样给过无法 GET 的 Location（`/products/{id}/{operationId}`）。
+  var publishLocation = "";
   var probeStatus = 404;
   var server = http.createServer(function (req, res) {
     // 一次性读完整请求体：子进程上传大包时会分块发送，事件式收集在本测试
@@ -2937,7 +2939,7 @@ async function testEdgeUploadGuards() {
       if (req.method === "POST" && /\/submissions$/.test(url)) {
         uploads.push({ kind: "publish", path: url });
         // 发布的 Location 指向 /submissions/operations/<id>，与草稿上传不同。
-        res.writeHead(202, { Location: url + "/operations/publish-operation-id", "Content-Type": "application/json" });
+        res.writeHead(202, { Location: publishLocation || (url + "/operations/publish-operation-id"), "Content-Type": "application/json" });
         res.end("{}");
         return;
       }
@@ -3054,6 +3056,17 @@ async function testEdgeUploadGuards() {
       /已提交 Edge 商店发布/.test(publishRun.out) &&
       operations["upload-operation-id"] === 1 &&
       operations["publish-operation-id"] === 1);
+
+    uploads.length = 0;
+    publishLocation = "/v1/products/product-1/50c375a3-6051-4832-a234-fb2cb6e07e75";
+    var unresolvedPublish = await runUploader({ EDGE_UPLOAD: "on", EDGE_UNRESOLVED_GRACE_MS: "0" }, ["--publish-only"]);
+    ok("发布 Location 不是 operations 资源时按已受理处理",
+      unresolvedPublish.code === 0 &&
+      uploads.length === 1 &&
+      uploads[0].kind === "publish" &&
+      /持续 404/.test(unresolvedPublish.out) &&
+      /已提交 Edge 商店发布/.test(unresolvedPublish.out));
+    publishLocation = "";
 
     uploads.length = 0;
     operations["publish-operation-id"] = 2;

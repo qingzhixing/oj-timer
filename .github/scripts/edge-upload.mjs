@@ -33,6 +33,11 @@ const API_PREFIX = "/v1/products/";
 const PROBE_OPERATION_ID = "00000000-0000-0000-0000-000000000000";
 const DEFAULT_POLL_MS = 5000;
 const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
+// 发布后 Location 指向的地址可能永远 404；超过该时长按「已受理」处理。
+const UNRESOLVED_GRACE_MS = (function () {
+  const value = Number(process.env.EDGE_UNRESOLVED_GRACE_MS);
+  return Number.isFinite(value) && value >= 0 ? value : 45000;
+})();
 
 class FinishSignal extends Error {
   constructor(status, message) {
@@ -127,14 +132,26 @@ function isOperationUrl(value) {
   }
 }
 
-async function pollOperation(url, headers) {
+async function pollOperation(url, headers, options) {
+  const opts = options || {};
+  // 真实接口偶尔把 Location 指向一个 GET 永远 404 的地址（未文档化）。
+  // 传入 unresolvedGraceMs 时，404 持续超过该时长就按「已受理但无法查询」返回 null。
+  const unresolvedGraceMs = typeof opts.unresolvedGraceMs === "number" ? opts.unresolvedGraceMs : -1;
   const deadline = Date.now() + timeoutMs();
+  let firstMissingAt = 0;
   for (;;) {
     const response = await fetch(url, { method: "GET", headers: headers });
     const body = await readBody(response);
     if (!response.ok) {
       // 刚上传完时操作记录可能还没落库，HTTP 404 先按「未就绪」继续等，
       // 直到超时仍拿不到才判定失败。
+      if (response.status === 404 && unresolvedGraceMs >= 0) {
+        if (!firstMissingAt) firstMissingAt = Date.now();
+        if (Date.now() - firstMissingAt >= unresolvedGraceMs) {
+          console.log("::warning::操作地址持续 404，Edge 未提供可查询的状态，按已受理处理：" + url);
+          return null;
+        }
+      }
       if (response.status === 404 && Date.now() + pollMs() <= deadline) {
         console.log("操作尚未就绪（HTTP 404），继续等待：" + url);
         await sleep(pollMs());
@@ -267,7 +284,7 @@ async function main() {
   if (publishOnly) {
     console.log("跳过上传，直接提交已有草稿发布");
     const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
-    await pollOperation(publishOpUrl, headers);
+    await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS });
     console.log("已提交 Edge 商店发布");
     return 0;
   }
@@ -295,7 +312,7 @@ async function main() {
   }
 
   const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
-  await pollOperation(publishOpUrl, headers);
+  await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS });
   console.log("已提交 Edge 商店发布");
   return 0;
 }

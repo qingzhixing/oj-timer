@@ -31,11 +31,11 @@
 
 ## 本仓库的自动化
 
-- 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run]`；只验证凭据用 `node .github/scripts/edge-upload.mjs --check`（不需要安装包，也不受 `EDGE_UPLOAD` 限制，因为它只读）。
-- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传。
+- 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run] | --publish-only | --check`；只验证凭据用 `--check`（不需要安装包，也不受 `EDGE_UPLOAD` 限制，因为它只读），发布已存在的草稿用 `--publish-only`（同版本号不能二次上传，所以不要在草稿已存在时重跑上传）。
+- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传；勾选 `publish_only` 时跳过下载与上传，直接发布已有草稿。
 - **防误触发**：仓库变量 `EDGE_UPLOAD` 必须严格等于 `on`，否则脚本打印 `skipped:` 并以 0 退出；缺少凭据时同样跳过而不是失败。
 - 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，2026-12-21T13:42:36Z 起为 `on`。
-- `release.yml` 目前**不**提交 Edge：自动上传脚本本身还没跑通（见「实测记录」），且上传草稿会撤回审核中的提交，所以仍保持手动 `workflow_dispatch`。
+- `release.yml` 目前**不**提交 Edge：上传草稿会撤回审核中的提交，且同版本号不能二次上传，所以仍保持手动 `workflow_dispatch`（脚本本身已能跑通，见「实测记录」）。
 
 ## 验证到什么程度
 
@@ -49,7 +49,9 @@
 - run 50814654906（tag `v1.12.1`，`publish=true`）：upload 之后直接按文档轮询 operation，脚本未校验状态码就退出，报 `查询操作状态失败：HTTP 404 Resource not found`。随后修脚本：相对 Location 缺 `/v1` 时补齐、轮询遇 404 继续等到超时、打印上传返回码与操作地址（提交 `167a46a`）。
 - run 50815254781（重跑）：`POST .../submissions/draft/package` 返回 **202**，`Location: https://api.addons.microsoftedge.microsoft.com/v1/products/{productId}/submissions/draft/1bcdedd2-8f11-4317-b09a-c3ba8f993217`；对该地址 GET 连续 404，约 15 分钟后按 `EDGE_TIMEOUT_MS` 失败。productId 在 GitHub 日志里被掩码成 `***`。
 - 公开文档只有 4 个端点（upload、upload 状态、publish、publish 状态），没有「查询草稿提交」的接口；microsoft/MicrosoftEdge-Extensions discussion #139 的同症状根因是查询 URL 漏了 `/v1`，我们已补，但真实 Location 形状与文档不一致，所以仍 404。
-- 下一步候选：对 202 的 Location 依次探测 `GET {Location}`（原样）、去掉 `/draft` 的 `/submissions/{id}`、`/submissions/draft`、`/submissions`，用 `workflow_dispatch` 跑一次只读探测拿到真实语义；同时确认 `version_name` 的比较规则（线上 `1.12.1-rc.2` vs 提交 `1.12.1`）。
+- **结论（2026-12-21 晚）：上传其实成功了。** Partner Center 显示 `UPDATE - OJ Timer — Competitive Programming Timer Version 1.12.1` 状态 `In draft`，即 202 的 `Location: .../submissions/draft/{submissionId}` 指的就是这次上传生成的草稿提交本身（未文档化），GET 它 404 只是没有对应查询接口，不是上传失败。版本比较也没问题：草稿 `1.12.1` 被正常接受（线上仍是 `1.12.1-rc.2`）。
+- 发布接口同病：`POST /submissions` 返回 202，Location 形如 `.../v1/products/{productId}/{operationId}`（也缺文档里的 `/submissions/operations/` 段），GET 同样一直 404（run 50820041325，已取消）。所以「发布成功」只能以 202 为准、状态去 Partner Center 看。
+- 脚本据此修正（提交 `55a52c1` 及后续）：`Location` 不是 `/operations/<id>` 形状时不再轮询，直接按「已受理并进入草稿提交」处理；新增 `--publish-only`（跳过上传，只 `POST /submissions` 发布已有草稿，workflow 对应输入 `publish_only`），用于发布已存在的草稿而不重复上传同一版本号；发布后轮询遇到持续 404 超过 45 秒（`EDGE_UNRESOLVED_GRACE_MS`）只打 `::warning::` 并按「已受理」继续，不再当失败。
 
 ## 踩过的坑
 

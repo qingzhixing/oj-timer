@@ -52,6 +52,7 @@
 - **结论（2026-12-21 晚）：上传其实成功了。** Partner Center 显示 `UPDATE - OJ Timer — Competitive Programming Timer Version 1.12.1` 状态 `In draft`，即 202 的 `Location: .../submissions/draft/{submissionId}` 指的就是这次上传生成的草稿提交本身（未文档化），GET 它 404 只是没有对应查询接口，不是上传失败。版本比较也没问题：草稿 `1.12.1` 被正常接受（线上仍是 `1.12.1-rc.2`）。
 - 发布接口同病：`POST /submissions` 返回 202，Location 形如 `.../v1/products/{productId}/{operationId}`（也缺文档里的 `/submissions/operations/` 段），GET 同样一直 404（run 50820041325，已取消）。所以「发布成功」只能以 202 为准、状态去 Partner Center 看。
 - 脚本据此修正（提交 `55a52c1` 及后续）：`Location` 不是 `/operations/<id>` 形状时不再轮询，直接按「已受理并进入草稿提交」处理；新增 `--publish-only`（跳过上传，只 `POST /submissions` 发布已有草稿，workflow 对应输入 `publish_only`），用于发布已存在的草稿而不重复上传同一版本号；发布后轮询遇到持续 404 超过 45 秒（`EDGE_UNRESOLVED_GRACE_MS`）只打 `::warning::` 并按「已受理」继续，不再当失败。
+- run 50820041325（`--publish-only`，tag `v1.12.1`）：日志先打印「跳过上传，直接提交已有草稿发布」，随后 `POST /submissions` 返回 202 并给出 `.../products/{id}/50c375a3-...` 的 Location；轮询一直 404，人工在超时前取消。即**发布请求已受理**，最终状态（In review / 被拒）待 Partner Center 页面确认。
 
 ## 踩过的坑
 

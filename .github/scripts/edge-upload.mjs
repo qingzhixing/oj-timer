@@ -104,7 +104,10 @@ async function readBody(response) {
 function operationUrl(location, requestUrl) {
   if (!location) return "";
   try {
-    return new URL(String(location), requestUrl).href;
+    const url = new URL(String(location), requestUrl);
+    // 真实接口的 Location 偶尔给的是省略 /v1 的相对路径；按文档补回版本段。
+    if (url.pathname.startsWith("/products/")) url.pathname = "/v1" + url.pathname;
+    return url.href;
   } catch (err) {
     return "";
   }
@@ -116,7 +119,14 @@ async function pollOperation(url, headers) {
     const response = await fetch(url, { method: "GET", headers: headers });
     const body = await readBody(response);
     if (!response.ok) {
-      fail("查询操作状态失败：HTTP " + response.status + " " + describeBody(body));
+      // 刚上传完时操作记录可能还没落库，HTTP 404 先按「未就绪」继续等，
+      // 直到超时仍拿不到才判定失败。
+      if (response.status === 404 && Date.now() + pollMs() <= deadline) {
+        console.log("操作尚未就绪（HTTP 404），继续等待：" + url);
+        await sleep(pollMs());
+        continue;
+      }
+      fail("查询操作状态失败：HTTP " + response.status + " " + describeBody(body) + "（" + url + "）");
     }
     const status = (body && typeof body === "object" ? body.status : "") || "";
     if (status === "Succeeded") return body;
@@ -183,6 +193,7 @@ async function uploadPackage(url, headers, zipBytes) {
   if (!operationUrlValue) {
     fail("上传响应缺少 Location 头，无法查询操作状态");
   }
+  console.log("上传返回 HTTP " + response.status + "，操作地址：" + operationUrlValue);
   return operationUrlValue;
 }
 

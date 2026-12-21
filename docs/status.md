@@ -5,8 +5,9 @@
 
 ## 版本线
 
-- 核心版本 `1.12.1`（`manifest.json`）；完整版本 `1.12.1-rc.2`（`version-name.txt`）。
-- 最新候选 `v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
+- 核心版本 `1.12.1`（`manifest.json`）；完整版本 `1.12.1-rc.3`（`version-name.txt`）。
+- 最新候选 `v1.12.1-rc.3`（2026-12-21，待发布；RC 不签名，Release 只含 zip 与 `SHA256SUMS.txt`）。
+- 上一候选 `v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
 - 最新正式版 `v1.12.0`（2026-12-20，含已签名 xpi，AMO listed 已公开上架）。
 - 更新检查读 `main` 的 `version.json`：RC 阶段仍指向 `v1.12.0`，发正式版前改成 `1.12.1`。
 - `1.12.1` 只修 Bug 与容量提示（记录容量提示、归档旧记录）。

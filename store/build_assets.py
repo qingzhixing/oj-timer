@@ -48,7 +48,7 @@ FONT_REG = "C:/Windows/Fonts/msyh.ttc"
 FONT_UI_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 FONT_UI = "C:/Windows/Fonts/segoeui.ttf"
 
-SETTINGS_HEADING = {"zh": "计时与记录", "en": "Timer & records"}
+SETTINGS_HEADING = {"zh": "跨设备同步", "en": "Cross-device sync"}
 
 COPY = {
     "zh": {
@@ -74,15 +74,15 @@ COPY = {
                 ],
                 "out": "screenshot-2-stats-1280x800.png",
             },
-            "settings": {
-                "label": "BACKUP & SETTINGS",
-                "headline": "计时与设置\n分开备份",
+            "sync": {
+                "label": "SYNC & ANALYSIS",
+                "headline": "记录带上云端\n数据随时分析",
                 "items": [
-                    "下载或复制计时数据",
-                    "拖入 JSON 合并导入",
-                    "设置单独备份，覆盖前确认",
+                    "填自己的 GitHub Token，同步到私有 Gist",
+                    "记录、计时、设置与难度缓存一起合并",
+                    "按时间范围导出统计、分析与逐条记录",
                 ],
-                "out": "screenshot-3-backup-1280x800.png",
+                "out": "screenshot-3-sync-1280x800.png",
             },
         },
         "footer": "数据只存在本地  ·  无账号  ·  无遥测",
@@ -121,15 +121,15 @@ COPY = {
                 ],
                 "out": "screenshot-2-stats-1280x800.png",
             },
-            "settings": {
-                "label": "BACKUP & SETTINGS",
-                "headline": "Back up timers\nand settings.",
+            "sync": {
+                "label": "SYNC & ANALYSIS",
+                "headline": "Records on every\ndevice you use.",
                 "items": [
-                    "Download or copy timer data",
-                    "Drop in JSON to merge imports",
-                    "Separate settings backup with confirm",
+                    "Add your own GitHub token; sync to a private Gist",
+                    "Records, timers, settings and ratings merge",
+                    "Export stats, analysis and records for any range",
                 ],
-                "out": "screenshot-3-backup-1280x800.png",
+                "out": "screenshot-3-sync-1280x800.png",
             },
         },
         "footer": "Data stays local  ·  No account  ·  No telemetry",
@@ -320,7 +320,7 @@ def verify(assets: Path):
     expected = {
         "screenshot-1-now-1280x800.png": (1280, 800),
         "screenshot-2-stats-1280x800.png": (1280, 800),
-        "screenshot-3-backup-1280x800.png": (1280, 800),
+        "screenshot-3-sync-1280x800.png": (1280, 800),
         "promo-small-440x280.png": (440, 280),
         "promo-large-1400x560.png": (1400, 560),
         "logo-edge-300x300.png": (300, 300),
@@ -342,15 +342,16 @@ def build_lang(lang: str, skip_capture: bool):
         if skip_capture:
             now = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-now.png"))
             stats = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-stats.png"))
-            settings = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-settings2.png"))
+            sync = popup_crop(Path("C:/Users/qingzhixing/AppData/Local/Temp/oj-store-sync.png"))
         else:
             now = capture(lang, "now", None, tmp, f"{lang}-now")
             stats = capture(lang, "stats", None, tmp, f"{lang}-stats",
                             "&only=codeforces,atcoder,luogu,leetcode,nowcoder,acwing")
-            settings = capture(lang, "settings", SETTINGS_HEADING[lang], tmp, f"{lang}-settings")
+            sync = capture(lang, "settings", SETTINGS_HEADING[lang], tmp, f"{lang}-sync",
+                           "&synctest=1&syncstatustest=1")
         cfg = COPY[lang]
-        popups = {"now": now, "stats": stats, "settings": settings}
-        for key in ("now", "stats", "settings"):
+        popups = {"now": now, "stats": stats, "sync": sync}
+        for key in ("now", "stats", "sync"):
             screenshot(lang, key, popups[key], assets / cfg["screens"][key]["out"])
         promo_small(lang, icon, assets / "promo-small-440x280.png")
         promo_large(lang, icon, now, assets / "promo-large-1400x560.png")

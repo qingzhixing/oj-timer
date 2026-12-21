@@ -30,9 +30,9 @@
 </p>
 <p align="center">
   <a href="store/assets/en/screenshot-2-stats-1280x800.png"><img src="store/assets/en/screenshot-2-stats-1280x800.png" width="404" alt="History stats view: AC count, daily rhythm, and platform breakdown"></a>
-  <a href="store/assets/en/screenshot-3-backup-1280x800.png"><img src="store/assets/en/screenshot-3-backup-1280x800.png" width="404" alt="Settings tab: backup and sync"></a>
+  <a href="store/assets/en/screenshot-3-sync-1280x800.png"><img src="store/assets/en/screenshot-3-sync-1280x800.png" width="404" alt="Settings tab: cross-device sync and analysis export"></a>
 </p>
-<p align="center"><sub>Store artwork: current problem, history stats, and settings. Click an image to view it full size.</sub></p>
+<p align="center"><sub>Store artwork: current problem, history stats, and cross-device sync. Click an image to view it full size.</sub></p>
 
 OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times problem pages on **Codeforces**, **AtCoder**, **Luogu**, **LeetCode**, **Nowcoder**, and **AcWing**. It starts manually by default; on most platforms it detects Accepted and stops automatically, saving the elapsed time per problem. On Luogu you mark AC manually. Refreshing, switching tabs, or briefly leaving the page does not lose time.
 

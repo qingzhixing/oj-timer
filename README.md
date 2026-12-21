@@ -30,9 +30,9 @@
 </p>
 <p align="center">
   <a href="store/assets/screenshot-2-stats-1280x800.png"><img src="store/assets/screenshot-2-stats-1280x800.png" width="404" alt="记录页统计视图：AC 数、每日节奏与平台分布"></a>
-  <a href="store/assets/screenshot-3-backup-1280x800.png"><img src="store/assets/screenshot-3-backup-1280x800.png" width="404" alt="设置标签：备份与同步"></a>
+  <a href="store/assets/screenshot-3-sync-1280x800.png"><img src="store/assets/screenshot-3-sync-1280x800.png" width="404" alt="设置标签：跨设备同步与导出分析数据"></a>
 </p>
-<p align="center"><sub>商店展示图：当前题目、记录页统计与设置。点击图片可查看原图。</sub></p>
+<p align="center"><sub>商店展示图：当前题目、记录页统计与跨设备同步。点击图片可查看原图。</sub></p>
 
 OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间。
 

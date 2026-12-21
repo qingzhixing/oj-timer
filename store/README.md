@@ -9,7 +9,7 @@
 | --- | --- |
 | `assets/screenshot-1-now-1280x800.png` | 当前题目与自动计时 |
 | `assets/screenshot-2-stats-1280x800.png` | 统计、每日节奏与平台分布 |
-| `assets/screenshot-3-backup-1280x800.png` | 计时数据与设置分开备份 |
+| `assets/screenshot-3-sync-1280x800.png` | 跨设备同步与导出分析数据 |
 | `assets/promo-small-440x280.png` | Chrome / Edge 小型宣传图 |
 | `assets/promo-large-1400x560.png` | Edge 大型宣传图（可选） |
 | `assets/logo-edge-300x300.png` | Edge 扩展 Logo |
@@ -78,7 +78,7 @@
 - [ ] 名称、摘要、详细说明、支持链接、隐私政策 URL、许可证（MIT）按 `listing-zh.md` / `listing-en.md` 填写
 - [ ] AMO Add-on URL 建议用 `oj-timer`（上传时在 Describe Add-on 里确认可用；若被占用再换）
 - [ ] 分类选 **Alerts & Updates**（AMO 当前没有 Productivity；第二分类可选 **Web Development**）
-- [ ] 截图用 `assets/screenshot-1-now-1280x800.png`、`assets/screenshot-2-stats-1280x800.png`、`assets/screenshot-3-backup-1280x800.png`（1280x800 可直接上传）
+- [ ] 截图用 `assets/screenshot-1-now-1280x800.png`、`assets/screenshot-2-stats-1280x800.png`、`assets/screenshot-3-sync-1280x800.png`（1280x800 可直接上传）
 - [ ] 审核说明：无远程代码、源码未压缩、无需 source upload；不收集遥测、无开发者后端
 - [ ] 数据披露理由：AMO 把“传输”定义为在扩展或本机浏览器之外处理。查询提交记录会把 OJ 用户名/UID 与题目/比赛编号发给对应 OJ（AtCoder 为公开的 kenkoooo.com API），因此需要 `personallyIdentifyingInfo` 与 `browsingActivity`；启用跨设备同步后，可选 GitHub Token 会随请求发送给 `api.github.com`，因此还需要 `authenticationInfo`。Token 只保存在本机，不会写入 Gist。启用 clist 难度后，由题目规范 URL 映射的查询正则（含必要的等价 URL 形式）与用户填写的 clist 用户名/API Key 会发送给 `clist.by` 仅用于查询难度评分；不发送题目标题、计时数据、历史用时或其他设置。clist 用户名与 API Key 只保存在本机，不进入备份、同步、诊断或分析数据导出；难度缓存条目（题目 URL、评分、状态、抓取时间）会随用户主动的 Gist 同步写入私有 Gist，仅含缓存、不含凭据。点击「导出分析数据」时只在用户本机生成所选范围的统计、预计算分析与记录 JSON，不会自动上传。
 

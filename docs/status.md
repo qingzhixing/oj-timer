@@ -5,21 +5,21 @@
 
 ## 版本线
 
-- 核心版本 `1.13.0`（`manifest.json`）；完整版本 `1.13.0-rc.2`（`version-name.txt`，正式版不带 `-rc` 后缀）。
-- 最新正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
-- 上一正式版 `v1.12.0`（2026-12-20，含已签名 xpi，AMO listed 已公开上架）。
-- 候选 `v1.13.0-rc.2`（prerelease，无 xpi，2026-12-22）。已发布候选 `v1.13.0-rc.1`（prerelease，2026-12-22）。
+- 核心版本 `1.13.0`（`manifest.json`）；完整版本 `1.13.0`（`version-name.txt`，正式版不带 `-rc` 后缀）。
+- 最新正式版 `v1.13.0`（2026-12-22，AMO listed 自动提交由 CI 完成，签名 xpi 见 Release）。
+- 上一正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
+- 已发布候选 `v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
 - 历史候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
-- 更新检查读 `main` 的 `version.json`：已指向 `v1.12.1`。
+- 更新检查读 `main` 的 `version.json`：已指向 `v1.13.0`。
 - `1.13.0` 新增 vjudge 平台与跨站共用计时器（含 Codeforces Div.1/Div.2 同题合并），并补 `docs/roadmap.md` 记录后续平台拆出计划；`rc.2` 统一 vjudge 与源站标题、合并旧版本遗留的重复计时器，并让旧 key 上的计时器仍可继续与删除。
 
 ## 商店
 
 | 渠道 | 状态 |
 | --- | --- |
-| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已由 CI listed 自动提交并返回签名 xpi，待审核通过后线上更新 |
+| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 由 CI listed 自动提交，审核通过后线上更新 |
 | Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
-| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；Edge 记录的清单版本是 `1.12.1`（`version_name` 只用于展示）；自动上传已跑通到发布接口，但 `1.12.1` 正式版被 `SubmissionValidationError` 拒绝（要求清单版本严格高于 `1.12.1`），草稿留在 `In draft` 待手动丢弃；下次用更高核心版本提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
+| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；Edge 记录的清单版本是 `1.12.1`（`version_name` 只用于展示）；`1.12.1` 草稿只能被替换、不能删除，改用 `1.13.0` 的包替换提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
 
 ## 维护
 

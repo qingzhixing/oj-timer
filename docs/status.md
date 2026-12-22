@@ -5,12 +5,13 @@
 
 ## 版本线
 
-- 核心版本 `1.12.1`（`manifest.json`）；完整版本 `1.12.1`（`version-name.txt`，正式版不带 `-rc` 后缀）。
+- 核心版本 `1.13.0`（`manifest.json`）；完整版本 `1.13.0-rc.1`（`version-name.txt`，正式版不带 `-rc` 后缀）。
 - 最新正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
 - 上一正式版 `v1.12.0`（2026-12-20，含已签名 xpi，AMO listed 已公开上架）。
-- 候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
+- 候选 `v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
+- 历史候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
 - 更新检查读 `main` 的 `version.json`：已指向 `v1.12.1`。
-- `1.12.1` 只修 Bug 与容量提示（记录容量提示、归档旧记录）。
+- `1.13.0` 新增 vjudge 平台与跨站共用计时器（含 Codeforces Div.1/Div.2 同题合并），并补 `docs/roadmap.md` 记录后续平台拆出计划。
 
 ## 商店
 

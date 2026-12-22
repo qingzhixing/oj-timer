@@ -30,13 +30,13 @@ var OJ = (function () {
     acwingUid: "",
     autoStartByPlatform: {
       codeforces: false, atcoder: false, luogu: false,
-      leetcode: false, nowcoder: false, acwing: false
+      leetcode: false, nowcoder: false, acwing: false, vjudge: false
     },
     enabledPlatforms: {
       codeforces: false, atcoder: false, luogu: false,
-      leetcode: false, nowcoder: false, acwing: false
+      leetcode: false, nowcoder: false, acwing: false, vjudge: false
     },
-    platformOrder: ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"],
+    platformOrder: ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing", "vjudge"],
     autoPauseMinutes: 5,
     pollSeconds: 10,
     notify: true,
@@ -281,6 +281,12 @@ var OJ = (function () {
       id: "acwing", name: "AcWing", short: "AW", color: "#7d5bb0",
       accountKey: "acwingUid", accountLabel: "AcWing UID", placeholder: "数字 UID，如 93106",
       hint: "检测需先在浏览器登录 AcWing。"
+    },
+    vjudge: {
+      id: "vjudge", name: "Virtual Judge", short: "VJ", color: "#4a5568",
+      /* vjudge 题页靠 JS 渲染，源站 AC 也不在 vjudge 侧体现；只保留手动“完成”。 */
+      autoCheck: false, noAccount: true,
+      hint: "vjudge 暂不支持自动检测，请用“完成”手动标记 AC。"
     }
   };
 
@@ -507,7 +513,7 @@ var OJ = (function () {
 
   /** 判断 URL 属于哪个 OJ；题目页和非题目页都返回平台 id。
    * @param {string} rawUrl
-   * @returns {"codeforces"|"atcoder"|"luogu"|"leetcode"|"nowcoder"|"acwing"|null} */
+   * @returns {"codeforces"|"atcoder"|"luogu"|"leetcode"|"nowcoder"|"acwing"|"vjudge"|null} */
   function platformFromUrl(rawUrl) {
     var url;
     try { url = new URL(rawUrl); } catch (e) { return null; }
@@ -520,7 +526,94 @@ var OJ = (function () {
     if (host === "leetcode.com" || host === "leetcode.cn") return "leetcode";
     if (host === "ac.nowcoder.com") return "nowcoder";
     if (host === "acwing.com") return "acwing";
+    if (host === "vjudge.net") return "vjudge";
     return null;
+  }
+
+  /* vjudge 的题目 slug 直接编码了源站与原题号（CodeForces-1000A / AtCoder-abc123_a / HDU-1000）。
+     能反推源站题号时直接复用源站 key，源站页面与 vjudge 页面共用同一份计时器；反推不出的源站
+     先挂在 vjudge 平台下，key 仍保留源站前缀（如 hdu:1000），日后正式支持时只需改 platform。 */
+  var VJ_ORIGIN_PLATFORM = {
+    codeforces: "codeforces",
+    gym: "codeforces",
+    atcoder: "atcoder",
+    luogu: "luogu",
+    nowcoder: "nowcoder",
+    acwing: "acwing"
+  };
+
+  function vjudgeOriginPrefix(ojName) {
+    var s = String(ojName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return s || "oj";
+  }
+
+  function parseVjudgeProblem(url) {
+    var m = url.pathname.match(/^\/problem\/([^/]+)\/?$/);
+    if (!m) return null;
+    var slug = decodeURIComponent(m[1]);
+    var at = slug.lastIndexOf("-");
+    if (at <= 0 || at >= slug.length - 1) return null;
+    var ojName = slug.slice(0, at);
+    var nativeId = slug.slice(at + 1);
+    var origin = vjudgeOriginPrefix(ojName);
+    var pageUrl = "https://vjudge.net/problem/" + slug;
+    var platform = VJ_ORIGIN_PLATFORM[origin] || null;
+
+    if (platform === "codeforces") {
+      var cf = nativeId.match(/^(\d{1,6})([A-Za-z][0-9]{0,2})$/);
+      if (cf) {
+        var index = cf[2].toUpperCase();
+        var pid = cf[1] + index;
+        return {
+          platform: "codeforces",
+          key: "cf:" + pid,
+          pid: pid,
+          contestId: cf[1],
+          index: index,
+          nativeId: pid,
+          title: "",
+          url: pageUrl,
+          host: "vjudge"
+        };
+      }
+    } else if (platform === "atcoder") {
+      return {
+        platform: "atcoder", key: "atc:" + nativeId, pid: nativeId,
+        contestId: null, index: null, nativeId: nativeId,
+        title: "", url: pageUrl, host: "vjudge"
+      };
+    } else if (platform === "luogu") {
+      return {
+        platform: "luogu", key: "lg:" + nativeId, pid: nativeId,
+        contestId: null, index: null, nativeId: nativeId,
+        title: "", url: pageUrl, host: "vjudge"
+      };
+    } else if (platform === "nowcoder" && /^\d+$/.test(nativeId)) {
+      return {
+        platform: "nowcoder", key: "nc:" + nativeId, pid: nativeId,
+        contestId: null, index: null, nativeId: nativeId,
+        title: "", url: pageUrl, host: "vjudge"
+      };
+    } else if (platform === "acwing" && /^\d+$/.test(nativeId)) {
+      return {
+        platform: "acwing", key: "aw:" + nativeId, pid: nativeId,
+        contestId: null, index: null, nativeId: nativeId,
+        title: "", url: pageUrl, host: "vjudge"
+      };
+    }
+
+    return {
+      platform: "vjudge",
+      key: origin + ":" + nativeId,
+      pid: ojName + "-" + nativeId,
+      contestId: null,
+      index: null,
+      nativeId: nativeId,
+      title: "",
+      url: pageUrl,
+      host: "vjudge",
+      origin: ojName
+    };
   }
 
   /* 从题目页 URL 解析出统一的题目标识；不是题目页则返回 null。 */
@@ -648,6 +741,8 @@ var OJ = (function () {
         url: "https://www.acwing.com/problem/content/" + m[1] + "/"
       };
     }
+
+    if (platform === "vjudge") return parseVjudgeProblem(url);
 
     return null;
   }
@@ -1051,6 +1146,7 @@ var OJ = (function () {
     SYNC_STATUS: "sync:status",
     UI_SAVE_PILL: "ui:savePill",
     RELAY_FETCH: "relayFetch",
+    ALIAS: "alias",
     CLIST_GET: "clist:get",
     CLIST_SAVE: "clist:save",
     CLIST_CLEAR_CREDENTIALS: "clist:clearCredentials",

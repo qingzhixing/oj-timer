@@ -19,6 +19,8 @@ OJ.i18n = (function () {
     "填写用户名可查公开 AC；留空则使用浏览器登录的账号。": "Enter a username to check public AC; leave blank to use the signed-in browser account.",
     "练习与竞赛共用；填写个人主页里的数字 UID。": "Used for both practice and contests; enter the numeric UID from your profile.",
     "检测需先在浏览器登录 AcWing。": "Sign in to AcWing in your browser before detection.",
+    "vjudge 暂不支持自动检测，请用“完成”手动标记 AC。": "vjudge does not support auto-detection yet; use Mark AC to finish manually.",
+    "该平台仅支持手动标记 AC": "This platform only supports manual Mark AC",
     "其他": "Other",
     "[链接已隐藏]": "[link hidden]",
     "[邮箱已隐藏]": "[email hidden]",

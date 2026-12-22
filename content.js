@@ -27,6 +27,17 @@
 
   var send = OJ.Msg.send;
 
+  /* vjudge 页面不跑自动检测：AtCoder/AcWing 的取数依赖同源页面，vjudge 上拿不到，统一手动标记。 */
+  function canAutoCheck() {
+    return Boolean(problem) && problem.host !== "vjudge" && OJ.supportsAutoCheck(problem.platform);
+  }
+
+  /* background 返回的题目标识可能已被归一化（vjudge ↔ 源站、Codeforces 跨赛同题），以它为准。 */
+  function adoptHello(r) {
+    if (r && r.key && problem && r.key !== problem.key) problem.key = r.key;
+    if (r && r.timer) applyTimer(r.timer);
+  }
+
   /* background 不能带站点 Cookie，AtCoder 提交记录与 AcWing 通过状态改由当前页面同源代取；只放行白名单路径。 */
   function relayAllowed(url) {
     try {
@@ -46,6 +57,18 @@
 
   if (OJ.ext && OJ.ext.runtime && OJ.ext.runtime.onMessage) {
     OJ.ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+      /* background 解析出跨站/跨赛别名后把归一化后的 key 推过来。 */
+      if (msg && msg.type === OJ.Msg.ALIAS) {
+        if (problem && msg.key && msg.key !== problem.key) {
+          problem.key = msg.key;
+          /* 只读一次状态，避免在后台搬记录之前又自动开一份计时器。 */
+          send({ type: OJ.Msg.STATE, key: problem.key }).then(function (r) {
+            if (r && r.timer) applyTimer(r.timer);
+            else render();
+          });
+        }
+        return false;
+      }
       if (!msg || msg.type !== OJ.Msg.RELAY_FETCH) return false;
       if (!relayAllowed(msg.url)) {
         sendResponse({ ok: false, status: 0, error: "blocked" });
@@ -281,6 +304,7 @@
   function onToggle() {
     if (!timer || timer.status === "idle") {
       send({ type: OJ.Msg.START, problem: problem }).then(function (r) {
+        if (r && r.key && r.key !== problem.key) problem.key = r.key;
         if (r && r.timer) { timer = r.timer; render(); }
       });
       return;
@@ -333,8 +357,8 @@
 
   function onCheck() {
     if (!timer) return;
-    if (!OJ.supportsAutoCheck(problem.platform)) {
-      showNotice(OJ.i18n.t("洛谷仅支持手动标记 AC"));
+    if (!canAutoCheck()) {
+      showNotice(problem.platform === "luogu" ? OJ.i18n.t("洛谷仅支持手动标记 AC") : OJ.i18n.t("该平台仅支持手动标记 AC"));
       return;
     }
     if (problem.platform === "acwing") {
@@ -465,7 +489,10 @@
     var best = "";
     try {
       var el = null;
-      if (problem.platform === "codeforces") {
+      if (problem.host === "vjudge") {
+        /* vjudge 题页是 JS 渲染的壳，标题常只留在 document.title / og:title 里。 */
+        el = document.querySelector(".problem-title") || document.querySelector("h3") || document.querySelector("h2");
+      } else if (problem.platform === "codeforces") {
         el = document.querySelector(".problem-statement .title") || document.querySelector(".problem-statement .header .title");
       } else if (problem.platform === "atcoder") {
         el = document.querySelector("#task-statement .h2") || document.querySelector(".h2");
@@ -508,9 +535,7 @@
       lastPollAt = 0;
       lastShownError = null;
       applyTimer(null);
-      send({ type: OJ.Msg.HELLO, problem: problem }).then(function (r) {
-        if (r && r.timer) applyTimer(r.timer);
-      });
+      send({ type: OJ.Msg.HELLO, problem: problem }).then(adoptHello);
       [900, 2600].forEach(function (delay) {
         setTimeout(function () {
           var t = detectTitle();
@@ -549,9 +574,7 @@
       applyTimer((d.timers || {})[problem.key] || null);
       if (problem.platform === "acwing") observeAcWingStatus();
 
-      send({ type: OJ.Msg.HELLO, problem: problem }).then(function (r) {
-        if (r && r.timer) applyTimer(r.timer);
-      });
+      send({ type: OJ.Msg.HELLO, problem: problem }).then(adoptHello);
 
       [1500, 4000].forEach(function (delay) {
         setTimeout(function () {
@@ -566,7 +589,7 @@
 
     setInterval(function () {
       if (!timer || (timer.status !== "running" && timer.status !== "paused")) return;
-      if (!OJ.supportsAutoCheck(problem.platform)) return;
+      if (!canAutoCheck()) return;
       if (problem.platform === "acwing") {
         var aw = observeAcWingStatus();
         if (aw) {

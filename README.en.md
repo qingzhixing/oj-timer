@@ -34,7 +34,7 @@
 </p>
 <p align="center"><sub>Store artwork: current problem, history stats, and cross-device sync. Click an image to view it full size.</sub></p>
 
-OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times problem pages on **Codeforces**, **AtCoder**, **Luogu**, **LeetCode**, **Nowcoder**, and **AcWing**. It starts manually by default; on most platforms it detects Accepted and stops automatically, saving the elapsed time per problem. On Luogu you mark AC manually. Refreshing, switching tabs, or briefly leaving the page does not lose time.
+OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times problem pages on **Codeforces**, **AtCoder**, **Luogu**, **LeetCode**, **Nowcoder**, **AcWing**, and **Virtual Judge**. It starts manually by default; on most platforms it detects Accepted and stops automatically, saving the elapsed time per problem. On Luogu and Virtual Judge you mark AC manually. Refreshing, switching tabs, or briefly leaving the page does not lose time; one problem shares a single timer between vjudge and its source site.
 
 Release notes are on [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases).
 
@@ -44,6 +44,7 @@ The interface follows your browser language by default: English and Simplified C
 
 - **Opt-in platforms**: all OJs are disabled after installation. Enable the platforms you use under Settings → OJ platforms; history, stats, and automatic timing only run for enabled platforms.
 - **Automatic timing**: press Start after opening a problem, or enable "Start automatically on problem pages" per platform in Settings. Refreshing, switching tabs, and sleep do not lose time.
+- **Shared timers across sites**: the same problem shares one timer between vjudge and its source site (vjudge URLs are mapped back to the source problem ID), and a problem that appears in both the Div.1 and Div.2 edition of a Codeforces round is merged into one record.
 - **AC detection**: polls submission results; when Accepted is detected, stops the timer, writes a record, and shows a browser notification.
 - **Current problem**: a large timer card shows the problem, platform, and elapsed time, with pause, resume, check, finish, reset, and clear actions.
 - **History and stats**: History shows active timers and recent AC records; you can edit elapsed time or delete records. Switch History to Stats to see AC count, time, daily rhythm, platform breakdown, and recent AC by platform or overall. Timer data (timers + AC records) and settings can be exported and imported separately.
@@ -77,6 +78,7 @@ Problem pages also show a floating pill with pause/resume, check, finish, reset,
 | [LeetCode](https://leetcode.com) | /problems/two-sum/ (.com and .cn) | .com accepts a handle; .cn or empty requires login |
 | [Nowcoder](https://ac.nowcoder.com) | Practice /acm/problem/21303; contest /acm/contest/142560/A | Practice: numeric UID; contests require login and participation |
 | [AcWing](https://www.acwing.com) | /problem/content/1/ | Requires a logged-in browser session |
+| [Virtual Judge](https://vjudge.net) | /problem/CodeForces-1000A, /problem/HDU-1000 | No account; mark AC manually with Finish |
 
 Accounts are only used to read submission records on the corresponding platform. Without an account you can still time manually, pause, finish, and edit elapsed time; AC detection is just unavailable.
 

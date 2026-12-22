@@ -591,7 +591,7 @@ async function testSharedContract() {
   ok("Msg.send 暴露为函数", typeof OJ.Msg.send === "function");
   ok("STATE_DEFAULTS 暴露四块", !!OJ.STATE_DEFAULTS.timers && !!OJ.STATE_DEFAULTS.history &&
     !!OJ.STATE_DEFAULTS.settings && !!OJ.STATE_DEFAULTS.ui);
-  ok("默认关闭六个 OJ", OJ.enabledPlatformIds(OJ.DEFAULT_SETTINGS).length === 0,
+  ok("默认关闭全部 OJ", OJ.enabledPlatformIds(OJ.DEFAULT_SETTINGS).length === 0,
     OJ.enabledPlatformIds(OJ.DEFAULT_SETTINGS));
   var legacyOn = OJ.mergeSettings({ enabledPlatforms: {
     codeforces: true, atcoder: true, luogu: true,
@@ -615,7 +615,7 @@ async function testSharedContract() {
   ok("记录统计按平台累计 AC", summary.codeforces.ac === 2 && summary.atcoder.ac === 1, summary);
   ok("记录统计只返回 AC 数量", summary.codeforces.active === undefined &&
     summary.atcoder.active === undefined, summary);
-  ok("记录统计覆盖全部六个 OJ", Object.keys(summary).length === 6, Object.keys(summary));
+  ok("记录统计覆盖全部七个 OJ", Object.keys(summary).length === 7, Object.keys(summary));
   var active = OJ.activeTimers({
     "cf:idle": { key: "cf:idle", platform: "codeforces", status: "idle", createdAt: 3 },
     "cf:old": { key: "cf:old", platform: "codeforces", status: "paused", createdAt: 1 },
@@ -1040,7 +1040,7 @@ async function testAcWing() {
 
 async function testOrderAndVersion() {
   section("平台排序与测试版标识");
-  var canonical = ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"];
+  var canonical = ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing", "vjudge"];
   var fresh = OJ.mergeSettings();
   ok("默认平台顺序", OJ.platformOrder(fresh).join(",") === canonical.join(","),
     OJ.platformOrder(fresh));
@@ -1049,9 +1049,9 @@ async function testOrderAndVersion() {
 
   var cleaned = OJ.normalizePlatformOrder(["acwing", "nope", "acwing", "codeforces", 7]);
   ok("排序去未知和重复并补齐",
-    cleaned.join(",") === "acwing,codeforces,atcoder,luogu,leetcode,nowcoder", cleaned);
+    cleaned.join(",") === "acwing,codeforces,atcoder,luogu,leetcode,nowcoder,vjudge", cleaned);
   var partial = OJ.mergeSettings({ platformOrder: ["acwing", "codeforces"] });
-  ok("mergeSettings 补全部分顺序", partial.platformOrder.length === 6 &&
+  ok("mergeSettings 补全部分顺序", partial.platformOrder.length === 7 &&
     partial.platformOrder[0] === "acwing" && partial.platformOrder[1] === "codeforces",
     partial.platformOrder);
 
@@ -1059,7 +1059,7 @@ async function testOrderAndVersion() {
     platformOrder: ["acwing", "codeforces"],
     enabledPlatforms: {
       codeforces: true, atcoder: true, luogu: true,
-      leetcode: true, nowcoder: true, acwing: false
+      leetcode: true, nowcoder: true, acwing: false, vjudge: false
     }
   };
   ok("排序函数不按开关过滤", OJ.platformOrder(offOrder)[0] === "acwing", OJ.platformOrder(offOrder));
@@ -1195,8 +1195,8 @@ async function testDefaultAutoStartOff() {
   var started = await send({ type: "start", problem: problem });
   ok("手动开始后计时器运行",
     started && started.timer && started.timer.status === "running", started && started.timer);
-  ok("默认设置六个平台都关闭自动计时",
-    ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing"].every(function (p) {
+  ok("默认设置全部平台都关闭自动计时",
+    ["codeforces", "atcoder", "luogu", "leetcode", "nowcoder", "acwing", "vjudge"].every(function (p) {
       return OJ.DEFAULT_SETTINGS.autoStartByPlatform[p] === false;
     }), OJ.DEFAULT_SETTINGS.autoStartByPlatform);
   setSettings({ autoStartByPlatform: autoAll() });
@@ -1416,19 +1416,19 @@ async function testWriteChannels() {
     erAll.settings && erAll.settings.enabledPlatforms);
   var erOn = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: { enabledPlatforms: {
     codeforces: true, atcoder: true, luogu: true,
-    leetcode: true, nowcoder: true, acwing: true
+    leetcode: true, nowcoder: true, acwing: true, vjudge: true
   } } });
-  ok("settings:save 可重新开启全部 OJ", OJ.enabledPlatformIds(erOn.settings).length === 6,
+  ok("settings:save 可重新开启全部 OJ", OJ.enabledPlatformIds(erOn.settings).length === 7,
     erOn.settings && erOn.settings.enabledPlatforms);
 
   var or = await send({ type: OJ.Msg.SETTINGS_SAVE, settings: {
     platformOrder: ["acwing", "codeforces", "acwing", "nope"]
   } });
   ok("settings:save 规范化平台顺序", or.ok === true && or.settings.platformOrder.join(",") ===
-    "acwing,codeforces,atcoder,luogu,leetcode,nowcoder", or.settings && or.settings.platformOrder);
+    "acwing,codeforces,atcoder,luogu,leetcode,nowcoder,vjudge", or.settings && or.settings.platformOrder);
   ok("settings:save 持久化平台顺序", store.settings.platformOrder[0] === "acwing" &&
     store.settings.platformOrder[1] === "codeforces", store.settings.platformOrder);
-  ok("settings:save 不丢失其余平台", store.settings.platformOrder.length === 6,
+  ok("settings:save 不丢失其余平台", store.settings.platformOrder.length === 7,
     store.settings.platformOrder);
 
   var ur = await send({ type: OJ.Msg.UI_SAVE_PILL, pos: { left: 12.5, top: -3 } });
@@ -1745,7 +1745,7 @@ async function testBackupImportExport() {
     clean.polluted === undefined && ({}).polluted === undefined &&
     Object.keys(clean).length === Object.keys(OJ.DEFAULT_SETTINGS).length, Object.keys(clean));
   ok("设置导入规范化平台顺序",
-    clean.platformOrder.join(",") === "luogu,codeforces,atcoder,leetcode,nowcoder,acwing",
+    clean.platformOrder.join(",") === "luogu,codeforces,atcoder,leetcode,nowcoder,acwing,vjudge",
     clean.platformOrder);
 
   store.timers = {
@@ -4333,6 +4333,107 @@ function testClistUiContracts() {
 
 /* ---------------- 文档版本面 ---------------- */
 
+async function testVjudgeAlias() {
+  section("vjudge 平台：题号归一到源站");
+  var vjCases = [
+    ["https://vjudge.net/problem/CodeForces-1000A", "codeforces", "cf:1000A"],
+    ["https://vjudge.net/problem/Gym-100001A", "codeforces", "cf:100001A"],
+    ["https://vjudge.net/problem/AtCoder-abc123_a", "atcoder", "atc:abc123_a"],
+    ["https://vjudge.net/problem/Luogu-P1001", "luogu", "lg:P1001"],
+    ["https://vjudge.net/problem/NowCoder-12345", "nowcoder", "nc:12345"],
+    ["https://vjudge.net/problem/AcWing-1", "acwing", "aw:1"],
+    ["https://vjudge.net/problem/HDU-1000", "vjudge", "hdu:1000"],
+    ["https://vjudge.net/problem/POJ-1000", "vjudge", "poj:1000"]
+  ];
+  vjCases.forEach(function (row) {
+    var p = OJ.parseProblem(row[0]);
+    ok("vjudge 解析 " + row[0].slice(row[0].lastIndexOf("/") + 1),
+      p && p.platform === row[1] && p.key === row[2] && p.host === "vjudge", p);
+  });
+  var vjCf = OJ.parseProblem("https://vjudge.net/problem/CodeForces-1000A");
+  var cfPage = OJ.parseProblem("https://codeforces.com/problemset/problem/1000/A");
+  ok("vjudge 页面与原站页面共用同一个 key", vjCf && cfPage && vjCf.key === cfPage.key, [vjCf, cfPage]);
+  var vjHdu = OJ.parseProblem("https://vjudge.net/problem/HDU-1000");
+  ok("未支持的源站仍挂在 vjudge 下并保留源站前缀",
+    vjHdu && vjHdu.platform === "vjudge" && vjHdu.key === "hdu:1000" && vjHdu.origin === "HDU", vjHdu);
+  ok("vjudge 站点识别为 vjudge 平台",
+    OJ.platformFromUrl("https://vjudge.net/problem/HDU-1000") === "vjudge");
+  ok("vjudge 平台元数据带 VJ 短名且无账号输入",
+    OJ.PLATFORMS.vjudge && OJ.PLATFORMS.vjudge.short === "VJ" &&
+      OJ.PLATFORMS.vjudge.noAccount === true && OJ.PLATFORMS.vjudge.autoCheck === false,
+    OJ.PLATFORMS.vjudge);
+  ok("vjudge 走手动标记 AC", OJ.supportsAutoCheck("vjudge") === false);
+  ok("vjudge 竞赛页不是题目页", OJ.parseProblem("https://vjudge.net/contest/12345#problem/A") === null);
+  ok("vjudge 无题号的 slug 返回 null", OJ.parseProblem("https://vjudge.net/problem/HDU") === null);
+
+  section("Codeforces：Div1/Div2 同题合并为同一计时器");
+  routes["https://codeforces.com/api/contest.list"] = { status: "OK", result: [
+    { id: 2287, name: "Round 1136 (Div. 1)", startTimeSeconds: 1700000000, phase: "FINISHED" },
+    { id: 2288, name: "Round 1136 (Div. 2)", startTimeSeconds: 1700000000, phase: "FINISHED" },
+    { id: 4000, name: "Unrelated Round", startTimeSeconds: 1800000000, phase: "FINISHED" }
+  ] };
+  routes["https://codeforces.com/api/contest.standings"] = function (url) {
+    if (String(url).indexOf("contestId=2287") >= 0) {
+      return { status: "OK", result: { problems: [
+        { contestId: 2287, index: "A1", name: "Shared Task" },
+        { contestId: 2287, index: "B", name: "Div1 Only" }
+      ] } };
+    }
+    if (String(url).indexOf("contestId=2288") >= 0) {
+      return { status: "OK", result: { problems: [
+        { contestId: 2288, index: "B1", name: "Shared Task" },
+        { contestId: 2288, index: "D", name: "Div2 Only" }
+      ] } };
+    }
+    return { status: "OK", result: { problems: [] } };
+  };
+
+  ctx.aliasState = null;
+  ctx.aliasLoading = null;
+  delete store.ojAlias;
+  ok("别名表为空时 key 原样返回", ctx.aliasCanonical("cf:2288B1") === "cf:2288B1");
+  var changed = await ctx.aliasResolveGroup(2288);
+  ok("同开始时间赛事按题名配对出别名",
+    changed === true && ctx.aliasCanonical("cf:2288B1") === "cf:2287A1",
+    { changed: changed, got: ctx.aliasCanonical("cf:2288B1") });
+  ok("没有同名题的题目不产生别名", ctx.aliasCanonical("cf:2288D") === "cf:2288D");
+  ok("别名表写入 storage.local",
+    store.ojAlias && store.ojAlias.map && store.ojAlias.map["cf:2288B1"] === "cf:2287A1",
+    store.ojAlias && store.ojAlias.map);
+
+  store.timers = { "cf:2288B1": { key: "cf:2288B1", platform: "codeforces",
+    status: "paused", elapsedMs: 60000, createdAt: 1 } };
+  store.history = [{ key: "cf:2288B1", platform: "codeforces", pid: "2288B1",
+    title: "B1. Shared Task", durationMs: 60000, acAt: 1000, updatedAt: 1000 }];
+  store.deletedHistory = [];
+  store.ui = { current: { key: "cf:2288B1", platform: "codeforces", pid: "2288B1" } };
+  await ctx.aliasMergeRecords();
+  ok("计时器搬到大号位 key",
+    !!store.timers["cf:2287A1"] && !store.timers["cf:2288B1"], Object.keys(store.timers));
+  ok("历史记录改挂同一个 key",
+    store.history.length === 1 && store.history[0].key === "cf:2287A1", store.history);
+  ok("当前题同步换 key", store.ui.current.key === "cf:2287A1", store.ui.current);
+
+  store.timers = {
+    "cf:2288B1": { key: "cf:2288B1", platform: "codeforces", status: "paused", elapsedMs: 1000, createdAt: 1 },
+    "cf:2287A1": { key: "cf:2287A1", platform: "codeforces", status: "paused", elapsedMs: 9000, createdAt: 2 }
+  };
+  store.history = [];
+  await ctx.aliasMergeRecords();
+  ok("两处都有计时器时保留用时更长的一条",
+    store.timers["cf:2287A1"] && store.timers["cf:2287A1"].elapsedMs === 9000 &&
+      !store.timers["cf:2288B1"], store.timers);
+
+  setSettings({ enabledPlatforms: { codeforces: true }, autoStartByPlatform: autoAll(), cfHandle: "" });
+  store.timers = {};
+  store.history = [];
+  var aliasHello = await send({ type: "hello", problem: { key: "cf:2288B1", platform: "codeforces",
+    pid: "2288B1", contestId: 2288, index: "B1", title: "B1", url: "https://codeforces.com/problemset/problem/2288/B1" } });
+  ok("hello 直接使用 canonical key", aliasHello && aliasHello.key === "cf:2287A1", aliasHello);
+  ok("计时器写在 canonical key 下", !!store.timers["cf:2287A1"] && !store.timers["cf:2288B1"],
+    Object.keys(store.timers));
+}
+
 function testDocVersionSingleSource() {
   section("文档版本面：版本号只来自 manifest.json 与 version-name.txt");
   var readText = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
@@ -4426,6 +4527,7 @@ function testDocVersionSingleSource() {
   testClistUiContracts();
   testRecordLimitNotices();
   testUiCssContracts();
+  await testVjudgeAlias();
   testDocVersionSingleSource();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

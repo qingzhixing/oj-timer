@@ -9,18 +9,19 @@
 
 ## 简短说明（Chrome 132 字符以内；AMO Summary 最多 250 字符）
 
-在 Codeforces、AtCoder、洛谷、LeetCode、牛客、AcWing 题目页自动计时。多数平台 AC 后自动停止；洛谷手动标记。数据默认只存本地。
+在 Codeforces、AtCoder、洛谷、LeetCode、牛客、AcWing、vjudge 题目页自动计时。多数平台 AC 后自动停止；洛谷与 vjudge 手动标记。数据默认只存本地。
 
 ## 详细说明
 
 打开题目就开始计时，写出 Accepted 就自动收工。
 
-OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题目页提供自动计时。进入题目页后点「开始」即计时（也可按平台开启自动开始），刷新、切标签页或暂时离开都不会丢时间；多数平台检测到 Accepted 后自动停止，并把本题用时写入记录。洛谷因站点风控较严，改为点「完成」手动标记 AC。
+OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客、AcWing 和 Virtual Judge 的题目页提供自动计时。进入题目页后点「开始」即计时（也可按平台开启自动开始），刷新、切标签页或暂时离开都不会丢时间；多数平台检测到 Accepted 后自动停止，并把本题用时写入记录。洛谷因站点风控较严、vjudge 没有公开的提交查询接口，改为点「完成」手动标记 AC。同一道题在 vjudge 与源站之间共用一份计时，Codeforces 同一场比赛的 Div.1 / Div.2 同名题也会合并成一条记录。
 
 ### 主要功能
 
 - **自动计时**：识别当前题目，点开始即计时；每个平台可以单独开启自动开始（默认关闭）。
 - **AC 自动检测**：定时查询提交结果，命中后停止计时、写入记录并发送本机通知。
+- **跨站共用计时器**：vjudge 题目按地址反推源站题号，与源站共用同一份计时；Codeforces 同一场比赛 Div.1 / Div.2 的同名题自动合并，不会重复记录。
 - **当前题目**：大号计时卡显示题目、平台与用时，可暂停、继续、检测、完成、重置或清空。
 - **记录与统计**：在记录页查看正在解题与最近 AC、修改用时、逐条删除记录；切到记录页的「统计」按 OJ 或全部汇总 AC 数、用时、每日节奏与平台分布。
 - **计时数据备份**：把未完成的计时与最近 3000 条 AC 记录一起导出；可下载 JSON，也可直接复制到剪贴板。
@@ -38,7 +39,7 @@ OJ Timer 为 Codeforces、AtCoder、洛谷、LeetCode、牛客和 AcWing 的题�
 
 - 不运营开发者后端，不收集遥测、广告或分析数据。
 - 计时器、AC 记录和设置默认只保存在本机浏览器存储中；只有你手动点「同步」或开启自动同步后，才会把 AC 记录、进行中的计时器、设置与 clist 难度缓存条目（题目 URL、评分、状态、抓取时间）写入你 GitHub 账号下的私有 Gist。
-- 查询提交记录时只访问你正在使用的 OJ 站点（AtCoder 使用公开的 kenkoooo.com API）；不读取账号密码。
+- 查询提交记录时只访问你正在使用的 OJ 站点（AtCoder 使用公开的 kenkoooo.com API）；不读取账号密码。为了把 Codeforces Div.1 / Div.2 的同名题合并成一条记录，后台会向 codeforces.com 的公开 API 请求赛事与题目列表，只发送比赛编号，不发送账号、计时或历史数据。
 - 手动或自动同步时访问 api.github.com，只使用你填写的 Token 读写你指定的私有 Gist；不填 Token、不点「同步」且未开启自动同步时不会访问。GitHub Token 只保存在本机，不写入备份或 Gist；已连接且本机有 Token 时输入框会锁定，换 Token 需先断开。
 - 只有你启用 clist 难度并粘贴凭据（用户名:API Key）后，才会访问 clist.by 查询难度；只发送由题目规范 URL 映射的查询正则（含必要的等价 URL 形式）与鉴权信息，不发送题目标题、计时数据、历史用时或其他设置。clist 用户名与 API Key 只保存在本机（明文），不进入备份、同步、诊断或分析数据导出；难度缓存（最多 5000 条）也保存在本机，会随你主动的 Gist 同步写入私有 Gist，并可在设置中清除。点击「导出分析数据」时，扩展会在本机生成所选范围的统计、预计算分析、AC 记录与已缓存难度评分 JSON，由你自行保存或使用，不会自动上传；关闭开关或清除凭据后不再发起新请求。
 - 只有你点击「检查更新」时才读取 raw.githubusercontent.com 上的公开 version.json（失败时备用 cdn.jsdelivr.net）；只发送 IP 与浏览器 UA，不发送计时、记录或设置，结果不保存。
@@ -74,6 +75,7 @@ OJ Timer 是 MIT 许可的开源项目，源码与更新日志见 GitHub。遇�
 | `https://leetcode.com/*`、`https://leetcode.cn/*` | 在 LeetCode 题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://ac.nowcoder.com/*` | 在牛客题目页识别题目、显示胶囊并读取提交状态。 |
 | `https://www.acwing.com/*`、`https://acwing.com/*` | 在 AcWing 题目页识别题目、显示胶囊并读取提交状态。 |
+| `https://vjudge.net/*` | 在 vjudge 题目页识别题目、显示胶囊，并据题目地址反推源站题号以共用计时器；不查询提交记录，由用户手动标记 AC。 |
 | `https://kenkoooo.com/*` | 读取 AtCoder 公开的提交结果 API，用于 AC 检测。 |
 | `https://api.github.com/*` | 仅在用户手动点击「同步」或开启自动同步时读写其私有 Gist；未开启自动同步且未点同步不会访问。 |
 | `https://clist.by/*` | 仅在用户启用 clist 难度并填写凭据后查询题目难度评分；关闭开关、清除凭据或认证失败后不会发起新请求。 |

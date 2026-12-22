@@ -831,7 +831,7 @@
       /* 行 2：账号输入；手动平台保留空占位，保证各平台行等高。 */
       var body = document.createElement("div");
       body.className = "ojAccountBody";
-      if (!meta.manualOnly) {
+      if (!meta.manualOnly && !meta.noAccount) {
         var handle = document.createElement("div");
         handle.className = "ojHandle";
         var caption = document.createElement("span");

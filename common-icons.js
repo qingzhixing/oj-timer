@@ -10,12 +10,13 @@
     leetcode: { screen: "#d98a1f", ink: "#fdfbff" },
     nowcoder: { screen: "#2f8f8a", ink: "#fdfbff" },
     acwing: { screen: "#7d5bb0", ink: "#fdfbff" },
+    vjudge: { screen: "#4a5568", ink: "#fdfbff" },
     other: { screen: "#77778a", ink: "#fdfbff" }
   };
   var CHIP_FRAME = "#3b3b47";
   var CHIP_MARK = {
     codeforces: "CF", atcoder: "AT", luogu: "LG",
-    leetcode: "LC", nowcoder: "NC", acwing: "AW", other: "OJ"
+    leetcode: "LC", nowcoder: "NC", acwing: "AW", vjudge: "VJ", other: "OJ"
   };
 
   /* 3×5 点阵大写字母：芯片屏幕只有 8px 宽，两个字刚好放得下。 */
@@ -29,6 +30,7 @@
     O: ["111", "101", "101", "101", "111"],
     J: ["001", "001", "001", "101", "011"],
     N: ["101", "111", "111", "101", "101"],
+    V: ["101", "101", "101", "101", "010"],
     W: ["101", "101", "111", "111", "101"]
   };
 

@@ -33,6 +33,7 @@ COMMON_FILES = [
     "background-store.js",
     "background-sync.js",
     "background-poll.js",
+    "background-alias.js",
     "content.js",
     "popup.html",
     "popup.css",

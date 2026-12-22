@@ -29,6 +29,7 @@
       "common-icons.js",
       "common-timer.js",
       "polling.js",
+      "background-alias.js",
       "background-difficulty.js",
       "background-store.js",
       "background-sync.js",
@@ -47,7 +48,8 @@
         "https://leetcode.cn/*",
         "https://ac.nowcoder.com/*",
         "https://www.acwing.com/*",
-        "https://acwing.com/*"
+        "https://acwing.com/*",
+        "https://vjudge.net/*"
       ],
       "js": [
         "common.js",
@@ -78,6 +80,7 @@
     "https://ac.nowcoder.com/*",
     "https://www.acwing.com/*",
     "https://acwing.com/*",
+    "https://vjudge.net/*",
     "https://api.github.com/*",
     "https://clist.by/*"
   ],

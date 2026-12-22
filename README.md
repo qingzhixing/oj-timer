@@ -34,7 +34,7 @@
 </p>
 <p align="center"><sub>商店展示图：当前题目、记录页统计与跨设备同步。点击图片可查看原图。</sub></p>
 
-OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间。
+OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 和 **Virtual Judge** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷与 vjudge 改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间；同一道题在 vjudge 与源站之间共用同一份计时。
 
 版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases)。界面默认跟随浏览器语言（内置简体中文与英文，其他语言回退英文），也可在设置页手动切换语言，选项以母语名称显示。
 
@@ -42,6 +42,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 
 - **按需开启**：首次安装默认关闭全部 OJ；到「设置 → OJ 入口」打开需要的平台后，记录、统计和自动计时才会启用。
 - **自动计时**：进入题目页后点「开始」计时；想进页即计时，可在设置里按 OJ 打开「进入题目页时自动开始」。刷新、切标签页、休眠都不丢时间。
+- **跨站共用计时器**：同一道题在 vjudge 与源站之间共用一份计时（vjudge 地址会反推源站题号）；Codeforces 同一场比赛的 Div.1 / Div.2 同名题也会合并成一条记录。
 - **AC 自动检测**：自动查询提交结果，命中后停止计时、写入记录并发送浏览器通知。
 - **当前题目**：大号计时卡显示题目、平台与用时；可暂停、继续、检测、完成、重置或清空。
 - **记录与统计**：记录页默认显示正在解题与最近 AC，可编辑用时、删除记录；在记录页切到「统计」后，按平台或全部查看 AC 数、用时、每日节奏、平台分布与最近 AC；计时数据（计时器 + AC 记录）与设置可分别导入导出。
@@ -76,6 +77,7 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 | [LeetCode](https://leetcode.com)     | /problems/two-sum/（.com 与 .cn）                        | .com 可填用户名；.cn 或留空需登录  |
 | [牛客](https://ac.nowcoder.com)      | 练习 /acm/problem/21303；竞赛 /acm/contest/142560/A      | 练习填数字 UID；竞赛需登录并已参赛 |
 | [AcWing](https://www.acwing.com)     | /problem/content/1/                                      | 需浏览器已登录                     |
+| [Virtual Judge](https://vjudge.net)  | /problem/CodeForces-1000A、/problem/HDU-1000             | 无需账号；用「完成」手动标记 AC    |
 
 账号只用于读取对应平台的提交记录。未填写账号时仍可手动计时、暂停、完成和编辑用时，只是不能自动检测 AC。
 

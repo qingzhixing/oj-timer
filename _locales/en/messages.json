@@ -1,4 +1,4 @@
 {
   "extensionName": { "message": "OJ Timer — Competitive Programming Timer" },
-  "extensionDescription": { "message": "Time Codeforces, AtCoder, Luogu, LeetCode, NowCoder and AcWing problems; stop on AC, keep each solve, sync to a private Gist." }
+  "extensionDescription": { "message": "Time Codeforces, AtCoder, Luogu, LeetCode, NowCoder, AcWing and Virtual Judge; stop on AC, sync to a private Gist." }
 }

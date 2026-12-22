@@ -3,14 +3,15 @@
    依赖通过 importScripts（Chrome）或 manifest.json 的 background.scripts（Firefox）先加载。 */
 /* global OJ */
 if (typeof importScripts === "function" && typeof OJ === "undefined") {
-  importScripts("common.js", "common-backup.js", "common-i18n.js", "common-icons.js", "common-timer.js", "polling.js", "background-difficulty.js", "background-store.js", "background-sync.js", "background-poll.js");
+  importScripts("common.js", "common-backup.js", "common-i18n.js", "common-icons.js", "common-timer.js", "polling.js", "background-alias.js", "background-difficulty.js", "background-store.js", "background-sync.js", "background-poll.js");
 }
 
 var i18nReady = Promise.resolve(OJ.i18n && typeof OJ.i18n.init === "function" ? OJ.i18n.init() : null);
 
 async function syncTab(tab) {
   if (!tab || tab.id == null) return null;
-  return withStore(function (s) {
+  return withStore(async function (s) {
+    await aliasEnsure();
     var info = tabProblemInfo(tab, s.timers, s.ui && s.ui.current);
     /* 非题目页（提交、评测、查资料等）保留上一道题，弹窗大计时器不消失。 */
     if (info) s.ui.current = info;
@@ -36,15 +37,22 @@ function senderIsActive(sender) {
 
 async function handleMessage(msg, sender) {
   await i18nReady;
+  await aliasEnsure();
   var tabId = sender && sender.tab ? sender.tab.id : null;
+  /* vjudge ↔ 源站、Codeforces 跨赛同题统一到同一个 key，之后的读写都走它。 */
+  if (msg && typeof msg.key === "string") msg.key = aliasCanonical(msg.key);
+  if (msg && msg.problem && msg.problem.key) msg.problem.key = aliasCanonical(msg.problem.key);
   switch (msg && msg.type) {
     case "hello": {
       var helloActive = senderIsActive(sender);
       var entered = await enterProblem(msg.problem, tabId, helloActive);
       if (entered && entered.ok && helloActive) clistWarmProblem(msg.problem);
+      aliasKick(msg.problem, tabId);
       return entered;
     }
-    case "start": return startProblem(msg.problem, tabId, senderIsActive(sender));
+    case "start":
+      aliasKick(msg.problem, tabId);
+      return startProblem(msg.problem, tabId, senderIsActive(sender));
     case "syncActive": return syncActiveTab();
     case "action": return applyAction(msg.key, msg.action);
     case "removeHistory": return removeHistory(msg.key, msg.acAt);

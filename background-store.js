@@ -65,6 +65,7 @@ function tabProblemInfo(tab, timers, current) {
   if (!tab || tab.id == null) return null;
   var p = OJ.parseProblem(tab.url || "");
   if (!p) return null;
+  p.key = aliasCanonical(p.key);
   var t = timers ? timers[p.key] : null;
   var keep = current && current.key === p.key ? current.title || "" : "";
   var tabTitle = cleanTabTitle(tab.title, p.platform);
@@ -111,7 +112,7 @@ async function enterProblem(p, tabId, active) {
       var done = (s.history || []).some(function (h) { return h && h.key === p.key; });
       if (done || !OJ.autoStartFor(p.platform, s.settings)) {
         if (active !== false) s.ui.current = currentInfo(p, tabId, null);
-        return { timer: null };
+        return { key: p.key, timer: null };
       }
       t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     } else {
@@ -123,10 +124,10 @@ async function enterProblem(p, tabId, active) {
       else if (t.status === "running" && !t.startedAt) OJ.Timer.begin(t);
     }
     if (active !== false) s.ui.current = currentInfo(p, tabId, t);
-    return { timer: clone(t) };
+    return { key: p.key, timer: clone(t) };
   });
   await updateBadge();
-  return { ok: true, timer: out.timer };
+  return { ok: true, key: out.key, timer: out.timer };
 }
 
 async function startProblem(p, tabId, active) {
@@ -140,10 +141,10 @@ async function startProblem(p, tabId, active) {
     else OJ.Timer.begin(t, Date.now());
     if (tabId != null) t.tabId = tabId;
     if (active !== false) s.ui.current = currentInfo(p, t.tabId != null ? t.tabId : null, t);
-    return { timer: clone(t) };
+    return { key: p.key, timer: clone(t) };
   });
   await updateBadge();
-  return { ok: true, timer: out.timer };
+  return { ok: true, key: out.key, timer: out.timer };
 }
 
 async function applyAction(key, action) {

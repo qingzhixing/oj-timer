@@ -1,13 +1,13 @@
 # Edge 商店与自动提交
 
 > 记录 Microsoft Edge Add-ons 的上架流程、Publish API v1.1 的实测行为，以及本仓库的防误触发开关。
-> 最后核对：2026-12-21；代码基线：`manifest.json` 1.12.1。
+> 最后核对：2026-12-22；代码基线：`manifest.json` 1.13.0。
 
 ## 现状
 
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传（本次上架的是 `1.12.1-rc.2`，下一个候选为 `1.12.1`）。
+- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿，等待审核。
 - 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
 
@@ -57,7 +57,9 @@
 - run 50827451780（`--publish-only`，修正后的脚本）：终于拿到真实结论——操作状态接口可用，发布操作**失败**：`操作失败：Extension can't be published as there are submission validation failures. Fix these errors and try again later.`
 - run 50827706187（同上，额外打印原始响应体）给出准确原因：`"status":"Failed"`、`"errorCode":"SubmissionValidationError"`、`"errors":[{"message":"The Zip version number needs to be higher than previous version: 1.12.1"}]`。即 Edge 用**清单 `version`** 与「上一个已发布版本」比较，要求严格递增；`1.12.1-rc.2` 的包核心版本就是 `1.12.1`，所以商店记录的线上版本是 `1.12.1`，正式版 `1.12.1` 无法再发布（必须 `> 1.12.1`）。
 - **版本规则（务必遵守）：** 不要把 RC 包上传到 Edge。Edge 记录的版本是清单 `version`（`version_name` 只用于展示，且会被忽略），RC 与正式版共用核心版本时，先传的 RC 会把该核心版本永久占掉，之后同核心版本的正式版必然被 `SubmissionValidationError` 拒绝。需要更新 Edge 时，用第一个清单版本更高的正式版提交；若必须先传预发布，只能用 `CI` 之外的临时清单版本，且不再回头发同核心版本。
-- 现状（2026-12-21 22:57 +08:00）：`1.12.1` 草稿停在 Partner Center 的 `In draft`，无法发布，需要手动丢弃（Partner Center 的草稿可删除）；Edge 线上维持 rc.2 的内容（商店显示 `1.12.1-rc.2`）。下一次正式版（例如 `1.12.2`）可由 `.github/workflows/edge-upload.yml` 正常提交并触发审核。
+- 现状（2026-12-21 22:57 +08:00）：`1.12.1` 草稿曾停在 Partner Center 的 `In draft`，无法发布；Edge 线上维持 rc.2 的内容（商店显示 `1.12.1-rc.2`）。
+- 2026-12-22 修好版本规则后：用 `v1.13.0` 的 Chrome 包跑 `edge-upload.yml`（`publish=true`、`dry_run=false`，run 50945684173）成功——`POST .../submissions/draft/package` 返回 202（这次 `Location` 是文档形状 `.../draft/package/operations/{opId}`），13 秒后上传完成，`POST /submissions` 返回 202，01:33:59Z 打印「已提交 Edge 商店发布」并成功退出。`1.13.0` 现等待审核；`1.12.1` 草稿被替换，无需再手动删除。
+- 2026-12-22 之后 `EDGE_UPLOAD` 恢复为 `off`：`release.yml` 仍不提交 Edge，只有手动触发 `edge-upload.yml` 才会动作。
 
 ## 踩过的坑
 

@@ -61,25 +61,23 @@
     showSyncStatus(lines.join("\n"), tone);
   }
 
-  /* 本机记录容量：接近或超过上限时说明当前条数与覆盖范围，并提示可以归档。 */
+  /* 本机记录容量：只有超过同步与备份保留上限时才显示警告，并把归档入口放在警告旁边；平时两者都隐藏。 */
   function renderHistoryCapacityNote() {
     var note = $("historyCapNote");
     if (!note) return;
     var total = (state.history || []).length;
     var limit = OJ.SYNC_HISTORY_LIMIT;
+    var over = total > limit;
     var text = "";
-    var tone = "";
-    if (total >= limit) {
-      text = OJ.i18n.t("本机已存 {n} 条 AC 记录，已达到同步与备份保留上限：更早的记录不再参与同步和备份，最近的记录写入时也可能被浏览器存储配额挤掉。可以先「归档旧记录」再清理。").replace("{n}", total);
-      tone = "error";
-    } else if (total >= Math.floor(limit * 0.8)) {
-      text = OJ.i18n.t("本机已存 {n} 条 AC 记录，接近 {limit} 条同步上限：超出后最早的一条会逐渐不再参与同步和备份。可以先「归档旧记录」。").replace("{n}", total).replace("{limit}", limit);
-      tone = "warn";
+    if (over) {
+      text = OJ.i18n.t("本机已存 {n} 条 AC 记录，已超过同步与备份保留上限 {limit} 条：更早的记录不再参与同步和备份，最近的记录写入时也可能被浏览器存储配额挤掉。可以先归档旧记录再清理。").replace("{n}", total).replace("{limit}", limit);
     }
-    note.hidden = !text;
+    note.hidden = !over;
     note.textContent = text;
-    if (tone) note.setAttribute("data-tone", tone);
+    if (over) note.setAttribute("data-tone", "error");
     else note.removeAttribute("data-tone");
+    var row = $("historyCapRow");
+    if (row) row.hidden = !over;
   }
 
   /* 同步条数：云端 Gist 只收发最近 SYNC_HISTORY_LIMIT 条，超出时说明首条记录时间。 */

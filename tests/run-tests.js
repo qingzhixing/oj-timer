@@ -3466,13 +3466,26 @@ function testRecordLimitNotices() {
     /function renderHistoryCapacityNote/.test(popupSync) && /historyCapNote/.test(popupSync) &&
     /function archiveOldRecords/.test(popupBackup) && /kind: "history-archive"/.test(popupBackup) &&
     /historyCapArchive/.test(readFile("popup.js")));
+  var capFn = (popupSync.match(/function renderHistoryCapacityNote\(\)[\s\S]*?\n  \}/) || [""])[0];
+  ok("容量警告只在超过上限时显示且与归档按钮同显",
+    /var over = total > limit/.test(capFn) && /historyCapRow/.test(capFn) && /row\.hidden = !over/.test(capFn) &&
+    !/0\.8/.test(capFn) && !/接近/.test(capFn) && !/total >= limit/.test(capFn));
   ok("设置页提示同步条数上限", /function renderSyncLimitNote/.test(popupSync) && /syncLimitNote/.test(popupSync) && /syncHistoryInfo/.test(popupSync));
   var html = readFile("popup.html");
+  var archiveBlock = (html.match(/<div class="capRow" id="historyCapRow" hidden>[\s\S]*?<\/div>/) || [""])[0];
+  var timerActions = (html.match(/<div class="dataActions">\s*<button[^>]*id="exportTimers"[\s\S]*?<\/div>/) || [""])[0];
   ok("计时与记录区提供容量提示与归档按钮",
-    /id="historyCapNote"/.test(html) && /id="historyCapArchive"/.test(html) && /id="syncLimitNote"/.test(html));
+    /id="historyCapNote"/.test(html) && /id="historyCapArchive"/.test(html) && /id="syncLimitNote"/.test(html) &&
+    /id="historyCapNote"/.test(archiveBlock) && /id="historyCapArchive"/.test(archiveBlock) &&
+    !/historyCapArchive/.test(timerActions));
+  var popupCss = readFile("popup.css");
+  ok("容量提示与归档按钮横向并排",
+    /\.capRow \{ display: flex; gap: 6px; align-items: center; \}/.test(popupCss) &&
+    /\.capRow \.btn \{[^}]*flex: 0 0 auto/.test(popupCss));
   var i18n = readFile("common-i18n.js");
   ok("容量与同步提示文案有英文",
-    /本机已存 \{n\} 条 AC 记录/.test(i18n) && /同步只包含最近 \{n\} 条 AC 记录/.test(i18n) && /归档旧记录/.test(i18n));
+    /本机已存 \{n\} 条 AC 记录，已超过同步与备份保留上限 \{limit\} 条/.test(i18n) &&
+    /同步只包含最近 \{n\} 条 AC 记录/.test(i18n) && /归档旧记录/.test(i18n));
 }
 
 function testUiCssContracts() {

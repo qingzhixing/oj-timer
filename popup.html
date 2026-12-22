@@ -149,11 +149,13 @@
               <button class="btn" id="exportTimers" type="button" data-i18n="导出计时数据">导出计时数据</button>
               <button class="btn" id="copyTimers" type="button" data-i18n="复制计时数据">复制计时数据</button>
               <button class="btn" id="importTimers" type="button" data-i18n="导入计时数据">导入计时数据</button>
-              <button class="btn" id="historyCapArchive" type="button" data-i18n="归档旧记录">归档旧记录</button>
             </div>
             <p class="formNote" data-i18n="包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。">包含计时器与全部 AC 记录，不含设置；导入会按题目与开始时间合并。</p>
             <p class="formNote" id="historyFullNote" hidden></p>
-            <p class="formNote" id="historyCapNote" hidden></p>
+            <div class="capRow" id="historyCapRow" hidden>
+              <p class="formNote" id="historyCapNote"></p>
+              <button class="btn" id="historyCapArchive" type="button" data-i18n="归档旧记录">归档旧记录</button>
+            </div>
             <div class="formTitle" data-i18n="设置备份">设置备份</div>
             <div class="dataActions">
               <button class="btn" id="exportSettings" type="button" data-i18n="导出设置">导出设置</button>

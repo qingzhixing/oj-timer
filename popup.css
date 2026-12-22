@@ -962,6 +962,9 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
 
 .dataActions { display: flex; gap: 4px; }
 .dataActions .btn { flex: 1 1 0; font-size: 10px; }
+.capRow { display: flex; gap: 6px; align-items: center; }
+.capRow .formNote { flex: 1 1 auto; min-width: 0; }
+.capRow .btn { flex: 0 0 auto; font-size: 10px; --btn-top: 8px; --btn-side: 3px; --btn-bottom: 12px; }
 .syncGistRow { display: flex; gap: 4px; align-items: flex-end; }
 .syncGistRow .field { flex: 1 1 auto; min-width: 0; }
 .syncGistRow .ic { flex: 0 0 auto; width: 29px; height: 29px; --ic-top: 5px; --ic-bottom: 9px; }

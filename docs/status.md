@@ -6,7 +6,7 @@
 ## 版本线
 
 - 核心版本 `1.13.0`（`manifest.json`）；完整版本 `1.13.0`（`version-name.txt`，正式版不带 `-rc` 后缀）。
-- 最新正式版 `v1.13.0`（2026-12-22，AMO listed 自动提交由 CI 完成，签名 xpi 见 Release）。
+- 最新正式版 `v1.13.0`（2026-12-22，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包）。
 - 上一正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
 - 已发布候选 `v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
 - 历史候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
@@ -17,7 +17,7 @@
 
 | 渠道 | 状态 |
 | --- | --- |
-| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 由 CI listed 自动提交，审核通过后线上更新 |
+| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 已由 CI listed 自动提交并返回签名 xpi，审核通过后线上更新 |
 | Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
 | Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；Edge 记录的清单版本是 `1.12.1`（`version_name` 只用于展示）；`1.12.1` 草稿只能被替换、不能删除，改用 `1.13.0` 的包替换提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
 

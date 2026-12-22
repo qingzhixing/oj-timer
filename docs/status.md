@@ -11,7 +11,7 @@
 - 候选 `v1.13.0-rc.2`（prerelease，无 xpi，2026-12-22）。已发布候选 `v1.13.0-rc.1`（prerelease，2026-12-22）。
 - 历史候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
 - 更新检查读 `main` 的 `version.json`：已指向 `v1.12.1`。
-- `1.13.0` 新增 vjudge 平台与跨站共用计时器（含 Codeforces Div.1/Div.2 同题合并），并补 `docs/roadmap.md` 记录后续平台拆出计划。
+- `1.13.0` 新增 vjudge 平台与跨站共用计时器（含 Codeforces Div.1/Div.2 同题合并），并补 `docs/roadmap.md` 记录后续平台拆出计划；`rc.2` 统一 vjudge 与源站标题、合并旧版本遗留的重复计时器，并让旧 key 上的计时器仍可继续与删除。
 
 ## 商店
 

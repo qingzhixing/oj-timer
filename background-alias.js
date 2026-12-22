@@ -206,56 +206,138 @@ async function aliasResolveGroup(contestId) {
   }
 }
 
+/* 统一的题目身份：平台 + 题号（忽略大小写），兜住 key 不一致但其实是同一道题的情况。 */
+function aliasIdentity(platform, pid) {
+  return String(platform || "") + "|" + String(pid || "").toUpperCase();
+}
+
+/* 从题号里取字母序号（目前只有 Codeforces 的 2188C 形式），用来把标题统一成「C. 题名」。 */
+function aliasPidIndex(platform, pid) {
+  if (platform !== "codeforces") return "";
+  var m = String(pid || "").match(/^([0-9]+)([A-Za-z][0-9]{0,2})$/);
+  return m ? m[2].toUpperCase() : "";
+}
+
+function aliasTidyTitle(title, platform, pid) {
+  return OJ.normalizeProblemTitle(title || "", platform, aliasPidIndex(platform, pid));
+}
+
+/* 把 h.key === from 的记录改挂到 to，并按 acAt 去重（两边都有的记录只留一条）。 */
+function aliasRetagHistory(s, from, to) {
+  var seen = {};
+  var changed = false;
+  (s.history || []).forEach(function (h) {
+    if (h && h.key === to) seen[String(h.acAt)] = true;
+  });
+  var next = [];
+  (s.history || []).forEach(function (h) {
+    if (!h || h.key !== from) { next.push(h); return; }
+    changed = true;
+    var stamp = String(h.acAt);
+    if (seen[stamp]) return;
+    seen[stamp] = true;
+    h.key = to;
+    next.push(h);
+  });
+  if (changed) s.history = next;
+  (s.deletedHistory || []).forEach(function (d) {
+    if (d && d.key === from) { d.key = to; changed = true; }
+  });
+  if (s.ui && s.ui.current && s.ui.current.key === from) {
+    s.ui.current.key = to;
+    changed = true;
+  }
+  return changed;
+}
+
+/* 同步部分：按别名表搬记录、按「平台 + 题号」合并重复计时器、把标题统一成源站样式。 */
+function aliasReconcileInStore(s, map) {
+  var changed = false;
+  Object.keys(map).forEach(function (from) {
+    var to = map[from];
+    if (!to || from === to) return;
+    var tf = s.timers[from];
+    if (tf) {
+      var tt = s.timers[to];
+      if (!tt || OJ.elapsedMs(tf) > OJ.elapsedMs(tt)) {
+        tf.key = to;
+        s.timers[to] = tf;
+      }
+      delete s.timers[from];
+      changed = true;
+    }
+    if (aliasRetagHistory(s, from, to)) changed = true;
+  });
+
+  var byId = {};
+  Object.keys(s.timers || {}).forEach(function (k) {
+    var t = s.timers[k];
+    if (!t) { delete s.timers[k]; changed = true; return; }
+    var id = aliasIdentity(t.platform, t.pid) || ("key|" + k);
+    (byId[id] = byId[id] || []).push(k);
+  });
+  Object.keys(byId).forEach(function (id) {
+    var list = byId[id];
+    /* 用时最长的那条算原计时器，其余并进来，避免同一题出现两条。 */
+    list.sort(function (a, b) { return OJ.elapsedMs(s.timers[b]) - OJ.elapsedMs(s.timers[a]); });
+    var keep = list[0];
+    var win = s.timers[keep];
+    for (var i = 1; i < list.length; i++) {
+      var drop = list[i];
+      var lose = s.timers[drop];
+      if (!win.url && lose.url) win.url = lose.url;
+      delete s.timers[drop];
+      map[drop] = keep;
+      if (aliasRetagHistory(s, drop, keep)) changed = true;
+      changed = true;
+    }
+    var tidy = aliasTidyTitle(win.title, win.platform, win.pid);
+    if (tidy && tidy !== win.title) { win.title = tidy; changed = true; }
+  });
+
+  (s.history || []).forEach(function (h) {
+    if (!h) return;
+    var tidy = aliasTidyTitle(h.title, h.platform, h.pid);
+    if (tidy && tidy !== h.title) { h.title = tidy; changed = true; }
+  });
+  if (s.ui && s.ui.current) {
+    var tidyCur = aliasTidyTitle(s.ui.current.title, s.ui.current.platform, s.ui.current.pid);
+    if (tidyCur && tidyCur !== s.ui.current.title) {
+      s.ui.current.title = tidyCur;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /* 别名生效后把旧 key 下的计时器与记录搬到 canonical key，避免同一题出现两条。 */
 function aliasMergeRecords() {
-  var map = aliasState && aliasState.map ? aliasState.map : {};
-  var froms = Object.keys(map);
-  if (!froms.length) return Promise.resolve(false);
+  var map = (aliasState && aliasState.map) || {};
+  if (!Object.keys(map).length) return Promise.resolve(false);
   var changed = false;
   return withStore(function (s) {
-    froms.forEach(function (from) {
-      var to = map[from];
-      if (!to || from === to) return;
-      var tf = s.timers[from];
-      if (tf) {
-        var tt = s.timers[to];
-        if (!tt || OJ.elapsedMs(tf) > OJ.elapsedMs(tt)) {
-          tf.key = to;
-          s.timers[to] = tf;
-        }
-        delete s.timers[from];
-        changed = true;
-      }
-      var seen = {};
-      (s.history || []).forEach(function (h) {
-        if (h && h.key === to) seen[String(h.acAt)] = true;
-      });
-      var next = [];
-      (s.history || []).forEach(function (h) {
-        if (!h || h.key !== from) {
-          next.push(h);
-          return;
-        }
-        var stamp = String(h.acAt);
-        if (seen[stamp]) {
-          changed = true;
-          return;
-        }
-        seen[stamp] = true;
-        h.key = to;
-        next.push(h);
-        changed = true;
-      });
-      s.history = next;
-      (s.deletedHistory || []).forEach(function (d) {
-        if (d && d.key === from) d.key = to;
-      });
-      if (s.ui && s.ui.current && s.ui.current.key === from) {
-        s.ui.current.key = to;
-        changed = true;
-      }
-    });
+    changed = aliasReconcileInStore(s, map);
   }).then(function () { return changed; });
+}
+
+/* 启动后对齐一次：搬别名 key、合并重复计时器、统一标题；之后每条消息都不必再扫。 */
+var aliasReconciled = false;
+function aliasReconcile() {
+  if (aliasReconciled) return Promise.resolve(false);
+  var changed = false;
+  return withStore(function (s) {
+    aliasState = aliasState || aliasNormalize(null);
+    changed = aliasReconcileInStore(s, aliasState.map || {});
+  }).then(async function () {
+    if (changed) {
+      try { await aliasPersist(); } catch (e) { /* 缓存写失败不影响计时 */ }
+    }
+    aliasReconciled = true;
+    return changed;
+  }, function (err) {
+    aliasReconciled = true;
+    throw err;
+  });
 }
 
 async function aliasNotify(tabId, key) {

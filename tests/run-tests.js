@@ -4432,6 +4432,67 @@ async function testVjudgeAlias() {
   ok("hello 直接使用 canonical key", aliasHello && aliasHello.key === "cf:2287A1", aliasHello);
   ok("计时器写在 canonical key 下", !!store.timers["cf:2287A1"] && !store.timers["cf:2288B1"],
     Object.keys(store.timers));
+
+  section("标题统一成源站样式");
+  ok("vjudge 标题去掉 - Virtual Judge 与源站题号",
+    OJ.normalizeProblemTitle("Restricted Sorting - CodeForces 2188C - Virtual Judge", "codeforces", "C") === "C. Restricted Sorting",
+    OJ.normalizeProblemTitle("Restricted Sorting - CodeForces 2188C - Virtual Judge", "codeforces", "C"));
+  ok("已带题号的源站标题保持不变",
+    OJ.normalizeProblemTitle("C. Restricted Sorting - Codeforces", "codeforces", "C") === "C. Restricted Sorting");
+  ok("非 Codeforces 标题不补题号",
+    OJ.normalizeProblemTitle("A. Watermelon - AtCoder abc123_a - Virtual Judge", "atcoder", "abc123_a") === "A. Watermelon",
+    OJ.normalizeProblemTitle("A. Watermelon - AtCoder abc123_a - Virtual Judge", "atcoder", "abc123_a"));
+
+  section("同题去重与旧 key 收尾");
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasReconciled = false;
+  store.timers = {
+    "cf:2188C": { key: "cf:2188C", platform: "codeforces", pid: "2188C", title: "C. Restricted Sorting",
+      status: "paused", elapsedMs: 120000, createdAt: 1 },
+    "cf:2188c": { key: "cf:2188c", platform: "codeforces", pid: "2188c",
+      title: "Restricted Sorting - CodeForces 2188C - Virtual Judge", status: "paused", elapsedMs: 1000, createdAt: 2 }
+  };
+  store.history = [{ key: "cf:2188c", platform: "codeforces", pid: "2188c",
+    title: "Restricted Sorting - CodeForces 2188C - Virtual Judge", durationMs: 1000, acAt: 5000, updatedAt: 5000 }];
+  store.deletedHistory = [];
+  store.ui = { current: { key: "cf:2188c", platform: "codeforces", pid: "2188c" } };
+  await ctx.aliasReconcile();
+  ok("同一平台同一题号的重复计时器合并成一条",
+    Object.keys(store.timers).length === 1 && !!store.timers["cf:2188C"], Object.keys(store.timers));
+  ok("合并时保留用时更长的计时器", store.timers["cf:2188C"].elapsedMs === 120000, store.timers["cf:2188C"]);
+  ok("被合并的 key 记进别名表", ctx.aliasCanonical("cf:2188c") === "cf:2188C", ctx.aliasCanonical("cf:2188c"));
+  ok("历史记录改挂并统一标题",
+    store.history.length === 1 && store.history[0].key === "cf:2188C" &&
+      store.history[0].title === "C. Restricted Sorting", store.history);
+
+  setSettings({ enabledPlatforms: { codeforces: true }, autoStartByPlatform: autoAll(), cfHandle: "" });
+  ctx.aliasReconciled = true;
+  store.timers = { "cf:2188c": { key: "cf:2188c", platform: "codeforces", pid: "2188C",
+    title: "Restricted Sorting - CodeForces 2188C - Virtual Judge", status: "paused", elapsedMs: 5000, createdAt: 1 } };
+  store.history = [];
+  var staleResume = await send({ type: "action", key: "cf:2188C", action: "resume" });
+  ok("旧 key 上的暂停计时仍能继续",
+    staleResume && staleResume.ok === true && staleResume.timer && staleResume.timer.status === "running",
+    staleResume);
+
+  store.timers = { "cf:2188c": { key: "cf:2188c", platform: "codeforces", pid: "2188C",
+    title: "Restricted Sorting - CodeForces 2188C - Virtual Judge", status: "paused", elapsedMs: 5000, createdAt: 1 } };
+  store.history = [];
+  var staleHello = await send({ type: "hello", problem: { key: "cf:2188C", platform: "codeforces",
+    pid: "2188C", contestId: 2188, index: "C", title: "C. Restricted Sorting",
+    url: "https://codeforces.com/problemset/problem/2188/C" } });
+  ok("旧 key 上的计时器被接管而不是新建一条",
+    Object.keys(store.timers).length === 1 && !!store.timers["cf:2188C"] &&
+      store.timers["cf:2188C"].title === "C. Restricted Sorting" &&
+      staleHello && staleHello.key === "cf:2188C",
+    { keys: Object.keys(store.timers), hello: staleHello });
+
+  store.timers = { "cf:2188C": { key: "cf:2188C", platform: "codeforces", pid: "2188C",
+    title: "C. Restricted Sorting", status: "paused", elapsedMs: 5000, createdAt: 1 } };
+  var staleRemove = await send({ type: "action", key: "cf:2188c", action: "remove" });
+  ok("用旧 key 删除也能删掉 canonical 计时器",
+    staleRemove && staleRemove.ok === true && Object.keys(store.timers).length === 0,
+    { res: staleRemove, keys: Object.keys(store.timers) });
 }
 
 function testDocVersionSingleSource() {

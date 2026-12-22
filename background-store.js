@@ -66,7 +66,19 @@ function tabProblemInfo(tab, timers, current) {
   var p = OJ.parseProblem(tab.url || "");
   if (!p) return null;
   p.key = aliasCanonical(p.key);
-  var t = timers ? timers[p.key] : null;
+  var t = timers ? timers[resolveTimerKey({ timers: timers }, p.key)] : null;
+  if (!t && timers) {
+    /* key 还没对齐到 canonical 时按题目身份兜底，旧 key 上的计时器也要显示出来。 */
+    var want = aliasIdentity(p.platform, p.pid);
+    Object.keys(timers).some(function (k) {
+      var cand = timers[k];
+      if (cand && aliasIdentity(cand.platform, cand.pid) === want) {
+        t = cand;
+        return true;
+      }
+      return false;
+    });
+  }
   var keep = current && current.key === p.key ? current.title || "" : "";
   var tabTitle = cleanTabTitle(tab.title, p.platform);
   p.title = (t && t.title) || betterTabTitle(keep, tabTitle, p);
@@ -103,10 +115,61 @@ function pushHistory(state, t, durationMs, acAt) {
   }
 }
 
+/* 别名映射会把消息里的 key 换成 canonical；旧数据可能仍在旧 key 下，
+   这里按别名与题目身份找回它，并顺手把 key 改成 canonical。 */
+function resolveTimerKey(s, key) {
+  if (!key) return key;
+  if (s.timers[key]) return key;
+  var cand = null;
+  Object.keys(s.timers).some(function (k) {
+    if (aliasCanonical(k) === key) { cand = k; return true; }
+    return false;
+  });
+  return cand || key;
+}
+
+function adoptTimer(s, p) {
+  var key = p.key;
+  var t = s.timers[key];
+  if (t) return t;
+  var cand = null;
+  Object.keys(s.timers).some(function (k) {
+    if (aliasCanonical(k) === key) { cand = k; return true; }
+    return false;
+  });
+  if (!cand) {
+    var want = aliasIdentity(p.platform, p.pid);
+    Object.keys(s.timers).some(function (k) {
+      var c = s.timers[k];
+      if (c && aliasIdentity(c.platform, c.pid) === want) { cand = k; return true; }
+      return false;
+    });
+  }
+  if (!cand) return null;
+  t = s.timers[cand];
+  delete s.timers[cand];
+  t.key = key;
+  s.timers[key] = t;
+  return t;
+}
+
+/* 删除计时器时把同一题的旧 key 一起清掉，避免删完又冒出来。 */
+function dropTimer(s, key) {
+  var resolved = resolveTimerKey(s, key);
+  var gone = false;
+  Object.keys(s.timers).forEach(function (k) {
+    if (k === resolved || aliasCanonical(k) === resolved || aliasCanonical(k) === key) {
+      delete s.timers[k];
+      gone = true;
+    }
+  });
+  return gone;
+}
+
 async function enterProblem(p, tabId, active) {
   if (!p || !p.key) return { ok: false, error: "bad problem" };
   var out = await withStore(async function (s) {
-    var t = s.timers[p.key];
+    var t = adoptTimer(s, p);
     if (!t) {
       /* 已经 AC 过的题目不再自动开计时，必须由用户手动开始。 */
       var done = (s.history || []).some(function (h) { return h && h.key === p.key; });
@@ -136,7 +199,7 @@ async function startProblem(p, tabId, active) {
     if (tabId == null && s.ui.current && s.ui.current.key === p.key) {
       tabId = s.ui.current.tabId != null ? s.ui.current.tabId : null;
     }
-    var t = s.timers[p.key];
+    var t = adoptTimer(s, p);
     if (!t) t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     else OJ.Timer.begin(t, Date.now());
     if (tabId != null) t.tabId = tabId;
@@ -150,6 +213,7 @@ async function startProblem(p, tabId, active) {
 async function applyAction(key, action) {
   if (!key) return { ok: false, error: "bad key" };
   var out = await withStore(async function (s) {
+    key = resolveTimerKey(s, key);
     var t = s.timers[key];
     if (!t) return { ok: false, error: "timer not found" };
     var now = Date.now();
@@ -164,13 +228,13 @@ async function applyAction(key, action) {
     } else if (action === "redo") {
       if (t.status !== "ac") return { ok: false, error: OJ.i18n.t("只有已完成的计时可以重做") };
       /* 重做清空计时器，保留当前题目与 AC 记录，等待用户重新点开始。 */
-      delete s.timers[key];
+      dropTimer(s, key);
       return { ok: true, timer: null };
     } else if (action === "markac") {
       var dur = OJ.Timer.finish(t, now, { manual: true });
       if (dur != null) pushHistory(s, t, dur, now);
     } else if (action === "remove") {
-      delete s.timers[key];
+      dropTimer(s, key);
       /* 清空计时保留当前题目，弹窗仍显示题名并可直接重新开始。 */
       return { ok: true, timer: null };
     } else {
@@ -195,6 +259,7 @@ async function editTimer(key, elapsedMs) {
   var ms = durationValue(elapsedMs);
   if (ms == null) return { ok: false, error: "bad duration" };
   var out = await withStore(function (s) {
+    key = resolveTimerKey(s, key);
     var t = s.timers[key];
     if (!t) return { ok: false, error: "timer not found" };
     if (t.status !== "running" && t.status !== "paused") {

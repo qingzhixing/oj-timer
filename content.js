@@ -511,7 +511,7 @@
       raw.push(document.title || "");
       var meta = document.querySelector('meta[property="og:title"]');
       if (meta && meta.content) raw.push(meta.content);
-      best = OJ.pickProblemTitle(raw);
+      best = OJ.normalizeProblemTitle(OJ.pickProblemTitle(raw), problem.platform, problem.index);
     } catch (e) { /* 忽略 */ }
     return best;
   }

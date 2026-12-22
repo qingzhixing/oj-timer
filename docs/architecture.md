@@ -24,7 +24,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 - 顺序：`common.js` → `common-*.js` → `polling.js` → `background-*.js`（字母序）→ `background.js`（最后）。
 - 后台文件共享顶层全局作用域（`ext`、`withStore`、`handleMessage` 等）；`background.js` 只负责引导与注册消息/事件监听，必须最后加载。
 - `background-difficulty.js`：clist 难度的配置与缓存（`clistConfig` / `clistRatings` / `clistRuntime`，只由后台写入）、`clist:*` 消息处理、单飞限速队列与错误退避；凭据与运行态不进入设置、备份、Gist 同步、诊断或分析数据导出。难度缓存条目可经 `clistSyncSnapshot` / `clistSyncMerge` 进入用户主动的 Gist 同步（仅条目，最多 5000 条，较新抓取时间与 rated 优先），也可被弹窗读取用于显示与分析数据导出；`background-sync.js` 负责把缓存并入同步负载。
-- `background-alias.js`：跨赛同题的 key 别名（缓存 `ojAlias`，只由后台写入）。`aliasEnsure` 读取本地缓存（单飞），`aliasCanonical` 同步查表把 `cf:<contest><index>` 换成 canonical key，`aliasResolveGroup(contestId)` 把「同 `startTimeSeconds` + 题名完全相等」的赛事题目配对、canonical 取 contestId 较小的一场，`aliasMergeRecords` 把计时器/历史/当前题改挂到 canonical key（两处计时器保留已用时更长的，历史按 `acAt` 去重）；只查 `codeforces.com/api`，网络失败或题目未公开时不合并。
+- `background-alias.js`：跨赛同题的 key 别名（缓存 `ojAlias`，只由后台写入）。`aliasEnsure` 读取本地缓存（单飞），`aliasCanonical` 同步查表把 `cf:<contest><index>` 换成 canonical key，`aliasResolveGroup(contestId)` 把「同 `startTimeSeconds` + 题名完全相等」的赛事题目配对、canonical 取 contestId 较小的一场，`aliasMergeRecords` 把计时器/历史/当前题改挂到 canonical key（两处计时器保留已用时更长的，历史按 `acAt` 去重）；`aliasReconcile` 在后台每次唤醒时跑一次，按「平台 + 题号」把旧版本遗留的重复计时器合并、迁移别名 key，并用 `OJ.normalizeProblemTitle` 把 vjudge 标题与历史记录统一成源站样式；只查 `codeforces.com/api`，网络失败或题目未公开时不合并。
 
 ### 内容脚本（`manifest.json` 的 `content_scripts[].js`）
 - 顺序：`common.js` → `common-*.js`（字母序）→ `content-ui.js` → `content.js`。

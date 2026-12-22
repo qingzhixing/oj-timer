@@ -38,6 +38,10 @@ function senderIsActive(sender) {
 async function handleMessage(msg, sender) {
   await i18nReady;
   await aliasEnsure();
+  /* 旧版本切换期间可能留下同题的重复计时器或旧 key，先对齐一次再处理消息。 */
+  if (!aliasReconciled) {
+    try { await aliasReconcile(); } catch (e) { /* 对齐失败不阻塞计时 */ }
+  }
   var tabId = sender && sender.tab ? sender.tab.id : null;
   /* vjudge ↔ 源站、Codeforces 跨赛同题统一到同一个 key，之后的读写都走它。 */
   if (msg && typeof msg.key === "string") msg.key = aliasCanonical(msg.key);

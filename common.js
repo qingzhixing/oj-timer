@@ -1087,6 +1087,22 @@ var OJ = (function () {
     return best;
   }
 
+  /* vjudge 的页面标题是「题名 - <源站> <题号> - Virtual Judge」，本站是「C. 题名」。
+     统一成源站样式，避免同一道题在两个站点显示成不同标题。 */
+  function normalizeProblemTitle(raw, platform, index) {
+    var t = cleanProblemTitle(raw);
+    if (!t) return "";
+    t = t.replace(/\s*[-–—]\s*Virtual Judge\s*$/i, "");
+    t = t.replace(/\s*[-–—]\s*(?:CodeForces|Codeforces|AtCoder|Luogu|NowCoder|AcWing|Gym)\s+[A-Za-z0-9_-]+\s*$/i, "");
+    t = t.replace(/\s*[-–—]\s*\d{4,6}[A-Za-z][0-9]{0,2}\s*$/i, "");
+    t = t.trim();
+    var idx = String(index || "").toUpperCase();
+    if (platform === "codeforces" && idx && !new RegExp("^" + idx + "\\.\\s", "i").test(t)) {
+      t = idx + ". " + t;
+    }
+    return t;
+  }
+
   /* 题目难度档位：非正数/非有限数返回空字符串，阈值左闭右开。 */
   function difficultyTier(rating) {
     var n = Number(rating);
@@ -1204,6 +1220,7 @@ var OJ = (function () {
     cleanText: cleanText,
     cleanProblemTitle: cleanProblemTitle,
     pickProblemTitle: pickProblemTitle,
+    normalizeProblemTitle: normalizeProblemTitle,
     STATE_DEFAULTS: STATE_DEFAULTS,
     SYNC_VERSION: SYNC_VERSION,
     SYNC_DEFAULTS: SYNC_DEFAULTS,

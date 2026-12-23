@@ -5,13 +5,13 @@
 
 ## 版本线
 
-- 核心版本 `1.13.1`（`manifest.json`）；完整版本 `1.13.1-rc.1`（`version-name.txt`，候选版）。
-- 最新候选 `v1.13.1-rc.1`（2026-12-23，prerelease，无 xpi）：修复 Codeforces 跨赛同题 AC 检测不到与题号/标题错配（轮询匹配别名等价 key，计时器与当前题对齐 canonical key）。
-- 最新正式版 `v1.13.0`（2026-12-22，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包）。
-- 上一正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
-- 已发布候选 `v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
+- 核心版本 `1.13.1`（`manifest.json`）；完整版本 `1.13.1`（`version-name.txt`，正式版）。
+- 最新正式版 `v1.13.1`（2026-12-23，正式版）：修复 Codeforces 跨赛同题 AC 检测不到与题号/标题错配（轮询匹配别名等价 key，计时器与当前题对齐 canonical key）。
+- 上一正式版 `v1.13.0`（2026-12-22，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包）。
+- 更早正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
+- 已发布候选 `v1.13.1-rc.1`（2026-12-23，prerelease，无 xpi）、`v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
 - 历史候选 `v1.12.1-rc.3`、`v1.12.1-rc.2`（prerelease，无 xpi，2026-12-21）。
-- 更新检查读 `main` 的 `version.json`：已指向 `v1.13.0`。
+- 更新检查读 `main` 的 `version.json`：已指向 `v1.13.1`。
 - `1.13.0` 新增 vjudge 平台与跨站共用计时器（含 Codeforces Div.1/Div.2 同题合并），并补 `docs/roadmap.md` 记录后续平台拆出计划；`rc.2` 统一 vjudge 与源站标题、合并旧版本遗留的重复计时器，并让旧 key 上的计时器仍可继续与删除。
 
 ## 商店

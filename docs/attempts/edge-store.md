@@ -1,13 +1,14 @@
 # Edge 商店与自动提交
 
 > 记录 Microsoft Edge Add-ons 的上架流程、Publish API v1.1 的实测行为，以及本仓库的防误触发开关。
-> 最后核对：2026-12-22；代码基线：`manifest.json` 1.13.0。
+> 最后核对：2026-12-23；代码基线：`manifest.json` 1.14.0。
 
 ## 现状
 
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿，等待审核。
+- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`，现等待审核。
+- 2026-12-23 起 `EDGE_UPLOAD` 为 `on`，`release.yml` 在正式版创建 GitHub Release 后自动提交 Edge（RC 跳过）。
 - 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
 
@@ -32,10 +33,10 @@
 ## 本仓库的自动化
 
 - 脚本：`.github/scripts/edge-upload.mjs`，用法 `node .github/scripts/edge-upload.mjs <zip> [--publish] [--dry-run] | --publish-only | --check`；只验证凭据用 `--check`（不需要安装包，也不受 `EDGE_UPLOAD` 限制，因为它只读），发布已存在的草稿用 `--publish-only`（同版本号不能二次上传，所以不要在草稿已存在时重跑上传）。
-- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传；勾选 `publish_only` 时跳过下载与上传，直接发布已有草稿。
+- 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传；勾选 `publish_only` 时跳过下载与上传，直接发布已有草稿。正式版由 `release.yml` 在创建 GitHub Release 后自动执行 `edge-upload.mjs dist/oj-timer-*-chrome.zip --publish`，RC 跳过。
 - **防误触发**：仓库变量 `EDGE_UPLOAD` 必须严格等于 `on`，否则脚本打印 `skipped:` 并以 0 退出；缺少凭据时同样跳过而不是失败。
-- 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，2026-12-21T13:42:36Z 起为 `on`。
-- `release.yml` 目前**不**提交 Edge：上传草稿会撤回审核中的提交，且同版本号不能二次上传，所以仍保持手动 `workflow_dispatch`（脚本本身已能跑通，见「实测记录」）。
+- 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，2026-12-21T13:42:36Z 起为 `on`，2026-12-22 曾恢复 `off`，2026-12-23 起重新为 `on`。
+- `release.yml` 仅在正式版（tag 不含 `-rc.`）且 `EDGE_UPLOAD == on` 时自动调用 `.github/scripts/edge-upload.mjs dist/oj-timer-*-chrome.zip --publish`；缺 Secrets 时脚本打印 `skipped:` 并成功退出。上传草稿会撤回审核中的提交，且同版本号不能二次上传，因此手动 `workflow_dispatch` 保留用于补传旧版本、发布已有草稿（`publish_only`）与只读 `check`。
 
 ## 验证到什么程度
 
@@ -59,7 +60,8 @@
 - **版本规则（务必遵守）：** 不要把 RC 包上传到 Edge。Edge 记录的版本是清单 `version`（`version_name` 只用于展示，且会被忽略），RC 与正式版共用核心版本时，先传的 RC 会把该核心版本永久占掉，之后同核心版本的正式版必然被 `SubmissionValidationError` 拒绝。需要更新 Edge 时，用第一个清单版本更高的正式版提交；若必须先传预发布，只能用 `CI` 之外的临时清单版本，且不再回头发同核心版本。
 - 现状（2026-12-21 22:57 +08:00）：`1.12.1` 草稿曾停在 Partner Center 的 `In draft`，无法发布；Edge 线上维持 rc.2 的内容（商店显示 `1.12.1-rc.2`）。
 - 2026-12-22 修好版本规则后：用 `v1.13.0` 的 Chrome 包跑 `edge-upload.yml`（`publish=true`、`dry_run=false`，run 50945684173）成功——`POST .../submissions/draft/package` 返回 202（这次 `Location` 是文档形状 `.../draft/package/operations/{opId}`），13 秒后上传完成，`POST /submissions` 返回 202，01:33:59Z 打印「已提交 Edge 商店发布」并成功退出。`1.13.0` 现等待审核；`1.12.1` 草稿被替换，无需再手动删除。
-- 2026-12-22 之后 `EDGE_UPLOAD` 恢复为 `off`：`release.yml` 仍不提交 Edge，只有手动触发 `edge-upload.yml` 才会动作。
+- 2026-12-22 之后 `EDGE_UPLOAD` 曾恢复为 `off`；2026-12-23 重新设为 `on` 并接入 `release.yml` 正式版自动提交。
+- 2026-12-23 上传 `v1.14.0`（手动触发 `edge-upload.yml`，`publish=true`、`dry_run=false`，run 51360503833）：上传返回 HTTP 202，约 31 秒后完成（2,245,922 字节），随后 `POST /submissions` 提交成功并打印「已提交 Edge 商店发布」。`1.14.0` 替换了 `1.13.0` 的待审提交，等待审核；`release.yml` 的自动步骤等待下一次正式版 tag 实际触发。
 
 ## 踩过的坑
 

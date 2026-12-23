@@ -20,7 +20,7 @@
 | --- | --- |
 | Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 已由 CI listed 自动提交并返回签名 xpi，审核通过后线上更新；`1.13.1` 已由 CI listed 自动提交并返回签名 xpi，等待审核；`1.14.0` 已由 CI listed 自动提交并返回签名 xpi，等待审核 |
 | Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
-| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；`1.13.0` 的包已于 2026-12-22 提交、替换掉 `1.12.1` 草稿，等待审核；规则见 [attempts/edge-store.md](attempts/edge-store.md) |
+| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；`1.14.0` 已于 2026-12-23 上传并发布提交（替换了待审的 `1.13.0`），等待审核；正式版由 `release.yml` 自动提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
 
 ## 维护
 

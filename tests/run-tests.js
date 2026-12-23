@@ -3027,10 +3027,16 @@ async function testEdgeUploadGuards() {
     workflowSource.indexOf("publish_only:") >= 0 &&
     workflowSource.indexOf("--publish-only") >= 0);
   var releaseSource = fs.readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
-  ok("正式版流水线暂不自动提交 Edge（等待首次审核上架）",
-    releaseSource.indexOf("edge-upload") < 0 &&
-    releaseSource.indexOf("EDGE_API_KEY") < 0 &&
-    releaseSource.indexOf("EDGE_UPLOAD") < 0);
+  var releaseStep = releaseSource.indexOf("提交 Edge 商店（正式版自动，RC 跳过）");
+  ok("正式版流水线在创建 Release 后自动提交 Edge 且跳过 RC",
+    releaseSource.indexOf("创建 GitHub Release") >= 0 &&
+    releaseStep > releaseSource.indexOf("创建 GitHub Release") &&
+    releaseSource.indexOf("vars.EDGE_UPLOAD == 'on'") >= 0 &&
+    releaseSource.indexOf("!contains(github.ref_name, '-rc.')") >= 0 &&
+    releaseSource.indexOf("edge-upload.mjs dist/oj-timer-*-chrome.zip --publish") >= 0 &&
+    releaseSource.indexOf("EDGE_API_KEY") >= 0 &&
+    releaseSource.indexOf("EDGE_CLIENT_ID") >= 0 &&
+    releaseSource.indexOf("EDGE_PRODUCT_ID") >= 0);
 
   var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "oj-edge-test-"));
   var zipPath = path.join(tmp, "edge-package.zip");

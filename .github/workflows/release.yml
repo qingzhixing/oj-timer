@@ -104,3 +104,13 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "${GITHUB_REF_NAME}" "${args[@]}"
+
+      - name: 提交 Edge 商店（正式版自动，RC 跳过）
+        if: ${{ vars.EDGE_UPLOAD == 'on' && !contains(github.ref_name, '-rc.') }}
+        env:
+          EDGE_UPLOAD: ${{ vars.EDGE_UPLOAD }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_POLL_MS: "15000"
+        run: node .github/scripts/edge-upload.mjs dist/oj-timer-*-chrome.zip --publish

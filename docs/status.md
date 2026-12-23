@@ -5,7 +5,8 @@
 
 ## 版本线
 
-- 核心版本 `1.13.0`（`manifest.json`）；完整版本 `1.13.0`（`version-name.txt`，正式版不带 `-rc` 后缀）。
+- 核心版本 `1.13.1`（`manifest.json`）；完整版本 `1.13.1-rc.1`（`version-name.txt`，候选版）。
+- 最新候选 `v1.13.1-rc.1`（2026-12-23，prerelease，无 xpi）：修复 Codeforces 跨赛同题 AC 检测不到与题号/标题错配（轮询匹配别名等价 key，计时器与当前题对齐 canonical key）。
 - 最新正式版 `v1.13.0`（2026-12-22，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包）。
 - 上一正式版 `v1.12.1`（2026-12-21，含已签名 xpi；AMO listed 自动提交在 6 分钟内返回签名包，无需 `sign-firefox.yml` 补挂）。
 - 已发布候选 `v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。

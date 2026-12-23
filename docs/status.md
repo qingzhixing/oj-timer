@@ -6,7 +6,7 @@
 ## 版本线
 
 - 核心版本 `1.15.0`（`manifest.json`）；完整版本 `1.15.0`（`version-name.txt`，正式版）。
-- 最新正式版 `v1.15.0`（2026-12-23，正式版）：扩展跨站同题别名：洛谷远程题页面（`CF...` / `AT_...`）反推源站 key 共用计时并迁移旧 `lg:` 记录，AtCoder 题号统一小写，Codeforces 同一场比赛的同题按归一化题名配对。
+- 最新正式版 `v1.15.0`（2026-12-23，含已签名 xpi；AMO listed 自动提交约 6 分钟返回签名包）：扩展跨站同题别名：洛谷远程题页面（`CF...` / `AT_...`）反推源站 key 共用计时并迁移旧 `lg:` 记录，AtCoder 题号统一小写，Codeforces 同一场比赛的同题按归一化题名配对；Edge 自动提交因 `1.14.0` 仍审核中仅上传草稿，待审核结束后用 `edge-upload.yml` 的 `publish_only` 补发。
 - 上一正式版 `v1.14.0`（2026-12-23，含已签名 xpi；AMO listed 自动提交在 3 分钟内返回签名包）：新增编辑题目信息（题目名称、题号、网站、clist 评分，可选同步改绑计时器并迁移历史与难度缓存）；修复统计页最近 AC 不显示 clist 评分；包含 `v1.13.1-rc.1` 的 Codeforces 跨赛同题修复。
 - 更早正式版 `v1.13.1`（2026-12-23，含已签名 xpi；AMO listed 自动提交在 4 分钟内返回签名包）：补发自 `v1.13.1-rc.1`，修复 Codeforces 跨赛同题 AC 检测不到与题号/标题错配。
 - 已发布候选 `v1.15.0-rc.1`（prerelease，无 xpi，2026-12-23；已转正式版 `v1.15.0`）、`v1.14.0-rc.1`（prerelease，无 xpi，2026-12-23）、`v1.13.1-rc.1`（prerelease，无 xpi，2026-12-23；已转正式版 `v1.13.1`）、`v1.13.0-rc.2`、`v1.13.0-rc.1`（prerelease，无 xpi，2026-12-22）。
@@ -19,9 +19,9 @@
 
 | 渠道 | 状态 |
 | --- | --- |
-| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 已由 CI listed 自动提交并返回签名 xpi，审核通过后线上更新；`1.13.1` 已由 CI listed 自动提交并返回签名 xpi，等待审核；`1.14.0` 已由 CI listed 自动提交并返回签名 xpi，等待审核 |
+| Firefox AMO | listed 已公开上架，线上版本 `1.12.0`；`1.12.1` 已返回签名 xpi 待审核；`1.13.0` 已由 CI listed 自动提交并返回签名 xpi，审核通过后线上更新；`1.13.1` 已由 CI listed 自动提交并返回签名 xpi，等待审核；`1.14.0` 已由 CI listed 自动提交并返回签名 xpi，等待审核；`1.15.0` 已由 CI listed 自动提交并返回签名 xpi，等待审核 |
 | Chrome Web Store | 未上架，从未提交（需先注册开发者账号并支付一次性注册费） |
-| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；`1.14.0` 已于 2026-12-23 上传并发布提交（替换了待审的 `1.13.0`），等待审核；正式版由 `release.yml` 自动提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
+| Microsoft Edge | 已上架，线上版本 `1.12.1-rc.2`（2026-12-21 通过审核）；`1.14.0` 已于 2026-12-23 上传并发布提交（替换了待审的 `1.13.0`），等待审核；`1.15.0` 已于同日由 `release.yml` 自动上传草稿，但因 `1.14.0` 仍在审核中返回 `InProgressSubmission` 未发布，待审核结束后用 `edge-upload.yml` 的 `publish_only` 补发；正式版由 `release.yml` 自动提交，规则见 [attempts/edge-store.md](attempts/edge-store.md) |
 
 ## 维护
 

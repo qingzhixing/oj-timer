@@ -1,13 +1,13 @@
 # Edge 商店与自动提交
 
 > 记录 Microsoft Edge Add-ons 的上架流程、Publish API v1.1 的实测行为，以及本仓库的防误触发开关。
-> 最后核对：2026-12-23；代码基线：`manifest.json` 1.14.0。
+> 最后核对：2026-12-23；代码基线：`manifest.json` 1.15.0。
 
 ## 现状
 
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 审核已通过。之后新版本由工作流提交；上传草稿会替换尚未完成的审核提交，同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`，现等待审核。
+- 审核已通过。之后新版本由工作流提交；同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`，现等待审核。`1.15.0` 的包已于同日由 `release.yml` 自动上传为草稿，但发布时因 `1.14.0` 仍审核中返回 `InProgressSubmission`，`1.15.0` 尚未发布；待 `1.14.0` 审核结束后用 `edge-upload.yml` 的 `publish_only` 补发。
 - 2026-12-23 起 `EDGE_UPLOAD` 为 `on`，`release.yml` 在正式版创建 GitHub Release 后自动提交 Edge（RC 跳过）。
 - 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
@@ -36,14 +36,14 @@
 - 工作流：`.github/workflows/edge-upload.yml`，只有 `workflow_dispatch`（手动触发），默认 `dry_run=true`、只上传草稿不发布；勾选 `check` 时只跑凭据探测，不下载、不上传；勾选 `publish_only` 时跳过下载与上传，直接发布已有草稿。正式版由 `release.yml` 在创建 GitHub Release 后自动执行 `edge-upload.mjs dist/oj-timer-*-chrome.zip --publish`，RC 跳过。
 - **防误触发**：仓库变量 `EDGE_UPLOAD` 必须严格等于 `on`，否则脚本打印 `skipped:` 并以 0 退出；缺少凭据时同样跳过而不是失败。
 - 需要配置的 Secrets：`EDGE_API_KEY`、`EDGE_CLIENT_ID`、`EDGE_PRODUCT_ID`（后两个 2026-12-21 已写入：Client ID `b53d288b-5608-4308-b57e-f5d87906d06d`、Product ID 见上文）。仓库变量 `EDGE_UPLOAD` 已建，2026-12-21T13:42:36Z 起为 `on`，2026-12-22 曾恢复 `off`，2026-12-23 起重新为 `on`。
-- `release.yml` 仅在正式版（tag 不含 `-rc.`）且 `EDGE_UPLOAD == on` 时自动调用 `.github/scripts/edge-upload.mjs dist/oj-timer-*-chrome.zip --publish`；缺 Secrets 时脚本打印 `skipped:` 并成功退出。上传草稿会撤回审核中的提交，且同版本号不能二次上传，因此手动 `workflow_dispatch` 保留用于补传旧版本、发布已有草稿（`publish_only`）与只读 `check`。
+- `release.yml` 仅在正式版（tag 不含 `-rc.`）且 `EDGE_UPLOAD == on` 时自动调用 `.github/scripts/edge-upload.mjs dist/oj-timer-*-chrome.zip --publish`；缺 Secrets 时脚本打印 `skipped:` 并成功退出。发布操作遇到 `InProgressSubmission`（上一提交仍在审核）时，脚本打印提示并以 0 退出，草稿保留，Release 不会被标红；不要重跑整个 Release，待当前审核结束后用 `workflow_dispatch` 的 `publish_only` 补发。上传草稿不保证能替换待审提交，且同版本号不能二次上传，因此手动触发保留用于补传旧版本、发布已有草稿（`publish_only`）与只读 `check`。
 
 ## 验证到什么程度
 
 - 工作流本身跑通过一次（手动触发、`dry_run=true`）：能读 Release、下载 Chrome 包、解包列表正常，最后一步按 `EDGE_UPLOAD=off` 打印 `skipped:` 并成功退出。
 - `--dry-run` 只校验本地包与凭据是否存在，**不发任何请求**，所以它不能证明 key 有效；证明 key 有效用 `--check`（读接口，看返回 404 还是 401/410），不需要上传。
 - 2026-12-21 凭据实测：在 Partner Center 重新生成凭据后跑工作流（`check=true`，run 50795601828），脚本打印「凭据可用：只读探测返回 HTTP 404，未改动草稿」——认证已通过（401/410 才会失败），路径与凭据版本都正确。
-- 上传草稿会撤回审核中的提交，且同版本号不能二次上传，所以只在没有待审提交时试跑。
+- 上传草稿不保证能替换待审提交（1.15.0 实测上传成功但发布被 `InProgressSubmission` 拒绝），且同版本号不能二次上传，所以只在没有待审提交时试跑。
 
 ## 实测记录（2026-12-21，`1.12.1`）
 
@@ -62,9 +62,11 @@
 - 2026-12-22 修好版本规则后：用 `v1.13.0` 的 Chrome 包跑 `edge-upload.yml`（`publish=true`、`dry_run=false`，run 50945684173）成功——`POST .../submissions/draft/package` 返回 202（这次 `Location` 是文档形状 `.../draft/package/operations/{opId}`），13 秒后上传完成，`POST /submissions` 返回 202，01:33:59Z 打印「已提交 Edge 商店发布」并成功退出。`1.13.0` 现等待审核；`1.12.1` 草稿被替换，无需再手动删除。
 - 2026-12-22 之后 `EDGE_UPLOAD` 曾恢复为 `off`；2026-12-23 重新设为 `on` 并接入 `release.yml` 正式版自动提交。
 - 2026-12-23 上传 `v1.14.0`（手动触发 `edge-upload.yml`，`publish=true`、`dry_run=false`，run 51360503833）：上传返回 HTTP 202，约 31 秒后完成（2,245,922 字节），随后 `POST /submissions` 提交成功并打印「已提交 Edge 商店发布」。`1.14.0` 替换了 `1.13.0` 的待审提交，等待审核；`release.yml` 的自动步骤等待下一次正式版 tag 实际触发。
+- 2026-12-23 正式版 `v1.15.0` 由 `release.yml` 自动提交（Release run 51368244362）：上传 `oj-timer-1.15.0-chrome.zip` 返回 202，约 30 秒后上传完成（2,247,733 字节），随后 `POST /submissions` 失败：`InProgressSubmission`（`Can't publish extension as your extension submission is in progress. Please try again later.`），因 `1.14.0` 仍在审核；`1.15.0` 停在草稿，待 `1.14.0` 审核结束后用 `publish_only` 补发。该 Release run 仅因这一步（当时脚本尚未软处理该错误）失败，GitHub Release、AMO 签名与资产均正常。
 
 ## 踩过的坑
 
 - 测试里用 `spawnSync` 启动上传脚本、同时让假服务器跑在同一个 Node 进程里是行不通的：`spawnSync` 阻塞事件循环，假服务器收不到请求，子进程只能超时（表现是 `status: null` + `ETIMEDOUT`）。改用异步 `spawn` 收集输出即可。
 - Windows 上脚本末尾直接 `process.exit()`，若还有 keep-alive 套接字在收尾，会触发 libuv 断言 `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)` 并以 0xC0000409 退出。改为请求带 `Connection: close` + 设置 `process.exitCode` 让事件循环自然排空。
 - 假服务器的 `Location` 头可以给相对路径，脚本按请求 URL 解析；真实接口返回的是完整 URL，两种都支持。
+- Edge 对「上一提交仍在审核」的发布请求返回 `InProgressSubmission`；上传草稿可能成功但发布被拒，不是脚本或包的问题。脚本已按已知情况以 0 退出并保留草稿；等上一版本审核结束后用 `publish_only` 补发，不要反复上传（同版本号不能二次上传）。

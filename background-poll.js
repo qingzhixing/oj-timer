@@ -72,7 +72,9 @@ async function runPoll(key, force) {
 
   var result;
   try {
-    result = await OJ.Polling.checkPlatform(t, s.settings);
+    /* 同一道题可能挂在别名的比赛号下（如 Div.3 D 与 Div.1 A），检测时一起匹配。 */
+    var pollTimer = Object.assign({}, t, { aliasKeys: aliasEquivalents(key) });
+    result = await OJ.Polling.checkPlatform(pollTimer, s.settings);
   } catch (err) {
     var message = String((err && err.message) || err);
     await withStore(async function (st) {

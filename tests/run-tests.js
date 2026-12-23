@@ -4506,6 +4506,58 @@ async function testVjudgeAlias() {
   ok("用旧 key 删除也能删掉 canonical 计时器",
     staleRemove && staleRemove.ok === true && Object.keys(store.timers).length === 0,
     { res: staleRemove, keys: Object.keys(store.timers) });
+
+  section("跨赛同题：别名出的 AC 也能检测到");
+  Object.keys(routes).forEach(function (k) {
+    if (String(k).indexOf("https://codeforces.com") === 0) delete routes[k];
+  });
+  ctx.aliasState = ctx.aliasNormalize({ map: { "cf:2304D": "cf:2302A" } });
+  ctx.aliasReconciled = true;
+  setSettings({ enabledPlatforms: { codeforces: true }, autoStartByPlatform: autoAll(), cfHandle: "tester" });
+  store.timers = { "cf:2302A": { key: "cf:2302A", platform: "codeforces", pid: "2302A",
+    contestId: "2302", index: "A", nativeId: "2302A", title: "A. Ooowl",
+    status: "paused", elapsedMs: 60000, createdAt: 1000 } };
+  store.history = [];
+  store.deletedHistory = [];
+  store.ui = { current: { key: "cf:2302A", platform: "codeforces", pid: "2302A", title: "A. Ooowl" } };
+  routes["https://codeforces.com/api/user.status"] = {
+    status: "OK",
+    result: [{ id: 403308019, verdict: "OK", creationTimeSeconds: nowSec() + 3,
+      problem: { contestId: 2304, index: "D", name: "Ooowl" } }]
+  };
+  var aliasAc = await send({ type: "poll", key: "cf:2302A", force: true });
+  ok("canonical 计时器能识别到别名题目的 AC", aliasAc.state === "ac", aliasAc);
+  ok("别名题目 AC 记到 canonical key 且保留标题",
+    store.history.length === 1 && store.history[0].key === "cf:2302A" &&
+      store.history[0].title === "A. Ooowl", store.history);
+
+  section("别名页面不覆盖 canonical 标题与题号");
+  store.timers = { "cf:2302A": { key: "cf:2302A", platform: "codeforces", pid: "2302A",
+    contestId: "2302", index: "A", nativeId: "2302A", title: "A. Ooowl",
+    status: "paused", elapsedMs: 60000, createdAt: 1000 } };
+  store.history = [];
+  var variantHello = await send({ type: "hello", problem: { key: "cf:2304D", platform: "codeforces",
+    pid: "2304D", contestId: 2304, index: "D", nativeId: "2304D", title: "D. Ooowl",
+    url: "https://codeforces.com/problemset/problem/2304/D" } });
+  ok("访问别名页面接管计时器但不改 canonical 标题",
+    variantHello && variantHello.key === "cf:2302A" &&
+      store.timers["cf:2302A"].title === "A. Ooowl" &&
+      store.timers["cf:2302A"].pid === "2302A",
+    { res: variantHello, timer: store.timers["cf:2302A"] });
+  ok("当前题沿用 canonical 题号与标题",
+    store.ui && store.ui.current && store.ui.current.pid === "2302A" &&
+      store.ui.current.title === "A. Ooowl", store.ui && store.ui.current);
+
+  store.timers = { "cf:2304D": { key: "cf:2304D", platform: "codeforces", pid: "2304D",
+    contestId: "2304", index: "D", nativeId: "2304D", title: "D. Ooowl",
+    status: "paused", elapsedMs: 30000, createdAt: 2000 } };
+  store.history = [];
+  ctx.aliasReconciled = false;
+  await ctx.aliasReconcile();
+  ok("旧 key 计时器搬入 canonical 后题号和标题也对齐",
+    !!store.timers["cf:2302A"] && !store.timers["cf:2304D"] &&
+      store.timers["cf:2302A"].pid === "2302A" &&
+      store.timers["cf:2302A"].title === "A. Ooowl", store.timers);
 }
 
 function testDocVersionSingleSource() {

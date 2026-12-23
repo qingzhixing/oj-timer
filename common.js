@@ -1097,8 +1097,10 @@ var OJ = (function () {
     t = t.replace(/\s*[-–—]\s*\d{4,6}[A-Za-z][0-9]{0,2}\s*$/i, "");
     t = t.trim();
     var idx = String(index || "").toUpperCase();
-    if (platform === "codeforces" && idx && !new RegExp("^" + idx + "\\.\\s", "i").test(t)) {
-      t = idx + ". " + t;
+    if (platform === "codeforces" && idx) {
+      /* 标签页标题自带题号前缀；别名归一时索引会变（如 2304D -> 2302A），这里统一替换成目标题号。 */
+      var rest = t.replace(/^[A-Za-z][0-9]{0,2}\.\s+/, "");
+      t = idx + ". " + rest;
     }
     return t;
   }

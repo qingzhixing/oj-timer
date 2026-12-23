@@ -36,7 +36,7 @@ function currentInfo(p, tabId, t) {
   return {
     key: p.key,
     platform: p.platform,
-    pid: p.pid,
+    pid: (t && t.pid) || p.pid,
     nativeId: (t && t.nativeId) || p.nativeId || null,
     title: (t && t.title) || p.title || "",
     url: (t && t.url) || p.url || "",
@@ -179,7 +179,8 @@ async function enterProblem(p, tabId, active) {
       }
       t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     } else {
-      if (p.title && p.title !== t.title) t.title = p.title;
+      /* 别名页面（如 2304D 与 2302A）不改 canonical 计时器的标题与题号。 */
+      if (p.title && p.title !== t.title && (p.pid === t.pid || !t.title)) t.title = p.title;
       if (p.url) t.url = p.url;
       if (tabId != null) t.tabId = tabId;
       t.lastSeenAt = Date.now();

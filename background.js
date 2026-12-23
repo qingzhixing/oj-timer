@@ -45,7 +45,10 @@ async function handleMessage(msg, sender) {
   var tabId = sender && sender.tab ? sender.tab.id : null;
   /* vjudge ↔ 源站、Codeforces 跨赛同题统一到同一个 key，之后的读写都走它。 */
   if (msg && typeof msg.key === "string") msg.key = aliasCanonical(msg.key);
-  if (msg && msg.problem && msg.problem.key) msg.problem.key = aliasCanonical(msg.problem.key);
+  if (msg && msg.problem && msg.problem.key) {
+    msg.problem.key = aliasCanonical(msg.problem.key);
+    aliasAlignProblem(msg.problem);
+  }
   switch (msg && msg.type) {
     case "hello": {
       var helloActive = senderIsActive(sender);

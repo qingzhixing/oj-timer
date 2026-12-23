@@ -222,6 +222,50 @@ function aliasTidyTitle(title, platform, pid) {
   return OJ.normalizeProblemTitle(title || "", platform, aliasPidIndex(platform, pid));
 }
 
+/* Codeforces canonical key 里的比赛号与题号（cf:2302A -> 2302 / A）。 */
+function aliasCfMeta(key) {
+  var m = String(key || "").match(/^cf:([0-9]+)([A-Za-z][0-9]{0,2})$/);
+  if (!m) return null;
+  var index = m[2].toUpperCase();
+  return { contestId: m[1], index: index, pid: m[1] + index, nativeId: m[1] + index };
+}
+
+/* 让计时器/题目对象的题号字段与 canonical key 对齐，避免显示 2302A 却带 2304D 的题号。 */
+function aliasAlignTimer(t, key) {
+  if (!t || t.platform !== "codeforces") return false;
+  var meta = aliasCfMeta(key);
+  if (!meta) return false;
+  var changed = false;
+  if (t.pid !== meta.pid) { t.pid = meta.pid; changed = true; }
+  if (String(t.contestId || "") !== meta.contestId) { t.contestId = meta.contestId; changed = true; }
+  if (String(t.index || "").toUpperCase() !== meta.index) { t.index = meta.index; changed = true; }
+  if (t.nativeId !== meta.nativeId) { t.nativeId = meta.nativeId; changed = true; }
+  return changed;
+}
+
+/* 页面/消息里的题目对象在进入存储前先对齐题号与标题。 */
+function aliasAlignProblem(p) {
+  if (!p || !p.key) return false;
+  var changed = aliasAlignTimer(p, p.key);
+  var tidy = aliasTidyTitle(p.title, p.platform, p.pid);
+  if (tidy && tidy !== p.title) { p.title = tidy; changed = true; }
+  return changed;
+}
+
+/* 与 key 表示同一道题的所有 key：canonical key 本身，加上别名表里挂在它名下的旧 key。 */
+function aliasEquivalents(key) {
+  var out = [];
+  function add(k) { if (k && out.indexOf(k) < 0) out.push(k); }
+  add(key);
+  var map = (aliasState && aliasState.map) || {};
+  Object.keys(map).forEach(function (from) {
+    var cur = from, guard = 0;
+    while (map[cur] && guard++ < 8) cur = map[cur];
+    if (cur === key || from === key) add(from);
+  });
+  return out;
+}
+
 /* 把 h.key === from 的记录改挂到 to，并按 acAt 去重（两边都有的记录只留一条）。 */
 function aliasRetagHistory(s, from, to) {
   var seen = {};
@@ -291,6 +335,7 @@ function aliasReconcileInStore(s, map) {
       if (aliasRetagHistory(s, drop, keep)) changed = true;
       changed = true;
     }
+    if (aliasAlignTimer(win, keep)) changed = true;
     var tidy = aliasTidyTitle(win.title, win.platform, win.pid);
     if (tidy && tidy !== win.title) { win.title = tidy; changed = true; }
   });
@@ -301,9 +346,21 @@ function aliasReconcileInStore(s, map) {
     if (tidy && tidy !== h.title) { h.title = tidy; changed = true; }
   });
   if (s.ui && s.ui.current) {
-    var tidyCur = aliasTidyTitle(s.ui.current.title, s.ui.current.platform, s.ui.current.pid);
-    if (tidyCur && tidyCur !== s.ui.current.title) {
-      s.ui.current.title = tidyCur;
+    var cur = s.ui.current;
+    if (cur.platform === "codeforces") {
+      var curMeta = aliasCfMeta(cur.key);
+      if (curMeta && (cur.pid !== curMeta.pid || String(cur.contestId || "") !== curMeta.contestId ||
+          String(cur.index || "").toUpperCase() !== curMeta.index)) {
+        cur.pid = curMeta.pid;
+        cur.contestId = curMeta.contestId;
+        cur.index = curMeta.index;
+        cur.nativeId = curMeta.nativeId;
+        changed = true;
+      }
+    }
+    var tidyCur = aliasTidyTitle(cur.title, cur.platform, cur.pid);
+    if (tidyCur && tidyCur !== cur.title) {
+      cur.title = tidyCur;
       changed = true;
     }
   }

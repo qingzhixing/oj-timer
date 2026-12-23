@@ -70,6 +70,21 @@
     return adapter(t, s);
   }
 
+  /* 同一道题的别名 key（canonical 与挂在它名下的其它比赛题号）都算匹配。 */
+  function cfProblemMatches(t, problem) {
+    var contestId = String(problem.contestId == null ? "" : problem.contestId);
+    var index = String(problem.index == null ? "" : problem.index).toUpperCase();
+    if (!contestId || !index) return false;
+    if (contestId === String(t.contestId) && index === String(t.index || "").toUpperCase()) return true;
+    if (t.pid && String(t.pid).toUpperCase() === (contestId + index)) return true;
+    var keys = t.aliasKeys || [];
+    var want = ("cf:" + contestId + index).toUpperCase();
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i]).toUpperCase() === want) return true;
+    }
+    return false;
+  }
+
   /* Codeforces 官方 API：user.status 取最新 40 条提交，匹配 contestId + index 的 OK。 */
   async function checkCodeforces(t, s) {
     var handle = (s.cfHandle || "").trim();
@@ -83,8 +98,7 @@
     for (var i = 0; i < subs.length; i++) {
       var sub = subs[i];
       if (!sub.problem) continue;
-      if (String(sub.problem.contestId) !== String(t.contestId)) continue;
-      if (String(sub.problem.index || "").toUpperCase() !== String(t.index || "").toUpperCase()) continue;
+      if (!cfProblemMatches(t, sub.problem)) continue;
       if (!sub.creationTimeSeconds) continue;
       var at = sub.creationTimeSeconds * 1000;
       if (at < since) continue;

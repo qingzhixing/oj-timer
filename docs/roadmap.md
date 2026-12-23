@@ -11,6 +11,7 @@
 - Codeforces 跨赛同题别名目前只覆盖「同 `startTimeSeconds` + 题名完全相等」的 Div.1 / Div.2 组合；AtCoder 等其它平台的跨站同题、以及题名翻译或改写造成的差异尚未处理。
 - 标题统一：vjudge 的「题名 - <源站> <题号> - Virtual Judge」由 `normalizeProblemTitle` 剥成源站样式（Codeforces 补 `C. ` 前缀），历史记录与当前题在启动时一并校正。
 - 旧版本留下的重复计时器：后台每次唤醒先 `aliasReconcile`，按「平台 + 题号」合并同题计时器（保留用时最长的一条）、迁移别名 key 并修正标题；查计时器时按别名与题目身份兜底，删除时连同同题的旧 key 一起清掉。
+- 别名题目的 AC 检测：轮询把 canonical key 与别名表里的等价 key 一起匹配，提交挂在任一比赛题号下都记到 canonical 计时器；计时器与当前题的题号、标题按 canonical key 对齐（如 2302A 对应「A. Ooowl」，不会被 2304D 覆盖成「D. Ooowl」）。
 
 ## 其它待办
 

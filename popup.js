@@ -70,10 +70,8 @@
 
   /* 模块函数入口：实现位于 popup-*.js。 */
   function bindTimeEditor() { return OJP.bindTimeEditor.apply(OJP, arguments); }
-  function beginEditTime() { return OJP.beginEditTime.apply(OJP, arguments); }
+  function beginEdit() { return OJP.beginEdit.apply(OJP, arguments); }
   function closeTimeEditor() { return OJP.closeTimeEditor.apply(OJP, arguments); }
-  function saveTimerElapsed() { return OJP.saveTimerElapsed.apply(OJP, arguments); }
-  function saveHistoryElapsed() { return OJP.saveHistoryElapsed.apply(OJP, arguments); }
   function renderStats() { return OJP.renderStats.apply(OJP, arguments); }
   function rememberSyncDraft() { return OJP.rememberSyncDraft.apply(OJP, arguments); }
   function updateSyncOpenButton() { return OJP.updateSyncOpenButton.apply(OJP, arguments); }
@@ -338,27 +336,75 @@
     runTimerSpec(t, spec, options);
   }
 
+  /* 打开统一的「编辑」弹窗：用时 + 题目信息 + 是否同步改绑计时器。 */
+  function openTimerEditor(t, el, timeEditable) {
+    beginEdit({
+      el: el,
+      ms: OJ.elapsedMs(t),
+      timeEditable: !!timeEditable,
+      info: {
+        title: t.title || "",
+        pid: t.displayPid || t.pid || "",
+        platform: t.displayPlatform || t.platform || ""
+      },
+      ratingKey: t.key,
+      save: function (payload) {
+        return send({
+          type: OJ.Msg.EDIT_TIMER,
+          key: t.key,
+          elapsedMs: payload.elapsedMs == null ? OJ.elapsedMs(t) : payload.elapsedMs,
+          info: payload.info,
+          syncProblem: payload.syncProblem
+        });
+      }
+    });
+  }
+
+  function openHistoryEditor(h, el) {
+    beginEdit({
+      el: el,
+      ms: h.durationMs,
+      timeEditable: true,
+      info: {
+        title: h.title || "",
+        pid: h.pid || "",
+        platform: h.platform || ""
+      },
+      ratingKey: h.key,
+      save: function (payload) {
+        return send({
+          type: OJ.Msg.EDIT_HISTORY,
+          key: h.key,
+          acAt: h.acAt,
+          durationMs: payload.elapsedMs,
+          info: payload.info,
+          syncProblem: payload.syncProblem
+        });
+      }
+    });
+  }
+
   function activeRow(t, showPlatform) {
     var row = problemRow("item", t.status, t.key, t.url);
-    var platform = showPlatform ? ((OJ.PLATFORMS[t.platform] || {}).name || t.platform) + " · " : "";
+    var shownPlatform = t.displayPlatform || t.platform;
+    var shownPid = t.displayPid || t.pid;
+    var platform = showPlatform ? ((OJ.PLATFORMS[shownPlatform] || {}).name || shownPlatform) + " · " : "";
     var note = t.lastError ? OJ.i18n.t(" · 检测异常") : "";
-    var subParts = [platform + t.pid, { ratingKey: t.key }, " · " + OJ.Timer.statusText(t) + note];
+    var subParts = [platform + shownPid, { ratingKey: t.key }, " · " + OJ.Timer.statusText(t) + note];
     if (t.lastError) subParts.push("：" + t.lastError);
-    row.appendChild(problemGrow(t.title || t.pid,
-      t.pid + (t.title ? " · " + t.title : ""), subParts, t.lastError || "", t.key));
+    row.appendChild(problemGrow(t.title || shownPid,
+      shownPid + (t.title ? " · " + t.title : ""), subParts, t.lastError || "", t.key));
 
     var dur = durationEl(OJ.elapsedMs(t), t.status);
     var durLine = document.createElement("div");
     durLine.className = "durLine";
     durLine.appendChild(dur);
-    if (t.status !== "idle") {
-      live.push({ key: t.key, el: dur });
-      var editTime = iconBtn("edit", OJ.i18n.t("编辑这条计时的用时"), function () {
-        beginEditTime(dur, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
-      }, "blue");
-      editTime.setAttribute("data-edit-active", t.key);
-      durLine.appendChild(editTime);
-    }
+    if (t.status !== "idle") live.push({ key: t.key, el: dur });
+    var editTime = iconBtn("edit", OJ.i18n.t("编辑这条计时"), function () {
+      openTimerEditor(t, dur, t.status === "running" || t.status === "paused");
+    }, "blue");
+    editTime.setAttribute("data-edit-active", t.key);
+    durLine.appendChild(editTime);
 
     var ops = document.createElement("div");
     ops.className = "ops";
@@ -388,8 +434,8 @@
 
     var ops = document.createElement("div");
     ops.className = "ops";
-    var editBtn = iconBtn("edit", OJ.i18n.t("编辑这条记录的用时"), function () {
-      beginEditTime(dur, h.durationMs, function (ms) { return saveHistoryElapsed(h, ms); });
+    var editBtn = iconBtn("edit", OJ.i18n.t("编辑这条记录"), function () {
+      openHistoryEditor(h, dur);
     }, "blue");
     editBtn.setAttribute("data-edit-history", h.key);
     ops.appendChild(editBtn);
@@ -427,6 +473,8 @@
     setTime(nowEl, t ? OJ.fmtDuration(OJ.elapsedMs(t)) : "--:--", durationColor(status));
     var openEl = $("nowOpen");
     if (openEl) openEl.hidden = !cur.url;
+    var nowEditEl = $("nowEdit");
+    if (nowEditEl) nowEditEl.hidden = !t;
     var editable = !!t && (status === "running" || status === "paused");
     nowEl.classList.toggle("editable", editable);
     nowEl.tabIndex = editable ? 0 : -1;
@@ -977,11 +1025,21 @@
         if (cur && cur.url) ext.tabs.create({ url: cur.url });
       });
     }
+    var editBtn = $("nowEdit");
+    if (editBtn) {
+      editBtn.innerHTML = OJ.Icons.action("edit");
+      editBtn.addEventListener("click", function () {
+        var cur = state.ui && state.ui.current;
+        var t = cur && state.timers[cur.key];
+        if (!t) return;
+        openTimerEditor(t, editBtn, t.status === "running" || t.status === "paused");
+      });
+    }
     function editNow() {
       var cur = state.ui && state.ui.current;
       var t = cur && state.timers[cur.key];
       if (!t || (t.status !== "running" && t.status !== "paused")) return;
-      beginEditTime(clock, OJ.elapsedMs(t), function (ms) { return saveTimerElapsed(t.key, ms); });
+      openTimerEditor(t, clock, true);
     }
     clock.addEventListener("click", editNow);
     clock.addEventListener("keydown", function (event) {

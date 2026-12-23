@@ -35,17 +35,19 @@ function withStore(task) {
 function currentInfo(p, tabId, t) {
   return {
     key: p.key,
-    platform: p.platform,
-    pid: (t && t.pid) || p.pid,
+    platform: (t && t.displayPlatform) || p.platform,
+    pid: (t && t.displayPid) || (t && t.pid) || p.pid,
     nativeId: (t && t.nativeId) || p.nativeId || null,
     title: (t && t.title) || p.title || "",
     url: (t && t.url) || p.url || "",
     tabId: tabId == null ? (t ? t.tabId : null) : tabId,
+    edited: !!(t && (t.titleEdited || t.displayPlatform || t.displayPid)),
     at: Date.now()
   };
 }
 
-/* hello 响应带回 canonical 题目信息，内容脚本据此把本地题号与标题也对齐。 */
+/* hello 响应带回 canonical 题目身份，内容脚本据此对齐本地题号与标题；
+   展示用的 displayPlatform/displayPid 单独回传，不能污染内容脚本识别用的真实平台。 */
 function problemMeta(p, t) {
   return {
     key: p.key,
@@ -55,7 +57,9 @@ function problemMeta(p, t) {
     contestId: (t && t.contestId) || p.contestId || null,
     index: (t && t.index) || p.index || "",
     title: (t && t.title) || p.title || "",
-    url: (t && t.url) || p.url || ""
+    url: (t && t.url) || p.url || "",
+    displayPlatform: (t && t.displayPlatform) || "",
+    displayPid: (t && t.displayPid) || ""
   };
 }
 
@@ -193,8 +197,8 @@ async function enterProblem(p, tabId, active) {
       }
       t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     } else {
-      /* 别名页面（如 2304D 与 2302A）不改 canonical 计时器的标题与题号。 */
-      if (p.title && p.title !== t.title && (p.pid === t.pid || !t.title)) t.title = p.title;
+      /* 别名页面（如 2304D 与 2302A）不改 canonical 计时器的标题与题号；手动编辑过的标题也不再被页面覆盖。 */
+      if (!t.titleEdited && p.title && p.title !== t.title && (p.pid === t.pid || !t.title)) t.title = p.title;
       if (p.url) t.url = p.url;
       if (tabId != null) t.tabId = tabId;
       t.lastSeenAt = Date.now();
@@ -269,39 +273,218 @@ function durationValue(value) {
   return Math.floor(n);
 }
 
-async function editTimer(key, elapsedMs) {
+/* 编辑题目信息：只改 title/display 字段时不改变计时器的真实平台、题号、key 与轮询身份；
+   勾选「同步修改计时器绑定的题目」时才按网站+题号重建 key 并迁移。 */
+function editInfoText(value, max) {
+  return String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function normalizeEditInfo(raw) {
+  if (!raw || typeof raw !== "object") return { ok: true, info: null };
+  var platform = String(raw.platform == null ? "" : raw.platform).trim();
+  var pid = editInfoText(raw.pid, 64);
+  var title = editInfoText(raw.title, 200);
+  if (!platform || !OJ.PLATFORMS[platform]) return { ok: false, error: OJ.i18n.t("未知的网站") };
+  if (!pid) return { ok: false, error: OJ.i18n.t("题号不能为空") };
+  var info = { title: title, pid: pid, platform: platform, hasRating: false, rating: null };
+  if (Object.prototype.hasOwnProperty.call(raw, "rating")) {
+    info.hasRating = true;
+    var value = raw.rating;
+    if (value === null || value === undefined || String(value).trim() === "") {
+      info.rating = null;
+    } else {
+      var n = Number(value);
+      if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > 10000) {
+        return { ok: false, error: OJ.i18n.t("clist 评分必须是 1–10000 的整数") };
+      }
+      info.rating = n;
+    }
+  }
+  return { ok: true, info: info };
+}
+
+function updateHistoryMeta(h, title, platform, pid, url, now) {
+  var sticky = title !== (h.title || "") || platform !== h.platform || pid !== h.pid;
+  h.title = title;
+  h.platform = platform;
+  h.pid = pid;
+  if (url) h.url = url;
+  if (sticky) h.titleEdited = true;
+  h.updatedAt = now;
+}
+
+/* 在已加锁的 store 内应用题目信息修改，返回最终 key 供 clist 搬运。 */
+function applyProblemInfo(s, oldKey, info, syncProblem) {
+  var now = Date.now();
+  var timer = s.timers[oldKey] || null;
+  var histories = s.history || [];
+  var historyUrl = "";
+  for (var hi = 0; hi < histories.length; hi++) {
+    if (histories[hi] && histories[hi].key === oldKey && histories[hi].url) { historyUrl = histories[hi].url; break; }
+  }
+  var cur = s.ui && s.ui.current;
+  var targetKey = oldKey;
+  var derived = null;
+  if (syncProblem) {
+    derived = OJ.deriveProblem(info.platform, info.pid);
+    if (!derived) return { ok: false, error: OJ.i18n.t("题号格式不正确，无法推导题目") };
+    targetKey = aliasCanonical(derived.key) || derived.key;
+    if (targetKey !== oldKey && s.timers[targetKey]) {
+      return { ok: false, error: OJ.i18n.t("目标题目已有计时器") };
+    }
+  }
+  var finalPlatform = derived ? derived.platform : info.platform;
+  var finalPid = derived ? derived.pid : info.pid;
+  var title = info.title;
+  var identityChanged = !!(timer && (targetKey !== oldKey || finalPlatform !== timer.platform || finalPid !== timer.pid));
+  var fallbackUrl = (timer && timer.url) || (cur && cur.key === oldKey && cur.url) || historyUrl || (derived ? derived.url : "");
+  var ratingUrl = derived && (targetKey !== oldKey || identityChanged) ? derived.url : fallbackUrl;
+
+  if (timer) {
+    var sticky = title !== (timer.title || "") || (syncProblem && (finalPlatform !== timer.platform || finalPid !== timer.pid || targetKey !== oldKey));
+    timer.title = title;
+    if (sticky) timer.titleEdited = true;
+    if (syncProblem) {
+      if (targetKey !== oldKey) {
+        delete s.timers[oldKey];
+        s.timers[targetKey] = timer;
+      }
+      timer.key = targetKey;
+      timer.platform = finalPlatform;
+      timer.pid = finalPid;
+      timer.nativeId = derived.nativeId;
+      timer.contestId = derived.contestId;
+      timer.index = derived.index;
+      delete timer.displayPlatform;
+      delete timer.displayPid;
+      if (targetKey !== oldKey || identityChanged) timer.url = derived.url;
+    } else {
+      if (info.platform !== timer.platform) timer.displayPlatform = info.platform;
+      else delete timer.displayPlatform;
+      if (info.pid !== timer.pid) timer.displayPid = info.pid;
+      else delete timer.displayPid;
+    }
+    timer.updatedAt = now;
+  }
+
+  if (syncProblem && targetKey !== oldKey) {
+    var next = [];
+    var have = {};
+    histories.forEach(function (h) { if (h && h.key === targetKey) have[String(h.acAt)] = true; });
+    histories.forEach(function (h) {
+      if (!h) return;
+      if (h.key !== oldKey) { next.push(h); return; }
+      if (have[String(h.acAt)]) return;
+      have[String(h.acAt)] = true;
+      h.key = targetKey;
+      next.push(h);
+    });
+    next.forEach(function (h) {
+      if (h && h.key === targetKey) updateHistoryMeta(h, title, finalPlatform, finalPid, derived.url, now);
+    });
+    s.history = next;
+  } else {
+    var histPlatform = syncProblem ? finalPlatform : info.platform;
+    var histPid = syncProblem ? finalPid : info.pid;
+    var histUrl = syncProblem && derived ? derived.url : "";
+    histories.forEach(function (h) {
+      if (h && h.key === oldKey) updateHistoryMeta(h, title, histPlatform, histPid, histUrl, now);
+    });
+  }
+
+  if (syncProblem && targetKey !== oldKey) {
+    (s.deletedHistory || []).forEach(function (d) { if (d && d.key === oldKey) d.key = targetKey; });
+  }
+  if (cur && (cur.key === oldKey || (syncProblem && cur.key === targetKey))) {
+    var curPlatform = syncProblem ? finalPlatform : info.platform;
+    var curPid = syncProblem ? finalPid : info.pid;
+    var curSticky = title !== (cur.title || "") || curPlatform !== cur.platform || curPid !== cur.pid;
+    if (syncProblem && cur.key === oldKey) cur.key = targetKey;
+    cur.title = title;
+    cur.platform = curPlatform;
+    cur.pid = curPid;
+    if (syncProblem) cur.url = derived.url;
+    if (curSticky) cur.titleEdited = true;
+    cur.edited = true;
+  }
+
+  return {
+    ok: true,
+    key: targetKey,
+    hasRating: info.hasRating,
+    rating: info.rating,
+    ratingUrl: ratingUrl
+  };
+}
+
+async function editTimer(key, elapsedMs, info, syncProblem) {
   if (!key) return { ok: false, error: "bad key" };
   var ms = durationValue(elapsedMs);
   if (ms == null) return { ok: false, error: "bad duration" };
+  var parsed = normalizeEditInfo(info);
+  if (!parsed.ok) return parsed;
+  var ratingOp = null;
   var out = await withStore(function (s) {
     key = resolveTimerKey(s, key);
     var t = s.timers[key];
     if (!t) return { ok: false, error: "timer not found" };
-    if (t.status !== "running" && t.status !== "paused") {
-      return { ok: false, error: "timer not editable" };
+    var timeEditable = t.status === "running" || t.status === "paused";
+    if (!parsed.info && !timeEditable) return { ok: false, error: "timer not editable" };
+    var finalKey = key;
+    if (parsed.info) {
+      var res = applyProblemInfo(s, key, parsed.info, !!syncProblem);
+      if (!res.ok) return res;
+      finalKey = res.key;
+      t = s.timers[finalKey];
+      ratingOp = { oldKey: key, newKey: finalKey, url: res.ratingUrl, hasRating: res.hasRating, rating: res.rating };
     }
-    OJ.Timer.setElapsed(t, ms, Date.now());
-    return { ok: true, timer: clone(t) };
+    if (timeEditable) {
+      OJ.Timer.setElapsed(t, ms, Date.now());
+      t.updatedAt = Date.now();
+    }
+    return { ok: true, key: finalKey, timer: clone(t) };
   });
+  if (out.ok && ratingOp && (ratingOp.oldKey !== ratingOp.newKey || ratingOp.hasRating) && typeof clistApplyEdit === "function") {
+    try { await clistApplyEdit(ratingOp.oldKey, ratingOp.newKey, ratingOp.url, ratingOp.hasRating, ratingOp.rating); } catch (e) { /* 难度缓存失败不影响计时 */ }
+  }
   await updateBadge();
   return out;
 }
 
-async function editHistory(key, acAt, durationMs) {
+async function editHistory(key, acAt, durationMs, info, syncProblem) {
   if (!key) return { ok: false, error: "bad key" };
   var ms = durationValue(durationMs);
   if (ms == null) return { ok: false, error: "bad duration" };
-  return withStore(function (s) {
+  var parsed = normalizeEditInfo(info);
+  if (!parsed.ok) return parsed;
+  var ratingOp = null;
+  var out = await withStore(function (s) {
+    var start = null;
     for (var i = 0; i < s.history.length; i++) {
-      var h = s.history[i];
-      if (h.key === key && Number(h.acAt) === Number(acAt)) {
+      if (s.history[i].key === key && Number(s.history[i].acAt) === Number(acAt)) { start = s.history[i]; break; }
+    }
+    if (!start) return { ok: false, error: "history not found" };
+    var finalKey = key;
+    if (parsed.info) {
+      var res = applyProblemInfo(s, key, parsed.info, !!syncProblem);
+      if (!res.ok) return res;
+      finalKey = res.key;
+      ratingOp = { oldKey: key, newKey: finalKey, url: res.ratingUrl, hasRating: res.hasRating, rating: res.rating };
+    }
+    for (var j = 0; j < s.history.length; j++) {
+      var h = s.history[j];
+      if (h.key === finalKey && Number(h.acAt) === Number(acAt)) {
         h.durationMs = ms;
         h.updatedAt = Date.now();
-        return { ok: true, record: clone(h) };
+        return { ok: true, key: finalKey, record: clone(h) };
       }
     }
     return { ok: false, error: "history not found" };
   });
+  if (out.ok && ratingOp && (ratingOp.oldKey !== ratingOp.newKey || ratingOp.hasRating) && typeof clistApplyEdit === "function") {
+    try { await clistApplyEdit(ratingOp.oldKey, ratingOp.newKey, ratingOp.url, ratingOp.hasRating, ratingOp.rating); } catch (e) { /* 难度缓存失败不影响记录 */ }
+  }
+  return out;
 }
 
 async function removeHistory(key, acAt) {

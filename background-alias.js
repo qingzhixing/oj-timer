@@ -336,16 +336,18 @@ function aliasReconcileInStore(s, map) {
       changed = true;
     }
     if (aliasAlignTimer(win, keep)) changed = true;
-    var tidy = aliasTidyTitle(win.title, win.platform, win.pid);
-    if (tidy && tidy !== win.title) { win.title = tidy; changed = true; }
+    if (!win.titleEdited) {
+      var tidy = aliasTidyTitle(win.title, win.platform, win.pid);
+      if (tidy && tidy !== win.title) { win.title = tidy; changed = true; }
+    }
   });
 
   (s.history || []).forEach(function (h) {
-    if (!h) return;
+    if (!h || h.titleEdited) return;
     var tidy = aliasTidyTitle(h.title, h.platform, h.pid);
     if (tidy && tidy !== h.title) { h.title = tidy; changed = true; }
   });
-  if (s.ui && s.ui.current) {
+  if (s.ui && s.ui.current && !s.ui.current.edited) {
     var cur = s.ui.current;
     if (cur.platform === "codeforces") {
       var curMeta = aliasCfMeta(cur.key);

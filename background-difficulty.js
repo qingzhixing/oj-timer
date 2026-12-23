@@ -369,6 +369,39 @@ function clistWriteCache(item, rating, epoch) {
   });
 }
 
+/* 编辑题目信息 / 改绑 key 时同步 clist 评分缓存：改绑时搬旧条目；
+   用户明确改评分时写入 rated，或写 unrated 阻止 7 天内自动回填（用于清空评分）。 */
+function clistApplyEdit(oldKey, newKey, url, hasRating, rating) {
+  return clistSerialize(function () {
+    return clistReadRaw().then(function (raw) {
+      var ratings = clistNormalizeRatings(raw.clistRatings);
+      var entries = ratings.entries;
+      var changed = false;
+      var moved = null;
+      if (oldKey && newKey && oldKey !== newKey && entries[oldKey]) {
+        moved = entries[oldKey];
+        delete entries[oldKey];
+        changed = true;
+      }
+      if (moved && !entries[newKey]) {
+        entries[newKey] = Object.assign({}, moved, url ? { url: url } : {});
+        changed = true;
+      }
+      if (hasRating) {
+        entries[newKey] = {
+          url: url || (entries[newKey] && entries[newKey].url) || "",
+          rating: rating,
+          status: rating == null ? "unrated" : "rated",
+          fetchedAt: Date.now()
+        };
+        changed = true;
+      }
+      if (!changed) return;
+      return OJ.ext.storage.local.set({ clistRatings: { version: 1, entries: entries } });
+    });
+  });
+}
+
 function clistSyncSnapshot() {
   return clistSerialize(function () {
     return clistReadRaw().then(function (raw) {

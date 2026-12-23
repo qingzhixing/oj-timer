@@ -274,13 +274,17 @@
     els.recordsHead.textContent = "";
     els.recordsList.textContent = "";
     var recs = OJ.problemRecords((state && state.history) || [], problem.key);
+    var cur = state && state.ui && state.ui.current;
+    var curHere = cur && cur.key === problem.key ? cur : null;
+    var shownPlatform = (recs[0] && recs[0].platform) || (curHere && curHere.platform) || problem.platform;
+    var shownPid = (recs[0] && recs[0].pid) || (curHere && curHere.pid) || problem.pid;
     var title = document.createElement("div");
     title.className = "recordsTitle";
-    title.textContent = (recs[0] && recs[0].title) || problem.title || problem.pid || OJ.i18n.t("本题");
+    title.textContent = (recs[0] && recs[0].title) || (curHere && curHere.title) || problem.title || problem.pid || OJ.i18n.t("本题");
     els.recordsHead.appendChild(title);
     var meta = document.createElement("div");
     meta.className = "recordsMeta";
-    meta.textContent = ((OJ.PLATFORMS[problem.platform] || {}).name || problem.platform) + " · " + (problem.pid || "");
+    meta.textContent = ((OJ.PLATFORMS[shownPlatform] || {}).name || shownPlatform) + " · " + (shownPid || "");
     els.recordsHead.appendChild(meta);
     if (!recs.length) {
       var empty = document.createElement("div");
@@ -419,8 +423,8 @@
     openConfirm("reset");
   }
 
-  function platformShort() {
-    var p = OJ.PLATFORMS[problem.platform];
+  function platformShort(platform) {
+    var p = OJ.PLATFORMS[platform || problem.platform];
     return p ? p.short : "?";
   }
 
@@ -450,11 +454,13 @@
     els.time.textContent = timer ? OJ.fmtDuration(OJ.elapsedMs(timer)) : "--:--";
 
     /* 题目与状态不再占胶囊空间，收进悬停提示。 */
+    var tipPlatform = timer ? (timer.displayPlatform || timer.platform || problem.platform) : problem.platform;
+    var tipPid = timer ? (timer.displayPid || timer.pid || problem.pid) : problem.pid;
     var tip = [];
     if (!timer || status === "idle") tip.push(OJ.i18n.t("未开始"));
-    else if (status === "ac") tip.push("AC · " + platformShort() + " " + timer.pid);
+    else if (status === "ac") tip.push("AC · " + platformShort(tipPlatform) + " " + tipPid);
     else if (status === "paused") tip.push(timer.pausedBy === "auto" ? OJ.i18n.t("自动暂停") : OJ.i18n.t("已暂停"));
-    else tip.push(platformShort() + " · " + timer.pid);
+    else tip.push(platformShort(tipPlatform) + " · " + tipPid);
     var name = (timer && timer.title) || problem.title;
     if (name) tip.push(name);
     if (timer && timer.lastError) tip.push(timer.lastError);
@@ -652,7 +658,7 @@
         var timers = changes.timers.newValue || {};
         applyTimer(timers[problem.key] || null);
       }
-      if (changes.history && panelOpen) {
+      if ((changes.timers || changes.history) && panelOpen) {
         OJ.readState().then(function (s) { if (panelOpen) renderRecords(s); }).catch(function () { /* 忽略 */ });
       }
     });

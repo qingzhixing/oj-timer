@@ -1515,6 +1515,149 @@ async function testTimeEditing() {
   ok("editHistory 找不到记录时报错", hmiss.ok === false, hmiss);
 }
 
+async function testProblemInfoEditing() {
+  section("编辑题目信息：展示覆盖与同步改绑");
+  var now = Date.now();
+  store.settings = OJ.mergeSettings();
+  store.timers = {
+    "cf:700A": {
+      key: "cf:700A", platform: "codeforces", pid: "700A", title: "A. Original",
+      url: "https://codeforces.com/problemset/problem/700/A", status: "running",
+      startedAt: now - 4000, accumulatedMs: 1000, createdAt: now - 60000,
+      updatedAt: now - 4000, acAt: null, durationMs: null, pausedBy: null,
+      attempts: 1, manualAc: false, tabId: null, lastSeenAt: now - 4000,
+      lastCheckAt: 0, lastError: null
+    },
+    "cf:700B": {
+      key: "cf:700B", platform: "codeforces", pid: "700B", title: "B. Original",
+      url: "https://codeforces.com/problemset/problem/700/B", status: "ac",
+      startedAt: null, accumulatedMs: 2000, createdAt: now - 70000,
+      updatedAt: now - 1000, acAt: now - 1000, durationMs: 2000, pausedBy: null,
+      attempts: 1, manualAc: true, tabId: null, lastSeenAt: now - 1000,
+      lastCheckAt: 0, lastError: null
+    }
+  };
+  store.history = [{
+    key: "cf:700A", platform: "codeforces", pid: "700A", title: "A. Original",
+    url: "https://codeforces.com/problemset/problem/700/A",
+    durationMs: 1000, acAt: 111, manual: false
+  }];
+  store.ui = { current: { key: "cf:700A", platform: "codeforces", pid: "700A", title: "A. Original" } };
+  store.clistRatings = { version: 1, entries: {
+    "cf:700A": { url: "https://codeforces.com/problemset/problem/700/A", rating: 1200, status: "rated", fetchedAt: 1 }
+  } };
+
+  var plain = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "atcoder", pid: "abc700_a", title: "Custom  Name" }, syncProblem: false });
+  ok("只改题目信息时保留真实 key 与真实平台题号",
+    plain.ok === true && plain.key === "cf:700A" &&
+      plain.timer.platform === "codeforces" && plain.timer.pid === "700A" &&
+      plain.timer.title === "Custom Name" &&
+      plain.timer.displayPlatform === "atcoder" && plain.timer.displayPid === "abc700_a" &&
+      plain.timer.url === "https://codeforces.com/problemset/problem/700/A", plain);
+  ok("展示修改同步到历史与当前题",
+    store.history[0].platform === "atcoder" && store.history[0].pid === "abc700_a" &&
+      store.history[0].title === "Custom Name" &&
+      store.ui.current.key === "cf:700A" && store.ui.current.platform === "atcoder" &&
+      store.ui.current.pid === "abc700_a" && store.ui.current.title === "Custom Name",
+    { history: store.history[0], current: store.ui.current });
+  var plainHello = await send({ type: OJ.Msg.HELLO, problem: {
+    key: "cf:700A", platform: "codeforces", pid: "700A", nativeId: "700A",
+    contestId: "700", index: "A", title: "A. Original",
+    url: "https://codeforces.com/problemset/problem/700/A"
+  } });
+  ok("展示修改不回写 hello 的真实平台与题号",
+    plainHello && plainHello.problem &&
+      plainHello.problem.platform === "codeforces" && plainHello.problem.pid === "700A" &&
+      plainHello.problem.displayPlatform === "atcoder" && plainHello.problem.displayPid === "abc700_a" &&
+      plainHello.problem.title === "Custom Name", plainHello && plainHello.problem);
+
+  var badPlatform = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "nope", pid: "1A", title: "x" } });
+  ok("编辑题目信息拒绝未知网站", badPlatform.ok === false && badPlatform.error === OJ.i18n.t("未知的网站"), badPlatform);
+  var badPid = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "codeforces", pid: "   ", title: "x" } });
+  ok("编辑题目信息拒绝空题号", badPid.ok === false && badPid.error === OJ.i18n.t("题号不能为空"), badPid);
+  var badRating = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "codeforces", pid: "700A", title: "A. Original", rating: 0 } });
+  ok("clist 评分拒绝 0", badRating.ok === false, badRating);
+  var badRating2 = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "codeforces", pid: "700A", title: "A. Original", rating: 1.5 } });
+  ok("clist 评分拒绝小数", badRating2.ok === false, badRating2);
+  var badDerive = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "codeforces", pid: "not-a-pid", title: "x" }, syncProblem: true });
+  ok("同步改绑拒绝无法推导的题号", badDerive.ok === false && badDerive.error === OJ.i18n.t("题号格式不正确，无法推导题目"), badDerive);
+  var conflict = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 9000,
+    info: { platform: "codeforces", pid: "700B", title: "B" }, syncProblem: true });
+  ok("同步改绑拒绝已存在计时器的目标题目",
+    conflict.ok === false && conflict.error === OJ.i18n.t("目标题目已有计时器") &&
+      !!store.timers["cf:700A"] && !!store.timers["cf:700B"], conflict);
+
+  var moved = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700A", elapsedMs: 12000,
+    info: { platform: "codeforces", pid: "800A", title: "A. Moved" }, syncProblem: true });
+  ok("同步改绑迁移计时器到新题号",
+    moved.ok === true && moved.key === "cf:800A" && !store.timers["cf:700A"] &&
+      store.timers["cf:800A"] && store.timers["cf:800A"].key === "cf:800A" &&
+      store.timers["cf:800A"].platform === "codeforces" && store.timers["cf:800A"].pid === "800A" &&
+      store.timers["cf:800A"].title === "A. Moved" &&
+      store.timers["cf:800A"].url === "https://codeforces.com/problemset/problem/800/A" &&
+      store.timers["cf:800A"].accumulatedMs === 12000, moved);
+  ok("同步改绑迁移历史记录",
+    store.history.length === 1 && store.history[0].key === "cf:800A" &&
+      store.history[0].pid === "800A" && store.history[0].title === "A. Moved" &&
+      store.history[0].durationMs === 1000, store.history);
+  ok("同步改绑迁移当前题",
+    store.ui.current.key === "cf:800A" && store.ui.current.pid === "800A" &&
+      store.ui.current.title === "A. Moved", store.ui.current);
+  ok("同步改绑搬运 clist 评分缓存",
+    store.clistRatings.entries["cf:800A"] && store.clistRatings.entries["cf:800A"].rating === 1200 &&
+      !store.clistRatings.entries["cf:700A"], store.clistRatings.entries);
+
+  var rated = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:800A", elapsedMs: 12000,
+    info: { platform: "codeforces", pid: "800A", title: "A. Moved", rating: 1500 }, syncProblem: false });
+  ok("编辑 clist 评分为有效整数",
+    rated.ok === true && store.clistRatings.entries["cf:800A"].rating === 1500 &&
+      store.clistRatings.entries["cf:800A"].status === "rated" &&
+      store.clistRatings.entries["cf:800A"].url === "https://codeforces.com/problemset/problem/800/A", rated);
+  var unrated = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:800A", elapsedMs: 12000,
+    info: { platform: "codeforces", pid: "800A", title: "A. Moved", rating: null }, syncProblem: false });
+  ok("清空 clist 评分",
+    unrated.ok === true && store.clistRatings.entries["cf:800A"].rating == null &&
+      store.clistRatings.entries["cf:800A"].status === "unrated", unrated);
+
+  var acEdit = await send({ type: OJ.Msg.EDIT_TIMER, key: "cf:700B", elapsedMs: 2000,
+    info: { platform: "codeforces", pid: "700B", title: "B. Renamed" }, syncProblem: false });
+  ok("完成态计时器仍可编辑题目信息且不改用时",
+    acEdit.ok === true && acEdit.timer.title === "B. Renamed" &&
+      acEdit.timer.accumulatedMs === 2000 && acEdit.timer.status === "ac", acEdit);
+
+  store.history.push({
+    key: "cf:900A", platform: "codeforces", pid: "900A", title: "A. Hist",
+    url: "https://codeforces.com/problemset/problem/900/A", durationMs: 5000, acAt: 222, manual: true
+  });
+  var histDisplay = await send({ type: OJ.Msg.EDIT_HISTORY, key: "cf:900A", acAt: 222, durationMs: 5500,
+    info: { platform: "luogu", pid: "P900", title: "Hist Edited", rating: 900 }, syncProblem: false });
+  ok("历史记录可单独编辑展示信息、用时与评分",
+    histDisplay.ok === true && histDisplay.key === "cf:900A" &&
+      histDisplay.record.durationMs === 5500 && histDisplay.record.platform === "luogu" &&
+      histDisplay.record.pid === "P900" && histDisplay.record.title === "Hist Edited" &&
+      !store.timers["cf:900A"] && store.clistRatings.entries["cf:900A"] &&
+      store.clistRatings.entries["cf:900A"].rating === 900, histDisplay);
+  var histMoved = await send({ type: OJ.Msg.EDIT_HISTORY, key: "cf:900A", acAt: 222, durationMs: 5600,
+    info: { platform: "codeforces", pid: "901A", title: "A. Hist Moved" }, syncProblem: true });
+  var movedRec = store.history.filter(function (h) { return h.acAt === 222; })[0];
+  ok("历史记录同步改绑迁移 key 与题目信息",
+    histMoved.ok === true && histMoved.key === "cf:901A" && movedRec &&
+      movedRec.key === "cf:901A" && movedRec.platform === "codeforces" &&
+      movedRec.pid === "901A" && movedRec.title === "A. Hist Moved" &&
+      movedRec.url === "https://codeforces.com/problemset/problem/901/A" &&
+      movedRec.durationMs === 5600 && !store.history.some(function (h) { return h.key === "cf:900A"; }),
+    { moved: histMoved, rec: movedRec });
+  ok("历史记录改绑搬运 clist 评分缓存",
+    store.clistRatings.entries["cf:901A"] && store.clistRatings.entries["cf:901A"].rating === 900 &&
+      !store.clistRatings.entries["cf:900A"], store.clistRatings.entries);
+}
+
 async function testBackupImportExport() {
   section("计时数据与设置备份");
   var hasHelpers = typeof OJ.timerBackupSnapshot === "function" &&
@@ -4646,6 +4789,7 @@ function testDocVersionSingleSource() {
   await testActiveTabSync();
   await testWriteChannels();
   await testTimeEditing();
+  await testProblemInfoEditing();
   await testBackupImportExport();
   testSyncResultSummary();
   await testGistSync();

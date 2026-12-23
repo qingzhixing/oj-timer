@@ -769,14 +769,16 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
   flex: 1 1 auto;
   min-width: 0;
 }
-.nowTitleRow .nowOpen {
+.nowTitleRow .nowOpen,
+.nowTitleRow .nowEdit {
   flex: none;
   width: 28px;
   height: 30px;
   --ic-top: 5px;
   --ic-bottom: 9px;
 }
-.nowTitleRow .nowOpen[hidden] { display: none; }
+.nowTitleRow .nowOpen[hidden],
+.nowTitleRow .nowEdit[hidden] { display: none; }
 
 .nowClock.editable { cursor: pointer; }
 .nowClock.editable:hover,
@@ -1680,6 +1682,21 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
   color: #3f4152;
 }
 #timeEditor .modalTitle { text-align: center; }
+#timeEditSection[hidden],
+#editInfoSection[hidden] { display: none; }
+/* 编辑弹窗：题目信息紧凑两列，标题/评分/同步开关占满整行。 */
+.editInfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 8px;
+  margin-top: 9px;
+  text-align: left;
+}
+.editInfoWide { grid-column: 1 / -1; }
+.editInfo .field > span { color: #3f4152; }
+.editInfo .field input[type="text"],
+.editInfo .field select { width: 100%; }
+.editInfo .editSync { margin-top: 1px; }
 .modalText {
   margin: 6px 0 0;
   font-size: 11px;

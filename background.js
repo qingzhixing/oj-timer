@@ -63,8 +63,8 @@ async function handleMessage(msg, sender) {
     case "syncActive": return syncActiveTab();
     case "action": return applyAction(msg.key, msg.action);
     case "removeHistory": return removeHistory(msg.key, msg.acAt);
-    case OJ.Msg.EDIT_TIMER: return editTimer(msg.key, msg.elapsedMs);
-    case OJ.Msg.EDIT_HISTORY: return editHistory(msg.key, msg.acAt, msg.durationMs);
+    case OJ.Msg.EDIT_TIMER: return editTimer(msg.key, msg.elapsedMs, msg.info, msg.syncProblem);
+    case OJ.Msg.EDIT_HISTORY: return editHistory(msg.key, msg.acAt, msg.durationMs, msg.info, msg.syncProblem);
     case "poll": return pollKey(msg.key, !!msg.force);
     case "acFound": return finishAcFound(msg.key);
     case "state": return getTimerState(msg.key);

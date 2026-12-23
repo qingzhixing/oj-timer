@@ -14,7 +14,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 ### 弹窗（`popup.html` 中的 `<script src>`）
 - 顺序：`common.js` → `common-*.js`（字母序）→ `popup.js` → `popup-*.js`（字母序）。
 - [popup.js](../popup.js)：核心状态、当前/记录视图、设置页、标签切换、事件绑定与启动；创建 `window.OJP` 供后续脚本使用。
-- `popup-time-editor.js`、`popup-stats.js`、`popup-sync.js`、`popup-backup.js`、`popup-clist.js`：分别承载时间编辑器、统计、同步、备份与更新及分析数据导出、clist 难度展示与设置模块，挂到 `OJP`。
+- `popup-time-editor.js`、`popup-stats.js`、`popup-sync.js`、`popup-backup.js`、`popup-clist.js`：分别承载「编辑」弹窗（用时滚轮 + 题目名称/题号/网站/clist 评分，可选同步改绑计时器）、统计、同步、备份与更新及分析数据导出、clist 难度展示与设置模块，挂到 `OJP`。
 
 ### 后台（Chrome service worker / Firefox background）
 - 仓库根 `manifest.json` 是 Chrome/Firefox 共用清单：同时声明 `background.service_worker: "background.js"`（Chrome 使用）与 `background.scripts`（Firefox 使用），并保留 Firefox 的 `browser_specific_settings`。`scripts/package.py` 打包时以它为源按目标浏览器剔除对方专用字段：Chrome 包移除 `background.scripts` 与 `browser_specific_settings` 并写入 `version-name.txt` 的完整 `version_name`，Firefox 包移除 `background.service_worker`、`version_name` 与 `minimum_chrome_version`；zip 内清单都叫 `manifest.json`。
@@ -24,7 +24,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 - 顺序：`common.js` → `common-*.js` → `polling.js` → `background-*.js`（字母序）→ `background.js`（最后）。
 - 后台文件共享顶层全局作用域（`ext`、`withStore`、`handleMessage` 等）；`background.js` 只负责引导与注册消息/事件监听，必须最后加载。
 - `background-difficulty.js`：clist 难度的配置与缓存（`clistConfig` / `clistRatings` / `clistRuntime`，只由后台写入）、`clist:*` 消息处理、单飞限速队列与错误退避；凭据与运行态不进入设置、备份、Gist 同步、诊断或分析数据导出。难度缓存条目可经 `clistSyncSnapshot` / `clistSyncMerge` 进入用户主动的 Gist 同步（仅条目，最多 5000 条，较新抓取时间与 rated 优先），也可被弹窗读取用于显示与分析数据导出；`background-sync.js` 负责把缓存并入同步负载。
-- `background-alias.js`：跨赛同题的 key 别名（缓存 `ojAlias`，只由后台写入）。`aliasEnsure` 读取本地缓存（单飞），`aliasCanonical` 同步查表把 `cf:<contest><index>` 换成 canonical key，`aliasResolveGroup(contestId)` 把「同 `startTimeSeconds` + 题名完全相等」的赛事题目配对、canonical 取 contestId 较小的一场，`aliasMergeRecords` 把计时器/历史/当前题改挂到 canonical key（两处计时器保留已用时更长的，历史按 `acAt` 去重）；`aliasCfMeta` / `aliasAlignTimer` / `aliasAlignProblem` 让计时器、当前题与进入存储的题目对象的 `pid` / `contestId` / `index` / `nativeId` 对齐 canonical key，并用 `normalizeProblemTitle` 统一标题；`aliasEquivalents(key)` 返回 canonical key 及别名表里指向它的旧 key，供轮询一起匹配 AC；`aliasReconcile` 在后台每次唤醒时跑一次，按「平台 + 题号」把旧版本遗留的重复计时器合并、迁移别名 key，并用 `OJ.normalizeProblemTitle` 把 vjudge 标题与历史记录统一成源站样式；只查 `codeforces.com/api`，网络失败或题目未公开时不合并。
+- `background-alias.js`：跨赛同题的 key 别名（缓存 `ojAlias`，只由后台写入）。`aliasEnsure` 读取本地缓存（单飞），`aliasCanonical` 同步查表把 `cf:<contest><index>` 换成 canonical key，`aliasResolveGroup(contestId)` 把「同 `startTimeSeconds` + 题名完全相等」的赛事题目配对、canonical 取 contestId 较小的一场，`aliasMergeRecords` 把计时器/历史/当前题改挂到 canonical key（两处计时器保留已用时更长的，历史按 `acAt` 去重）；`aliasCfMeta` / `aliasAlignTimer` / `aliasAlignProblem` 让计时器、当前题与进入存储的题目对象的 `pid` / `contestId` / `index` / `nativeId` 对齐 canonical key，并用 `normalizeProblemTitle` 统一标题；`aliasEquivalents(key)` 返回 canonical key 及别名表里指向它的旧 key，供轮询一起匹配 AC；`aliasReconcile` 在后台每次唤醒时跑一次，按「平台 + 题号」把旧版本遗留的重复计时器合并、迁移别名 key，并用 `OJ.normalizeProblemTitle` 把 vjudge 标题与历史记录统一成源站样式（用户编辑过的标题以 `titleEdited` 保护、不再被覆盖）；只查 `codeforces.com/api`，网络失败或题目未公开时不合并。`background-store.js` 的 `applyProblemInfo` 负责「编辑」弹窗的展示覆盖（`displayPlatform` / `displayPid` / `titleEdited`，不改真实平台与 AC 检测）与同步改绑（按新网站/题号派生 canonical key，迁移计时器、历史与 clist 评分缓存）。
 
 ### 内容脚本（`manifest.json` 的 `content_scripts[].js`）
 - 顺序：`common.js` → `common-*.js`（字母序）→ `content-ui.js` → `content.js`。

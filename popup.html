@@ -36,6 +36,7 @@
             <div class="nowHeading">
               <div class="nowTitleRow">
                 <div class="nowTitle" id="nowTitle"></div>
+                <button class="ic nowEdit" id="nowEdit" type="button" title="编辑题目信息" aria-label="编辑题目信息" data-i18n-title="编辑题目信息" data-i18n-aria-label="编辑题目信息" hidden></button>
                 <button class="ic nowOpen" id="nowOpen" type="button" title="打开题目" aria-label="打开题目" data-i18n-title="打开题目" data-i18n-aria-label="打开题目" hidden></button>
               </div>
               <div class="nowMeta">
@@ -290,7 +291,8 @@
     <div class="modal" id="timeEditor" hidden>
       <div class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="timeEditorTitle">
         <div class="modalBody">
-          <div class="modalTitle" id="timeEditorTitle" data-i18n="编辑用时">编辑用时</div>
+          <div class="modalTitle" id="timeEditorTitle" data-i18n="编辑">编辑</div>
+          <div id="timeEditSection">
           <div class="timeWheels">
             <div class="timeCol">
               <div class="timeDrum">
@@ -326,6 +328,29 @@
               <input class="timeField" id="timeSecond" type="text" inputmode="numeric" maxlength="2"
                 aria-label="秒" data-i18n-aria-label="秒" autocomplete="off" spellcheck="false">
             </div>
+          </div>
+          </div>
+          <div id="editInfoSection" class="editInfo">
+            <div class="field">
+              <span id="editPlatformLabel" data-i18n="网站">网站</span>
+              <select id="editPlatform" aria-labelledby="editPlatformLabel"></select>
+            </div>
+            <div class="field">
+              <span id="editPidLabel" data-i18n="题号">题号</span>
+              <input id="editPid" type="text" maxlength="64" aria-labelledby="editPidLabel" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field editInfoWide">
+              <span id="editTitleLabel" data-i18n="题目名称">题目名称</span>
+              <input id="editTitle" type="text" maxlength="200" aria-labelledby="editTitleLabel" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field editInfoWide">
+              <span id="editRatingLabel" data-i18n="clist 评分">clist 评分</span>
+              <input id="editRating" type="text" inputmode="numeric" maxlength="5" aria-labelledby="editRatingLabel" autocomplete="off" spellcheck="false" placeholder="1–10000，留空清除" data-i18n-placeholder="1–10000，留空清除">
+            </div>
+            <label class="switch editInfoWide editSync">
+              <input type="checkbox" id="editSyncProblem">
+              <span data-i18n="同步修改计时器绑定的题目">同步修改计时器绑定的题目</span>
+            </label>
           </div>
           <p class="timeError" id="timeError" role="alert" hidden></p>
           <div class="modalOps">

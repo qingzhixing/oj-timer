@@ -152,16 +152,22 @@
     });
   }
 
-  function hideTimeError() {
+  function hideEditorError() {
     var el = $("timeError");
     if (el) el.hidden = true;
   }
 
-  function showTimeError() {
+  function hideTimeError() { hideEditorError(); }
+
+  function showEditorError(message) {
     var el = $("timeError");
     if (!el) return;
-    el.textContent = OJ.i18n.t("格式不正确：时、分、秒各输入两位数，上限 99:59:59。");
+    el.textContent = message;
     el.hidden = false;
+  }
+
+  function showTimeError() {
+    showEditorError(OJ.i18n.t("格式不正确：时、分、秒各输入两位数，上限 99:59:59。"));
   }
 
   function syncTimeFields() {
@@ -211,49 +217,160 @@
     moveTimeWheels(parts);
   }
 
-  function closeTimeEditor(commit, ms) {
+  function fillEditPlatforms(selected) {
+    var sel = $("editPlatform");
+    if (!sel) return;
+    var plats = OJ.PLATFORMS || {};
+    var order = (OJP.state.settings && OJP.state.settings.platformOrder) || [];
+    var ids = [];
+    order.forEach(function (id) { if (plats[id] && ids.indexOf(id) < 0) ids.push(id); });
+    Object.keys(plats).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    if (selected && ids.indexOf(selected) < 0) ids.push(selected);
+    sel.textContent = "";
+    ids.forEach(function (id) {
+      var opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = (plats[id] && plats[id].name) || id;
+      sel.appendChild(opt);
+    });
+    sel.value = selected || (ids[0] || "");
+  }
+
+  function setEditorBusy(busy) {
+    var current = OJP.editing;
+    if (current) current.saving = !!busy;
+    var apply = $("timeApply");
+    var cancel = $("timeCancel");
+    if (apply) apply.disabled = !!busy;
+    if (cancel) cancel.disabled = !!busy;
+  }
+
+  function finishEditor(commit, ms) {
     var current = OJP.editing;
     if (!current || current.done) return;
     current.done = true;
     OJP.editing = null;
+    setEditorBusy(false);
     $("timeEditor").hidden = true;
-    hideTimeError();
+    hideEditorError();
     if (timeReturnFocus && document.contains(timeReturnFocus)) timeReturnFocus.focus();
     timeReturnFocus = null;
     if (!commit) {
       if (OJP.pendingRender) { OJP.pendingRender = false; render(); }
       return;
     }
-    if (current.el && document.contains(current.el)) {
+    if (current.el && current.timeEditable && ms != null && document.contains(current.el)) {
       current.el.classList.remove("editing");
       current.el.textContent = OJ.fmtDuration(ms);
     }
-    Promise.resolve(current.save(ms)).catch(function () { load(); });
+    if (OJP.clist && typeof OJP.clist.reloadCache === "function") OJP.clist.reloadCache();
+    load();
   }
 
-  function submitTimeEdit() {
-    var parts = readTimeFields();
-    if (parts.bad) {
-      showTimeError();
-      parts.bad.focus();
-      parts.bad.select();
-      return;
+  function cancelEdit() {
+    var current = OJP.editing;
+    if (!current || current.saving) return;
+    finishEditor(false);
+  }
+
+  function submitEdit() {
+    var current = OJP.editing;
+    if (!current || current.done || current.saving) return;
+    var info = null;
+    if (current.info) {
+      var platform = $("editPlatform").value;
+      var pid = String($("editPid").value || "").replace(/\s+/g, " ").trim();
+      var title = String($("editTitle").value || "").replace(/\s+/g, " ").trim();
+      var ratingRaw = String($("editRating").value || "").trim();
+      if (!platform) return showEditorError(OJ.i18n.t("请选择网站"));
+      if (!pid) return showEditorError(OJ.i18n.t("题号不能为空"));
+      if (!title) return showEditorError(OJ.i18n.t("题目名称不能为空"));
+      info = { platform: platform, pid: pid, title: title };
+      if (ratingRaw !== current.originalRating) {
+        if (ratingRaw === "") {
+          info.rating = null;
+        } else if (!/^\d+$/.test(ratingRaw) || Number(ratingRaw) < 1 || Number(ratingRaw) > 10000) {
+          return showEditorError(OJ.i18n.t("clist 评分必须是 1–10000 的整数"));
+        } else {
+          info.rating = Number(ratingRaw);
+        }
+      }
     }
-    closeTimeEditor(true, timeMs(parts));
+    var elapsed = null;
+    if (current.timeEditable) {
+      var parts = readTimeFields();
+      if (parts.bad) {
+        showTimeError();
+        parts.bad.focus();
+        parts.bad.select();
+        return;
+      }
+      elapsed = timeMs(parts);
+    }
+    var syncEl = $("editSyncProblem");
+    var payload = {
+      elapsedMs: elapsed,
+      info: info,
+      syncProblem: !!(info && syncEl && syncEl.checked)
+    };
+    hideEditorError();
+    setEditorBusy(true);
+    Promise.resolve().then(function () { return current.save(payload); }).then(function (res) {
+      if (OJP.editing !== current) return;
+      setEditorBusy(false);
+      if (!res || res.ok === false) {
+        var message = (res && res.error) || OJ.i18n.t("未知错误");
+        showEditorError(OJ.i18n.t("保存失败：{error}").replace("{error}", message));
+        return;
+      }
+      flash(OJ.i18n.t("已更新"));
+      finishEditor(true, elapsed);
+    }, function () {
+      if (OJP.editing !== current) return;
+      setEditorBusy(false);
+      showEditorError(OJ.i18n.t("保存失败"));
+    });
   }
 
-  function beginEditTime(el, ms, save) {
-    if (OJP.editing || typeof save !== "function") return;
+  function beginEdit(opts) {
+    if (OJP.editing || !opts || typeof opts.save !== "function") return;
     buildTimeWheels();
-    var value = Math.max(0, Math.min(OJ.MAX_DURATION_MS, Math.floor(Number(ms) || 0)));
-    OJP.editing = { el: el || null, save: save, originalMs: value, done: false };
+    var info = opts.info || null;
+    var value = Math.max(0, Math.min(OJ.MAX_DURATION_MS, Math.floor(Number(opts.ms) || 0)));
+    var rating = "";
+    if (info && info.rating != null) rating = String(info.rating);
+    if (info && opts.ratingKey && OJP.clist && typeof OJP.clist.ratingFor === "function") {
+      var found = OJP.clist.ratingFor(opts.ratingKey);
+      if (found != null) rating = String(found);
+    }
+    OJP.editing = {
+      el: opts.el || null,
+      save: opts.save,
+      originalMs: value,
+      timeEditable: opts.timeEditable !== undefined ? !!opts.timeEditable : true,
+      info: info,
+      originalRating: rating,
+      done: false,
+      saving: false
+    };
     timeReturnFocus = document.activeElement;
     var box = $("timeEditor");
-    hideTimeError();
+    hideEditorError();
+    $("timeEditSection").hidden = !OJP.editing.timeEditable;
+    $("editInfoSection").hidden = !info;
+    if (info) {
+      fillEditPlatforms(info.platform || "");
+      $("editPid").value = info.pid || "";
+      $("editTitle").value = info.title || "";
+      $("editRating").value = rating;
+      $("editSyncProblem").checked = false;
+    }
     box.hidden = false;
     timeWheelMute = 0;
-    syncTimeRailSizes();
-    moveTimeWheels(timeParts(value));
+    if (OJP.editing.timeEditable) {
+      syncTimeRailSizes();
+      moveTimeWheels(timeParts(value));
+    }
   }
 
   function bindTimeEditor() {
@@ -262,7 +379,7 @@
       input.addEventListener("input", function () {
         var digits = input.value.replace(/\D/g, "").slice(0, 2);
         if (digits !== input.value) input.value = digits;
-        hideTimeError();
+        hideEditorError();
       });
       input.addEventListener("change", function () {
         var parts = readTimeFields();
@@ -273,40 +390,78 @@
         if (event.key === "Enter") {
           event.preventDefault();
           event.stopPropagation();
-          submitTimeEdit();
+          submitEdit();
         } else if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
-          closeTimeEditor(false);
+          cancelEdit();
         }
       });
     });
-    $("timeApply").addEventListener("click", submitTimeEdit);
-    $("timeCancel").addEventListener("click", function () { closeTimeEditor(false); });
+    ["editPid", "editTitle"].forEach(function (id) {
+      var input = $(id);
+      if (!input) return;
+      input.addEventListener("input", hideEditorError);
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          submitEdit();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelEdit();
+        }
+      });
+    });
+    var ratingInput = $("editRating");
+    if (ratingInput) {
+      ratingInput.addEventListener("input", function () {
+        var digits = ratingInput.value.replace(/\D/g, "").slice(0, 5);
+        if (digits !== ratingInput.value) ratingInput.value = digits;
+        hideEditorError();
+      });
+      ratingInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          submitEdit();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelEdit();
+        }
+      });
+    }
+    var platformSelect = $("editPlatform");
+    if (platformSelect) platformSelect.addEventListener("change", hideEditorError);
+    var syncBox = $("editSyncProblem");
+    if (syncBox) syncBox.addEventListener("change", hideEditorError);
+    $("timeApply").addEventListener("click", submitEdit);
+    $("timeCancel").addEventListener("click", cancelEdit);
     $("timeEditor").addEventListener("click", function (event) {
-      if (event.target === this) closeTimeEditor(false);
+      if (event.target === this) cancelEdit();
     });
   }
 
-  function saveTimerElapsed(key, ms) {
-    return send({ type: OJ.Msg.EDIT_TIMER, key: key, elapsedMs: ms }).then(function (r) {
-      flash(r && r.ok ? OJ.i18n.t("已更新用时") : OJ.i18n.t("保存用时失败"));
-      load();
+  /* 旧接口保留：只改用时的调用方仍可用；弹出前会确认 OJP.editing 空闲。 */
+  function beginEditTime(el, ms, save) {
+    beginEdit({
+      el: el,
+      ms: ms,
+      timeEditable: true,
+      info: null,
+      save: function (payload) { return save(payload.elapsedMs); }
     });
   }
 
-  function saveHistoryElapsed(h, ms) {
-    return send({
-      type: OJ.Msg.EDIT_HISTORY, key: h.key, acAt: h.acAt, durationMs: ms
-    }).then(function (r) {
-      flash(r && r.ok ? OJ.i18n.t("已更新记录用时") : OJ.i18n.t("保存用时失败"));
-      load();
-    });
+  function closeTimeEditor(commit, ms) {
+    if (!commit) { cancelEdit(); return; }
+    finishEditor(true, ms);
   }
 
   OJP.bindTimeEditor = bindTimeEditor;
+  OJP.beginEdit = beginEdit;
   OJP.beginEditTime = beginEditTime;
   OJP.closeTimeEditor = closeTimeEditor;
-  OJP.saveTimerElapsed = saveTimerElapsed;
-  OJP.saveHistoryElapsed = saveHistoryElapsed;
 })();

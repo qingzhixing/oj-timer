@@ -330,12 +330,24 @@
     setInterval(ensureVisible, 10000);
   }
 
+  function ratingFor(key) {
+    var item = clist.entries && clist.entries[key];
+    if (!item || item.status !== "rated" || typeof item.rating !== "number") return null;
+    return item.rating;
+  }
+
+  function reloadCache() {
+    return loadCache();
+  }
+
   OJP.clist = {
     decorateGrow: decorateGrow,
     decorateNow: decorateNow,
     onStateLoaded: onStateLoaded,
     refreshAll: refreshAll,
     ensureVisible: ensureVisible,
+    ratingFor: ratingFor,
+    reloadCache: reloadCache,
     init: init
   };
 

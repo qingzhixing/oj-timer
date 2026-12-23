@@ -747,6 +747,49 @@ var OJ = (function () {
     return null;
   }
 
+  /* 编辑题目信息时按网站与题号重建题目身份；题号只接受纯题号（不带 URL/空格）。
+     返回与 parseProblem 相同的结构；格式不合法或无法形成题目页时返回 null。 */
+  function deriveProblem(platform, pid) {
+    var raw = String(pid == null ? "" : pid).trim();
+    if (!raw) return null;
+    var url = "";
+    var m;
+    if (platform === "codeforces") {
+      m = raw.match(/^(\d{1,6})[\s_-]?([A-Za-z][0-9]{0,2})$/);
+      if (!m) return null;
+      url = "https://codeforces.com/problemset/problem/" + m[1] + "/" + m[2].toUpperCase();
+    } else if (platform === "atcoder") {
+      m = raw.match(/^([A-Za-z0-9]+)_[A-Za-z0-9_]+$/);
+      if (!m) return null;
+      url = "https://atcoder.jp/contests/" + m[1] + "/tasks/" + raw;
+    } else if (platform === "luogu") {
+      if (!/^[A-Za-z0-9_]+$/.test(raw)) return null;
+      url = "https://www.luogu.com.cn/problem/" + raw;
+    } else if (platform === "leetcode") {
+      if (!/^[A-Za-z0-9-]+$/.test(raw)) return null;
+      url = "https://leetcode.com/problems/" + raw.toLowerCase() + "/";
+    } else if (platform === "nowcoder") {
+      m = raw.match(/^(?:NC)?(\d+)([A-Za-z][0-9]{0,2})$/i);
+      if (m) {
+        url = "https://ac.nowcoder.com/acm/contest/" + m[1] + "/" + m[2].toUpperCase();
+      } else {
+        m = raw.match(/^(?:NC)?(\d+)$/i);
+        if (!m) return null;
+        url = "https://ac.nowcoder.com/acm/problem/" + m[1];
+      }
+    } else if (platform === "acwing") {
+      m = raw.match(/^(?:AW)?(\d+)$/i);
+      if (!m) return null;
+      url = "https://www.acwing.com/problem/content/" + m[1] + "/";
+    } else if (platform === "vjudge") {
+      if (!/^[^\s/]+-[^\s/]+$/.test(raw)) return null;
+      url = "https://vjudge.net/problem/" + encodeURIComponent(raw);
+    } else {
+      return null;
+    }
+    return parseProblem(url);
+  }
+
   /** 选出非题目页应继续轮询的当前计时器；仅监听正在计时且原标签页未关闭的当前题。
    * @param {{current?:Object}} ui
    * @param {Object} timers
@@ -1204,6 +1247,7 @@ var OJ = (function () {
     diagnosticsSnapshot: diagnosticsSnapshot,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
+    deriveProblem: deriveProblem,
     difficultyTier: difficultyTier,
     parseClistCredential: parseClistCredential,
     platformFromUrl: platformFromUrl,

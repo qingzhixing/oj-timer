@@ -2,7 +2,7 @@
 
 给后续 agent / 对话的入口：
 
-- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)，当前版本线与商店状态看 [docs/status.md](docs/status.md)。已发布标签不可移动；预发布用 `-rc.N`；版本号只改 `manifest.json`（核心版本）与 `version-name.txt`（含 `-rc.N`），界面徽标、预览页与商店素材都从这两处派生。只修 Bug 时：当前核心版本已发正式版就开下一个 PATCH 的 `-rc.1`，尚未发正式版才继续同一核心版本的 `-rc.N`。加入新功能时开新的 MINOR；新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用。
+- 改版本号、预发布、打标签或发布前，先读 [docs/versioning.md](docs/versioning.md)，当前版本线与商店状态看 [docs/status.md](docs/status.md)。已发布标签不可移动；预发布用 `-rc.N`；版本号只改 `manifest.json`（核心版本）与 `version-name.txt`（含 `-rc.N`），界面徽标、预览页与商店素材都从这两处派生。只修 Bug 时：当前核心版本已发正式版就开下一个 PATCH 的 `-rc.1`，尚未发正式版才继续同一核心版本的 `-rc.N`。加入新功能时开新的 MINOR；新 MINOR 通常从 `-rc.1` 起，但已推送过的 RC 序号不复用。发布新的大版本（MINOR/MAJOR）前，如果上一核心版本只有 RC、尚未发布正式版，先把最后一条 RC 转成正式版（去后缀、更新 `version.json` 并打正式标签），不要带着未转正的 RC 开新版本线。
 - 发布操作和同尺寸版本号被 Git 忽略的坑见 [docs/attempts/release-and-git.md](docs/attempts/release-and-git.md)。
 - 改发布流程、Firefox 签名或 AMO 凭据配置前，先读 [docs/attempts/firefox-signing.md](docs/attempts/firefox-signing.md)；RC 不签名，只有正式版提交 AMO listed（已有版本或尚未公开上架会自动跳过）；后续正式版由 CI 自动提交 listed，若 30 分钟内未返回 xpi，之后用 `.github/workflows/sign-firefox.yml`（`submit=false`）补挂。
 - 提交 Chrome / Edge 商店或改 Edge 自动上传前，先读 [docs/attempts/edge-store.md](docs/attempts/edge-store.md)：Edge 首次上架只能在 Partner Center 手动完成，之后用 `.github/workflows/edge-upload.yml` 手动触发；仓库变量 `EDGE_UPLOAD` 不是 `on` 时脚本一律跳过，`release.yml` 目前不提交 Edge；Edge 只接受清单 `version` **严格高于**线上版本的包（`version_name` 仅展示），所以**不要把 RC 包上传到 Edge**——RC 与正式版共用核心版本时，先传的 RC 会把该版本永久占掉，正式版会被 `SubmissionValidationError` 拒绝。

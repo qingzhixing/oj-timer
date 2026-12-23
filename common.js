@@ -1098,8 +1098,9 @@ var OJ = (function () {
     t = t.trim();
     var idx = String(index || "").toUpperCase();
     if (platform === "codeforces" && idx) {
-      /* 标签页标题自带题号前缀；别名归一时索引会变（如 2304D -> 2302A），这里统一替换成目标题号。 */
-      var rest = t.replace(/^[A-Za-z][0-9]{0,2}\.\s+/, "");
+      /* 标签页标题自带题号前缀；别名归一时索引会变（如 2304D -> 2302A），这里统一替换成目标题号。
+         旧版本可能把源题号前缀叠成「A. D. 题名」，重复前缀一并剥掉。 */
+      var rest = t.replace(/^(?:[A-Za-z][0-9]{0,2}\.\s+)+/, "");
       t = idx + ". " + rest;
     }
     return t;

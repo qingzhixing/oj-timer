@@ -34,6 +34,12 @@
 
   /* background 返回的题目标识可能已被归一化（vjudge ↔ 源站、Codeforces 跨赛同题），以它为准。 */
   function adoptHello(r) {
+    if (r && r.problem && problem) {
+      ["key", "platform", "pid", "nativeId", "contestId", "index", "title", "url"].forEach(function (k) {
+        var v = r.problem[k];
+        if (v != null && v !== "") problem[k] = v;
+      });
+    }
     if (r && r.key && problem && r.key !== problem.key) problem.key = r.key;
     if (r && r.timer) applyTimer(r.timer);
   }

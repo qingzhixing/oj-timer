@@ -4452,6 +4452,10 @@ async function testVjudgeAlias() {
     OJ.normalizeProblemTitle("Restricted Sorting - CodeForces 2188C - Virtual Judge", "codeforces", "C"));
   ok("已带题号的源站标题保持不变",
     OJ.normalizeProblemTitle("C. Restricted Sorting - Codeforces", "codeforces", "C") === "C. Restricted Sorting");
+  ok("旧版本叠出来的重复题号前缀会被收敛",
+    OJ.normalizeProblemTitle("A. D. Ooowl", "codeforces", "A") === "A. Ooowl" &&
+      OJ.normalizeProblemTitle("A. A. Watermelon", "codeforces", "A") === "A. Watermelon",
+    OJ.normalizeProblemTitle("A. D. Ooowl", "codeforces", "A"));
   ok("非 Codeforces 标题不补题号",
     OJ.normalizeProblemTitle("A. Watermelon - AtCoder abc123_a - Virtual Judge", "atcoder", "abc123_a") === "A. Watermelon",
     OJ.normalizeProblemTitle("A. Watermelon - AtCoder abc123_a - Virtual Judge", "atcoder", "abc123_a"));
@@ -4477,7 +4481,6 @@ async function testVjudgeAlias() {
   ok("历史记录改挂并统一标题",
     store.history.length === 1 && store.history[0].key === "cf:2188C" &&
       store.history[0].title === "C. Restricted Sorting", store.history);
-
   setSettings({ enabledPlatforms: { codeforces: true }, autoStartByPlatform: autoAll(), cfHandle: "" });
   ctx.aliasReconciled = true;
   store.timers = { "cf:2188c": { key: "cf:2188c", platform: "codeforces", pid: "2188C",
@@ -4506,6 +4509,22 @@ async function testVjudgeAlias() {
   ok("用旧 key 删除也能删掉 canonical 计时器",
     staleRemove && staleRemove.ok === true && Object.keys(store.timers).length === 0,
     { res: staleRemove, keys: Object.keys(store.timers) });
+
+
+  section("旧版叠前缀错名数据会被修复");
+  ctx.aliasState = ctx.aliasNormalize({ map: { "cf:2304D": "cf:2302A" } });
+  ctx.aliasReconciled = false;
+  store.timers = { "cf:2302A": { key: "cf:2302A", platform: "codeforces", pid: "2302A",
+    contestId: "2302", index: "A", nativeId: "2302A", title: "A. D. Ooowl",
+    status: "paused", elapsedMs: 60000, createdAt: 1 } };
+  store.history = [{ key: "cf:2302A", platform: "codeforces", pid: "2302A",
+    title: "A. D. Ooowl", durationMs: 60000, acAt: 5000, updatedAt: 5000 }];
+  store.deletedHistory = [];
+  store.ui = { current: { key: "cf:2302A", platform: "codeforces", pid: "2302A", title: "A. D. Ooowl" } };
+  await ctx.aliasReconcile();
+  ok("计时器里保存的重复前缀被修掉", store.timers["cf:2302A"].title === "A. Ooowl", store.timers["cf:2302A"]);
+  ok("历史记录里保存的重复前缀被修掉", store.history[0].title === "A. Ooowl", store.history[0]);
+  ok("当前题标题一并修正", store.ui.current.title === "A. Ooowl", store.ui.current);
 
   section("跨赛同题：别名出的 AC 也能检测到");
   Object.keys(routes).forEach(function (k) {
@@ -4544,6 +4563,10 @@ async function testVjudgeAlias() {
       store.timers["cf:2302A"].title === "A. Ooowl" &&
       store.timers["cf:2302A"].pid === "2302A",
     { res: variantHello, timer: store.timers["cf:2302A"] });
+  ok("hello 响应带回 canonical 题目信息供内容脚本对齐",
+    variantHello && variantHello.problem && variantHello.problem.title === "A. Ooowl" &&
+      variantHello.problem.pid === "2302A" && variantHello.problem.index === "A",
+    variantHello && variantHello.problem);
   ok("当前题沿用 canonical 题号与标题",
     store.ui && store.ui.current && store.ui.current.pid === "2302A" &&
       store.ui.current.title === "A. Ooowl", store.ui && store.ui.current);

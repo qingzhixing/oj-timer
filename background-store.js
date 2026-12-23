@@ -45,6 +45,20 @@ function currentInfo(p, tabId, t) {
   };
 }
 
+/* hello 响应带回 canonical 题目信息，内容脚本据此把本地题号与标题也对齐。 */
+function problemMeta(p, t) {
+  return {
+    key: p.key,
+    platform: p.platform,
+    pid: (t && t.pid) || p.pid,
+    nativeId: (t && t.nativeId) || p.nativeId || null,
+    contestId: (t && t.contestId) || p.contestId || null,
+    index: (t && t.index) || p.index || "",
+    title: (t && t.title) || p.title || "",
+    url: (t && t.url) || p.url || ""
+  };
+}
+
 function cleanTabTitle(raw) {
   return OJ.cleanProblemTitle(raw);
 }
@@ -175,7 +189,7 @@ async function enterProblem(p, tabId, active) {
       var done = (s.history || []).some(function (h) { return h && h.key === p.key; });
       if (done || !OJ.autoStartFor(p.platform, s.settings)) {
         if (active !== false) s.ui.current = currentInfo(p, tabId, null);
-        return { key: p.key, timer: null };
+        return { key: p.key, timer: null, problem: problemMeta(p, null) };
       }
       t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     } else {
@@ -188,10 +202,10 @@ async function enterProblem(p, tabId, active) {
       else if (t.status === "running" && !t.startedAt) OJ.Timer.begin(t);
     }
     if (active !== false) s.ui.current = currentInfo(p, tabId, t);
-    return { key: p.key, timer: clone(t) };
+    return { key: p.key, timer: clone(t), problem: problemMeta(p, t) };
   });
   await updateBadge();
-  return { ok: true, key: out.key, timer: out.timer };
+  return { ok: true, key: out.key, timer: out.timer, problem: out.problem };
 }
 
 async function startProblem(p, tabId, active) {

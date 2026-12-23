@@ -4481,6 +4481,8 @@ function testClistUiContracts() {
     !/el\.classList\.add\(tier\)/.test(clistJs) &&
     /diffRatingWrap/.test(clistJs) && /diffRatingWrap/.test(readFile("popup.js")),
     { diffShadows: diffShadows });
+  var statsJs = readFile("popup-stats.js");
+  ok("统计页最近 AC 与明细一样展示 clist 评分", /statsRecentRow[\s\S]*\{ ratingKey: rec\.key \}[\s\S]*rec\.key\)\);/.test(statsJs) && /#statsRecent \.item\[data-key\]/.test(clistJs), { statsRecent: (statsJs.match(/function statsRecentRow[\s\S]*?return row;/) || [""])[0] });
   ok("clist 域名权限与运行文件已登记", Array.isArray(manifest.host_permissions) && manifest.host_permissions.indexOf("https://clist.by/*") >= 0 && manifest.background.scripts.indexOf("background-difficulty.js") >= 0);
   var whitelist = readPackageWhitelist();
   ok("clist 运行脚本进入打包白名单", whitelist.indexOf("background-difficulty.js") >= 0 && whitelist.indexOf("popup-clist.js") >= 0);

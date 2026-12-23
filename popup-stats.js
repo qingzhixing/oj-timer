@@ -189,11 +189,16 @@
   /* 单平台时补一份「最近 AC」，复用记录页的行样式但不带编辑/删除。 */
   function statsRecentRow(rec) {
     var row = problemRow("item hist statsRecentRow", "ac", rec.key, rec.url);
+    var subParts = [
+      (OJ.PLATFORMS[rec.platform] ? OJ.PLATFORMS[rec.platform].name : rec.platform) +
+        (rec.pid ? " · " + rec.pid : ""),
+      { ratingKey: rec.key },
+      " · " + OJ.fmtRel(rec.acAt, Date.now())
+    ];
     row.appendChild(problemGrow(rec.title || rec.pid || rec.key,
       rec.title || "",
-      (OJ.PLATFORMS[rec.platform] ? OJ.PLATFORMS[rec.platform].name : rec.platform) +
-        (rec.pid ? " · " + rec.pid : "") + " · " + OJ.fmtRel(rec.acAt, Date.now()),
-      rec.title || ""));
+      subParts,
+      rec.title || "", rec.key));
     row.appendChild(durationEl(rec.durationMs, "ac"));
     return row;
   }

@@ -81,7 +81,7 @@
   function refreshAll() {
     var cur = state.ui && state.ui.current;
     decorateNow(cur && cur.key);
-    var rows = document.querySelectorAll("#activeList .item[data-key], #histList .item[data-key]");
+    var rows = document.querySelectorAll("#activeList .item[data-key], #histList .item[data-key], #statsRecent .item[data-key]");
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       var key = row.dataset.key;

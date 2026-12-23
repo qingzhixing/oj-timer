@@ -1,8 +1,9 @@
-/* OJ Timer — Codeforces 跨赛同题别名：同一道题出现在拆分的 Div.1 / Div.2（或更多）时，
-   统一成一个 canonical key，让两场比赛里的同一道题共用同一份计时器与 AC 记录。
-   判定依据是同一开始时间的两场比赛里题名完全相等（Div.1 A1 == Div.2 B1 这类平移不固定，
-   不能按题号偏移推断）；canonical 取 contestId 较小的那场。结果缓存在 storage.local，
-   只在遇到没解析过的比赛且确实存在同名题时才写记录、搬计时器。 */
+/* OJ Timer — 跨站/跨赛同题别名：同一道题出现在不同站点或拆分的 Div.1 / Div.2（或更多）时，
+   统一成一个 canonical key，让多处页面共用同一份计时器与 AC 记录。
+   跨站由 vjudge / 洛谷远程题号直接反推源站 key（静态归一）；Codeforces 跨赛则在同一开始时间
+   的比赛里按归一化后的题名配对（Div.1 A1 == Div.2 B1 这类平移不固定，不能按题号偏移推断），
+   canonical 取 contestId 较小的那场。网络解析结果缓存在 storage.local，只在遇到没解析过的
+   比赛且确实存在同名题时才写记录、搬计时器。 */
 /* global OJ */
 
 var ALIAS_STORAGE_KEY = "ojAlias";
@@ -83,10 +84,33 @@ function aliasPersist() {
   return ext.storage.local.set(payload).catch(function () { /* 缓存写失败不影响计时 */ });
 }
 
-/* 同步查询：异步加载完成前的调用按原 key 处理。 */
+/* 不依赖网络别名表的 key 归一：洛谷远程题号反推源站、AtCoder 题号小写、Codeforces 题号索引大写。
+   旧版本保存的 lg:CF1000A / atc:ABC123_A / cf:1000a 即使还没写进别名表也能先归到源站 canonical key。 */
+function aliasStaticTarget(key) {
+  var k = String(key || "");
+  if (!k) return "";
+  if (k.indexOf("lg:") === 0) {
+    var remote = OJ.luoguRemoteProblem ? OJ.luoguRemoteProblem(k.slice(3)) : null;
+    return remote ? remote.key : k;
+  }
+  var cf = k.match(/^cf:([0-9]+)([A-Za-z][0-9]{0,2})$/);
+  if (cf) return "cf:" + cf[1] + cf[2].toUpperCase();
+  if (k.indexOf("atc:") === 0) {
+    var at = k.slice(4).toLowerCase();
+    return at ? "atc:" + at : k;
+  }
+  return k;
+}
+
+/* 同步查询：异步加载完成前的调用按静态归一处理。 */
 function aliasCanonical(key) {
-  if (!aliasState || !key) return key;
-  return (aliasState.map && aliasState.map[key]) || key;
+  if (!key) return key;
+  var cur = aliasStaticTarget(key);
+  var map = aliasState && aliasState.map;
+  if (!map) return cur;
+  var guard = 0;
+  while (map[cur] && guard++ < 8) cur = map[cur];
+  return cur;
 }
 
 function aliasRequest(url, timeoutMs) {
@@ -148,6 +172,17 @@ async function aliasStandings(contestId) {
   return list;
 }
 
+/* 同题配对用的题名键：忽略大小写、空白与标点差异（题名偶有标点或空格改写）。 */
+function aliasNameKey(name) {
+  var s = String(name == null ? "" : name);
+  if (typeof s.normalize === "function") {
+    try { s = s.normalize("NFKC"); } catch (e) { /* 忽略 */ }
+  }
+  s = s.toLowerCase().replace(/\s+/g, " ").trim();
+  s = s.replace(/^[a-z][0-9]{0,2}\.\s+/, "");
+  return s.replace(/[\s.,:;!?\-–—_'"“”‘’()\[\]{}]/g, "");
+}
+
 /* 解析一场已结束比赛：找同开始时间的其它比赛，按题名配对，登记别名。 */
 async function aliasResolveGroup(contestId) {
   var id = String(contestId);
@@ -179,15 +214,17 @@ async function aliasResolveGroup(contestId) {
     var canonByName = {};
     group.forEach(function (cid) {
       (tables[cid] || []).forEach(function (p) {
-        if (p && p.name && !canonByName[p.name]) {
-          canonByName[p.name] = { contestId: cid, index: p.index };
+        var nameKey = p && p.name ? aliasNameKey(p.name) : "";
+        if (nameKey && !canonByName[nameKey]) {
+          canonByName[nameKey] = { contestId: cid, index: p.index };
         }
       });
     });
     var before = JSON.stringify(aliasState.map);
     group.forEach(function (cid) {
       (tables[cid] || []).forEach(function (p) {
-        var canon = p && p.name ? canonByName[p.name] : null;
+        var nameKey = p && p.name ? aliasNameKey(p.name) : "";
+        var canon = nameKey ? canonByName[nameKey] : null;
         if (!canon) return;
         var fromKey = "cf:" + cid + p.index;
         var toKey = "cf:" + canon.contestId + canon.index;
@@ -230,15 +267,39 @@ function aliasCfMeta(key) {
   return { contestId: m[1], index: index, pid: m[1] + index, nativeId: m[1] + index };
 }
 
-/* 让计时器/题目对象的题号字段与 canonical key 对齐，避免显示 2302A 却带 2304D 的题号。 */
+/* AtCoder canonical key 里的题目 id（atc:abc123_a -> pid abc123_a / 比赛 abc123）。 */
+function aliasAtcMeta(key) {
+  var m = String(key || "").match(/^atc:([a-z0-9]+(?:_[a-z0-9]+)*)$/i);
+  if (!m) return null;
+  var pid = m[1].toLowerCase();
+  return {
+    contestId: pid.replace(/_[^_]+$/, ""),
+    index: null,
+    pid: pid,
+    nativeId: pid
+  };
+}
+
+/* 让计时器/题目对象的题号字段与 canonical key 对齐，避免显示 2302A 却带 2304D 的题号；
+   旧 Luogu 远程题记录挂到源站 key 后，平台与题号字段也一起改成源站。 */
 function aliasAlignTimer(t, key) {
-  if (!t || t.platform !== "codeforces") return false;
-  var meta = aliasCfMeta(key);
+  if (!t) return false;
+  var k = String(key || "");
+  var platform = "";
+  var meta = null;
+  if (k.indexOf("cf:") === 0) { platform = "codeforces"; meta = aliasCfMeta(k); }
+  else if (k.indexOf("atc:") === 0) { platform = "atcoder"; meta = aliasAtcMeta(k); }
   if (!meta) return false;
   var changed = false;
+  if (t.platform !== platform) { t.platform = platform; changed = true; }
   if (t.pid !== meta.pid) { t.pid = meta.pid; changed = true; }
-  if (String(t.contestId || "") !== meta.contestId) { t.contestId = meta.contestId; changed = true; }
-  if (String(t.index || "").toUpperCase() !== meta.index) { t.index = meta.index; changed = true; }
+  if (String(t.contestId || "") !== String(meta.contestId || "")) { t.contestId = meta.contestId; changed = true; }
+  if (platform === "codeforces") {
+    if (String(t.index || "").toUpperCase() !== meta.index) { t.index = meta.index; changed = true; }
+  } else if (t.index !== null) {
+    t.index = null;
+    changed = true;
+  }
   if (t.nativeId !== meta.nativeId) { t.nativeId = meta.nativeId; changed = true; }
   return changed;
 }
@@ -304,6 +365,14 @@ function aliasReconcileInStore(s, map) {
     if (tf) {
       var tt = s.timers[to];
       if (!tt || OJ.elapsedMs(tf) > OJ.elapsedMs(tt)) {
+        /* 旧洛谷远程题计时器并到源站 canonical 计时器时保留源站标题/手动编辑，
+           避免翻译标题覆盖已有的 canonical 标题。 */
+        if (tt && tt.titleEdited) {
+          tf.title = tt.title;
+          tf.titleEdited = true;
+        } else if (tt && tt.title && tf.platform === "luogu" && tf.title !== tt.title) {
+          tf.title = tt.title;
+        }
         tf.key = to;
         s.timers[to] = tf;
       }
@@ -349,17 +418,7 @@ function aliasReconcileInStore(s, map) {
   });
   if (s.ui && s.ui.current && !s.ui.current.edited) {
     var cur = s.ui.current;
-    if (cur.platform === "codeforces") {
-      var curMeta = aliasCfMeta(cur.key);
-      if (curMeta && (cur.pid !== curMeta.pid || String(cur.contestId || "") !== curMeta.contestId ||
-          String(cur.index || "").toUpperCase() !== curMeta.index)) {
-        cur.pid = curMeta.pid;
-        cur.contestId = curMeta.contestId;
-        cur.index = curMeta.index;
-        cur.nativeId = curMeta.nativeId;
-        changed = true;
-      }
-    }
+    if (aliasAlignTimer(cur, cur.key)) changed = true;
     var tidyCur = aliasTidyTitle(cur.title, cur.platform, cur.pid);
     if (tidyCur && tidyCur !== cur.title) {
       cur.title = tidyCur;
@@ -369,14 +428,39 @@ function aliasReconcileInStore(s, map) {
   return changed;
 }
 
+/* 扫描存储里还留在旧 key 下的记录（如 lg:CF1000A），把静态归一关系写进别名表，
+   这样 aliasEquivalents 能找回旧记录，下一次 reconcile 会真正搬运。 */
+function aliasExpandStaticAliases(s, map) {
+  var grew = false;
+  function visit(key) {
+    if (!key) return;
+    var to = aliasStaticTarget(key);
+    if (to && to !== key && !map[key]) {
+      map[key] = to;
+      grew = true;
+    }
+  }
+  Object.keys((s && s.timers) || {}).forEach(visit);
+  ((s && s.history) || []).forEach(function (h) { if (h) visit(h.key); });
+  ((s && s.deletedHistory) || []).forEach(function (h) { if (h) visit(h.key); });
+  if (s && s.ui && s.ui.current) visit(s.ui.current.key);
+  return grew;
+}
+
 /* 别名生效后把旧 key 下的计时器与记录搬到 canonical key，避免同一题出现两条。 */
 function aliasMergeRecords() {
-  var map = (aliasState && aliasState.map) || {};
-  if (!Object.keys(map).length) return Promise.resolve(false);
+  if (!aliasState) return Promise.resolve(false);
   var changed = false;
+  var grew = false;
   return withStore(function (s) {
-    changed = aliasReconcileInStore(s, map);
-  }).then(function () { return changed; });
+    aliasState.map = aliasState.map || {};
+    grew = aliasExpandStaticAliases(s, aliasState.map);
+    if (!Object.keys(aliasState.map).length) return;
+    changed = aliasReconcileInStore(s, aliasState.map);
+  }).then(function () {
+    if (!grew) return changed;
+    return aliasPersist().then(function () { return changed; });
+  });
 }
 
 /* 启动后对齐一次：搬别名 key、合并重复计时器、统一标题；之后每条消息都不必再扫。 */
@@ -386,7 +470,9 @@ function aliasReconcile() {
   var changed = false;
   return withStore(function (s) {
     aliasState = aliasState || aliasNormalize(null);
-    changed = aliasReconcileInStore(s, aliasState.map || {});
+    aliasState.map = aliasState.map || {};
+    var grew = aliasExpandStaticAliases(s, aliasState.map);
+    changed = aliasReconcileInStore(s, aliasState.map) || grew;
   }).then(async function () {
     if (changed) {
       try { await aliasPersist(); } catch (e) { /* 缓存写失败不影响计时 */ }

@@ -15,13 +15,13 @@ Automatic timer for Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing, Virt
 
 Open a problem, press Start, and the timer runs. Get Accepted and it stops by itself.
 
-OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing, and Virtual Judge. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result on most platforms. On Luogu, strict anti-bot checks make polling unreliable, and Virtual Judge exposes no public submission query, so you mark AC manually with the Done button. One problem shares a single timer between vjudge and its source site, and a problem that appears in both the Div.1 and Div.2 edition of a Codeforces round is merged into one record. The interface follows the browser language by default: English and Simplified Chinese are bundled, and other languages fall back to English. You can also switch languages manually in Settings; options are shown in their own language.
+OJ Timer adds automatic timing to problem pages on Codeforces, AtCoder, Luogu, LeetCode, Nowcoder, AcWing, and Virtual Judge. It starts when you press Start on a supported problem (auto-start is opt-in per platform), keeps the elapsed time accurate across refreshes, tab switches, and short breaks, then stops when it detects an Accepted submission and saves the result on most platforms. On Luogu, strict anti-bot checks make polling unreliable, and Virtual Judge exposes no public submission query, so you mark AC manually with the Done button. One problem shares a single timer between vjudge, Luogu remote problem pages, and its source site (old records migrate to the source key), and the same problem in the Div.1 and Div.2 editions of a Codeforces round is merged after normalizing titles. The interface follows the browser language by default: English and Simplified Chinese are bundled, and other languages fall back to English. You can also switch languages manually in Settings; options are shown in their own language.
 
 ### Features
 
 - **Automatic timing** — recognizes the current problem and times it on demand; auto-start is opt-in per platform and off by default.
 - **AC detection** — polls submission results, stops the timer on Accepted, writes a record, and shows a local notification.
-- **Shared timers across sites** — vjudge problem URLs are mapped back to the source problem so both pages share one timer; same-named Div.1 / Div.2 problems from one Codeforces round are merged instead of recorded twice.
+- **Shared timers across sites** — vjudge and Luogu remote problem URLs (such as CF1000A and AT_abc123_a) are mapped back to the source problem so every page shares one timer, with old records migrated automatically; problems from both the Div.1 and Div.2 edition of one Codeforces round are merged by normalized title instead of being recorded twice.
 - **Current problem** — a large timer card with the problem, platform, and elapsed time, plus pause, resume, check, finish, reset, and clear actions.
 - **History and stats** — History shows active timers and recent AC records; edit elapsed time or delete records one at a time. Switch to Stats in the History header to summarize AC count, time, daily rhythm, and platform breakdown by OJ or overall.
 - **Timer data backup** — export unfinished timers together with the latest 3000 AC records; download the JSON or copy it straight to the clipboard.
@@ -71,7 +71,7 @@ Time problem-solving sessions on supported competitive-programming sites and sav
 | `clipboardWrite` | Write the backup JSON to the clipboard when the user clicks Copy export. |
 | Codeforces host permissions | Recognize problems, show the in-page pill, and read submission status on Codeforces. |
 | AtCoder host permission | Recognize problems, show the pill, and read submission status on AtCoder. |
-| Luogu host permission | Recognize problems and show the pill on Luogu; no submission polling. AC is marked manually. |
+| Luogu host permission | Recognize problems and show the pill on Luogu; remote CF/AT problems share timers with their source site; Luogu submissions are not polled, and local problems are marked AC manually. |
 | LeetCode host permissions | Recognize problems, show the pill, and read submission status on leetcode.com and leetcode.cn. |
 | Nowcoder host permission | Recognize problems, show the pill, and read submission status on Nowcoder. |
 | AcWing host permissions | Recognize problems, show the pill, and read submission status on AcWing. |

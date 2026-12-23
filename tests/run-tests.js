@@ -277,7 +277,7 @@ async function testParsing() {
     ["https://atcoder.jp/contests/abc350/tasks/abc350_c?lang=ja", "atcoder"],
     ["https://atcoder.jp/contests/abc350/tasks/abc350_c", "atcoder"],
     ["https://www.luogu.com.cn/problem/P1001", "luogu"],
-    ["https://www.luogu.com.cn/problem/CF1900A", "luogu"],
+    ["https://www.luogu.com.cn/problem/CF1900A", "codeforces"],
     ["https://leetcode.com/problems/two-sum/", "leetcode"],
     ["https://leetcode.cn/problems/two-sum/description/", "leetcode"],
     ["https://ac.nowcoder.com/acm/problem/21303", "nowcoder"],
@@ -4728,6 +4728,180 @@ async function testVjudgeAlias() {
       store.timers["cf:2302A"].title === "A. Ooowl", store.timers);
 }
 
+async function testCrossSiteAlias() {
+  section("洛谷远程题页与源站共用题号");
+  var lgCf = OJ.parseProblem("https://www.luogu.com.cn/problem/CF1000A");
+  var cf1000 = OJ.parseProblem("https://codeforces.com/problemset/problem/1000/A");
+  ok("洛谷 CF 远程题反推 Codeforces key",
+    lgCf && lgCf.platform === "codeforces" && lgCf.key === "cf:1000A" &&
+      lgCf.pid === "1000A" && lgCf.contestId === "1000" && lgCf.index === "A" &&
+      lgCf.nativeId === "1000A" && lgCf.host === "luogu" &&
+      lgCf.url === "https://www.luogu.com.cn/problem/CF1000A", lgCf);
+  ok("洛谷 CF 远程题与 Codeforces 原站共用 key", lgCf && cf1000 && lgCf.key === cf1000.key);
+  var lgCfLower = OJ.parseProblem("https://www.luogu.com.cn/problem/cf1000a");
+  ok("洛谷 CF 远程题号大小写不敏感", lgCfLower && lgCfLower.key === "cf:1000A", lgCfLower);
+  var lgAt = OJ.parseProblem("https://www.luogu.com.cn/problem/AT_ABC123_A");
+  var atPage = OJ.parseProblem("https://atcoder.jp/contests/abc123/tasks/abc123_a");
+  ok("洛谷 AtCoder 远程题反推 AtCoder key（题号小写）",
+    lgAt && lgAt.platform === "atcoder" && lgAt.key === "atc:abc123_a" &&
+      lgAt.pid === "abc123_a" && lgAt.contestId === "abc123" && lgAt.host === "luogu", lgAt);
+  ok("洛谷 AtCoder 远程题与 AtCoder 原站共用 key", lgAt && atPage && lgAt.key === atPage.key);
+  var atUpper = OJ.parseProblem("https://atcoder.jp/contests/abc123/tasks/ABC123_A");
+  ok("AtCoder 题号统一小写",
+    atUpper && atUpper.key === "atc:abc123_a" && atUpper.pid === "abc123_a", atUpper);
+  var vjAtUpper = OJ.parseProblem("https://vjudge.net/problem/AtCoder-ABC123_A");
+  ok("vjudge AtCoder 题号统一小写",
+    vjAtUpper && vjAtUpper.key === "atc:abc123_a" && vjAtUpper.pid === "abc123_a", vjAtUpper);
+  var lgLocal = OJ.parseProblem("https://www.luogu.com.cn/problem/P1001");
+  ok("洛谷本地题仍挂在 luogu 平台",
+    lgLocal && lgLocal.platform === "luogu" && lgLocal.key === "lg:P1001" && !lgLocal.host, lgLocal);
+  var lgOther = OJ.parseProblem("https://www.luogu.com.cn/problem/SP1234");
+  ok("未支持的远程题号仍挂在 luogu 平台",
+    lgOther && lgOther.platform === "luogu" && lgOther.key === "lg:SP1234", lgOther);
+
+  section("跨站标题归一");
+  var cfTitle = OJ.normalizeProblemTitle("CF1000A Theatre Square - 洛谷", "codeforces", "A");
+  ok("洛谷 CF 远程题标题剥掉源题号再套索引前缀", cfTitle === "A. Theatre Square", cfTitle);
+  var atTitle = OJ.normalizeProblemTitle("AT_abc123_a A - Something - 洛谷", "atcoder", null);
+  ok("洛谷 AtCoder 远程题标题剥掉源题号", atTitle === "A - Something", atTitle);
+  var plainTitle = OJ.normalizeProblemTitle("Theatre Square", "codeforces", "A");
+  ok("普通 Codeforces 标题仍按索引加前缀", plainTitle === "A. Theatre Square", plainTitle);
+
+  section("洛谷远程题：旧 lg: 记录静态迁移到源站 key");
+  ctx.aliasState = null;
+  ctx.aliasLoading = null;
+  delete store.ojAlias;
+  ok("静态归一：旧 luogu key 直接归到源站 key",
+    ctx.aliasCanonical("lg:CF1000A") === "cf:1000A" &&
+      ctx.aliasCanonical("lg:AT_ABC123_A") === "atc:abc123_a",
+    [ctx.aliasCanonical("lg:CF1000A"), ctx.aliasCanonical("lg:AT_ABC123_A")]);
+  ok("静态归一：cf 索引大写、atc 题号小写",
+    ctx.aliasCanonical("cf:1000a") === "cf:1000A" &&
+      ctx.aliasCanonical("atc:ABC123_A") === "atc:abc123_a");
+  ctx.aliasState = ctx.aliasNormalize({ map: { "cf:6001A": "cf:6002A", "cf:6002A": "cf:6003A" } });
+  ok("别名链解析到最终 canonical", ctx.aliasCanonical("cf:6001A") === "cf:6003A",
+    ctx.aliasCanonical("cf:6001A"));
+
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasReconciled = false;
+  setSettings({ enabledPlatforms: { codeforces: true, atcoder: true }, autoStartByPlatform: autoAll() });
+  store.timers = {
+    "lg:CF1000A": { key: "lg:CF1000A", platform: "luogu", pid: "CF1000A",
+      title: "CF1000A 剧院广场", status: "paused", accumulatedMs: 60000, createdAt: 1,
+      url: "https://www.luogu.com.cn/problem/CF1000A" },
+    "lg:AT_ABC123_A": { key: "lg:AT_ABC123_A", platform: "luogu", pid: "AT_ABC123_A",
+      title: "AT_ABC123_A A - Something", status: "paused", accumulatedMs: 30000, createdAt: 2,
+      url: "https://www.luogu.com.cn/problem/AT_ABC123_A" }
+  };
+  store.history = [{ key: "lg:CF1000A", platform: "luogu", pid: "CF1000A",
+    title: "CF1000A 剧院广场", durationMs: 60000, acAt: 1000, updatedAt: 1000 }];
+  store.deletedHistory = [];
+  store.ui = { current: { key: "lg:AT_ABC123_A", platform: "luogu", pid: "AT_ABC123_A",
+    title: "AT_ABC123_A A - Something" } };
+  await ctx.aliasReconcile();
+  var migratedCf = store.timers["cf:1000A"];
+  ok("旧洛谷 CF 计时器搬到源站 key 并改成源站平台与题号",
+    !!migratedCf && !store.timers["lg:CF1000A"] &&
+      migratedCf.platform === "codeforces" && migratedCf.pid === "1000A" &&
+      migratedCf.contestId === "1000" && migratedCf.index === "A" &&
+      migratedCf.nativeId === "1000A" && migratedCf.title === "A. 剧院广场",
+    migratedCf);
+  var migratedAt = store.timers["atc:abc123_a"];
+  ok("旧洛谷 AtCoder 计时器搬到源站 key 并统一平台字段",
+    !!migratedAt && !store.timers["lg:AT_ABC123_A"] &&
+      migratedAt.platform === "atcoder" && migratedAt.pid === "abc123_a" &&
+      migratedAt.contestId === "abc123" && migratedAt.index === null &&
+      migratedAt.title === "A - Something", migratedAt);
+  ok("旧洛谷历史记录改挂源站 key",
+    store.history.length === 1 && store.history[0].key === "cf:1000A", store.history);
+  ok("旧洛谷当前题改挂源站 key 并对齐题号",
+    store.ui.current.key === "atc:abc123_a" && store.ui.current.platform === "atcoder" &&
+      store.ui.current.pid === "abc123_a", store.ui.current);
+  ok("静态别名关系写进 storage.local",
+    store.ojAlias && store.ojAlias.map &&
+      store.ojAlias.map["lg:CF1000A"] === "cf:1000A" &&
+      store.ojAlias.map["lg:AT_ABC123_A"] === "atc:abc123_a",
+    store.ojAlias && store.ojAlias.map);
+
+  section("洛谷远程题页 hello 与标题保护");
+  Object.keys(routes).forEach(function (k) { delete routes[k]; });
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasReconciled = true;
+  store.timers = { "cf:1000A": { key: "cf:1000A", platform: "codeforces", pid: "1000A",
+    contestId: "1000", index: "A", nativeId: "1000A", title: "A. Theatre Square",
+    status: "paused", elapsedMs: 5000, createdAt: 1 } };
+  store.history = [];
+  store.deletedHistory = [];
+  store.ui = {};
+  var lgMirror = OJ.parseProblem("https://www.luogu.com.cn/problem/CF1000A");
+  lgMirror.title = OJ.normalizeProblemTitle("CF1000A 剧院广场", "codeforces", "A");
+  var mirrorHello = await send({ type: "hello", problem: lgMirror });
+  ok("洛谷远程题 hello 归到源站 key 且不覆盖源站已有标题",
+    mirrorHello && mirrorHello.key === "cf:1000A" &&
+      store.timers["cf:1000A"].title === "A. Theatre Square" &&
+      store.timers["cf:1000A"].platform === "codeforces" &&
+      !store.timers["lg:CF1000A"],
+    { res: mirrorHello, timers: store.timers });
+
+  store.timers = {};
+  store.history = [];
+  var lgAtProblem = OJ.parseProblem("https://www.luogu.com.cn/problem/AT_ABC123_A");
+  lgAtProblem.title = OJ.normalizeProblemTitle("AT_ABC123_A A - Something", "atcoder", null);
+  var atHello = await send({ type: "hello", problem: lgAtProblem });
+  ok("洛谷 AtCoder 远程题 hello 在源站 key 下建计时器",
+    atHello && atHello.key === "atc:abc123_a" &&
+      !!store.timers["atc:abc123_a"] && store.timers["atc:abc123_a"].platform === "atcoder" &&
+      store.timers["atc:abc123_a"].title === "A - Something",
+    { res: atHello, timers: store.timers });
+
+  section("洛谷远程题与源站重复计时器合并");
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasReconciled = false;
+  store.timers = {
+    "lg:CF1000A": { key: "lg:CF1000A", platform: "luogu", pid: "CF1000A",
+      title: "A. 剧院广场", status: "paused", accumulatedMs: 9000, createdAt: 1 },
+    "cf:1000A": { key: "cf:1000A", platform: "codeforces", pid: "1000A",
+      contestId: "1000", index: "A", nativeId: "1000A",
+      title: "A. Theatre Square", status: "paused", accumulatedMs: 3000, createdAt: 2 }
+  };
+  store.history = [];
+  store.deletedHistory = [];
+  store.ui = {};
+  await ctx.aliasReconcile();
+  ok("旧洛谷与源站计时器合并保留用时长的且不覆盖源站标题",
+    Object.keys(store.timers).length === 1 && !!store.timers["cf:1000A"] &&
+      store.timers["cf:1000A"].accumulatedMs === 9000 &&
+      store.timers["cf:1000A"].title === "A. Theatre Square",
+    store.timers);
+
+  section("Codeforces 跨赛同题：题名忽略大小写与标点");
+  Object.keys(routes).forEach(function (k) { delete routes[k]; });
+  routes["https://codeforces.com/api/contest.list"] = { status: "OK", result: [
+    { id: 5001, name: "Round 42 (Div. 1)", startTimeSeconds: 1900000000, phase: "FINISHED" },
+    { id: 5002, name: "Round 42 (Div. 2)", startTimeSeconds: 1900000000, phase: "FINISHED" }
+  ] };
+  routes["https://codeforces.com/api/contest.standings"] = function (url) {
+    if (String(url).indexOf("contestId=5001") >= 0) {
+      return { status: "OK", result: { problems: [
+        { contestId: 5001, index: "A", name: "Shared Task!" },
+        { contestId: 5001, index: "B", name: "Only One" }
+      ] } };
+    }
+    return { status: "OK", result: { problems: [
+      { contestId: 5002, index: "A", name: "shared   task" },
+      { contestId: 5002, index: "C", name: "Another Name" }
+    ] } };
+  };
+  ctx.aliasState = null;
+  ctx.aliasLoading = null;
+  delete store.ojAlias;
+  var merged = await ctx.aliasResolveGroup(5002);
+  ok("题名忽略大小写/空白/标点后配对成功",
+    merged === true && ctx.aliasCanonical("cf:5002A") === "cf:5001A",
+    { merged: merged, got: ctx.aliasCanonical("cf:5002A") });
+  ok("不同题名不会误合并", ctx.aliasCanonical("cf:5002C") === "cf:5002C");
+}
+
 function testDocVersionSingleSource() {
   section("文档版本面：版本号只来自 manifest.json 与 version-name.txt");
   var readText = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
@@ -4823,6 +4997,7 @@ function testDocVersionSingleSource() {
   testRecordLimitNotices();
   testUiCssContracts();
   await testVjudgeAlias();
+  await testCrossSiteAlias();
   testDocVersionSingleSource();
 
   console.log("\n" + (fail === 0 ? "全部通过" : "存在失败") + "：pass=" + pass + " fail=" + fail);

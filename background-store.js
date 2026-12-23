@@ -197,8 +197,12 @@ async function enterProblem(p, tabId, active) {
       }
       t = s.timers[p.key] = OJ.Timer.create(p, tabId, Date.now());
     } else {
-      /* 别名页面（如 2304D 与 2302A）不改 canonical 计时器的标题与题号；手动编辑过的标题也不再被页面覆盖。 */
-      if (!t.titleEdited && p.title && p.title !== t.title && (p.pid === t.pid || !t.title)) t.title = p.title;
+      /* 别名页面（如 2304D 与 2302A）不改 canonical 计时器的标题与题号；镜像站（vjudge / 洛谷远程题页）
+         的标题可能是翻译或改写过的，也不能覆盖已有 canonical 标题；手动编辑过的标题同样不再被页面覆盖。 */
+      var mirrorTitle = p.host === "vjudge" || p.host === "luogu";
+      if (!t.titleEdited && p.title && p.title !== t.title) {
+        if (!t.title || (!mirrorTitle && p.pid === t.pid)) t.title = p.title;
+      }
       if (p.url) t.url = p.url;
       if (tabId != null) t.tabId = tabId;
       t.lastSeenAt = Date.now();

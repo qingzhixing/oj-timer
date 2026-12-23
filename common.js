@@ -577,9 +577,10 @@ var OJ = (function () {
         };
       }
     } else if (platform === "atcoder") {
+      var atPid = nativeId.toLowerCase();
       return {
-        platform: "atcoder", key: "atc:" + nativeId, pid: nativeId,
-        contestId: null, index: null, nativeId: nativeId,
+        platform: "atcoder", key: "atc:" + atPid, pid: atPid,
+        contestId: null, index: null, nativeId: atPid,
         title: "", url: pageUrl, host: "vjudge"
       };
     } else if (platform === "luogu") {
@@ -616,6 +617,40 @@ var OJ = (function () {
     };
   }
 
+  /* 洛谷远程评测题号直接编码了源站与原题号（CF1000A / AT_abc123_a）。能反推源站时复用源站的
+     canonical key，让洛谷远程题页与源站共用同一份计时器；其它远程题号仍挂在 luogu 平台。 */
+  function luoguRemoteProblem(pid) {
+    var raw = String(pid == null ? "" : pid).trim();
+    if (!raw) return null;
+    var cf = raw.match(/^CF(\d{1,6})([A-Za-z][0-9]{0,2})$/i);
+    if (cf) {
+      var contestId = cf[1];
+      var index = cf[2].toUpperCase();
+      var cfPid = contestId + index;
+      return {
+        platform: "codeforces",
+        key: "cf:" + cfPid,
+        pid: cfPid,
+        contestId: contestId,
+        index: index,
+        nativeId: cfPid
+      };
+    }
+    var at = raw.match(/^AT_([A-Za-z0-9]+(?:_[A-Za-z0-9]+)+)$/i);
+    if (at) {
+      var task = at[1].toLowerCase();
+      return {
+        platform: "atcoder",
+        key: "atc:" + task,
+        pid: task,
+        contestId: task.replace(/_[^_]+$/, ""),
+        index: null,
+        nativeId: task
+      };
+    }
+    return null;
+  }
+
   /* 从题目页 URL 解析出统一的题目标识；不是题目页则返回 null。 */
   function parseProblem(rawUrl) {
     var url;
@@ -648,7 +683,7 @@ var OJ = (function () {
     if (platform === "atcoder") {
       m = path.match(/^\/contests\/([^/]+)\/tasks\/([^/]+)\/?$/);
       if (!m) return null;
-      pid = decodeURIComponent(m[2]);
+      pid = decodeURIComponent(m[2]).toLowerCase();
       return {
         platform: "atcoder",
         key: "atc:" + pid,
@@ -665,6 +700,20 @@ var OJ = (function () {
       m = path.match(/^\/problem\/([A-Za-z0-9_]+)\/?$/);
       if (!m) return null;
       pid = m[1];
+      var remote = luoguRemoteProblem(pid);
+      if (remote) {
+        return {
+          platform: remote.platform,
+          key: remote.key,
+          pid: remote.pid,
+          contestId: remote.contestId,
+          index: remote.index,
+          nativeId: remote.nativeId,
+          title: "",
+          url: "https://www.luogu.com.cn/problem/" + pid,
+          host: "luogu"
+        };
+      }
       return {
         platform: "luogu",
         key: "lg:" + pid,
@@ -1139,6 +1188,9 @@ var OJ = (function () {
     t = t.replace(/\s*[-–—]\s*(?:CodeForces|Codeforces|AtCoder|Luogu|NowCoder|AcWing|Gym)\s+[A-Za-z0-9_-]+\s*$/i, "");
     t = t.replace(/\s*[-–—]\s*\d{4,6}[A-Za-z][0-9]{0,2}\s*$/i, "");
     t = t.trim();
+    /* 洛谷远程题页标题常以源题号开头（如「CF1000A Theatre Square」），先剥掉再套源站样式。 */
+    t = t.replace(/^CF\d{1,6}[A-Za-z][0-9]{0,2}\s+/, "");
+    t = t.replace(/^AT_[A-Za-z0-9_]+\s+/, "");
     var idx = String(index || "").toUpperCase();
     if (platform === "codeforces" && idx) {
       /* 标签页标题自带题号前缀；别名归一时索引会变（如 2304D -> 2302A），这里统一替换成目标题号。
@@ -1247,6 +1299,7 @@ var OJ = (function () {
     diagnosticsSnapshot: diagnosticsSnapshot,
     autoStartFor: autoStartFor,
     parseProblem: parseProblem,
+    luoguRemoteProblem: luoguRemoteProblem,
     deriveProblem: deriveProblem,
     difficultyTier: difficultyTier,
     parseClistCredential: parseClistCredential,

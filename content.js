@@ -504,6 +504,9 @@
       if (problem.host === "vjudge") {
         /* vjudge 题页是 JS 渲染的壳，标题常只留在 document.title / og:title 里。 */
         el = document.querySelector(".problem-title") || document.querySelector("h3") || document.querySelector("h2");
+      } else if (problem.host === "luogu") {
+        /* 洛谷远程题页（如 CF1000A / AT_abc123_a）沿用洛谷标题元素，但 key 已归到源站平台。 */
+        el = document.querySelector("header .lfe-h2") || document.querySelector(".lfe-h2") || document.querySelector("h1");
       } else if (problem.platform === "codeforces") {
         el = document.querySelector(".problem-statement .title") || document.querySelector(".problem-statement .header .title");
       } else if (problem.platform === "atcoder") {

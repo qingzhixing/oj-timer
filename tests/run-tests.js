@@ -3049,6 +3049,7 @@ async function testEdgeUploadGuards() {
   var uploadLocation = "";
   // 真实发布接口同样给过无法 GET 的 Location（`/products/{id}/{operationId}`）。
   var publishLocation = "";
+  var failedPublishBody = null;
   var probeStatus = 404;
   var server = http.createServer(function (req, res) {
     // 一次性读完整请求体：子进程上传大包时会分块发送，事件式收集在本测试
@@ -3064,6 +3065,11 @@ async function testEdgeUploadGuards() {
       }
       if (req.method === "GET" && opMatch) {
         var name = opMatch[1];
+        if (name === "publish-operation-id" && failedPublishBody) {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(failedPublishBody));
+          return;
+        }
         if ((operations[name] || 0) > 1) {
           operations[name] -= 1;
           res.writeHead(200, { "Content-Type": "application/json" });
@@ -3252,6 +3258,29 @@ async function testEdgeUploadGuards() {
       uploads[0].path === "/v1/products/product-1/submissions" &&
       /跳过上传，直接提交已有草稿发布/.test(publishOnlyRun.out) &&
       /已提交 Edge 商店发布/.test(publishOnlyRun.out));
+
+    failedPublishBody = {
+      status: "Failed",
+      errorCode: "InProgressSubmission",
+      message: "Can't publish extension as your extension submission is in progress. Please try again later."
+    };
+    uploads.length = 0;
+    var inProgressPublish = await runUploader({ EDGE_UPLOAD: "on" }, [zipPath, "--publish"]);
+    ok("已有提交审核中时保留草稿并按已知情况成功退出",
+      inProgressPublish.code === 0 &&
+      uploads.length === 2 &&
+      uploads[1].kind === "publish" &&
+      /InProgressSubmission/.test(inProgressPublish.out) &&
+      /publish_only/.test(inProgressPublish.out));
+    uploads.length = 0;
+    var inProgressOnly = await runUploader({ EDGE_UPLOAD: "on" }, ["--publish-only"]);
+    ok("--publish-only 遇到已有提交审核中时同样提示草稿待补发",
+      inProgressOnly.code === 0 &&
+      uploads.length === 1 &&
+      uploads[0].kind === "publish" &&
+      /InProgressSubmission/.test(inProgressOnly.out) &&
+      /publish_only/.test(inProgressOnly.out));
+    failedPublishBody = null;
   } finally {
     await new Promise(function (resolve) { server.close(resolve); });
     fs.rmSync(tmp, { recursive: true, force: true });

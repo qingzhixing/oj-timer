@@ -4,8 +4,9 @@
 // Edge has no API for creating a product or editing listing metadata, so this
 // only ever updates an existing product. It also refuses to run unless the
 // repository variable EDGE_UPLOAD is exactly "on": the first submission has to
-// pass manual review, and pushing a new version while a submission is in
-// review withdraws that submission and the version number cannot be reused.
+// pass manual review; while another submission is in review, uploading a draft
+// may succeed but publishing fails with InProgressSubmission (publish the draft
+// later), and a version number cannot be uploaded twice.
 //
 // Environment:
 //   EDGE_API_KEY   required  API key from Partner Center (Publish API page)
@@ -24,7 +25,7 @@
 // The API version is selected by the credentials, not by the path: v1.1 keeps
 // the /v1/products/... routes and authenticates with ApiKey + X-ClientID.
 //
-// Exit codes: 0 done or intentionally skipped, 1 failure, 2 usage error.
+// Exit codes: 0 done, intentionally skipped, or blocked by an in-review submission, 1 failure, 2 usage error.
 import { readFileSync } from "node:fs";
 
 const API_BASE = (process.env.EDGE_API_BASE || "https://api.addons.microsoftedge.microsoft.com").replace(/\/+$/, "");
@@ -92,6 +93,17 @@ function describeBody(body) {
   if (typeof body === "string") return body.slice(0, 400);
   if (body.message) return String(body.message);
   return JSON.stringify(body).slice(0, 400);
+}
+
+function isInProgressSubmission(body) {
+  if (!body) return false;
+  if (typeof body === "object" && body.errorCode === "InProgressSubmission") return true;
+  const message = typeof body === "string" ? body : String(body.message || "");
+  return /extension submission is in progress/i.test(message);
+}
+
+function inProgressNotice() {
+  return "Edge 仍有提交在审核中，本次未发布（InProgressSubmission）；草稿已保留，待当前提交审核结束后用 edge-upload.yml 的 publish_only 补发";
 }
 
 async function readBody(response) {
@@ -168,6 +180,9 @@ async function pollOperation(url, headers, options) {
     const status = (body && typeof body === "object" ? body.status : "") || "";
     if (status === "Succeeded") return body;
     if (status === "Failed") {
+      if (opts.softInProgressSubmission && isInProgressSubmission(body)) {
+        finish(0, inProgressNotice());
+      }
       fail("操作失败：" + describeBody(body) + "（原始响应：" + JSON.stringify(body).slice(0, 2000) + "）");
     }
     if (Date.now() + pollMs() > deadline) {
@@ -204,6 +219,9 @@ async function publishSubmission(url, headers) {
     fail("发布失败：HTTP 410 " + describeBody(body) + "（凭据仍绑定已停用的 v1 接口，请重新生成 API key）");
   }
   if (!response.ok) {
+    if (isInProgressSubmission(body)) {
+      finish(0, inProgressNotice());
+    }
     fail("发布失败：HTTP " + response.status + " " + describeBody(body));
   }
   const operationUrlValue = operationUrl(response.headers.get("location"), url, url + "/operations/");
@@ -290,7 +308,7 @@ async function main() {
   if (publishOnly) {
     console.log("跳过上传，直接提交已有草稿发布");
     const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
-    await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS });
+    await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS, softInProgressSubmission: true });
     console.log("已提交 Edge 商店发布");
     return 0;
   }
@@ -318,7 +336,7 @@ async function main() {
   }
 
   const publishOpUrl = await publishSubmission(API_BASE + basePath + "/submissions", headers);
-  await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS });
+  await pollOperation(publishOpUrl, headers, { unresolvedGraceMs: UNRESOLVED_GRACE_MS, softInProgressSubmission: true });
   console.log("已提交 Edge 商店发布");
   return 0;
 }

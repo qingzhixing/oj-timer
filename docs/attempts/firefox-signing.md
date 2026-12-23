@@ -114,6 +114,7 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.
 - 已验证（v1.12.0，2026-12-20）：Release run 50625727483 成功（3m7s，非 prerelease），AMO listed 自动提交成功、1.12.0 已公开上架并附 `oj-timer-1.12.0-firefox.xpi`（2,260,998 B，97 个条目，含 5 个 `META-INF/` 签名条目）；CI run 50625473760 成功。
 - 已验证（v1.13.0，2026-12-22）：Release run 50944331814 成功（非 prerelease），AMO listed 自动提交在 6 分钟内返回已签名 xpi（2,270,382 B，sha256 `dff4bd08…`，98 个条目）。
 - 已验证（v1.13.1，2026-12-23）：Release run 51330362854 成功（非 prerelease，由 `release/1.13.1` 分支补发），AMO listed 自动提交在 4 分钟内返回已签名 xpi（2,271,589 B，sha256 `7297bedb…`，98 个条目，含 `META-INF/`）；CI run 51330352057 成功。
+- 已验证（v1.14.0，2026-12-23）：Release run 51344070985 成功（非 prerelease），AMO listed 自动提交在 3 分钟内返回已签名 xpi（2,277,663 B，sha256 `788e9600…`，98 个条目，含 `META-INF/`）；CI run 51343906038 成功。
 
 ## 下次不要
 

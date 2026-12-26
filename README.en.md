@@ -36,7 +36,7 @@
 
 OJ Timer is a cross-browser extension (Chrome / Edge / Firefox) that times problem pages on **Codeforces**, **AtCoder**, **Luogu**, **LeetCode**, **Nowcoder**, **AcWing**, and **Virtual Judge**. It starts manually by default; on most platforms it detects Accepted and stops automatically, saving the elapsed time per problem. On Luogu and Virtual Judge you mark AC manually. Refreshing, switching tabs, or briefly leaving the page does not lose time; one problem shares a single timer between vjudge and its source site.
 
-Release notes are on [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases).
+Release notes are on [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases); see [CHANGELOG.md](CHANGELOG.md) for stable-release highlights.
 
 The interface follows your browser language by default: English and Simplified Chinese are bundled, and other languages fall back to English. You can also switch languages manually in Settings; options are shown in their own language.
 
@@ -81,6 +81,8 @@ Problem pages also show a floating pill with pause/resume, check, finish, reset,
 | [Virtual Judge](https://vjudge.net) | /problem/CodeForces-1000A, /problem/HDU-1000 | No account; mark AC manually with Finish |
 
 Accounts are only used to read submission records on the corresponding platform. Without an account you can still time manually, pause, finish, and edit elapsed time; AC detection is just unavailable.
+
+Platform entries, problem identities, account requirements, AC detection details, and cross-site alias rules are documented in [Supported platforms](docs/platforms.md).
 
 ## Install
 
@@ -154,7 +156,7 @@ Runtime script structure, loading order, and all entry points that must stay in 
 
 ## Contributing
 
-Issues and pull requests are welcome. For bugs, include the browser version, extension version, problem URL, and reproduction steps. Please open an issue before changing code.
+Issues and pull requests are welcome. For bugs, include the browser version, extension version, problem URL, and reproduction steps. Please open an issue before changing code. See [CONTRIBUTING.md](CONTRIBUTING.md) for development details and verification commands.
 
 ## Acknowledgements
 

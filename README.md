@@ -36,7 +36,7 @@
 
 OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codeforces**、**AtCoder**、**洛谷**、**LeetCode**、**牛客**、**AcWing** 和 **Virtual Judge** 的题目页提供计时：默认进入题目后手动开始，多数平台检测到 AC 后自动停止并记录用时（洛谷与 vjudge 改为手动标记 AC）。刷新、切标签页或暂时离开题目页都不会丢时间；同一道题在 vjudge 与源站之间共用同一份计时。
 
-版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases)。界面默认跟随浏览器语言（内置简体中文与英文，其他语言回退英文），也可在设置页手动切换语言，选项以母语名称显示。
+版本更新见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases) 与 [CHANGELOG.md](CHANGELOG.md)。界面默认跟随浏览器语言（内置简体中文与英文，其他语言回退英文），也可在设置页手动切换语言，选项以母语名称显示。
 
 ## 功能
 
@@ -80,6 +80,8 @@ OJ Timer 是一个跨浏览器扩展（Chrome / Edge / Firefox），为 **Codefo
 | [Virtual Judge](https://vjudge.net)  | /problem/CodeForces-1000A、/problem/HDU-1000             | 无需账号；用「完成」手动标记 AC    |
 
 账号只用于读取对应平台的提交记录。未填写账号时仍可手动计时、暂停、完成和编辑用时/题目信息，只是不能自动检测 AC。
+
+各平台的题目入口、题目身份、账号要求、自动检测方式与跨站别名规则见 [平台支持清单](docs/platforms.md)。
 
 ## 安装
 
@@ -153,7 +155,7 @@ OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时�
 
 ## 贡献
 
-欢迎 Issue 和 Pull Request。报 Bug 时请附浏览器版本、扩展版本、题目 URL 与复现步骤；改代码前建议先开 Issue 说明问题。
+欢迎 Issue 和 Pull Request。报 Bug 时请附浏览器版本、扩展版本、题目 URL 与复现步骤；改代码前建议先开 Issue 说明问题。更多开发细节与提交前验证命令见 [CONTRIBUTING.md](CONTRIBUTING.md)；正式版变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 致谢
 

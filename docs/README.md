@@ -1,6 +1,6 @@
 # 文档索引
 
-本目录存放开发文档、界面截图和“尝试过但失败”的记录。根目录 [README](../README.md) 只保留用户向说明。
+本目录存放开发文档、界面截图和“尝试过但失败”的记录。根目录 [README](../README.md) 只保留用户向说明；[CONTRIBUTING](../CONTRIBUTING.md) 记录开发与贡献流程，[CHANGELOG](../CHANGELOG.md) 只记正式版变化。
 
 ## 发布
 
@@ -27,6 +27,7 @@
 
 - [语义化版本管理](versioning.md)：MAJOR/MINOR/PATCH 的判断、预发布与正式版、版本面清单、发布检查表。改版本号或打标签前先读。
 - [架构与脚本加载约定](architecture.md)：无构建步骤的经典脚本结构、加载顺序与所有必须同步的入口。
+- [平台支持清单](platforms.md)：各平台题目入口、题目身份、账号要求、AC 检测方式与新增平台同步清单。
 - 国际化：运行期文案统一走 `common-i18n.js` 的 `OJ.i18n`（中文原文作键，英文词典在 `common-i18n.js`），清单名称/描述走 `_locales`；英文商店文案与素材见 `store/listing-en.md` 与 `store/assets/en/`，英文说明见 [README.en.md](../README.en.md)。
 
 ## 待开发（已记录，暂缓）

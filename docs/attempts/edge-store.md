@@ -1,13 +1,13 @@
 # Edge 商店与自动提交
 
 > 记录 Microsoft Edge Add-ons 的上架流程、Publish API v1.1 的实测行为，以及本仓库的防误触发开关。
-> 最后核对：2026-12-23；代码基线：`manifest.json` 1.15.0。
+> 最后核对：2026-12-27；代码基线：`manifest.json` 1.15.1。
 
 ## 现状
 
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 审核已通过。之后新版本由工作流提交；同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`，现等待审核。`1.15.0` 的包已于同日由 `release.yml` 自动上传为草稿，但发布时因 `1.14.0` 仍审核中返回 `InProgressSubmission`，`1.15.0` 尚未发布；待 `1.14.0` 审核结束后用 `edge-upload.yml` 的 `publish_only` 补发。
+- 审核已通过。之后新版本由工作流提交；同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`。`1.15.0` 的包已于同日由 `release.yml` 自动上传为草稿，但发布时因 `1.14.0` 仍审核中返回 `InProgressSubmission`，`1.15.0` 尚未发布。2026-12-27 查询公开商店产品接口确认线上版本为 `1.14.0`，即 `1.14.0` 已审核通过并公开；`1.15.0` 草稿具备补发条件，待用 `edge-upload.yml` 的 `publish_only` 补发。
 - 2026-12-23 起 `EDGE_UPLOAD` 为 `on`，`release.yml` 在正式版创建 GitHub Release 后自动提交 Edge（RC 跳过）。
 - 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
@@ -63,6 +63,7 @@
 - 2026-12-22 之后 `EDGE_UPLOAD` 曾恢复为 `off`；2026-12-23 重新设为 `on` 并接入 `release.yml` 正式版自动提交。
 - 2026-12-23 上传 `v1.14.0`（手动触发 `edge-upload.yml`，`publish=true`、`dry_run=false`，run 51360503833）：上传返回 HTTP 202，约 31 秒后完成（2,245,922 字节），随后 `POST /submissions` 提交成功并打印「已提交 Edge 商店发布」。`1.14.0` 替换了 `1.13.0` 的待审提交，等待审核；`release.yml` 的自动步骤等待下一次正式版 tag 实际触发。
 - 2026-12-23 正式版 `v1.15.0` 由 `release.yml` 自动提交（Release run 51368244362）：上传 `oj-timer-1.15.0-chrome.zip` 返回 202，约 30 秒后上传完成（2,247,733 字节），随后 `POST /submissions` 失败：`InProgressSubmission`（`Can't publish extension as your extension submission is in progress. Please try again later.`），因 `1.14.0` 仍在审核；`1.15.0` 停在草稿，待 `1.14.0` 审核结束后用 `publish_only` 补发。该 Release run 仅因这一步（当时脚本尚未软处理该错误）失败，GitHub Release、AMO 签名与资产均正常。
+- 2026-12-27 查询公开商店产品接口 `https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/ojpeplhicfonpfpmonacomedlehckbae`（从 GitHub Actions runner 访问；本机直连被重置）：返回 `HTTP 200`、`version: 1.14.0`、`storeProductId: 0RDCKDDXQMK6`，说明 `1.14.0` 已审核通过并公开；`1.15.0` 仍为草稿，可用 `publish_only` 补发。
 
 ## 踩过的坑
 

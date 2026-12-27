@@ -2517,6 +2517,102 @@ async function testSyncDropsTimerAcceptedElsewhere() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testGistSyncAliasCleanup() {
+  section("跨设备同步：远端别名计时器并入本地已完成题");
+  var doneA = {
+    key: "cf:2187A", platform: "codeforces", pid: "2187A", contestId: "2187",
+    index: "A", nativeId: "2187A", title: "A. Restricted Sorting", status: "ac",
+    accumulatedMs: 5540000, durationMs: 5540000, acAt: 5550000, createdAt: 1000, updatedAt: 5550000
+  };
+  var doneHistory = {
+    key: "cf:2187A", platform: "codeforces", pid: "2187A",
+    title: "A. Restricted Sorting", durationMs: 5540000, acAt: 5550000, updatedAt: 5550000
+  };
+  var aliasStore = {
+    v: 1, listAt: 0, contests: {}, probs: {},
+    map: { "cf:2188C": "cf:2187A" }
+  };
+  var remoteC = {
+    key: "cf:2188C", platform: "codeforces", pid: "2188C",
+    title: "C. Restricted Sorting", status: "paused", accumulatedMs: 3200000,
+    createdAt: 900, updatedAt: 900
+  };
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 2, current: "cf:2188C",
+    timers: [remoteC], history: [], deletedHistory: []
+  };
+  var calls = [];
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+
+  /* 绕过消息入口直接跑自动同步，模拟闹钟在 aliasState 尚未加载时唤醒。 */
+  ctx.aliasState = null;
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = false;
+  store = {
+    settings: { autoSyncMinutes: 15 }, history: [doneHistory],
+    timers: { "cf:2187A": doneA },
+    ui: { current: { key: "cf:2187A", platform: "codeforces", pid: "2187A", title: "A. Restricted Sorting" } },
+    sync: Object.assign({}, deepCopy(OJ.SYNC_DEFAULTS), { gistId: "g1" }),
+    syncToken: "tok", deletedHistory: [], ojAlias: deepCopy(aliasStore)
+  };
+  calls.length = 0;
+  var auto = await ctx.autoGistSync();
+  ok("自动同步在未加载别名表时也能加载并完成", auto && auto.ok === true, auto);
+  ok("远端别名计时器并入本地已完成题后不再残留",
+    !store.timers["cf:2188C"] && store.timers["cf:2187A"] &&
+    store.timers["cf:2187A"].status === "ac" && store.timers["cf:2187A"].accumulatedMs === 5540000,
+    store.timers);
+  ok("别名合并统计与最终进行中数量正确",
+    auto && auto.timersRemoved === 1 && auto.timerCount === 0, auto);
+  ok("别名远端当前题不会覆盖本地已完成题",
+    store.ui.current && store.ui.current.key === "cf:2187A" && auto.currentApplied === false,
+    { current: store.ui.current, currentApplied: auto && auto.currentApplied });
+  var patch = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var content = patch && JSON.parse(patch.body).files["oj-timer-sync.json"].content;
+  ok("回写内容不再包含别名计时器",
+    content && content.indexOf("cf:2188C") === -1 && content.indexOf("cf:2187A") !== -1,
+    content && content.slice(0, 200));
+  ok("同步后别名表已加载并标记为已对齐",
+    ctx.aliasCanonical("cf:2188C") === "cf:2187A" && ctx.aliasReconciled === true,
+    { canonical: ctx.aliasCanonical("cf:2188C"), reconciled: ctx.aliasReconciled });
+
+  section("跨设备同步：别名计时器不会在已 AC 的历史下复活");
+  ctx.aliasState = null;
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = false;
+  store = {
+    settings: { autoSyncMinutes: 15 }, history: [deepCopy(doneHistory)], timers: {},
+    ui: {}, sync: Object.assign({}, deepCopy(OJ.SYNC_DEFAULTS), { gistId: "g1" }),
+    syncToken: "tok", deletedHistory: [], ojAlias: deepCopy(aliasStore)
+  };
+  calls.length = 0;
+  var revived = await ctx.autoGistSync();
+  ok("别名计时器在本地 AC 之后被清理",
+    revived && revived.ok === true && Object.keys(store.timers).length === 0,
+    { result: revived, timers: store.timers });
+  ok("清理统计报告该别名计时器",
+    revived && revived.timersRemoved === 1 && revived.timerCount === 0, revived);
+  ok("历史记录保持 canonical key",
+    store.history.length === 1 && store.history[0].key === "cf:2187A", store.history);
+
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = false;
+  delete store.ojAlias;
+  delete routes["https://api.github.com/gists"];
+}
+
 async function testDeletedHistorySync() {
   section("跨设备同步：删除 AC 后不会被远端历史复活");
   var base = { platform: "codeforces", pid: "2000A", title: "Gone", url: "https://codeforces.com/problemset/problem/2000/A" };
@@ -3660,6 +3756,8 @@ function testRecordLimitNotices() {
   ok("容量提示与归档按钮横向并排",
     /\.capRow \{ display: flex; gap: 6px; align-items: center; \}/.test(popupCss) &&
     /\.capRow \.btn \{[^}]*flex: 0 0 auto/.test(popupCss));
+  ok("容量行 hidden 时真正隐藏归档按钮",
+    /\.capRow\[hidden\] \{ display: none; \}/.test(popupCss));
   var i18n = readFile("common-i18n.js");
   ok("容量与同步提示文案有英文",
     /本机已存 \{n\} 条 AC 记录，已超过同步与备份保留上限 \{limit\} 条/.test(i18n) &&
@@ -5009,6 +5107,7 @@ function testDocVersionSingleSource() {
   await testAutoSyncAlarm();
   await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();
+  await testGistSyncAliasCleanup();
   await testDeletedHistorySync();
   await testGistSettingsSync();
   await testPollConcurrency();

@@ -22,6 +22,7 @@
 - payload 字段：app = "OJ Timer"、kind = "sync"、version = 3、appVersion、exportedAt、current、timers、history、deletedHistory、settings、settingsUpdatedAt。`settings` 由 sanitizeSettings 白名单生成，不含 Token、Gist ID/地址或同步状态；`settingsUpdatedAt` 取本地 sync 状态中的设置修改时间。JSON 以紧凑形式写入 Gist，以控制体积。
 - timers：最多 20 条 running/paused 快照，字段含 key/platform/pid/nativeId/contestId/index/title/url/status/elapsedMs/createdAt/updatedAt/pausedBy/attempts/manualAc。current 为当前计时器 key 或 null，仅当它在快照里。
 - 计时器合并：保留本地全部计时器；远端新增项以 paused 导入（startedAt=null、tabId=null、pausedBy="sync"）；同 key 本地为 running/ac 时跳过；本地为 paused/idle 时，远端原始 updatedAt 更新才替换。远端 current 只在本地当前题没有 running/paused 计时器时接管。
+- 同题别名：自动同步不经过后台消息入口，合并前也要确保加载别名表；合入远端计时器/历史后先扩展静态别名并执行别名对齐（迁移 key、按题号合并重复计时器、统一标题），用归一后的 current 匹配本地状态，再做“已 AC 清理”；否则另一台设备上的别名计时器会与本地已完成计时器并存，表现为题目已完成却仍在“正在解题”中，点完成也没有反应。同步产生的别名变化要写回 `storage.local` 并标记已对齐。
 - 历史合并：按 key + acAt 匹配；重复项取 updatedAt 较新者；结果按 acAt 倒序并截到 3000 条。损坏记录计入 historyInvalid，不阻断同步。
 - 删除传播：删除 AC 时同时写本地墓碑 `deletedHistory`（key、acAt、deletedAt），并随 Gist 同步；合并时同 key + acAt 的墓碑 `deletedAt >= 记录 updatedAt` 就删除记录，记录更新更晚则丢弃墓碑。墓碑按 key + acAt 去重取最新，最多 1000 条。重新产生同记录或导入备份恢复该记录时清掉墓碑。
 - 同步结果的“新增/更新”只统计墓碑过滤后仍保留的记录：删除后首次同步把被删记录计入“删除 N 条 AC”，不会同时误报“新增 1 条 AC”。
@@ -54,3 +55,4 @@
 - 不要接受公开 Gist；记录里可能有 OJ 用户名。
 - 不要把远端计时器原样恢复成 running 或带上 tabId；跨设备自动继续计时会造成两端同时走表，统一转 paused 是刻意选择。
 - 不要在删除 AC 时只改本地 history 不写墓碑；同步合并是并集，远端没有墓碑就会把记录带回来。
+- 不要在 Gist 合并后跳过别名对齐和 `reconcileSyncTimersWithHistory`；自动同步不走 handleMessage，必须自己确保别名表已加载。

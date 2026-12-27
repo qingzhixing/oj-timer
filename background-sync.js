@@ -239,6 +239,8 @@ async function syncExistingGist(token, gistId) {
   }
   var remote;
   try { remote = parseGistPayload(gist); } catch (e) { return syncFailure(e); }
+  /* 自动同步不经过消息入口，合并前先确保别名表已加载。 */
+  try { await aliasEnsure(); } catch (e) { /* 别名不可用时仍按原 key 合并 */ }
 
   var merged;
   var mergedBudget = null;
@@ -257,10 +259,19 @@ async function syncExistingGist(token, gistId) {
       s.history = historyMerge.history;
       s.deletedHistory = historyMerge.deletedHistory;
       var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now);
-      var reconciled = OJ.reconcileSyncTimersWithHistory(timerMerge.timers, s.history);
+      s.timers = timerMerge.timers;
+      var mergedTimerCount = Object.keys(s.timers).length;
+      /* 合并进来的远端旧 key 也要按别名表搬走、合并，避免同一题残留两条。 */
+      aliasState = aliasState || aliasNormalize(null);
+      aliasState.map = aliasState.map || {};
+      var aliasGrew = aliasExpandStaticAliases(s, aliasState.map);
+      var aliasChanged = aliasReconcileInStore(s, aliasState.map) || aliasGrew;
+      var aliasRemoved = Math.max(0, mergedTimerCount - Object.keys(s.timers).length);
+      var reconciled = OJ.reconcileSyncTimersWithHistory(s.timers, s.history);
       s.timers = reconciled.timers;
       var currentApplied = false;
-      var remoteCurrent = typeof remote.current === "string" ? remote.current : "";
+      var rawCurrent = typeof remote.current === "string" ? remote.current : "";
+      var remoteCurrent = rawCurrent ? aliasCanonical(rawCurrent) : "";
       var cur = s.ui && s.ui.current;
       var curTimer = cur && s.timers[cur.key];
       var localActive = !!(curTimer && (curTimer.status === "running" || curTimer.status === "paused"));
@@ -273,6 +284,7 @@ async function syncExistingGist(token, gistId) {
       var clistMerge = await clistSyncMerge(remote.clistRatings);
       return {
         payload: buildSyncPayload(s, clistMerge.ratings),
+        aliasChanged: aliasChanged,
         stats: {
           historyAdded: historyMerge.added,
           historyUpdated: historyMerge.updated,
@@ -285,7 +297,7 @@ async function syncExistingGist(token, gistId) {
           timersUpdated: timerMerge.updated,
           timersSkipped: timerMerge.skipped,
           timersInvalid: timerMerge.invalid,
-          timersRemoved: reconciled.removed,
+          timersRemoved: aliasRemoved + reconciled.removed,
           timerCount: reconciled.count,
           clistAdded: clistMerge.added,
           clistUpdated: clistMerge.updated,
@@ -300,6 +312,10 @@ async function syncExistingGist(token, gistId) {
   } catch (e) {
     return syncFailure(e);
   }
+  if (merged.aliasChanged) {
+    try { await aliasPersist(); } catch (e) { /* 缓存写失败不影响同步 */ }
+  }
+  aliasReconciled = true;
 
   mergedBudget = gistBudgetOf(merged.payload);
 

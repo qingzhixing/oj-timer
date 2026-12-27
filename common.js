@@ -46,11 +46,12 @@ var OJ = (function () {
   };
 
   /* 跨设备同步配置。Token 单独存放，不进入任何界面快照或备份。 */
-  var SYNC_VERSION = 3;
+  var SYNC_VERSION = 4;
   var SYNC_FILE = "oj-timer-sync.json";
   var SYNC_HISTORY_LIMIT = 3000;
   var SYNC_TIMER_LIMIT = 20;
   var SYNC_DELETED_LIMIT = 1000;
+  var SYNC_TIMER_TOMB_LIMIT = 200;
   var SYNC_DEFAULTS = {
     gistId: "",
     gistUrl: "",
@@ -68,6 +69,7 @@ var OJ = (function () {
     timers: {},
     history: [],
     deletedHistory: [],
+    deletedTimers: [],
     settings: DEFAULT_SETTINGS,
     ui: {},
     sync: SYNC_DEFAULTS
@@ -126,6 +128,7 @@ var OJ = (function () {
         timers: st.timers && typeof st.timers === "object" ? st.timers : {},
         history: Array.isArray(st.history) ? st.history : [],
         deletedHistory: Array.isArray(st.deletedHistory) ? st.deletedHistory : [],
+        deletedTimers: Array.isArray(st.deletedTimers) ? st.deletedTimers : [],
         settings: settings,
         ui: st.ui && typeof st.ui === "object" ? st.ui : {},
         sync: mergeSyncConfig(st.sync)
@@ -1329,6 +1332,7 @@ var OJ = (function () {
     SYNC_HISTORY_LIMIT: SYNC_HISTORY_LIMIT,
     SYNC_TIMER_LIMIT: SYNC_TIMER_LIMIT,
     SYNC_DELETED_LIMIT: SYNC_DELETED_LIMIT,
+    SYNC_TIMER_TOMB_LIMIT: SYNC_TIMER_TOMB_LIMIT,
     GIST_BUDGET_BYTES: GIST_BUDGET_BYTES,
     localHistoryLimit: localHistoryLimit,
     gistPayloadBytes: gistPayloadBytes,

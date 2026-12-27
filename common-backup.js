@@ -7,6 +7,7 @@
   var SYNC_HISTORY_LIMIT = OJ.SYNC_HISTORY_LIMIT;
   var SYNC_TIMER_LIMIT = OJ.SYNC_TIMER_LIMIT;
   var SYNC_DELETED_LIMIT = OJ.SYNC_DELETED_LIMIT;
+  var SYNC_TIMER_TOMB_LIMIT = OJ.SYNC_TIMER_TOMB_LIMIT;
   var SYNC_CLIST_LIMIT = 5000;
   var mergeSettings = OJ.mergeSettings;
   var PLATFORMS = OJ.PLATFORMS;
@@ -564,49 +565,185 @@
     };
   }
 
-  /** 合并同步计时器：本地运行中/已完成的不被覆盖；远端较新的暂停快照才更新。 */
-  function mergeSyncTimers(localTimers, remoteTimers, now) {
-    now = now == null ? Date.now() : now;
+  function normalizeSyncTimerTombstone(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var key = backupText(raw.key, 200);
+    var deletedAt = Math.floor(backupNumber(raw.deletedAt, 0));
+    if (!key || !backupSafeKey(key) || deletedAt <= 0) return null;
+    return { key: key, deletedAt: deletedAt };
+  }
+
+  /** 合并两端的计时器删除墓碑：同一个 key 保留删除时间最晚的一条。 */
+  function mergeSyncTimerTombstones(localDeleted, remoteDeleted) {
+    var out = [];
+    var index = Object.create(null);
+    var invalid = 0;
+    [localDeleted, remoteDeleted].forEach(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (raw) {
+        var d = normalizeSyncTimerTombstone(raw);
+        if (!d) { invalid++; return; }
+        if (index[d.key] != null) {
+          if (d.deletedAt > out[index[d.key]].deletedAt) out[index[d.key]] = d;
+          return;
+        }
+        index[d.key] = out.length;
+        out.push(d);
+      });
+    });
+    out.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    if (out.length > SYNC_TIMER_TOMB_LIMIT) out.length = SYNC_TIMER_TOMB_LIMIT;
+    return { tombstones: out, invalid: invalid };
+  }
+
+  /** 墓碑优先于更旧的活动计时器；墓碑之后重新开始的计时器获胜并清掉旧墓碑。 */
+  function applySyncTimerTombstones(timers, tombstones) {
     var out = {};
+    Object.keys(timers || {}).forEach(function (k) {
+      if (timers[k] && typeof timers[k] === "object") out[k] = timers[k];
+    });
+    var tombByKey = Object.create(null);
+    (Array.isArray(tombstones) ? tombstones : []).forEach(function (raw) {
+      var d = normalizeSyncTimerTombstone(raw);
+      if (!d) return;
+      if (!tombByKey[d.key] || d.deletedAt > tombByKey[d.key].deletedAt) tombByKey[d.key] = d;
+    });
+    var removed = 0;
+    Object.keys(out).forEach(function (k) {
+      var t = out[k];
+      if (!t || !isSyncTimerActive(t.status)) return;
+      var tomb = tombByKey[t.key] || tombByKey[k];
+      if (!tomb) return;
+      var stamp = Number(t.updatedAt) || Number(t.createdAt) || 0;
+      if (tomb.deletedAt >= stamp) {
+        delete out[k];
+        removed++;
+      } else {
+        delete tombByKey[t.key];
+        if (tombByKey[k]) delete tombByKey[k];
+      }
+    });
+    var kept = Object.keys(tombByKey).map(function (k) { return tombByKey[k]; });
+    kept.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    if (kept.length > SYNC_TIMER_TOMB_LIMIT) kept.length = SYNC_TIMER_TOMB_LIMIT;
+    var count = 0;
+    Object.keys(out).forEach(function (k) {
+      if (isSyncTimerActive(out[k].status)) count++;
+    });
+    return { timers: out, tombstones: kept, removed: removed, count: count };
+  }
+
+  /** 合并同步计时器：本地运行中/已完成的不被覆盖；远端较新的暂停快照才更新；删除墓碑阻止旧计时器复活。 */
+  function mergeSyncTimers(localTimers, remoteTimers, now, localDeleted, remoteDeleted) {
+    now = now == null ? Date.now() : now;
+    var tombMerge = mergeSyncTimerTombstones(localDeleted, remoteDeleted);
+    var tombByKey = Object.create(null);
+    tombMerge.tombstones.forEach(function (d) { tombByKey[d.key] = d; });
+    var out = {};
+    var removed = 0;
     var local = localTimers && typeof localTimers === "object" ? localTimers : {};
     Object.keys(local).forEach(function (k) {
       var t = local[k];
-      if (t && t.key) out[k] = t;
+      if (!t || !t.key) return;
+      if (isSyncTimerActive(t.status)) {
+        var tomb = tombByKey[t.key] || tombByKey[k];
+        if (tomb) {
+          var stamp = Number(t.updatedAt) || Number(t.createdAt) || 0;
+          if (tomb.deletedAt >= stamp) { removed++; return; }
+          delete tombByKey[t.key];
+          if (tombByKey[k]) delete tombByKey[k];
+        }
+      }
+      out[k] = t;
     });
     var remote = Array.isArray(remoteTimers) ? remoteTimers : [];
     var added = 0, updated = 0, skipped = 0, invalid = 0;
     remote.forEach(function (raw) {
       var timer = syncTimerRecord(raw, now);
       if (!timer) { invalid++; return; }
+      var remoteTomb = tombByKey[timer.key];
+      if (remoteTomb) {
+        var remoteStamp = Number(timer.updatedAt) || 0;
+        if (remoteTomb.deletedAt >= remoteStamp) { removed++; return; }
+        delete tombByKey[timer.key];
+      }
       var cur = out[timer.key];
       if (!cur) {
-        timer.updatedAt = now;
+        /* 保留远端快照的 updatedAt，避免导入时刷新成当前时间反过来压过删除墓碑。 */
         out[timer.key] = timer;
         added++;
         return;
       }
       if (cur.status === "running" || cur.status === "ac") { skipped++; return; }
       if (timer.updatedAt > (Number(cur.updatedAt) || 0)) {
-        timer.updatedAt = now;
         out[timer.key] = timer;
         updated++;
       } else {
         skipped++;
       }
     });
+    var tombstones = Object.keys(tombByKey).map(function (k) { return tombByKey[k]; });
+    tombstones.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+    if (tombstones.length > SYNC_TIMER_TOMB_LIMIT) tombstones.length = SYNC_TIMER_TOMB_LIMIT;
     var count = 0;
     Object.keys(out).forEach(function (k) {
       if (isSyncTimerActive(out[k].status)) count++;
     });
     return {
       timers: out,
+      deletedTimers: tombstones,
       added: added,
       updated: updated,
       skipped: skipped,
       invalid: invalid,
+      removed: removed,
       remoteCount: remote.length,
-      count: count
+      count: count,
+      deletedInvalid: tombMerge.invalid
     };
+  }
+
+  function stableJson(value) {
+    if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+    if (value && typeof value === "object") {
+      return "{" + Object.keys(value).sort().map(function (k) {
+        return JSON.stringify(k) + ":" + stableJson(value[k]);
+      }).join(",") + "}";
+    }
+    return JSON.stringify(value);
+  }
+
+  /** 同步载荷语义摘要：忽略导出时间、远端快照时间等制造差异的字段，用来避免内容没变也 PATCH。 */
+  function syncPayloadDigest(payload) {
+    var p = payload && typeof payload === "object" ? payload : {};
+    function byKey(a, b) {
+      a = String(a == null ? "" : a); b = String(b == null ? "" : b);
+      return a < b ? -1 : a > b ? 1 : 0;
+    }
+    var timers = (Array.isArray(p.timers) ? p.timers : []).map(function (raw) {
+      var t = {};
+      Object.keys(raw || {}).forEach(function (k) { if (k !== "updatedAt") t[k] = raw[k]; });
+      return t;
+    }).sort(function (a, b) { return byKey(a.key, b.key); });
+    var history = (Array.isArray(p.history) ? p.history : []).slice().sort(function (a, b) {
+      return byKey(a && a.key, b && b.key) || byKey(Number(a && a.acAt) || 0, Number(b && b.acAt) || 0);
+    });
+    var deletedHistory = (Array.isArray(p.deletedHistory) ? p.deletedHistory : []).slice().sort(function (a, b) {
+      return byKey(a && a.key, b && b.key) || byKey(Number(a && a.acAt) || 0, Number(b && b.acAt) || 0) || byKey(Number(a && a.deletedAt) || 0, Number(b && b.deletedAt) || 0);
+    });
+    var deletedTimers = (Array.isArray(p.deletedTimers) ? p.deletedTimers : []).slice().sort(function (a, b) {
+      return byKey(a && a.key, b && b.key) || byKey(Number(a && a.deletedAt) || 0, Number(b && b.deletedAt) || 0);
+    });
+    return stableJson({
+      app: p.app, kind: p.kind, version: p.version,
+      settings: p.settings || null,
+      settingsUpdatedAt: Number(p.settingsUpdatedAt) || 0,
+      current: p.current || null,
+      timers: timers,
+      history: history,
+      deletedHistory: deletedHistory,
+      deletedTimers: deletedTimers,
+      clistRatings: p.clistRatings || null
+    });
   }
 
   /** 提取可重算摘要的字段，供语言切换后重新生成摘要。 */
@@ -979,6 +1116,9 @@
   OJ.syncHistoryInfo = syncHistoryInfo;
   OJ.syncTimerSnapshot = syncTimerSnapshot;
   OJ.mergeSyncTimers = mergeSyncTimers;
+  OJ.mergeSyncTimerTombstones = mergeSyncTimerTombstones;
+  OJ.applySyncTimerTombstones = applySyncTimerTombstones;
+  OJ.syncPayloadDigest = syncPayloadDigest;
   OJ.syncResultSummary = syncResultSummary;
   OJ.syncResultSummaryData = syncResultSummaryData;
   OJ.reconcileSyncTimersWithHistory = reconcileSyncTimersWithHistory;

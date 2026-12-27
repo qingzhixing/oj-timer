@@ -22,6 +22,7 @@ function withStore(task) {
       timers: state.timers,
       history: state.history,
       deletedHistory: state.deletedHistory || [],
+      deletedTimers: state.deletedTimers || [],
       settings: state.settings,
       ui: state.ui,
       sync: state.sync
@@ -171,16 +172,32 @@ function adoptTimer(s, p) {
   return t;
 }
 
-/* 删除计时器时把同一题的旧 key 一起清掉，避免删完又冒出来。 */
-function dropTimer(s, key) {
+/* 记录计时器删除墓碑：同步时用来阻止另一台设备的旧活动计时器把它复活。 */
+function recordTimerTombstone(s, key, when) {
+  if (!key) return;
+  var target = aliasCanonical(key) || key;
+  var list = (Array.isArray(s.deletedTimers) ? s.deletedTimers : []).filter(function (d) {
+    return d && d.key !== target;
+  });
+  list.unshift({ key: target, deletedAt: when });
+  list.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+  if (list.length > OJ.SYNC_TIMER_TOMB_LIMIT) list.length = OJ.SYNC_TIMER_TOMB_LIMIT;
+  s.deletedTimers = list;
+}
+
+/* 删除计时器时把同一题的旧 key 一起清掉，避免删完又冒出来；只有删除活动中的计时器才写墓碑。 */
+function dropTimer(s, key, tombstone) {
   var resolved = resolveTimerKey(s, key);
   var gone = false;
+  var when = Date.now();
   Object.keys(s.timers).forEach(function (k) {
     if (k === resolved || aliasCanonical(k) === resolved || aliasCanonical(k) === key) {
+      if (tombstone) recordTimerTombstone(s, k, when);
       delete s.timers[k];
       gone = true;
     }
   });
+  if (tombstone && gone) recordTimerTombstone(s, resolved, when);
   return gone;
 }
 
@@ -251,13 +268,13 @@ async function applyAction(key, action) {
     } else if (action === "redo") {
       if (t.status !== "ac") return { ok: false, error: OJ.i18n.t("只有已完成的计时可以重做") };
       /* 重做清空计时器，保留当前题目与 AC 记录，等待用户重新点开始。 */
-      dropTimer(s, key);
+      dropTimer(s, key, false);
       return { ok: true, timer: null };
     } else if (action === "markac") {
       var dur = OJ.Timer.finish(t, now, { manual: true });
       if (dur != null) pushHistory(s, t, dur, now);
     } else if (action === "remove") {
-      dropTimer(s, key);
+      dropTimer(s, key, t.status === "running" || t.status === "paused");
       /* 清空计时保留当前题目，弹窗仍显示题名并可直接重新开始。 */
       return { ok: true, timer: null };
     } else {

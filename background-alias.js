@@ -327,6 +327,30 @@ function aliasEquivalents(key) {
   return out;
 }
 
+/* 计时器删除墓碑也跟随别名迁移；同一个 canonical key 保留最晚的删除时间。 */
+function aliasReconcileTimerTombstones(s, map) {
+  var before = Array.isArray(s.deletedTimers) ? s.deletedTimers : [];
+  var byKey = Object.create(null);
+  before.forEach(function (raw) {
+    if (!raw || typeof raw !== "object") return;
+    var key = String(raw.key || "");
+    var deletedAt = Math.floor(Number(raw.deletedAt) || 0);
+    if (!key || deletedAt <= 0) return;
+    var cur = aliasStaticTarget(key), guard = 0;
+    while (map[cur] && guard++ < 8) cur = map[cur];
+    if (!cur) return;
+    if (!byKey[cur] || deletedAt > byKey[cur].deletedAt) byKey[cur] = { key: cur, deletedAt: deletedAt };
+  });
+  var after = Object.keys(byKey).map(function (k) { return byKey[k]; });
+  after.sort(function (a, b) { return b.deletedAt - a.deletedAt; });
+  if (after.length > OJ.SYNC_TIMER_TOMB_LIMIT) after.length = OJ.SYNC_TIMER_TOMB_LIMIT;
+  if (JSON.stringify(before) !== JSON.stringify(after)) {
+    s.deletedTimers = after;
+    return true;
+  }
+  return false;
+}
+
 /* 把 h.key === from 的记录改挂到 to，并按 acAt 去重（两边都有的记录只留一条）。 */
 function aliasRetagHistory(s, from, to) {
   var seen = {};
@@ -425,6 +449,7 @@ function aliasReconcileInStore(s, map) {
       changed = true;
     }
   }
+  if (aliasReconcileTimerTombstones(s, map)) changed = true;
   return changed;
 }
 
@@ -443,6 +468,7 @@ function aliasExpandStaticAliases(s, map) {
   Object.keys((s && s.timers) || {}).forEach(visit);
   ((s && s.history) || []).forEach(function (h) { if (h) visit(h.key); });
   ((s && s.deletedHistory) || []).forEach(function (h) { if (h) visit(h.key); });
+  ((s && s.deletedTimers) || []).forEach(function (d) { if (d) visit(d.key); });
   if (s && s.ui && s.ui.current) visit(s.ui.current.key);
   return grew;
 }

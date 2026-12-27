@@ -364,6 +364,7 @@ OJ.i18n = (function () {
     "Gist 设置数据格式不正确": "Gist settings data has an invalid format",
     "Gist 同步文件缺少 AC 记录": "Gist sync file is missing AC history",
     "Gist 同步文件删除记录格式不正确": "Gist sync file has invalid deletion records",
+    "Gist 同步文件已删除计时器格式不正确": "Gist sync file has invalid deleted timer records",
     "Gist 计时器数据格式不正确": "Gist timer data has an invalid format",
     "Gist 当前题目数据格式不正确": "Gist current problem data has an invalid format",
     "Gist 难度缓存格式不正确": "Gist difficulty cache has an invalid format",

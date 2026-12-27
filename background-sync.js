@@ -119,6 +119,9 @@ function parseGistPayload(gist) {
   if (raw.deletedHistory != null && !Array.isArray(raw.deletedHistory)) {
     throw syncError(trSync("Gist 同步文件删除记录格式不正确"), "format");
   }
+  if (raw.deletedTimers != null && !Array.isArray(raw.deletedTimers)) {
+    throw syncError(trSync("Gist 同步文件已删除计时器格式不正确"), "format");
+  }
   if (raw.timers != null && !Array.isArray(raw.timers)) throw syncError(trSync("Gist 计时器数据格式不正确"), "format");
   if (raw.current != null && typeof raw.current !== "string") throw syncError(trSync("Gist 当前题目数据格式不正确"), "format");
   if (raw.clistRatings != null) {
@@ -139,6 +142,7 @@ function appVersion() {
 
 function buildSyncPayload(s, clistRatings) {
   var normalized = OJ.mergeSyncHistory(s.history, [], null, s.deletedHistory, []);
+  var tombstones = OJ.mergeSyncTimerTombstones(s.deletedTimers, []).tombstones;
   var now = Date.now();
   var currentKey = s.ui && s.ui.current ? s.ui.current.key : null;
   var timers = OJ.syncTimerSnapshot(s.timers, currentKey, now);
@@ -153,6 +157,7 @@ function buildSyncPayload(s, clistRatings) {
     timers: timers.timers,
     history: normalized.history.slice(0, OJ.SYNC_HISTORY_LIMIT),
     deletedHistory: normalized.deletedHistory,
+    deletedTimers: tombstones,
     settings: OJ.sanitizeSettings(s.settings),
     settingsUpdatedAt: Number(s.sync.settingsUpdatedAt) > 0 ? Math.floor(Number(s.sync.settingsUpdatedAt)) : 0,
     clistRatings: cleanRatings
@@ -258,8 +263,9 @@ async function syncExistingGist(token, gistId) {
       var historyMerge = OJ.mergeSyncHistory(s.history, remote.history, null, s.deletedHistory, remote.deletedHistory);
       s.history = historyMerge.history;
       s.deletedHistory = historyMerge.deletedHistory;
-      var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now);
+      var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now, s.deletedTimers, remote.deletedTimers);
       s.timers = timerMerge.timers;
+      s.deletedTimers = timerMerge.deletedTimers;
       var mergedTimerCount = Object.keys(s.timers).length;
       /* 合并进来的远端旧 key 也要按别名表搬走、合并，避免同一题残留两条。 */
       aliasState = aliasState || aliasNormalize(null);
@@ -267,6 +273,10 @@ async function syncExistingGist(token, gistId) {
       var aliasGrew = aliasExpandStaticAliases(s, aliasState.map);
       var aliasChanged = aliasReconcileInStore(s, aliasState.map) || aliasGrew;
       var aliasRemoved = Math.max(0, mergedTimerCount - Object.keys(s.timers).length);
+      /* 别名迁移后墓碑也要再套一次，防止远端别名 key 的活动计时器绕过 canonical 墓碑。 */
+      var tombApplied = OJ.applySyncTimerTombstones(s.timers, s.deletedTimers);
+      s.timers = tombApplied.timers;
+      s.deletedTimers = tombApplied.tombstones;
       var reconciled = OJ.reconcileSyncTimersWithHistory(s.timers, s.history);
       s.timers = reconciled.timers;
       var currentApplied = false;
@@ -297,7 +307,7 @@ async function syncExistingGist(token, gistId) {
           timersUpdated: timerMerge.updated,
           timersSkipped: timerMerge.skipped,
           timersInvalid: timerMerge.invalid,
-          timersRemoved: aliasRemoved + reconciled.removed,
+          timersRemoved: aliasRemoved + tombApplied.removed + timerMerge.removed + reconciled.removed,
           timerCount: reconciled.count,
           clistAdded: clistMerge.added,
           clistUpdated: clistMerge.updated,
@@ -319,19 +329,25 @@ async function syncExistingGist(token, gistId) {
 
   mergedBudget = gistBudgetOf(merged.payload);
 
+  var skippedPatch = false;
   try {
-    await gistRequest("PATCH", "/" + encodeURIComponent(gistId), token, { files: gistFiles(merged.payload) });
-  } catch (e) {
+    skippedPatch = OJ.syncPayloadDigest(remote) === OJ.syncPayloadDigest(merged.payload);
+  } catch (e) { skippedPatch = false; }
+  if (!skippedPatch) {
     try {
-      await withStore(function (s) { s.sync.lastError = String((e && e.message) || e || trSync("同步失败")).slice(0, 300); });
-    } catch (ignored) { /* 保留原始错误 */ }
-    return Object.assign({ ok: false, partial: true, error: String((e && e.message) || e || trSync("同步失败")), code: (e && e.code) || "sync" }, merged.stats);
+      await gistRequest("PATCH", "/" + encodeURIComponent(gistId), token, { files: gistFiles(merged.payload) });
+    } catch (e) {
+      try {
+        await withStore(function (s) { s.sync.lastError = String((e && e.message) || e || trSync("同步失败")).slice(0, 300); });
+      } catch (ignored) { /* 保留原始错误 */ }
+      return Object.assign({ ok: false, partial: true, error: String((e && e.message) || e || trSync("同步失败")), code: (e && e.code) || "sync" }, merged.stats);
+    }
   }
 
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
   var now = Date.now();
   var result = Object.assign({
-    ok: true, created: false, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
+    ok: true, created: false, skippedPatch: skippedPatch, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
   }, merged.stats);
   result.lastSummary = OJ.syncResultSummary(result);
   result.lastSummaryData = OJ.syncResultSummaryData(result);

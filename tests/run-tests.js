@@ -2058,8 +2058,8 @@ async function testGistSync() {
     posted.files["oj-timer-sync.json"], posted && posted.public);
   var postedContent = posted && posted.files["oj-timer-sync.json"].content;
   var postedPayload = postedContent && JSON.parse(postedContent);
-  ok("创建内容为紧凑 JSON 且包含 version 3 设置字段",
-    postedContent.indexOf("\n") === -1 && postedPayload && postedPayload.version === 3 &&
+  ok("创建内容为紧凑 JSON 且包含 version 4 设置字段",
+    postedContent.indexOf("\n") === -1 && postedPayload && postedPayload.version === 4 &&
     postedPayload.settings && postedPayload.settings.autoSyncMinutes === 0 &&
     postedPayload.settingsUpdatedAt === 0 && postedContent.indexOf('"timers"') !== -1,
     postedPayload && { version: postedPayload.version, settings: postedPayload.settings, settingsUpdatedAt: postedPayload.settingsUpdatedAt });
@@ -2109,7 +2109,7 @@ async function testGistSync() {
   var patchedPayload = patchedContent && JSON.parse(patchedContent);
   ok("PATCH 内容为紧凑 JSON 且包含设置字段",
     patchedContent.indexOf("\n") === -1 && patchedPayload &&
-    patchedPayload.version === 3 && patchedPayload.settings &&
+    patchedPayload.version === 4 && patchedPayload.settings &&
     patchedPayload.settings.cfHandle === "", patchedPayload && patchedPayload.settings);
 
   gistMode = "401";
@@ -2613,6 +2613,154 @@ async function testGistSyncAliasCleanup() {
   delete routes["https://api.github.com/gists"];
 }
 
+async function testTimerTombstoneSync() {
+  section("跨设备同步：计时器删除墓碑与别名迁移");
+  var now0 = 9000;
+  var activeBase = {
+    platform: "codeforces", pid: "3000A", contestId: "3000", index: "A",
+    nativeId: "3000A", title: "A. Old", url: "", status: "paused",
+    accumulatedMs: 100, createdAt: 1000, updatedAt: 2000
+  };
+  var staleTimer = Object.assign({}, activeBase, { key: "cf:3000A" });
+  var tm = OJ.mergeSyncTimers({ "cf:3000A": deepCopy(staleTimer) }, [], now0, [], [{ key: "cf:3000A", deletedAt: 3000 }]);
+  ok("远端墓碑能清掉本地更旧的活动计时器",
+    !tm.timers["cf:3000A"] && tm.removed === 1 && tm.deletedTimers.length === 1 &&
+    tm.deletedTimers[0].key === "cf:3000A", tm);
+  var tmRemote = OJ.mergeSyncTimers({}, [staleTimer], now0, [{ key: "cf:3000A", deletedAt: 3000 }], []);
+  ok("远端更旧的活动计时器不会越过本地墓碑复活",
+    !tmRemote.timers["cf:3000A"] && tmRemote.removed === 1 && tmRemote.deletedTimers.length === 1, tmRemote);
+  var freshTimer = Object.assign({}, staleTimer, { createdAt: 4000, updatedAt: 4000, elapsedMs: 100 });
+  var tmFresh = OJ.mergeSyncTimers({}, [freshTimer], now0, [{ key: "cf:3000A", deletedAt: 3000 }], []);
+  ok("墓碑之后重新开始的计时器保留并清掉旧墓碑",
+    tmFresh.timers["cf:3000A"] && tmFresh.timers["cf:3000A"].status === "paused" &&
+    tmFresh.deletedTimers.length === 0 && tmFresh.added === 1 && tmFresh.removed === 0, tmFresh);
+
+  var localTimer = deepCopy(staleTimer);
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 4, current: "cf:3000a",
+    timers: [{
+      key: "cf:3000a", platform: "codeforces", pid: "3000a", contestId: "3000",
+      index: "a", nativeId: "3000a", title: "A. Old", url: "",
+      status: "paused", elapsedMs: 100, createdAt: 1000, updatedAt: 1000
+    }],
+    history: [], deletedHistory: [], deletedTimers: []
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = true;
+  store = {
+    settings: {}, history: [], timers: { "cf:3000A": localTimer }, ui: {},
+    sync: Object.assign({}, deepCopy(OJ.SYNC_DEFAULTS), { gistId: "g1" }),
+    syncToken: "tok", deletedHistory: [], deletedTimers: [], ojAlias: deepCopy(ctx.aliasState)
+  };
+  var removed = await send({ type: "action", key: "cf:3000A", action: "remove" });
+  ok("删除活动计时器时写入 canonical 墓碑",
+    removed.ok === true && !store.timers["cf:3000A"] &&
+    (store.deletedTimers || []).length === 1 &&
+    store.deletedTimers[0].key === "cf:3000A" && store.deletedTimers[0].deletedAt > 0,
+    { removed: removed, timers: store.timers, deletedTimers: store.deletedTimers });
+  calls.length = 0;
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("同步不会让远端别名旧 key 的计时器复活",
+    synced.ok === true && !store.timers["cf:3000a"] && !store.timers["cf:3000A"] &&
+    synced.timersRemoved === 1 && synced.timerCount === 0, { synced: synced, timers: store.timers });
+  ok("别名墓碑迁移到 canonical key 并保持删除时间",
+    (store.deletedTimers || []).length === 1 && store.deletedTimers[0].key === "cf:3000A" &&
+    ctx.aliasCanonical("cf:3000a") === "cf:3000A",
+    { deletedTimers: store.deletedTimers, canonical: ctx.aliasCanonical("cf:3000a") });
+  var patchCall = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var patchContent = patchCall && JSON.parse(patchCall.body).files["oj-timer-sync.json"].content;
+  var patchedPayload = patchContent && JSON.parse(patchContent);
+  ok("同步回写包含墓碑且不含已删除计时器",
+    patchedPayload && patchedPayload.timers.length === 0 &&
+    patchedPayload.deletedTimers.some(function (d) { return d.key === "cf:3000A"; }) &&
+    patchContent.indexOf("cf:3000a") === -1,
+    patchedPayload && { timers: patchedPayload.timers, deletedTimers: patchedPayload.deletedTimers });
+
+  var tombAt = store.deletedTimers[0].deletedAt;
+  remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 4, current: "",
+    timers: [{
+      key: "cf:3000A", platform: "codeforces", pid: "3000A", contestId: "3000",
+      index: "A", nativeId: "3000A", title: "A. Old", url: "",
+      status: "paused", elapsedMs: 2000, createdAt: tombAt + 1000, updatedAt: tombAt + 1000
+    }],
+    history: [], deletedHistory: [], deletedTimers: []
+  };
+  calls.length = 0;
+  var restarted = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("墓碑之后重新开始的尝试会保留并清掉墓碑",
+    restarted.ok === true && store.timers["cf:3000A"] &&
+    store.timers["cf:3000A"].status === "paused" &&
+    (store.deletedTimers || []).length === 0 && restarted.timerCount === 1,
+    { restarted: restarted, timers: store.timers, deletedTimers: store.deletedTimers });
+
+  section("跨设备同步：内容没有语义变化时不重复 PATCH");
+  calls.length = 0;
+  var postedPayload = null;
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "POST") return { id: "g-new", public: false, html_url: "https://gist.github.com/u/g-new" };
+    if (method === "GET") {
+      return {
+        id: "g-new", public: false, html_url: "https://gist.github.com/u/g-new",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(postedPayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g-new" };
+    return {};
+  };
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = true;
+  var pausedTimer = {
+    key: "cf:3100B", platform: "codeforces", pid: "3100B", contestId: "3100",
+    index: "B", nativeId: "3100B", title: "B. Sync", url: "https://codeforces.com/problemset/problem/3100/B",
+    status: "paused", pausedBy: "sync", accumulatedMs: 1000, createdAt: 1000, updatedAt: 1000,
+    attempts: 1, manualAc: false
+  };
+  store = {
+    settings: {}, history: [], timers: { "cf:3100B": pausedTimer }, ui: {},
+    sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok", deletedHistory: [], deletedTimers: [],
+    ojAlias: deepCopy(ctx.aliasState)
+  };
+  var created = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "" });
+  var postCall = calls.filter(function (c) { return c.method === "POST"; })[0];
+  var postedBody = postCall && JSON.parse(postCall.body);
+  postedPayload = postedBody && JSON.parse(postedBody.files["oj-timer-sync.json"].content);
+  ok("创建 Gist 后会得到自己的同步内容",
+    created.ok === true && created.created === true && postedPayload &&
+    postedPayload.timers.length === 1 && postedPayload.timers[0].key === "cf:3100B",
+    { created: created, posted: postedPayload });
+  calls.length = 0;
+  var noop = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g-new" });
+  ok("GET 内容与合并结果语义相同则跳过 PATCH",
+    noop.ok === true && noop.skippedPatch === true &&
+    calls.filter(function (c) { return c.method === "GET"; }).length === 1 &&
+    calls.filter(function (c) { return c.method === "PATCH"; }).length === 0,
+    { noop: noop, calls: calls.map(function (c) { return c.method; }) });
+
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = false;
+  delete store.ojAlias;
+  delete routes["https://api.github.com/gists"];
+}
+
 async function testDeletedHistorySync() {
   section("跨设备同步：删除 AC 后不会被远端历史复活");
   var base = { platform: "codeforces", pid: "2000A", title: "Gone", url: "https://codeforces.com/problemset/problem/2000/A" };
@@ -2662,8 +2810,8 @@ async function testDeletedHistorySync() {
   var body = patch && JSON.parse(patch.body);
   var content = body && body.files["oj-timer-sync.json"].content;
   var uploaded = content && JSON.parse(content);
-  ok("同步上传包含墓碑的 version 3 数据",
-    uploaded && uploaded.version === 3 && uploaded.history.length === 1 &&
+  ok("同步上传包含墓碑的 version 4 数据",
+    uploaded && uploaded.version === 4 && uploaded.history.length === 1 &&
     uploaded.history[0].key === keep.key &&
     uploaded.deletedHistory.length === 1 && uploaded.deletedHistory[0].key === gone.key,
     uploaded || content);
@@ -2706,7 +2854,7 @@ async function testGistSettingsSync() {
 
   var calls = [];
   var remotePayload = {
-    app: "OJ Timer", kind: "sync", version: 3, current: "",
+    app: "OJ Timer", kind: "sync", version: 4, current: "",
     timers: [], history: [], deletedHistory: [],
     settings: {
       cfHandle: "remote-handle", autoSyncMinutes: 30, notify: false,
@@ -2748,7 +2896,7 @@ async function testGistSettingsSync() {
   var patchContent = patchBody && patchBody.files["oj-timer-sync.json"].content;
   var patchedSettings = patchContent && JSON.parse(patchContent);
   ok("回写包含采用的远端设置与时间戳",
-    patchedSettings && patchedSettings.version === 3 &&
+    patchedSettings && patchedSettings.version === 4 &&
     patchedSettings.settingsUpdatedAt === 5000 &&
     patchedSettings.settings.cfHandle === "remote-handle" &&
     patchedSettings.settings.autoSyncMinutes === 30, patchedSettings && patchedSettings.settings);
@@ -2786,9 +2934,9 @@ async function testGistSettingsSync() {
     badSettings);
 
   remotePayload.settings = { cfHandle: "future" };
-  remotePayload.version = 4;
+  remotePayload.version = 5;
   var tooNew = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
-  ok("Gist 数据版本大于 3 时拒绝同步",
+  ok("Gist 数据版本大于 4 时拒绝同步",
     tooNew.ok === false && tooNew.code === "format" && /版本过新/.test(tooNew.error || ""), tooNew);
   delete routes["https://api.github.com/gists"];
 }
@@ -5108,6 +5256,7 @@ function testDocVersionSingleSource() {
   await testAutoGistSync();
   await testSyncDropsTimerAcceptedElsewhere();
   await testGistSyncAliasCleanup();
+  await testTimerTombstoneSync();
   await testDeletedHistorySync();
   await testGistSettingsSync();
   await testPollConcurrency();

@@ -268,28 +268,28 @@ var OJ = (function () {
       accountKey: "luoguUid", accountLabel: "洛谷 UID", placeholder: "数字 UID，如 123456",
       /* 洛谷风控会拦截检测请求；只保留手动“完成”标记 AC。 */
       autoCheck: false, manualOnly: true,
-      hint: "洛谷风控较严，已关闭自动检测；请用“完成”手动标记 AC。"
+      hint: "已关闭自动检测，请用“完成”标记 AC。"
     },
     leetcode: {
       id: "leetcode", name: "LeetCode", short: "LC", color: "#d98a1f",
       accountKey: "leetcodeHandle", accountLabel: "用户名", placeholder: "例如 leetcode",
-      hint: "填写用户名可查公开 AC；留空则使用浏览器登录的账号。"
+      hint: "留空使用浏览器登录账号。"
     },
     nowcoder: {
       id: "nowcoder", name: "牛客", short: "牛客", color: "#2f8f8a",
       accountKey: "nowcoderUid", accountLabel: "牛客 UID", placeholder: "数字 UID，如 123456",
-      hint: "练习与竞赛共用；填写个人主页里的数字 UID。"
+      hint: "填写个人主页里的数字 UID。"
     },
     acwing: {
       id: "acwing", name: "AcWing", short: "AW", color: "#7d5bb0",
       accountKey: "acwingUid", accountLabel: "AcWing UID", placeholder: "数字 UID，如 93106",
-      hint: "检测需先在浏览器登录 AcWing。"
+      hint: "需先在浏览器登录 AcWing。"
     },
     vjudge: {
       id: "vjudge", name: "Virtual Judge", short: "VJ", color: "#4a5568",
       /* vjudge 题页靠 JS 渲染，源站 AC 也不在 vjudge 侧体现；只保留手动“完成”。 */
       autoCheck: false, noAccount: true,
-      hint: "vjudge 暂不支持自动检测，请用“完成”手动标记 AC。"
+      hint: "暂不支持自动检测，请用“完成”标记 AC。"
     }
   };
 

@@ -4253,7 +4253,7 @@ async function testI18nRuntime() {
   ok("运行期 t()/tr() 与 popup/content-ui data-i18n 的键都有英文翻译", missing.length === 0, missing);
   ok("设置页提供语言选择，语言名称用自身语言显示",
     /<select id="language"/.test(popupHtml) &&
-    /<option value="auto"[^>]*data-i18n="自动（跟随浏览器）"/.test(popupHtml) &&
+    /<option value="auto"[^>]*data-i18n="自动"/.test(popupHtml) &&
     /<option value="en">English<\/option>/.test(popupHtml) &&
     /<option value="zh-CN">简体中文<\/option>/.test(popupHtml), "language select");
 }
@@ -4734,8 +4734,8 @@ function testClistUiContracts() {
   var credInput = (html.match(/<input[^>]*id="clistCredential"[^>]*>/) || [""])[0];
   ok("clist 凭据为单个密码框且不回填", /type="password"/.test(credInput) && /autocomplete="off"/.test(credInput) && !/\bvalue=/.test(credInput) && /aria-labelledby="clistCredLabel"/.test(credInput) && !/id="clistUsername"/.test(html) && !/id="clistApiKey"/.test(html));
   ok("clist 凭据输入框用 aria-labelledby 关联标题", /<div class="field">\s*<span id="clistCredLabel"/.test(html));
-  ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist 凭据（用户名:API Key，只保存在本机）", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }) && html.indexOf('data-i18n-placeholder="粘贴 用户名:API Key"') >= 0);
-  ok("clist 凭据保存后锁定、清除凭据后解锁", /credEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /saveEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /清除凭据后可重新设置/.test(clistJs) && /if\s*\(clist\.summary && clist\.summary\.hasApiKey\)\s*return;/.test(clistJs) && html.indexOf("保存后凭据输入框会锁定，需要更换时先点「清除凭据」。") >= 0);
+  ok("clist 设置区块文案走 i18n", ["clist 难度", "启用 clist 难度标注", "clist 凭据", "保存", "清除凭据", "清除缓存"].every(function (key) { return html.indexOf('data-i18n="' + key + '"') >= 0; }) && html.indexOf('data-i18n-placeholder="粘贴 用户名:API Key"') >= 0);
+  ok("clist 凭据保存后锁定、清除凭据后解锁", /credEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /saveEl\.disabled\s*=\s*!!s\.hasApiKey/.test(clistJs) && /清除凭据后可重新设置/.test(clistJs) && /if\s*\(clist\.summary && clist\.summary\.hasApiKey\)\s*return;/.test(clistJs) && html.indexOf("保存后锁定，更换时先点「清除凭据」。") >= 0);
   ok("clist 弹窗只通过消息访问后台且不弹原生确认", !/\bfetch\s*\(/.test(clistJs) && clistJs.indexOf("clist.by") < 0 && !/\bconfirm\s*\(/.test(clistJs) && /OJ\.Msg\.CLIST_/.test(clistJs) && /parseClistCredential/.test(clistJs) && /setInterval\(ensureVisible,\s*10000\)/.test(clistJs) && /storage\.onChanged\.addListener/.test(clistJs));
   ok("clist 状态逐行显示并按行着色", /createElement\("span"\)/.test(clistJs) && /statusLine/.test(clistJs) && !/textContent\s*=\s*lines\.join/.test(clistJs) && /\.backupStatus \.statusLine\s*\{[^}]*display:\s*block/.test(css) && ["ok", "warn", "error"].every(function (tone) { return new RegExp('\\.backupStatus \\.statusLine\\[data-tone="' + tone + '"\\]').test(css); }));
   var tiers = ["gray", "green", "cyan", "blue", "purple", "orange", "red"];

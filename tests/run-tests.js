@@ -3958,9 +3958,15 @@ function testUiCssContracts() {
   ok("平台账号行 2px 分割线且不裁掉最后一行",
     /\.ojAccountRow \{[^}]*border-bottom: 2px solid var\(--lo\);/.test(popupCss) &&
     popupCss.indexOf(".ojAccountRow:last-child") < 0);
-  ok("平台账号行补齐账号与提示占位",
-    popupJs.indexOf("body.setAttribute(\"aria-hidden\", \"true\")") >= 0 &&
-    popupJs.indexOf("hint.setAttribute(\"aria-hidden\", \"true\")") >= 0);
+  ok("平台账号行按内容自适应，不再保留空占位",
+    popupJs.indexOf("body.setAttribute(\"aria-hidden\", \"true\")") < 0 &&
+    popupJs.indexOf("hint.setAttribute(\"aria-hidden\", \"true\")") < 0 &&
+    /if \(!meta\.manualOnly && !meta\.noAccount\) \{[\s\S]*?row\.appendChild\(body\)/.test(popupJs) &&
+    /if \(meta\.hint\) \{[\s\S]*?hint\.textContent = meta\.hint;[\s\S]*?row\.appendChild\(hint\)/.test(popupJs) &&
+    popupJs.indexOf("保证各平台行等高") < 0 &&
+    popupJs.indexOf("保证三段结构一致") < 0 &&
+    !/\.ojAccountBody \{[^}]*min-height/.test(popupCss) &&
+    !/\.ojAccountHint \{[^}]*min-height/.test(popupCss));
   ok("语言选择框宽度足以容纳自动选项",
     /#language \{ width: 176px; \}/.test(popupCss));
   ok("主导航只保留当前/记录/设置",

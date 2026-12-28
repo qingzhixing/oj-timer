@@ -2122,7 +2122,7 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
 .ojAccountRow {
   display: flex;
   flex-direction: column;
-  padding: 7px 0;
+  padding: 5px 0;
   border-bottom: 2px solid var(--lo);
 }
 .ojAccountHead {
@@ -2152,13 +2152,11 @@ html[lang="en"] .modeLabel { font-size: 11px; letter-spacing: 0; }
   display: flex;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 .ojAccountBody .ojHandle { flex: 1 1 auto; }
 .ojAccountHint {
-  min-height: 14px;
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   font-size: 9px;
   line-height: 1.45;
   color: #6b6d7c;

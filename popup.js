@@ -876,10 +876,10 @@
       }
       head.appendChild(auto);
       row.appendChild(head);
-      /* 行 2：账号输入；手动平台保留空占位，保证各平台行等高。 */
-      var body = document.createElement("div");
-      body.className = "ojAccountBody";
+      /* 行 2：账号输入；没有账号输入的平台不生成这一行。 */
       if (!meta.manualOnly && !meta.noAccount) {
+        var body = document.createElement("div");
+        body.className = "ojAccountBody";
         var handle = document.createElement("div");
         handle.className = "ojHandle";
         var caption = document.createElement("span");
@@ -896,19 +896,15 @@
         handle.appendChild(caption);
         handle.appendChild(input);
         body.appendChild(handle);
-      } else {
-        body.setAttribute("aria-hidden", "true");
+        row.appendChild(body);
       }
-      row.appendChild(body);
-      /* 行 3：提示；没有提示的平台同样保留占位，保证三段结构一致。 */
-      var hint = document.createElement("p");
-      hint.className = "formNote ojAccountHint";
+      /* 行 3：提示；没有提示的平台不生成这一行。 */
       if (meta.hint) {
+        var hint = document.createElement("p");
+        hint.className = "formNote ojAccountHint";
         hint.textContent = meta.hint;
-      } else {
-        hint.setAttribute("aria-hidden", "true");
+        row.appendChild(hint);
       }
-      row.appendChild(hint);
       box.appendChild(row);
     });
   }

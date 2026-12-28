@@ -1887,30 +1887,41 @@
       var tab = d.querySelector('.tab[data-view="settings"]');
       if (tab) tab.click();
       var rows = d.querySelectorAll(".ojAccounts .ojAccountRow");
-      if (rows.length !== 6) return fail("rows=" + rows.length);
+      var order = w.OJ.platformOrder(w.__SAMPLE__.settings);
+      if (rows.length !== order.length) return fail("rows=" + rows.length + " expected=" + order.length);
       var minH = Infinity;
       var maxH = -Infinity;
-      var hintTops = [];
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
-        if (!row.querySelector(".ojAccountHead") || !row.querySelector(".ojAccountBody") || !row.querySelector(".ojAccountHint")) {
-          return fail("missing parts row=" + i);
+        var p = row.dataset.platform || "";
+        var meta = w.OJ.PLATFORMS[p] || {};
+        if (p !== order[i] || !row.querySelector(".ojAccountHead")) {
+          return fail("head/order row=" + i + " " + p);
+        }
+        var hasBody = !!row.querySelector(".ojAccountBody");
+        var hasHint = !!row.querySelector(".ojAccountHint");
+        if (hasBody !== (!meta.manualOnly && !meta.noAccount)) {
+          return fail("body row=" + i + " " + p + "=" + hasBody);
+        }
+        if (hasHint !== !!meta.hint) {
+          return fail("hint row=" + i + " " + p + "=" + hasHint);
+        }
+        if (row.querySelector(".ojAccountBody[aria-hidden], .ojAccountHint[aria-hidden]")) {
+          return fail("placeholder row=" + i + " " + p);
         }
         var box = row.getBoundingClientRect();
+        var last = row.lastElementChild;
+        if (!last) return fail("empty row=" + i);
+        var bottomGap = box.bottom - last.getBoundingClientRect().bottom;
+        if (bottomGap > 8.5) return fail("bottom gap row=" + i + " " + p + "=" + bottomGap.toFixed(1));
         minH = Math.min(minH, box.height);
         maxH = Math.max(maxH, box.height);
         var style = w.getComputedStyle(row);
         if (style.borderBottomWidth !== "2px" || style.borderBottomStyle !== "solid" || style.borderBottomColor !== "rgb(135, 143, 165)") {
           return fail("divider row=" + i + " " + style.borderBottomWidth + "/" + style.borderBottomStyle + "/" + style.borderBottomColor);
         }
-        var hint = row.querySelector(".ojAccountHint");
-        hintTops.push(hint.getBoundingClientRect().top - box.top);
       }
-      if (maxH - minH > 0.05) return fail("heights=" + minH.toFixed(1) + "~" + maxH.toFixed(1));
-      for (var j = 1; j < hintTops.length; j++) {
-        if (Math.abs(hintTops[j] - hintTops[0]) > 0.05) return fail("hint tops=" + hintTops.join(","));
-      }
-      document.title = "SETTINGS_LAYOUT_PASS rows=6 height=" + maxH.toFixed(1) + " divider=2";
+      document.title = "SETTINGS_LAYOUT_PASS rows=" + rows.length + " heights=" + minH.toFixed(1) + "~" + maxH.toFixed(1) + " divider=2";
     } catch (err) { fail(err.message); }
   }
 

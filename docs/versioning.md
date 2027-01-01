@@ -1,7 +1,7 @@
 # 语义化版本管理
 
 > 状态：已定
-> 最后核对：2026-12-23
+> 最后核对：2027-01-01
 > 依据：[语义化版本 2.0.0（中文版）](https://semver.org/lang/zh-CN/)
 > 交接入口：下一个对话在改版本号、打标签或发布前，先读本文和 [发布与 Git](attempts/release-and-git.md)。
 
@@ -93,7 +93,7 @@ SemVer 要求先定义“公开 API”。对本扩展来说，公开契约是用
 
 ### 3.1 当前版本线的特别提醒
 
-当前版本线与商店状态见 [status.md](status.md)。`1.12.1` 只修 Bug 与容量提示（记录容量提示、「归档旧记录」）；上一版本线 `1.12.0` 是「clist 难度标注」的 MINOR（后台限速缓存、弹窗档位着色、设置页单框凭据与导出分析数据），再上一条 `1.11.0` 是「中英文国际化」的 MINOR。各版本的能力细节见 GitHub Release 说明与 `docs/attempts/`。
+当前版本线与商店状态见 [status.md](status.md)。当前版本线 `1.15.2` 是 Gist 同步数据版本迁移与高版本兼容的 PATCH；上一正式版 `1.15.1` 修复跨设备同步别名计时器残留、删除墓碑与无变化上传；更早 `1.15.0` 与 `1.14.0` 分别是跨站同题别名与编辑题目信息的 MINOR。各版本的能力细节见 GitHub Release 说明与 `docs/attempts/`。
 
 - 历史例外：`v1.4.0-rc.1` 签名后把 `1.4.0` 占进了 AMO（见 [attempts/firefox-signing.md](attempts/firefox-signing.md)），所以那次的正式版改成了 `1.4.1`；新流程下不会再发生。
 - 如果中途加入了原本计划外的不兼容变化：把版本基改成 `2.0.0-rc.1` 再继续。
@@ -194,6 +194,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
 ## 8. 发布记录
 
 - 当前版本线与商店状态见 [status.md](status.md)；以下为历史发布记录。
+- 最新候选：`v1.15.2-rc.1`，提交 `61c667b`，标签与 GitHub Release 已发布（prerelease，2027-01-01T06:35:46Z，无 xpi）；`oj-timer-1.15.2-chrome.zip`（2,249,992 B，sha256 `2c146fae…`）、`oj-timer-1.15.2-firefox.zip`（2,250,154 B，sha256 `5aa6804c…`）与 `SHA256SUMS.txt`（187 B，sha256 `07951c8d…`）已下载并 `sha256sum -c` 通过；Chrome zip 内 manifest 是 `1.15.2` / `1.15.2-rc.1`，Firefox zip 内 manifest 是 `1.15.2`（无 `version_name`），两个 zip 均 93 个条目；CI run 53101342784 与 Release run 53101417305 均成功；`version.json` 仍指向 `v1.15.1`。本版修复：Gist 同步遇到云端数据版本更高时不再直接拒绝，改为按已知字段合并、写回版本号不降级并保留本机不认识的字段；旧版同步数据按显式迁移链升级；嵌套 `clistRatings.version` 同样兼容。
 - 上一个候选：`v1.15.1-rc.3`，提交 `74ca3e5`，标签与 GitHub Release 已发布（prerelease，2026-12-28T02:58:27Z，无 xpi）；`oj-timer-1.15.1-chrome.zip`（2,248,246 B，sha256 `c4ca5ea3…`）、`oj-timer-1.15.1-firefox.zip`（2,248,408 B，sha256 `a23fd514…`）与 `SHA256SUMS.txt`（187 B，sha256 `ddf89e2a…`）已下载并 `sha256sum -c` 通过；Chrome zip 内 manifest 是 `1.15.1` / `1.15.1-rc.3`，Firefox zip 内 manifest 是 `1.15.1`（无 `version_name`），两个 zip 均 93 个条目；CI run 52213004501 与 Release run 52213295565 均成功；`version.json` 仍指向 `v1.15.0`。本版变更：精简设置页说明与平台账号提示；设置页平台账号行按内容自适应高度，去掉等高占位；已转正式版 `v1.15.1`。
 - 上一个候选：`v1.15.1-rc.2`，提交 `32ed8ba`，标签与 GitHub Release 已发布（prerelease，2026-12-27T06:41:33Z，无 xpi）；`oj-timer-1.15.1-chrome.zip`（2,250,107 B，sha256 `80bad0e0…`）、`oj-timer-1.15.1-firefox.zip`（2,250,269 B，sha256 `baeeccb7…`）与 `SHA256SUMS.txt`（187 B，sha256 `5b5e8fd0…`）已下载并 `sha256sum -c` 通过；Chrome zip 内 manifest 是 `1.15.1` / `1.15.1-rc.2`，Firefox zip 内 manifest 是 `1.15.1`（无 `version_name`），两个 zip 均 93 个条目；CI run 52070187947 与 Release run 52070267343 均成功；`version.json` 仍指向 `v1.15.0`。本版修复：计时器删除墓碑随 Gist 同步并阻止旧活动快照复活、别名墓碑迁移、无变化跳过 PATCH（同步格式升到 4）；沿用 rc.1 的同步别名对齐与归档按钮隐藏修复。
 - 上一个候选：`v1.15.1-rc.1`，提交 `48f8d33`，标签与 GitHub Release 已发布（prerelease，2026-12-27T06:16:20Z，无 xpi）；`oj-timer-1.15.1-chrome.zip`（2,248,112 B，sha256 `cd751c05…`）、`oj-timer-1.15.1-firefox.zip`（2,248,274 B，sha256 `8eef6adb…`）与 `SHA256SUMS.txt`（187 B，sha256 `07f24e05…`）已下载并 `sha256sum -c` 通过；Chrome zip 内 manifest 是 `1.15.1` / `1.15.1-rc.1`，Firefox zip 内 manifest 是 `1.15.1`（无 `version_name`），两个 zip 均 93 个条目；CI run 52067495645 与 Release run 52067607073 均成功；`version.json` 仍指向 `v1.15.0`。本版修复：跨设备同步合并后执行同题别名对齐与历史清理，避免已完成题目仍显示进行中且无法完成；设置页“归档旧记录”仅在记录超过容量上限时显示。

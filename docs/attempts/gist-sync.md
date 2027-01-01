@@ -51,7 +51,7 @@
 
 - `v1.15.1-rc.1` 已发布（2026-12-27，prerelease，无 xpi）：修复 Gist 合并后未重跑同题别名对齐导致已完成题目仍以别名计时器出现在“正在解题”且点击完成无效；新增 `testGistSyncAliasCleanup` 覆盖自动同步路径。
 - `v1.15.1-rc.2` 已发布（2026-12-27，prerelease，无 xpi）：同步格式升到 4，加入活动计时器删除墓碑（`deletedTimers`）与别名墓碑迁移，无变化时用语义摘要跳过 PATCH；新增 `testTimerTombstoneSync` 覆盖删除传播、别名迁移与跳过上传。
-- 未发布（2027-01-01）：Gist 同步支持数据版本迁移与向前兼容——旧版本经显式迁移链升级；云端版本更高时不拒绝、回写版本号不降级，并保留本机不认识的顶层、settings、clistRatings、entries 与记录字段；嵌套 `clistRatings.version` 同样兼容；全量测试 pass=789 fail=0。
+- `v1.15.2-rc.1` 已发布（2027-01-01，prerelease，无 xpi，CI run 53101342784，Release run 53101417305）：Gist 同步支持数据版本迁移与向前兼容——旧版本经显式迁移链升级；云端版本更高时不拒绝、回写版本号不降级，并保留本机不认识的顶层、settings、clistRatings、entries 与记录字段；嵌套 `clistRatings.version` 同样兼容；全量测试 pass=789 fail=0。
 
 ## 下次不要
 

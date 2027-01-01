@@ -2933,11 +2933,175 @@ async function testGistSettingsSync() {
     store.sync.settingsUpdatedAt === 6000,
     badSettings);
 
-  remotePayload.settings = { cfHandle: "future" };
-  remotePayload.version = 5;
-  var tooNew = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
-  ok("Gist 数据版本大于 4 时拒绝同步",
-    tooNew.ok === false && tooNew.code === "format" && /版本过新/.test(tooNew.error || ""), tooNew);
+  delete routes["https://api.github.com/gists"];
+}
+
+function testSyncPayloadMigration() {
+  section("跨设备同步：同步数据版本迁移");
+  ok("导出同步版本迁移与向前兼容辅助函数",
+    typeof OJ.syncPayloadVersion === "function" &&
+    typeof OJ.migrateSyncPayload === "function" &&
+    typeof OJ.applySyncCompat === "function");
+  if (typeof OJ.syncPayloadVersion !== "function" || typeof OJ.migrateSyncPayload !== "function") return;
+
+  ok("同步版本号按正整数读取，缺失或非法按 1",
+    OJ.syncPayloadVersion(null) === 1 &&
+    OJ.syncPayloadVersion({}) === 1 &&
+    OJ.syncPayloadVersion({ version: 0 }) === 1 &&
+    OJ.syncPayloadVersion({ version: "bad" }) === 1 &&
+    OJ.syncPayloadVersion({ version: "5.9" }) === 5 &&
+    OJ.syncPayloadVersion({ version: 3 }) === 3,
+    { empty: OJ.syncPayloadVersion({}), decimal: OJ.syncPayloadVersion({ version: "5.9" }) });
+
+  var v1 = { app: "OJ Timer", kind: "sync", version: 1, current: "", timers: [], history: [] };
+  var m1 = OJ.migrateSyncPayload(v1);
+  ok("v1 迁移补齐删除历史与计时器墓碑",
+    m1 !== v1 && m1.version === OJ.SYNC_VERSION &&
+    Array.isArray(m1.deletedHistory) && m1.deletedHistory.length === 0 &&
+    Array.isArray(m1.deletedTimers) && m1.deletedTimers.length === 0 &&
+    v1.deletedHistory === undefined && v1.deletedTimers === undefined,
+    { migrated: m1, original: v1 });
+
+  var v2 = {
+    app: "OJ Timer", kind: "sync", version: 2, current: "", timers: [], history: [],
+    deletedHistory: [{ key: "cf:1A", acAt: 1, deletedAt: 2 }]
+  };
+  var m2 = OJ.migrateSyncPayload(v2);
+  ok("v2 迁移保留已有删除历史并补计时器墓碑",
+    m2 !== v2 && m2.version === OJ.SYNC_VERSION &&
+    m2.deletedHistory.length === 1 && m2.deletedHistory[0].key === "cf:1A" &&
+    Array.isArray(m2.deletedTimers) && m2.deletedTimers.length === 0 &&
+    v2.deletedTimers === undefined, m2);
+
+  var v3 = {
+    app: "OJ Timer", kind: "sync", version: 3, current: "", timers: [], history: [],
+    deletedHistory: [], deletedTimers: [{ key: "cf:2A", deletedAt: 3 }]
+  };
+  var m3 = OJ.migrateSyncPayload(v3);
+  ok("v3 迁移保留已有计时器墓碑并升级到当前版本",
+    m3 !== v3 && m3.version === OJ.SYNC_VERSION &&
+    m3.deletedTimers.length === 1 && m3.deletedTimers[0].key === "cf:2A" &&
+    Array.isArray(m3.deletedHistory), m3);
+
+  var v4 = {
+    app: "OJ Timer", kind: "sync", version: 4, current: "", timers: [], history: [],
+    deletedHistory: [], deletedTimers: [], futureField: { a: 1 }
+  };
+  var m4 = OJ.migrateSyncPayload(v4);
+  ok("v4 原样返回并保留未知字段",
+    m4 === v4 && m4.version === 4 && m4.futureField.a === 1, m4);
+
+  var v5 = {
+    app: "OJ Timer", kind: "sync", version: 5, current: "", timers: [], history: [],
+    deletedHistory: [], deletedTimers: [], futureField: { a: 2 }
+  };
+  var m5 = OJ.migrateSyncPayload(v5);
+  ok("未来版本原样返回并保留版本号与未知字段",
+    m5 === v5 && m5.version === 5 && m5.futureField.a === 2, m5);
+}
+
+async function testGistSyncForwardCompat() {
+  section("跨设备同步：高版本数据与未知字段向前兼容");
+  ctx.aliasState = ctx.aliasNormalize(null);
+  ctx.aliasLoading = null;
+  ctx.aliasReconciled = true;
+
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: 5, current: "",
+    timers: [{
+      key: "cf:4000A", platform: "codeforces", pid: "4000A", contestId: "4000", index: "A",
+      title: "A. Future", url: "", status: "paused", elapsedMs: 100,
+      createdAt: 4000, updatedAt: 5000, futureTimerField: { kept: true }
+    }],
+    history: [{
+      key: "cf:4000A", platform: "codeforces", pid: "4000A", title: "A. Future", url: "",
+      durationMs: 100, acAt: 3000, updatedAt: 3000, futureHistoryField: "keep"
+    }],
+    deletedHistory: [{
+      key: "cf:4999Z", acAt: 100, deletedAt: 200, futureDeletedHistoryField: "keep"
+    }],
+    deletedTimers: [{
+      key: "cf:4998Z", deletedAt: 200, futureDeletedTimerField: "keep"
+    }],
+    settings: {
+      cfHandle: "future-handle", futureSetting: "keep"
+    },
+    settingsUpdatedAt: 5000,
+    clistRatings: {
+      version: 2, futureClistField: "keep",
+      entries: {
+        "cf:4000A": {
+          url: "https://codeforces.com/problemset/problem/4000/A",
+          rating: 1800, status: "rated", fetchedAt: 6000, futureEntryField: "keep"
+        }
+      }
+    },
+    futureTopField: { kept: true }
+  };
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ method: method, body: opt && opt.body });
+    if (method === "GET") {
+      return {
+        id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
+        files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+      };
+    }
+    if (method === "PATCH") return { id: "g1" };
+    return {};
+  };
+  store = {
+    settings: OJ.mergeSettings({ cfHandle: "local-handle" }),
+    history: [], timers: {}, ui: {},
+    sync: Object.assign({}, deepCopy(OJ.SYNC_DEFAULTS), { gistId: "g1", settingsUpdatedAt: 1000 }),
+    syncToken: "tok", deletedHistory: [], deletedTimers: [],
+    clistRatings: { version: 1, entries: {} },
+    ojAlias: deepCopy(ctx.aliasState)
+  };
+  var synced = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+  ok("远端数据版本高于当前版本时仍能合并同步而不报版本过新",
+    synced.ok === true && !/版本过新/.test(synced.error || ""), synced);
+  ok("高版本远端计时器仍按已知字段导入",
+    store.timers["cf:4000A"] && store.timers["cf:4000A"].status === "paused" &&
+    store.timers["cf:4000A"].accumulatedMs === 100, store.timers["cf:4000A"]);
+  ok("高版本远端设置仍按已知字段采用",
+    store.settings.cfHandle === "future-handle", store.settings);
+  ok("高版本远端 clist 评分仍按已知字段合并",
+    store.clistRatings && store.clistRatings.entries &&
+    store.clistRatings.entries["cf:4000A"] &&
+    store.clistRatings.entries["cf:4000A"].rating === 1800, store.clistRatings);
+
+  var patch = calls.filter(function (c) { return c.method === "PATCH"; })[0];
+  var content = patch && JSON.parse(patch.body).files["oj-timer-sync.json"].content;
+  var uploaded = content && JSON.parse(content);
+  ok("回写高版本同步文件时不降级版本号",
+    uploaded && uploaded.version === 5, uploaded && uploaded.version);
+  ok("回写时保留顶层与设置中的未知字段",
+    uploaded && uploaded.futureTopField && uploaded.futureTopField.kept === true &&
+    uploaded.settings && uploaded.settings.futureSetting === "keep",
+    uploaded && { top: uploaded.futureTopField, settings: uploaded.settings });
+  ok("回写时保留 clist 顶层、entries 与版本相关未知字段",
+    uploaded && uploaded.clistRatings && uploaded.clistRatings.version === 2 &&
+    uploaded.clistRatings.futureClistField === "keep" &&
+    uploaded.clistRatings.entries["cf:4000A"] &&
+    uploaded.clistRatings.entries["cf:4000A"].futureEntryField === "keep",
+    uploaded && uploaded.clistRatings);
+  var upTimer = uploaded && uploaded.timers && uploaded.timers.filter(function (t) { return t.key === "cf:4000A"; })[0];
+  var upHist = uploaded && uploaded.history && uploaded.history.filter(function (h) { return h.key === "cf:4000A"; })[0];
+  var upDelHist = uploaded && uploaded.deletedHistory && uploaded.deletedHistory.filter(function (d) { return d.key === "cf:4999Z"; })[0];
+  var upDelTimer = uploaded && uploaded.deletedTimers && uploaded.deletedTimers.filter(function (d) { return d.key === "cf:4998Z"; })[0];
+  ok("回写时保留计时器、历史与删除墓碑上的未知字段",
+    upTimer && upTimer.futureTimerField && upTimer.futureTimerField.kept === true &&
+    upHist && upHist.futureHistoryField === "keep" &&
+    upDelHist && upDelHist.futureDeletedHistoryField === "keep" &&
+    upDelTimer && upDelTimer.futureDeletedTimerField === "keep",
+    { timer: upTimer, history: upHist, deletedHistory: upDelHist, deletedTimers: upDelTimer });
+  ok("未知字段不写入本地计时器、历史或设置状态",
+    store.timers["cf:4000A"] && store.timers["cf:4000A"].futureTimerField === undefined &&
+    store.history.every(function (h) { return h.futureHistoryField === undefined; }) &&
+    store.settings.futureSetting === undefined,
+    { timer: store.timers["cf:4000A"], settings: store.settings });
   delete routes["https://api.github.com/gists"];
 }
 
@@ -5265,6 +5429,8 @@ function testDocVersionSingleSource() {
   await testTimerTombstoneSync();
   await testDeletedHistorySync();
   await testGistSettingsSync();
+  await testSyncPayloadMigration();
+  await testGistSyncForwardCompat();
   await testPollConcurrency();
   await testTickSkipsClosedCurrent();
   await testStatsPure();

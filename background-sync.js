@@ -111,7 +111,7 @@ function parseGistPayload(gist) {
   if (!raw || typeof raw !== "object" || raw.app !== "OJ Timer" || raw.kind !== "sync") {
     throw syncError(trSync("Gist 同步文件格式不正确"), "format");
   }
-  if (Number(raw.version) > OJ.SYNC_VERSION) throw syncError(trSync("Gist 数据版本过新，请先更新扩展"), "format");
+  raw = OJ.migrateSyncPayload(raw);
   if (raw.settings != null && (typeof raw.settings !== "object" || Array.isArray(raw.settings))) {
     throw syncError(trSync("Gist 设置数据格式不正确"), "format");
   }
@@ -128,7 +128,6 @@ function parseGistPayload(gist) {
     if (typeof raw.clistRatings !== "object" || Array.isArray(raw.clistRatings)) {
       throw syncError(trSync("Gist 难度缓存格式不正确"), "format");
     }
-    if (Number(raw.clistRatings.version) > 1) throw syncError(trSync("Gist 难度缓存版本过新，请先更新扩展"), "format");
     if (raw.clistRatings.entries != null && (typeof raw.clistRatings.entries !== "object" || Array.isArray(raw.clistRatings.entries))) {
       throw syncError(trSync("Gist 难度缓存格式不正确"), "format");
     }
@@ -293,7 +292,7 @@ async function syncExistingGist(token, gistId) {
       }
       var clistMerge = await clistSyncMerge(remote.clistRatings);
       return {
-        payload: buildSyncPayload(s, clistMerge.ratings),
+        payload: OJ.applySyncCompat(remote, buildSyncPayload(s, clistMerge.ratings), typeof aliasCanonical === "function" ? aliasCanonical : null),
         aliasChanged: aliasChanged,
         stats: {
           historyAdded: historyMerge.added,

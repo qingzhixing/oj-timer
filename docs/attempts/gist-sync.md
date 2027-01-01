@@ -27,9 +27,9 @@
 - 历史合并：按 key + acAt 匹配；重复项取 updatedAt 较新者；结果按 acAt 倒序并截到 3000 条。损坏记录计入 historyInvalid，不阻断同步。
 - 删除传播：删除 AC 时同时写本地墓碑 `deletedHistory`（key、acAt、deletedAt），并随 Gist 同步；合并时同 key + acAt 的墓碑 `deletedAt >= 记录 updatedAt` 就删除记录，记录更新更晚则丢弃墓碑。墓碑按 key + acAt 去重取最新，最多 1000 条。重新产生同记录或导入备份恢复该记录时清掉墓碑。
 - 同步结果的“新增/更新”只统计墓碑过滤后仍保留的记录：删除后首次同步把被删记录计入“删除 N 条 AC”，不会同时误报“新增 1 条 AC”。
-- 同步文件 version 升到 4（v4 引入 deletedTimers）；旧客户端看到不认识的 version 会提示先更新，避免旧客户端忽略墓碑后把计时器合并回来。version 1 没有 deletedHistory 时按空数组处理；version 1–3 没有 deletedTimers 时按空数组处理；version 1/2 没有 settings 时按“远端没有设置”处理，保留本地设置并补传到下一次上传。
+- 同步文件 version 升到 4（v4 引入 deletedTimers）；版本号由独立的 `SYNC_VERSION` 维护，不绑定扩展版本。读到低于当前版本时按显式迁移链补齐字段（v1→v2 补 `deletedHistory`；v2→v3 设置同步语义迁移，无字段改写；v3→v4 补 `deletedTimers`），再合并并写回当前版本；读到等于或高于当前版本时不直接拒绝，按本机已知字段合并，写回版本号取 `max(本机, 云端)` 不降级，并保留远端顶层、`settings`、`clistRatings`、`clistRatings.entries` 与各记录中本机不认识的字段（未知字段只随 Gist 回写，不进本地状态）。嵌套 `clistRatings.version` 同样处理，不因高于 1 拒绝。version 1 没有 deletedHistory 时迁移补空数组；version 1–3 没有 deletedTimers 时迁移补空数组；version 1/2 没有 settings 时按“远端没有设置”处理，保留本地设置并补传到下一次上传。
 - 设置同步：同步全部 DEFAULT_SETTINGS 字段（OJ 账号、平台自动计时/启用开关、平台顺序、自动暂停与轮询选项、通知、胶囊显示、自动同步间隔）；Token、Gist ID/地址、lastSyncAt/lastError/lastSummary/nextSyncAt 等同步状态不进 payload。保存设置或导入设置只有在值真的变化时才更新本机 `sync.settingsUpdatedAt`；同步时若远端 `settings` 存在且 `settingsUpdatedAt` 比本机新，就用 `sanitizeSettings(remote.settings)` 覆盖本地设置并采用远端时间戳，结果显示“已采用远端设置”；否则保留本地设置并上传，PATCH 内容随后写回获胜的一方。自动同步闹钟会按合并后的 autoSyncMinutes 重排。
-- 无变化不 PATCH：上传前用 `syncPayloadDigest` 比较远端载荷与合并后的载荷（忽略 appVersion、exportedAt 与 timers[].updatedAt，数组按字段排序），语义相同就跳过 PATCH 并直接返回成功（`skippedPatch: true`），结果摘要显示“已是最新”。同步仍以整份快照合并，摘要只用于跳过无变化上传，不用于判定冲突。
+- 无变化不 PATCH：上传前用 `syncPayloadDigest` 比较远端载荷与合并后的载荷（忽略 appVersion、exportedAt 与 timers[].updatedAt，数组按字段排序；摘要包含已知字段、版本号以及记录/设置/clist 中保留的未知字段，顶层未知字段不参与摘要），语义相同就跳过 PATCH 并直接返回成功（`skippedPatch: true`），结果摘要显示“已是最新”。同步仍以整份快照合并，摘要只用于跳过无变化上传，不用于判定冲突。
 - PATCH 失败返回 partial: true：本地已经完成合并，但提示“已合并本地，但上传失败”，不撤销本地结果。
 - Token 存在 chrome.storage.local 的独立键 syncToken，不属于 settings，不写入备份，也不写入 Gist。界面用 password 输入框；断开时清除 Token 和 Gist 绑定。
 - 请求带 Authorization: Bearer、X-GitHub-Api-Version: 2022-11-28 和 15 秒超时；非 2xx 把 HTTP 状态映射为 http-<status>，401 提示 Token 无效或权限不足。
@@ -39,8 +39,8 @@
 
 ## 验证
 
-- node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token 且 settings 只含已知字段、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token；设置同步（保存/导入仅在值变化时更新时间、远端较新覆盖本地、远端较旧保留本地、回写获胜值、拒绝非法 settings 与 version > 4）、计时器删除墓碑与别名迁移/新计时器清墓碑/无变化跳过 PATCH；自动同步闹钟与执行（无 Token/无 Gist/关闭时跳过、正常 PATCH、手动重置、并发 busy）。
-- 当前全量测试 pass=774 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、Gist 只读样式与复制链接、断开按钮、Gist 打开按钮、三行同步状态，以及 `autosynctest=ready|notoken|nogist` 三种自动同步文案。
+- node tests/run-tests.js 覆盖：计时器快照与合并（新增转 paused、running/ac 不覆盖、paused 较新才替换、损坏记录）、current 接管、历史合并去重、删除墓碑覆盖旧记录、比墓碑更新的记录保留、删除后同步不复活、创建 secret gist 且请求体不含 Token 且 settings 只含已知字段、已有 Gist 先拉后合并、PATCH 失败保留本地、401、404 不新建、公开 Gist 拒绝、SYNC_STATUS 返回 hasToken、断开清除 Token；设置同步（保存/导入仅在值变化时更新时间、远端较新覆盖本地、远端较旧保留本地、回写获胜值、拒绝非法 settings）、计时器删除墓碑与别名迁移/新计时器清墓碑/无变化跳过 PATCH、同步版本迁移（v1/v2/v3→4、v4/v5 原样、非法版本）与向前兼容（远端 version 5 合并成功、回写 version 5、clistRatings.version 2 保留、各层未知字段保留且不写入本地）；自动同步闹钟与执行（无 Token/无 Gist/关闭时跳过、正常 PATCH、手动重置、并发 busy）。
+- 当前全量测试 pass=789 fail=0；删除后同步只报告“删除 N 条 AC”，不再误报新增；预览页同步区实测 token 禁用样式、Gist 只读样式与复制链接、断开按钮、Gist 打开按钮、三行同步状态，以及 `autosynctest=ready|notoken|nogist` 三种自动同步文案。
 - `v1.6.0-rc.2` 已发布（2026-12-05，prerelease，Release run 47514079887，CI run 47514074005）：在 `v1.6.0-rc.1` 的 Gist 同步上加入进行中的计时器、去掉设置同步、格式化 JSON。`v1.6.0-rc.3` 已发布（2026-12-05，prerelease，CI run 47515690086，Release run 47515742418）：修复删除记录被远端历史复活，并加入 Gist 打开按钮与禁用输入框样式。`v1.6.0-rc.4` 已发布（2026-12-05，prerelease，CI run 47522034651，Release run 47522093735）：Gist 打开按钮缩到与输入框等高，已保存的 Gist ID 锁定为只读、点击复制 Gist 链接，字段移出 Tab 序列。`v1.6.0` 已发布（2026-12-05，正式版，CI run 47523503054，Release run 47523605489，含已签名 xpi）：记录页提前到平台页之前，记录页 AC 统计改用平台全称。`v1.6.1` 已发布（2026-12-05，正式版，CI run 47528581143，Release run 47528662332，含已签名 xpi）：删除 AC 后同步不再误报新增，已锁定的 Gist ID 输入框增加悬停反馈。`v1.7.0-rc.2` 已发布（2026-12-06，prerelease，CI run 47595235476，Release run 47595309230，只含 zip 与 SHA256SUMS，无 xpi）：新增胶囊开关、记录页只统计启用 OJ、诊断导出与反馈入口，并默认关闭全部 OJ。`v1.7.0-rc.3` 已发布（2026-12-06，prerelease，CI run 47618730576，Release run 47618799609，只含 zip 与 SHA256SUMS，无 xpi）：修复键盘焦点下顶部标签与平台标签的异常外轮廓。`v1.7.0-rc.4` 已发布（2026-12-06，prerelease，CI run 47624571403，Release run 47624709092，只含 zip 与 SHA256SUMS，无 xpi）：暂停计时改为灰色并取消文字阴影。`v1.7.0-rc.5` 已发布（2026-12-06，prerelease，CI run 47628118482，Release run 47628178857，只含 zip 与 SHA256SUMS，无 xpi）：同步 AC 后清理另一台设备的旧计时器，同步结果摘要常驻设置页。`v1.7.0` 已发布（2026-12-06，正式版，CI run 47629033975，Release run 47629094686，含已签名 xpi）：汇总 1.7.0 线的同步修复与界面改动。
 - `v1.8.0-rc.1` 已发布（2026-12-07，prerelease，CI run 47732133087，Release run 47732210405，只含 zip 与 SHA256SUMS，无 xpi）：新增 Gist 自动同步，可选 5/15/30/60 分钟间隔，默认关闭；设置页显示下次同步时间，手动同步会重新计时。
 - `v1.8.0-rc.2` 已发布（2026-12-07，prerelease，CI run 47816106944，Release run 47816323503，只含 zip 与 SHA256SUMS，无 xpi）：锁定已绑定的 Gist ID，保留悬停提亮与点击复制；同步状态拆成上次同步、同步信息、下次同步三行。
@@ -51,6 +51,7 @@
 
 - `v1.15.1-rc.1` 已发布（2026-12-27，prerelease，无 xpi）：修复 Gist 合并后未重跑同题别名对齐导致已完成题目仍以别名计时器出现在“正在解题”且点击完成无效；新增 `testGistSyncAliasCleanup` 覆盖自动同步路径。
 - `v1.15.1-rc.2` 已发布（2026-12-27，prerelease，无 xpi）：同步格式升到 4，加入活动计时器删除墓碑（`deletedTimers`）与别名墓碑迁移，无变化时用语义摘要跳过 PATCH；新增 `testTimerTombstoneSync` 覆盖删除传播、别名迁移与跳过上传。
+- 未发布（2027-01-01）：Gist 同步支持数据版本迁移与向前兼容——旧版本经显式迁移链升级；云端版本更高时不拒绝、回写版本号不降级，并保留本机不认识的顶层、settings、clistRatings、entries 与记录字段；嵌套 `clistRatings.version` 同样兼容；全量测试 pass=789 fail=0。
 
 ## 下次不要
 
@@ -64,3 +65,4 @@
 - 不要在 Gist 合并后跳过别名对齐和 `reconcileSyncTimersWithHistory`；自动同步不走 handleMessage，必须自己确保别名表已加载。
 - 不要在 mergeSyncTimers 导入远端计时器时把 updatedAt 刷成 now；墓碑判断与别名归并都依赖原始快照时间，刷新后旧计时器会压过删除记录。
 - 不要在每次同步都无条件 PATCH 整份 Gist；先比较忽略 exportedAt、appVersion 和 timers[].updatedAt 的语义摘要，内容没变就跳过上传。
+- 不要在新增同步字段时忘了提升 `SYNC_VERSION` 并补一条显式迁移；也不要因为云端 version 更高就拒绝同步或用旧版本覆盖云端版本号。

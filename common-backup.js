@@ -9,6 +9,7 @@
   var SYNC_DELETED_LIMIT = OJ.SYNC_DELETED_LIMIT;
   var SYNC_TIMER_TOMB_LIMIT = OJ.SYNC_TIMER_TOMB_LIMIT;
   var SYNC_CLIST_LIMIT = 5000;
+  var SYNC_VERSION = OJ.SYNC_VERSION;
   var mergeSettings = OJ.mergeSettings;
   var PLATFORMS = OJ.PLATFORMS;
   var normalizePlatformOrder = OJ.normalizePlatformOrder;
@@ -746,6 +747,183 @@
     });
   }
 
+  function syncIsObject(value) {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function syncMapOf(keys) {
+    var map = Object.create(null);
+    keys.forEach(function (key) { map[key] = true; });
+    return map;
+  }
+
+  /** 读取同步数据版本：兼容数字、数字字符串与缺失值，统一为正整数。 */
+  function syncPayloadVersion(payload) {
+    var value = syncIsObject(payload) ? payload.version : payload;
+    var n = Number(value);
+    if (!isFinite(n) || n < 1) return 1;
+    return Math.floor(n);
+  }
+
+  /** 显式迁移链：索引 0 表示 v1→v2，索引 1 表示 v2→v3，依此类推。 */
+  var SYNC_MIGRATIONS = [
+    function (payload) {
+      if (payload.deletedHistory == null) payload.deletedHistory = [];
+    },
+    function () { /* v2→v3：设置同步语义变化，不需要改写字段。 */ },
+    function (payload) {
+      if (payload.deletedTimers == null) payload.deletedTimers = [];
+    }
+  ];
+
+  /** 旧版同步文件逐级迁移到当前结构；未来版本原样保留。 */
+  function migrateSyncPayload(raw) {
+    if (!syncIsObject(raw)) return raw;
+    var version = syncPayloadVersion(raw);
+    if (version >= SYNC_VERSION) return raw;
+    var next = {};
+    Object.keys(raw).forEach(function (key) {
+      if (backupSafeKey(key)) next[key] = raw[key];
+    });
+    for (var v = version; v < SYNC_VERSION; v++) {
+      var step = SYNC_MIGRATIONS[v - 1];
+      if (typeof step === "function") step(next);
+    }
+    next.version = SYNC_VERSION;
+    return next;
+  }
+
+  var SYNC_PAYLOAD_KNOWN = syncMapOf([
+    "app", "kind", "version", "appVersion", "exportedAt", "current",
+    "timers", "history", "deletedHistory", "deletedTimers",
+    "settings", "settingsUpdatedAt", "clistRatings"
+  ]);
+  var SYNC_TIMER_KNOWN = syncMapOf([
+    "key", "platform", "pid", "nativeId", "contestId", "index", "title", "url",
+    "status", "elapsedMs", "accumulatedMs", "startedAt", "createdAt", "updatedAt",
+    "pausedBy", "attempts", "manualAc", "acAt", "durationMs", "tabId",
+    "lastSeenAt", "lastCheckAt", "lastError", "acwingPassed", "acwingBaselineAt"
+  ]);
+  var SYNC_HISTORY_KNOWN = syncMapOf([
+    "key", "platform", "pid", "title", "url", "durationMs", "acAt",
+    "updatedAt", "manual", "duration", "finishedAt"
+  ]);
+  var SYNC_DELETED_HISTORY_KNOWN = syncMapOf(["key", "acAt", "deletedAt"]);
+  var SYNC_DELETED_TIMER_KNOWN = syncMapOf(["key", "deletedAt"]);
+  var SYNC_CLIST_KNOWN = syncMapOf(["version", "entries"]);
+  var SYNC_CLIST_ENTRY_KNOWN = syncMapOf(["url", "rating", "status", "fetchedAt"]);
+
+  function syncCopyUnknown(source, target, known) {
+    if (!syncIsObject(source) || !syncIsObject(target)) return;
+    Object.keys(source).forEach(function (key) {
+      if (!backupSafeKey(key) || known[key]) return;
+      target[key] = source[key];
+    });
+  }
+
+  function syncAddExtraFields(store, id, raw, known, stamp) {
+    if (!syncIsObject(raw)) return;
+    var extra = null;
+    Object.keys(raw).forEach(function (key) {
+      if (!backupSafeKey(key) || known[key]) return;
+      if (!extra) extra = {};
+      extra[key] = raw[key];
+    });
+    if (!extra) return;
+    stamp = Number(stamp) || 0;
+    var current = store[id];
+    if (!current || stamp > current.stamp) store[id] = { fields: extra, stamp: stamp };
+  }
+
+  function syncAttachExtraFields(store, id, target) {
+    var item = store[id];
+    if (!item || !syncIsObject(target)) return;
+    Object.keys(item.fields).forEach(function (key) {
+      if (backupSafeKey(key)) target[key] = item.fields[key];
+    });
+  }
+
+  function syncCanonicalKey(canonicalKey, key) {
+    if (typeof canonicalKey === "function") {
+      try {
+        var mapped = canonicalKey(key);
+        if (mapped) return String(mapped);
+      } catch (e) { /* 回退到原始 key。 */ }
+    }
+    return String(key == null ? "" : key);
+  }
+
+  /** 合并远端高版本数据时保留本机不认识的字段，并保证回写版本号不降级。 */
+  function applySyncCompat(remote, merged, canonicalKey) {
+    if (!syncIsObject(remote) || !syncIsObject(merged)) return merged;
+    merged.version = Math.max(SYNC_VERSION, syncPayloadVersion(remote));
+    syncCopyUnknown(remote, merged, SYNC_PAYLOAD_KNOWN);
+    if (syncIsObject(remote.settings) && syncIsObject(merged.settings)) {
+      syncCopyUnknown(remote.settings, merged.settings, syncMapOf(Object.keys(sanitizeSettings({}))));
+    }
+    if (syncIsObject(remote.clistRatings) && syncIsObject(merged.clistRatings)) {
+      merged.clistRatings.version = Math.max(1, syncPayloadVersion(remote.clistRatings));
+      syncCopyUnknown(remote.clistRatings, merged.clistRatings, SYNC_CLIST_KNOWN);
+      var clistExtras = Object.create(null);
+      var remoteEntries = clistEntriesOf(remote.clistRatings);
+      Object.keys(remoteEntries).forEach(function (key) {
+        var normalized = normalizeSyncClistEntry(remoteEntries[key], key);
+        if (!normalized) return;
+        syncAddExtraFields(clistExtras, key, remoteEntries[key], SYNC_CLIST_ENTRY_KNOWN, normalized.fetchedAt);
+      });
+      var mergedEntries = clistEntriesOf(merged.clistRatings);
+      Object.keys(mergedEntries).forEach(function (key) {
+        syncAttachExtraFields(clistExtras, key, mergedEntries[key]);
+      });
+    }
+    var now = Date.now();
+    var timerExtras = Object.create(null);
+    (Array.isArray(remote.timers) ? remote.timers : []).forEach(function (raw) {
+      var normalized = syncTimerRecord(raw, now);
+      if (!normalized) return;
+      syncAddExtraFields(timerExtras, syncCanonicalKey(canonicalKey, normalized.key), raw, SYNC_TIMER_KNOWN, normalized.updatedAt);
+    });
+    (Array.isArray(merged.timers) ? merged.timers : []).forEach(function (item) {
+      if (!item || !item.key) return;
+      syncAttachExtraFields(timerExtras, syncCanonicalKey(canonicalKey, item.key), item);
+    });
+    var historyExtras = Object.create(null);
+    (Array.isArray(remote.history) ? remote.history : []).forEach(function (raw) {
+      var normalized = normalizeBackupHistory(raw);
+      if (!normalized) return;
+      var id = syncCanonicalKey(canonicalKey, normalized.key) + "\u0000" + normalized.acAt;
+      syncAddExtraFields(historyExtras, id, raw, SYNC_HISTORY_KNOWN, normalized.updatedAt);
+    });
+    (Array.isArray(merged.history) ? merged.history : []).forEach(function (item) {
+      if (!item || !item.key || item.acAt == null) return;
+      var id = syncCanonicalKey(canonicalKey, item.key) + "\u0000" + item.acAt;
+      syncAttachExtraFields(historyExtras, id, item);
+    });
+    var deletedHistoryExtras = Object.create(null);
+    (Array.isArray(remote.deletedHistory) ? remote.deletedHistory : []).forEach(function (raw) {
+      var normalized = normalizeSyncTombstone(raw);
+      if (!normalized) return;
+      var id = syncCanonicalKey(canonicalKey, normalized.key) + "\u0000" + normalized.acAt;
+      syncAddExtraFields(deletedHistoryExtras, id, raw, SYNC_DELETED_HISTORY_KNOWN, normalized.deletedAt);
+    });
+    (Array.isArray(merged.deletedHistory) ? merged.deletedHistory : []).forEach(function (item) {
+      if (!item || !item.key || item.acAt == null) return;
+      var id = syncCanonicalKey(canonicalKey, item.key) + "\u0000" + item.acAt;
+      syncAttachExtraFields(deletedHistoryExtras, id, item);
+    });
+    var deletedTimerExtras = Object.create(null);
+    (Array.isArray(remote.deletedTimers) ? remote.deletedTimers : []).forEach(function (raw) {
+      var normalized = normalizeSyncTimerTombstone(raw);
+      if (!normalized) return;
+      syncAddExtraFields(deletedTimerExtras, syncCanonicalKey(canonicalKey, normalized.key), raw, SYNC_DELETED_TIMER_KNOWN, normalized.deletedAt);
+    });
+    (Array.isArray(merged.deletedTimers) ? merged.deletedTimers : []).forEach(function (item) {
+      if (!item || !item.key) return;
+      syncAttachExtraFields(deletedTimerExtras, syncCanonicalKey(canonicalKey, item.key), item);
+    });
+    return merged;
+  }
+
   /** 提取可重算摘要的字段，供语言切换后重新生成摘要。 */
   function syncResultSummaryData(res) {
     res = res && typeof res === "object" ? res : {};
@@ -1118,6 +1296,9 @@
   OJ.mergeSyncTimers = mergeSyncTimers;
   OJ.mergeSyncTimerTombstones = mergeSyncTimerTombstones;
   OJ.applySyncTimerTombstones = applySyncTimerTombstones;
+  OJ.syncPayloadVersion = syncPayloadVersion;
+  OJ.migrateSyncPayload = migrateSyncPayload;
+  OJ.applySyncCompat = applySyncCompat;
   OJ.syncPayloadDigest = syncPayloadDigest;
   OJ.syncResultSummary = syncResultSummary;
   OJ.syncResultSummaryData = syncResultSummaryData;

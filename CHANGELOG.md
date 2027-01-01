@@ -2,7 +2,7 @@
 
 本文件记录**正式版**的主要变化，不包含 `-rc.N` 候选版；完整标签、预发布与提交对比见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases) 和 Git 历史。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与 [版本管理规范](docs/versioning.md)。
 
-## 未发布
+## [1.15.1](https://github.com/qingzhixing/oj-timer/releases/tag/v1.15.1) - 2027-01-01
 
 ### 修复
 

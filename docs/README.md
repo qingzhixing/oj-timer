@@ -22,6 +22,7 @@
 | [洛谷/AtCoder/AcWing 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾。 |
 | [LeetCode 提交查询](attempts/leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
 | [Gist 跨设备同步](attempts/gist-sync.md) | 默认手动，可选按间隔自动同步；已连接的 Gist ID 锁定，同步状态分行；同步 AC、计时器与设置（设置按最近修改时间合并），计时器暂停恢复；Token 不进备份/Gist。 |
+| [GitHub 仓库同步](attempts/repo-sync.md) | 云端存储可选 Gist 或 GitHub 仓库（公开/私有均可，只提示风险）；仓库文件承载完整历史，Gist 与备份仍 3000 条；写入走 Git Data API，不用 Contents PUT。 |
 
 ## 开发规范
 
@@ -32,8 +33,7 @@
 
 ## 待开发（已记录，暂缓）
 
-- **GitHub 仓库同步**：用仓库代替单个 Gist 文件，绕开 Gist 单文件 1MB 的 API 上限。等 [统计与 PB 设计](superpowers/specs/2026-12-14-stats-and-pb-design.md) 落地后再做。
-- **云端存储方式可选**：设置页提供「Gist / 仓库」等通道选项，与上一条一起做。
+- 暂无；GitHub 仓库同步与云端存储方式已于 2027-01-02 实现（未发布，待下个 MINOR），见 [repo-sync.md](attempts/repo-sync.md)。
 
 ## 截图
 

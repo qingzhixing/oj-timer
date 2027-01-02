@@ -137,14 +137,14 @@ clistRuntime // { lastRequestAt: 0, backoffUntil: 0, authFailed: false, lastErro
   - 保存时用 `OJ.parseClistCredential(raw, 已存用户名)` 拆分：trim、去引号、去 `Authorization:` / `ApiKey` 前缀、按第一个冒号拆用户名和 Key；无法识别用户名或缺少 Key 时在状态区报错且不发送；已保存完整凭据时忽略再次保存（输入框与保存按钮已锁定）；拆分成功后 `clist:save { username, apiKey }`，成功后清空输入框并锁定输入框与保存按钮，刷新 placeholder/状态。
   - 按钮组：保存、清除凭据、清除缓存。保存不会自动打开开关；清除凭据清空输入框与凭据（解除锁定并聚焦输入框）、不删缓存；清除缓存不删凭据。不弹浏览器原生 `confirm`。
   - 状态区逐行显示：每行一个 `<span class="statusLine">` 并按行着色（`ok` / `warn` / `error`）；依次显示当前状态（禁用 / 待填写凭据 / 就绪 / 认证失败请清除凭据后重新粘贴完整凭据（用户名:API Key）/ 暂停到某时间）、最近错误（非 401 时翻译后说明）、缓存计数（已评分、未收录）。不显示 Key。
-  - 说明文字：只向 clist.by 发送由题目规范 URL 映射的查询正则和鉴权信息；用户名与 Key 仅保存在本机、不进入备份、同步、诊断或分析数据导出，本地明文存储；难度缓存会随主动 Gist 同步写入私有 Gist（不含凭据）；默认关闭。
+  - 说明文字：只向 clist.by 发送由题目规范 URL 映射的查询正则和鉴权信息；用户名与 Key 仅保存在本机、不进入备份、同步、诊断或分析数据导出，本地明文存储；难度缓存会随主动跨设备同步写入所选 Gist 或 GitHub 仓库（公开或私有均可，不含凭据）；默认关闭。
 - 所有新增可见文案走 `OJ.i18n.t/tp` 或 `data-i18n*`；同步 `common-i18n.js` 的英文词典、`store/listing-en.md`、`README.en.md`。测试会扫描未翻译键和占位符一致性。
 - 新增输入框自动继承现有 `.field input[type=text]/[type=password]` 的 hover/focus 黑框；如增加自定义样式，不得改变几何或去掉焦点框。
 
 ## 隐私与发布资料
 
 - `manifest.json` 的 `host_permissions` 增加 `https://clist.by/*`；检查 `browser_specific_settings.gecko.data_collection_permissions`（当前已含 `personallyIdentifyingInfo`、`browsingActivity`、`authenticationInfo`）是否已覆盖新增的外部查询，必要时在商店数据披露中补充，不擅自减少已有声明。
-- `docs/privacy.html`（中英文）：权限表补充 clist.by；数据表补充 clist 用户名与 API Key（仅本机、不进入备份/同步/诊断/分析数据导出、发往 clist.by 用于鉴权）及难度缓存（本地明文，随主动 Gist 同步写入私有 Gist，不含凭据）；说明启用后会把由题目规范 URL 映射的查询正则发给 clist.by，不发送题目标题、计时器、历史用时等；补充分析数据导出仅在本机生成 JSON、不上传；更新生效日期/适用版本。
+- `docs/privacy.html`（中英文）：权限表补充 clist.by；数据表补充 clist 用户名与 API Key（仅本机、不进入备份/同步/诊断/分析数据导出、发往 clist.by 用于鉴权）及难度缓存（本地明文，随主动跨设备同步写入所选 Gist 或 GitHub 仓库，不含凭据）；说明启用后会把由题目规范 URL 映射的查询正则发给 clist.by，不发送题目标题、计时器、历史用时等；补充分析数据导出仅在本机生成 JSON、不上传；更新生效日期/适用版本。
 - 同步更新 `README.md`、`README.en.md`、`store/listing-zh.md`、`store/listing-en.md`、`store/README.md` 中的功能与数据披露；设置备份不写 clist；Gist 同步只写 clistRatings 缓存条目（不含 clistConfig/clistRuntime/凭据）；示例备份不包含 clist。
 - 文案不承诺实时：难度来自 clist.by，可能滞后或未收录；需用户自行申请 Key 并遵守 clist 服务条款。
 

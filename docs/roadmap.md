@@ -16,5 +16,5 @@
 ## 其它待办
 
 - 分析数据的提问模板。
-- 超过 3000 条记录后的 Git 仓库同步：用仓库文件承载完整的 AC 记录，取消条数上限（当前 Gist 同步只保留最近 3000 条）。先记录需求，暂不实现。
+- **已实现，待下个 MINOR 发布**：GitHub 仓库同步——用仓库文件承载完整的 AC 记录，取消仓库模式的条数上限（Gist 同步与备份仍只保留最近 3000 条），见 [attempts/repo-sync.md](attempts/repo-sync.md)。
 - 测试重构：把 `tests/run-tests.js` 拆分成多个文件，并补 Playwright 冒烟测试。

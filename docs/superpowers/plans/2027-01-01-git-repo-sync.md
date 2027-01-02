@@ -1,7 +1,7 @@
 # GitHub 仓库同步实现计划
 
 - 日期：2027-01-01
-- 状态：待用户确认（本计划只写方案与步骤，尚未改任何产品代码）
+- 状态：Task 1–6 已完成并提交；Task 7 自动化验证完成，真实 GitHub 手动验收待执行
 - 需求：m03169（Gist 不够时支持 git 方式同步计时）
 - 设计：docs/superpowers/specs/2027-01-01-git-repo-sync-design.md
 
@@ -65,16 +65,16 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
 - syncResultSummaryData 与 common.js 的 mergeSummaryData 允许布尔键 createdRepo；syncResultSummary 在 res.createdRepo 时输出「已创建仓库同步文件」，否则 res.created 维持「已创建 Gist」
 
 **Step**
-- [ ] 写失败测试 testSyncProviderConfig：
+- [x] 写失败测试 testSyncProviderConfig：
   - normalizeSyncProvider：undefined/null/空串/非法值回退 "gist"，"repo" 返回 "repo"；大小写策略在测试中固定并实现一致。
   - normalizeSyncRepo：ocf/oj-timer、https://github.com/ocf/oj-timer、https://github.com/ocf/oj-timer.git、git@github.com:ocf/oj-timer.git、带尾斜杠/查询串均归一为 ocf/oj-timer；非法输入（../x/y、owner/repo/extra、空、空白、非法字符、只有 owner/）返回空串。
   - mergeSyncConfig：旧对象缺 provider/repo 时补默认；provider:"repo"、repo:"ocf/oj-timer" 保留；非法 provider 回退 gist。
   - 草稿：默认对象含 repo:""；保存 {token:"t",gist:"g",repo:"o/r"} 后读回完整；旧草稿 {token:"t",gist:"g"} 读回 repo:""。
   - 摘要：syncResultSummary({createdRepo:true, historyCount:3}) 含「已创建仓库同步文件」；created:true 仍输出「已创建 Gist」。
-- [ ] 运行 node tests/run-tests.js，确认新测试在辅助函数缺失/行为不符处失败（红）。
-- [ ] 在 common.js 实现归一化函数、默认值、草稿读写、消息常量与导出；在 common-backup.js 实现 createdRepo 摘要键与文案。
-- [ ] 重跑 node tests/run-tests.js 全绿，并执行 node --check common.js common-backup.js。
-- [ ] 提交：feat: 增加同步存储方式配置与仓库草稿。
+- [x] 运行 node tests/run-tests.js，确认新测试在辅助函数缺失/行为不符处失败（红）。
+- [x] 在 common.js 实现归一化函数、默认值、草稿读写、消息常量与导出；在 common-backup.js 实现 createdRepo 摘要键与文案。
+- [x] 重跑 node tests/run-tests.js 全绿，并执行 node --check common.js common-backup.js。
+- [x] 提交：feat: 增加同步存储方式配置与仓库草稿。
 
 ## Task 2：共享同步解析/合并与历史上限选项（保持 Gist 不变）
 
@@ -89,14 +89,14 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
 - syncExistingGist 仍直接可用，但移除 `gist.public === true` 的硬拒绝（原 `public-gist` 错误），公开 Gist 照常合并；`createGist` 仍发送 `public: false`，其余行为与现有测试一致。
 
 **Step**
-- [ ] 写失败测试：
+- [x] 写失败测试：
   - 新增「Gist 历史保持 3000 上限」测试：构造 3005 条本地历史执行 Gist 同步，断言上传 payload 的 history.length === 3000，且本地状态保留规则不变；同时验证 Gist 文件字段与 version === 4 不变。
   - 新增/扩展现有 Gist 测试覆盖 parseSyncPayloadText 等价错误路径（非法 JSON、app/kind、数组、settings、clistRatings），确认错误文案保持。
   - 更新公开 Gist 测试：`gistMode="public"` fixture 返回带有效 payload 的公开 Gist，断言同步成功、不再返回 `public-gist`；保留创建 Gist 请求体 `public: false` 的断言。
-- [ ] 运行测试：确认 3005 条 Gist 断言在重构前作为基线；若因 mock 大小/预算限制无法直接跑，先调整测试 fixture，不以改上限实现通过。
-- [ ] 重构 background-sync.js：抽共享 helper，options 接历史覆盖，移除 Gist 公开拒绝；确认除公开 Gist 新行为外无变化后运行全部 Gist/墓碑/迁移/向前兼容测试。
-- [ ] 运行 node tests/run-tests.js 全绿。
-- [ ] 提交：refactor: 抽出同步合并与 payload 历史参数。
+- [x] 运行测试：确认 3005 条 Gist 断言在重构前作为基线；若因 mock 大小/预算限制无法直接跑，先调整测试 fixture，不以改上限实现通过。
+- [x] 重构 background-sync.js：抽共享 helper，options 接历史覆盖，移除 Gist 公开拒绝；确认除公开 Gist 新行为外无变化后运行全部 Gist/墓碑/迁移/向前兼容测试。
+- [x] 运行 node tests/run-tests.js 全绿。
+- [x] 提交：refactor: 抽出同步合并与 payload 历史参数。
 
 ## Task 3：GitHub 仓库 API 封装与脚本注册
 
@@ -118,17 +118,17 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
   - writeRepoFile(token, repo, branch, path, text, options)：完成 Git Data API 提交，返回 {commitSha}；覆盖空分支/已有分支/文件不存在的流程，PATCH ref 422 时抛可识别错误（code non-fast-forward 或等价），冲突重试由 Task 4 调用层驱动。
 
 **Step**
-- [ ] 在 tests/run-tests.js 添加 testRepoApiHelpers：
+- [x] 在 tests/run-tests.js 添加 testRepoApiHelpers：
   - utf8ToBase64 对 ASCII、中文、大文本（如 1MB 重复文本）与 Buffer.from(text,"utf8").toString("base64") 比较。
   - readRepoMeta：private true/false 均成功取 full_name/default_branch 与 private 标记（不抛 public-repo）；404 错误映射。
   - readRepoFile：断言请求 Accept: application/vnd.github.raw+json、?ref= 编码正确；200 返回文本；404 返回不存在；文件 >1MB（raw 响应体）也能读取。
   - writeRepoFile（文件不存在、空分支）：mock 按序返回 GET git/ref/heads/main 404 -> POST git/blobs -> POST git/trees（base_tree 不存在）-> POST git/commits（无 parents）-> POST git/refs；断言请求路径、方法、base64 content、commit message、ref 名与 force 缺省。
   - writeRepoFile（已有文件/分支）：mock ref->commit->tree；断言 base_tree 为 HEAD tree、parents:[headSha]、PATCH refs/heads/main 且 force:false。
   - PATCH ref 422 时抛出非快进错误，供 Task 4 重试。
-- [ ] 运行 node tests/run-tests.js，确认因 background-repo-sync.js 缺失/函数未定义失败（红）。
-- [ ] 实现 background-repo-sync.js 与脚本注册（manifest、importScripts、package.py、architecture）；注意 background-repo-sync.js 在 background-sync.js 前只注册函数，不在加载期调用后者。
-- [ ] 重跑测试（含「脚本加载约定」）全绿，python scripts/package.py 成功并核对 zip 包含新脚本。
-- [ ] 提交：feat: 增加 GitHub 仓库同步 API 封装。
+- [x] 运行 node tests/run-tests.js，确认因 background-repo-sync.js 缺失/函数未定义失败（红）。
+- [x] 实现 background-repo-sync.js 与脚本注册（manifest、importScripts、package.py、architecture）；注意 background-repo-sync.js 在 background-sync.js 前只注册函数，不在加载期调用后者。
+- [x] 重跑测试（含「脚本加载约定」）全绿，python scripts/package.py 成功并核对 zip 包含新脚本。
+- [x] 提交：feat: 增加 GitHub 仓库同步 API 封装。
 
 ## Task 4：仓库同步流程、provider 分派与自动/断开
 
@@ -148,7 +148,7 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
 - Gist 创建/同步成功写 s.sync.provider="gist"；仓库成功写 provider="repo" 与 repo=fullName；失败不写新绑定/Token（已有绑定与 Token 保持不变）。
 
 **Step**
-- [ ] 写失败测试：
+- [x] 写失败测试：
   - testRepoCreateFile：仓库（metadata private:false 也可，验证公开仓库不拒绝）、文件 404、无分支；断言初始提交无父、提交后 state.sync.provider==="repo"、repo==="ocf/oj-timer"、syncToken 保存、createdRepo===true、摘要含「已创建仓库同步文件」、payload 历史为本机完整历史（含超过 3000 条时另测）。
   - testRepoHistoryBeyondLimit：构造 3005 条历史（不同 key/acAt 避免重复），仓库上传 payload history.length===3005；第二台设备同步后本地状态含全部（在配额内）；再次同步 digest 相同 skippedPatch===true 且无写入请求；Gist 路径同数据仍只上传 3000 条。
   - testRepoLowQuotaKeepsCloud：模拟本机配额较小（设置 storage.local.QUOTA_BYTES 并读取 localQuotaBytes），本地合并截断后本地状态少于 3005，但上传 payload 仍包含远端 3005 条，证明不会回写删云端。
@@ -156,10 +156,10 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
   - testRepoPartialFailure：合并后上传返回 500；结果 partial:true、本地合并状态保留、lastError 写入、provider/repo 未绑定、Token 未保存、lastSummary 未写新结果。
   - testRepoPublicAllowed / testRepoReject：公开仓库（metadata private:false）照常读取 contents 并同步成功、无 public-repo 错误；无效仓库地址、缺 Token、缺仓库、仓库 404 分别返回明确错误。
   - testSyncProviderDispatch：SYNC_SET_PROVIDER 保存与 busy 行为；自动同步 repo 未绑定返回 skipped:"no-repo"，gist 未绑定仍 no-gist；成功/失败摘要、historyCount 仓库取 payload 长度；断开仓库只清 repo/Token 与共享结果，保留 gistId/gistUrl，断开 Gist 同理。
-- [ ] 运行测试确认新断言失败（红）。
-- [ ] 实现 syncExistingRepo 与 background-sync.js 分派、绑定/摘要写入、Gist provider 标记、路由与闹钟。
-- [ ] 运行全部测试（旧 Gist 测试必须全绿），node --check background*.js，确认无回归。
-- [ ] 提交：feat: 支持 GitHub 仓库同步与存储方式切换。
+- [x] 运行测试确认新断言失败（红）。
+- [x] 实现 syncExistingRepo 与 background-sync.js 分派、绑定/摘要写入、Gist provider 标记、路由与闹钟。
+- [x] 运行全部测试（旧 Gist 测试必须全绿），node --check background*.js，确认无回归。
+- [x] 提交：feat: 支持 GitHub 仓库同步与存储方式切换。
 
 ## Task 5：设置页 UI、i18n 与预览测试
 
@@ -174,14 +174,14 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
 - state.syncDraft 初值 {token:"",gist:"",repo:""}；initPopup 读草稿判空覆盖三字段；provider 变更后重新 load()/render()，若返回 busy/失败则还原选择。
 
 **Step**
-- [ ] 先更新/新增测试：
+- [x] 先更新/新增测试：
   - tests/run-tests.js 静态断言同步为 syncDraft: { token: "", gist: "", repo: "" }、rememberSyncDraft、read/save/clearSyncDraft、syncToken/syncGist/syncRepo 输入监听、SYNC_SET_PROVIDER 存在；i18n 扫描自动检查新英文词条。
   - tests/preview.html：扩展 runSyncUiTest 或新增 runRepoSyncUiTest，断言默认 Gist 显示 Gist 行、隐藏仓库行与仓库说明；切换 repo 后显示仓库行/仓库说明、隐藏 Gist 行与 3000 提示/预算提示；说明含公开存储风险提示且不含「必须私有」字样；token 在已连接且 hasToken 时禁用、未连接可输入；仓库绑定后输入只读、复制按钮复制链接、open 按钮启用；断开按钮/标题按 provider 变化。
   - runAutoSyncTest 增加仓库 provider 未绑定提示「自动同步：连接 GitHub 仓库后生效」。
-- [ ] 运行 node tests/run-tests.js（预期静态/预览相关断言失败；预览测试按现有测试脚本方式纳入）。
-- [ ] 实现 HTML/CSS/JS/i18n：provider 切换、两行与两条说明的 hidden、token 可用性、复制/打开/断开/运行、provider-aware 的 3000/预算/备份与公开存储风险提示、草稿三字段、英文词典（不写强制私有）。
-- [ ] 重跑测试全绿；用 tests/preview.html 同步测试入口验证。
-- [ ] 提交：feat: 增加云端存储方式选择与仓库同步设置界面。
+- [x] 运行 node tests/run-tests.js（预期静态/预览相关断言失败；预览测试按现有测试脚本方式纳入）。
+- [x] 实现 HTML/CSS/JS/i18n：provider 切换、两行与两条说明的 hidden、token 可用性、复制/打开/断开/运行、provider-aware 的 3000/预算/备份与公开存储风险提示、草稿三字段、英文词典（不写强制私有）。
+- [x] 重跑测试全绿；用 tests/preview.html 同步测试入口验证。
+- [x] 提交：feat: 增加云端存储方式选择与仓库同步设置界面。
 
 ## Task 6：文档、路线图与商店/隐私说明
 
@@ -194,20 +194,20 @@ docs/superpowers/specs/2027-01-01-git-repo-sync-design.md（本计划实现其�
 - Modify README.md、README.en.md、docs/privacy.html、store/listing-zh.md、store/listing-en.md（云端存储方式、公开/私有仓库均可同步及公开存储风险提示、Token 用途与权限、无新权限；README 中「Gist 必须保持 secret；公开 Gist 会被拒绝」需改为可公开但建议 secret）
 
 **Step**
-- [ ] 写 docs/attempts/repo-sync.md：功能范围、公开/私有仓库均可与公开存储仅提示风险、文件路径/Token 权限、Contents API raw 读取与 1MB 规则、Git Data API 提交流程、空仓库初始提交、非快进冲突重试、云端完整历史/本机配额、Gist 与备份 3000 上限、错误处理、手动验收清单、下次不要（不要用 Contents API 写大文件、不要自动建仓库、不要强制私有或因此拒绝公开仓库/Gist（只提示风险）、不要给仓库模式套 3000 上限、不要在失败时保存 Token/绑定）。
-- [ ] 更新其他文档，确保用户可见说明与实际 UI 一致；不改版本号/CHANGELOG。
-- [ ] 检查文件中的路径与行号引用；执行 git diff --check 与全量测试。
-- [ ] 提交：docs: 记录 GitHub 仓库同步设计与使用说明。
+- [x] 写 docs/attempts/repo-sync.md：功能范围、公开/私有仓库均可与公开存储仅提示风险、文件路径/Token 权限、Contents API raw 读取与 1MB 规则、Git Data API 提交流程、空仓库初始提交、非快进冲突重试、云端完整历史/本机配额、Gist 与备份 3000 上限、错误处理、手动验收清单、下次不要（不要用 Contents API 写大文件、不要自动建仓库、不要强制私有或因此拒绝公开仓库/Gist（只提示风险）、不要给仓库模式套 3000 上限、不要在失败时保存 Token/绑定）。
+- [x] 更新其他文档，确保用户可见说明与实际 UI 一致；不改版本号/CHANGELOG。
+- [x] 检查文件中的路径与行号引用；执行 git diff --check 与全量测试。
+- [x] 提交：docs: 记录 GitHub 仓库同步设计与使用说明。
 
 ## Task 7：最终验证与手动验收
 
 **Step**
-- [ ] 运行：
+- [x] 运行：
   - for f in common*.js polling.js background*.js content*.js popup*.js; do node --check "$f" || exit 1; done
   - node tests/run-tests.js
   - python scripts/package.py（核对 chrome/firefox zip 条目数与 manifest 版本未变、包含 background-repo-sync.js）
   - git diff --check、git status --short
-- [ ] 审查最终 diff：确认无版本号/标签/CHANGELOG 改动，无 Token/仓库凭据泄露，Gist 默认路径与 3000 条逻辑未变，公开仓库/公开 Gist 不被拒绝且仅提示风险，同步文件 schema 未变。
+- [x] 审查最终 diff：确认无版本号/标签/CHANGELOG 改动，无 Token/仓库凭据泄露，Gist 默认路径与 3000 条逻辑未变，公开仓库/公开 Gist 不被拒绝且仅提示风险，同步文件 schema 未变。
 - [ ] 真实 GitHub 手动验收（需要用户提供或用户自行在公开或私有仓库与 Token 下执行，不能用 mock 代替结论）：
   - 空仓库（公开或私有）首次同步：创建初始提交与同步文件、绑定仓库与 Token、摘要正确。
   - 已有同步文件的仓库：合并上传、第二次无变化跳过、文件 >1MB 的读写、>3000 条记录双设备同步。

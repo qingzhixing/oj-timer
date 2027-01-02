@@ -16,7 +16,7 @@
 - 改更新检查或 GitHub API 访问前，先读 [update-check-403.md](update-check-403.md)。
 - 改洛谷手动标记、AtCoder / AcWing 的 AC 检测或标题识别前，先读 [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md)。
 - 改 LeetCode AC 检测或 GraphQL 查询前，先读 [leetcode-submission-query.md](leetcode-submission-query.md)。
-- 改跨设备同步、Gist 合并或 Token 存储前，先读 [gist-sync.md](gist-sync.md)。
+- 改跨设备同步、Gist 合并或 Token 存储前，先读 [gist-sync.md](gist-sync.md)；改 GitHub 仓库同步或云端存储方式前，先读 [repo-sync.md](repo-sync.md)。
 
 ## 关键术语
 
@@ -44,6 +44,7 @@
 | [luogu-atcoder-cookie-relay.md](luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾；标题丢弃问候语。 |
 | [leetcode-submission-query.md](leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
 | [gist-sync.md](gist-sync.md) | 手动或自动同步 AC、进行中的计时器与设置；设置按最近修改时间合并，计时器暂停恢复；Token 不进备份/Gist。 |
+| [repo-sync.md](repo-sync.md) | 云端存储可选 Gist 或 GitHub 仓库；仓库完整历史、Gist/备份 3000 条；Git Data API 写入，公开/私有只提示不拦截。 |
 
 ## 收录规则
 

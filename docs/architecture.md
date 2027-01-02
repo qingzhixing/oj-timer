@@ -6,7 +6,7 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 
 ### 公共脚本（`common.js` → `common-*.js`，字母序）
 - [common.js](../common.js)：`OJ` 基础对象、`ext`、默认设置与平台表、题目解析、计时与统计核心、消息类型、同步草稿读写。
-- `common-backup.js`：备份导入导出、Gist 同步合并、分析数据导出构建等纯函数，追加到 `OJ`。
+- `common-backup.js`：备份导入导出、跨设备同步合并（Gist 与 GitHub 仓库共用）、分析数据导出构建等纯函数，追加到 `OJ`。
 - `common-i18n.js`：中英文词典与 `OJ.i18n`（`t` / `tp` / `apply` / `locale` / `init` / `setPreference`），并按当前语言本地化平台元数据。
 - `common-icons.js`：像素图标与 gem SVG，挂到 `OJ.Icons`。
 - `common-timer.js`：计时动作规格、解析与计时模型辅助，挂到 `OJ.Timer` 等。
@@ -23,8 +23,8 @@ OJ Timer 是纯静态浏览器扩展，**没有构建步骤**。所有 JS 都是
 - Firefox 读取 `background.scripts`，按顺序列出全部后台脚本；根清单不含 `version_name`，该清单也可直接在 about:debugging 作为临时附加组件加载，不会有该字段警告。
 - 顺序：`common.js` → `common-*.js` → `polling.js` → `background-*.js`（字母序）→ `background.js`（最后）。
 - 后台文件共享顶层全局作用域（`ext`、`withStore`、`handleMessage` 等）；`background.js` 只负责引导与注册消息/事件监听，必须最后加载。
-- `background-difficulty.js`：clist 难度的配置与缓存（`clistConfig` / `clistRatings` / `clistRuntime`，只由后台写入）、`clist:*` 消息处理、单飞限速队列与错误退避；凭据与运行态不进入设置、备份、Gist 同步、诊断或分析数据导出。难度缓存条目可经 `clistSyncSnapshot` / `clistSyncMerge` 进入用户主动的 Gist 同步（仅条目，最多 5000 条，较新抓取时间与 rated 优先），也可被弹窗读取用于显示与分析数据导出；`background-sync.js` 负责把缓存并入同步负载。
-- `background-repo-sync.js`：GitHub 仓库同步的 GitHub REST 与 Git Data API 封装：`repoRequest` / `repoHttpError` 负责请求、30 秒超时与错误映射（raw 文本读取、401/403/404/422/5xx 与限流提示），`utf8ToBase64` 分块编码 UTF-8 文本，`readRepoMeta` / `readRepoFile` 读取仓库元数据与默认分支根目录的同步文件，`writeRepoFile` 通过 blobs → trees → commits → refs 写入（空仓库/空分支创建初始提交、已有分支接在 HEAD 上、`PATCH ref` 非快进返回 `non-fast-forward`）；文件位于 `background-sync.js` 之前，运行期才调用共享的 `syncError` 与 `trSync`。
+- `background-difficulty.js`：clist 难度的配置与缓存（`clistConfig` / `clistRatings` / `clistRuntime`，只由后台写入）、`clist:*` 消息处理、单飞限速队列与错误退避；凭据与运行态不进入设置、备份、Gist 同步、诊断或分析数据导出。难度缓存条目可经 `clistSyncSnapshot` / `clistSyncMerge` 进入用户主动的跨设备同步（Gist 或 GitHub 仓库；仅条目，最多 5000 条，较新抓取时间与 rated 优先），也可被弹窗读取用于显示与分析数据导出；`background-sync.js` 负责把缓存并入同步负载。
+- `background-repo-sync.js`：GitHub 仓库同步的 GitHub REST 与 Git Data API 封装：`repoRequest` / `repoHttpError` 负责请求、30 秒超时与错误映射（raw 文本读取、401/403/404/422/5xx 与限流提示），`utf8ToBase64` 分块编码 UTF-8 文本，`readRepoMeta` / `readRepoFile` 读取仓库元数据与默认分支根目录的同步文件，`writeRepoFile` 通过 blobs → trees → commits → refs 写入（空仓库/空分支创建初始提交、已有分支接在 HEAD 上、`PATCH ref` 非快进返回 `non-fast-forward`）；文件位于 `background-sync.js` 之前，运行期才调用共享的 `syncError` 与 `trSync`；`syncExistingRepo` 负责首次创建文件上传、已有文件合并/摘要跳过、非快进重试（最多 2 次尝试）与成功后的 provider/repo/Token 绑定。`background-sync.js` 负责 `runSync` 的 provider 分派、`autoSync` 的 `no-repo`/`no-gist` 跳过判断、`setSyncProvider` 与只清当前方式绑定的 `disconnectSync`。
 - `background-alias.js`：跨站/跨赛同题的 key 别名（缓存 `ojAlias`，只由后台写入）。静态归一由 `aliasStaticTarget` 负责：`lg:CF...` / `lg:AT_...` 按 `common.js` 的 `luoguRemoteProblem` 映射到 `cf:` / `atc:`（AtCoder 题号小写、Codeforces 索引大写），其它 key 原样；`aliasCanonical` 先做静态归一，再同步查表把别名换成 canonical key。`aliasResolveGroup(contestId)` 通过 `codeforces.com/api` 把「同 `startTimeSeconds` + 归一化题名相等」（`aliasNameKey`：NFKC、小写、去题号前缀与标点空白）的赛事题目配对，canonical 取 contestId 较小的一场；`aliasAtcMeta` / `aliasCfMeta` / `aliasAlignTimer` / `aliasAlignProblem` 让计时器、当前题与题目对象的 `platform` / `pid` / `contestId` / `index` / `nativeId` 对齐 cf:/atc: canonical key，并用 `normalizeProblemTitle` 统一标题（会剥掉洛谷远程题标题前的 `CF1000A ` / `AT_abc123_a ` 前缀）；`aliasExpandStaticAliases` 扫描计时器/历史/当前题里的旧 `lg:` 等静态别名并写入 map，`aliasReconcile` 在后台每次唤醒时跑一次并配合 `aliasMergeRecords` 把计时器/历史/当前题改挂到 canonical key（两处计时器保留已用时更长的，历史按 `acAt` 去重；用户编辑过的标题以 `titleEdited` 保护，源站英文标题优先于洛谷/ vjudge 的翻译标题）；`aliasEquivalents(key)` 返回 canonical key 及指向它的旧 key，供轮询一起匹配 AC。`background-store.js` 的 `applyProblemInfo` 负责「编辑」弹窗的展示覆盖（`displayPlatform` / `displayPid` / `titleEdited`，不改真实平台与 AC 检测）与同步改绑（按新网站/题号派生 canonical key，迁移计时器、历史与 clist 评分缓存）。
 
 ### 内容脚本（`manifest.json` 的 `content_scripts[].js`）

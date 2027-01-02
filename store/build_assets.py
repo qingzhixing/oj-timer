@@ -87,7 +87,7 @@ COPY = {
                 "label": "SYNC & ANALYSIS",
                 "headline": "记录带上云端\n数据随时分析",
                 "items": [
-                    "填自己的 GitHub Token，同步到私有 Gist",
+                    "填自己的 GitHub Token，同步到 Gist 或 GitHub 仓库",
                     "记录、计时、设置与难度缓存一起合并",
                     "按时间范围导出统计、分析与逐条记录",
                 ],
@@ -134,7 +134,7 @@ COPY = {
                 "label": "SYNC & ANALYSIS",
                 "headline": "Records on every\ndevice you use.",
                 "items": [
-                    "Add your own GitHub token; sync to a private Gist",
+                    "Add your own GitHub token; sync to a Gist or GitHub repository",
                     "Records, timers, settings and ratings merge",
                     "Export stats, analysis and records for any range",
                 ],

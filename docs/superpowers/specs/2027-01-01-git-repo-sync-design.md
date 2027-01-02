@@ -1,7 +1,7 @@
 # GitHub 仓库同步设计
 
 - 日期：2027-01-01
-- 状态：待确认（本次只写设计与计划，不改产品代码）
+- 状态：已实现（Task 1–6 已完成并提交；Task 7 真实 GitHub 手动验收待执行）
 - 需求来源：用户 m03169「当 gist 不够的时候，支持一下 git 方式同步计时。先写计划吧，这个应该工作量不小」
 - 相关文档：`docs/roadmap.md`（超过 3000 条记录后的 Git 仓库同步）、`docs/README.md`（GitHub 仓库同步）、`docs/superpowers/specs/2026-12-14-stats-and-pb-design.md`（云端存储方式与仓库同步）、`docs/attempts/gist-sync.md`
 

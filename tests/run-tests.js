@@ -2025,7 +2025,17 @@ async function testGistSync() {
     if (method === "GET") {
       if (gistMode === "401") return { __httpStatus: 401 };
       if (gistMode === "404") return { __httpStatus: 404 };
-      if (gistMode === "public") return { id: "g1", public: true, files: {} };
+      if (gistMode === "public") {
+        return {
+          id: "g1", public: true, html_url: "https://gist.github.com/u/g1",
+          files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
+        };
+      }
+      if (gistMode === "badjson") return { id: "g1", public: false, files: { "oj-timer-sync.json": { content: "{" } } };
+      if (gistMode === "badkind") return { id: "g1", public: false, files: { "oj-timer-sync.json": { content: JSON.stringify({ app: "Other", kind: "sync" }) } } };
+      if (gistMode === "badhistory") return { id: "g1", public: false, files: { "oj-timer-sync.json": { content: JSON.stringify({ app: "OJ Timer", kind: "sync", version: 4, history: "nope" }) } } };
+      if (gistMode === "badsettings") return { id: "g1", public: false, files: { "oj-timer-sync.json": { content: JSON.stringify({ app: "OJ Timer", kind: "sync", version: 4, history: [], settings: "nope" }) } } };
+      if (gistMode === "badclist") return { id: "g1", public: false, files: { "oj-timer-sync.json": { content: JSON.stringify({ app: "OJ Timer", kind: "sync", version: 4, history: [], clistRatings: "nope" }) } } };
       return {
         id: "g1", public: false, html_url: "https://gist.github.com/u/g1",
         files: { "oj-timer-sync.json": { content: JSON.stringify(remotePayload) } }
@@ -2122,8 +2132,24 @@ async function testGistSync() {
     missing.ok === false && missing.code === "gist-missing" && calls.filter(function (c) { return c.method === "POST"; }).length === 0, missing);
   gistMode = "public";
   var publicGist = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
-  ok("拒绝公开 gist",
-    publicGist.ok === false && publicGist.code === "public-gist", publicGist);
+  ok("公开 Gist 照常同步而非拒绝",
+    publicGist.ok === true && publicGist.created === false &&
+    store.sync.gistId === "g1", publicGist);
+
+  var invalidCases = [
+    ["badjson", /JSON/],
+    ["badkind", /格式不正确/],
+    ["badhistory", /AC 记录/],
+    ["badsettings", /设置数据格式不正确/],
+    ["badclist", /难度缓存格式不正确/]
+  ];
+  for (var badIndex = 0; badIndex < invalidCases.length; badIndex++) {
+    gistMode = invalidCases[badIndex][0];
+    var badResult = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
+    ok("Gist 非法数据仍按格式错误拒绝：" + gistMode,
+      badResult.ok === false && badResult.code === "format" &&
+      invalidCases[badIndex][1].test(badResult.error || ""), badResult);
+  }
 
   gistMode = "patch500";
   var partial = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "g1" });
@@ -2139,6 +2165,43 @@ async function testGistSync() {
   ok("断开同步清除本机摘要", store.sync.lastSummary === "", store.sync.lastSummary);
   var status2 = await send({ type: OJ.Msg.SYNC_STATUS });
   ok("同步状态：断开后无本机 Token", status2.ok === true && status2.hasToken === false, status2);
+  delete routes["https://api.github.com/gists"];
+}
+
+async function testGistHistoryLimit() {
+  section("跨设备同步：Gist 历史上限 3000 与 payload 字段");
+  var hist = [];
+  for (var i = 0; i < 3005; i++) {
+    hist.push({
+      key: "cf:" + (1000 + i), platform: "codeforces", pid: String(1000 + i),
+      title: "P" + i, url: "https://codeforces.com/problemset/problem/1000/" + String.fromCharCode(65 + (i % 26)),
+      durationMs: 1000 + i, acAt: 100000 + i, updatedAt: 200000 + i, manual: false
+    });
+  }
+  var postedPayload = null;
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    if (url === "https://api.github.com/gists" && method === "POST") {
+      postedPayload = JSON.parse(JSON.parse(opt.body).files["oj-timer-sync.json"].content);
+      return { id: "gist-limit", html_url: "https://gist.github.com/u/gist-limit", public: false };
+    }
+    return { __httpStatus: 500 };
+  };
+  store = { settings: {}, history: hist, timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var created = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "" });
+  ok("Gist 创建成功并保留本地 3005 条历史",
+    created.ok === true && created.historyCount === 3000 && store.history.length === 3005,
+    { result: created, local: store.history.length });
+  ok("Gist 上传 history 截断为 3000 条",
+    postedPayload && postedPayload.history.length === OJ.SYNC_HISTORY_LIMIT,
+    postedPayload && postedPayload.history.length);
+  ok("Gist payload 字段与 version 4 不变",
+    postedPayload && postedPayload.app === "OJ Timer" && postedPayload.kind === "sync" &&
+    postedPayload.version === OJ.SYNC_VERSION &&
+    ["version", "appVersion", "exportedAt", "current", "timers", "history", "deletedHistory", "deletedTimers", "settings", "settingsUpdatedAt", "clistRatings"].every(function (k) {
+      return Object.prototype.hasOwnProperty.call(postedPayload, k);
+    }),
+    postedPayload && Object.keys(postedPayload));
   delete routes["https://api.github.com/gists"];
 }
 
@@ -5497,6 +5560,7 @@ function testDocVersionSingleSource() {
   await testBackupImportExport();
   testSyncResultSummary();
   await testGistSync();
+  await testGistHistoryLimit();
   await testClistGistSync();
   await testAnalysisExportData();
   await testAutoSyncAlarm();

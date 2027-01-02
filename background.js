@@ -71,8 +71,9 @@ async function handleMessage(msg, sender) {
     case OJ.Msg.SETTINGS_SAVE: return saveSettings(msg.settings);
     case OJ.Msg.SETTINGS_IMPORT: return importSettings(msg.settings);
     case OJ.Msg.TIMER_IMPORT: return importTimerData(msg.payload);
-    case OJ.Msg.SYNC_RUN: return runGistSync(msg);
-    case OJ.Msg.SYNC_DISCONNECT: return disconnectGist();
+    case OJ.Msg.SYNC_RUN: return runSync(msg);
+    case OJ.Msg.SYNC_SET_PROVIDER: return setSyncProvider(msg && msg.provider);
+    case OJ.Msg.SYNC_DISCONNECT: return disconnectSync(msg && msg.provider);
     case OJ.Msg.SYNC_STATUS: return getSyncStatus();
     case OJ.Msg.UI_SAVE_PILL: return savePillUI(msg.pos);
     case OJ.Msg.CLIST_GET: return clistHandleGet();
@@ -115,7 +116,7 @@ ext.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 ext.alarms.onAlarm.addListener(function (alarm) {
   return i18nReady.then(function () {
     if (alarm && alarm.name === AUTO_SYNC_ALARM) {
-      return autoGistSync().catch(function () { return { ok: false }; });
+      return autoSync().catch(function () { return { ok: false }; });
     }
     if (alarm && alarm.name === "oj-poll") return tick(false);
   });

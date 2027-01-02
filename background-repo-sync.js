@@ -184,3 +184,168 @@ async function writeRepoFile(token, repo, branch, path, text, options) {
   }
   return { commitSha: commitSha };
 }
+
+function repoSyncMessages() {
+  return {
+    empty: trSync("仓库同步文件是空的"),
+    invalidJson: trSync("仓库同步文件不是有效 JSON"),
+    format: trSync("仓库同步文件格式不正确"),
+    settings: trSync("仓库设置数据格式不正确"),
+    history: trSync("仓库同步文件缺少 AC 记录"),
+    deletedHistory: trSync("仓库同步文件删除记录格式不正确"),
+    deletedTimers: trSync("仓库同步文件已删除计时器格式不正确"),
+    timers: trSync("仓库计时器数据格式不正确"),
+    current: trSync("仓库当前题目数据格式不正确"),
+    clist: trSync("仓库难度缓存格式不正确")
+  };
+}
+
+function repoEmptyRemote() {
+  return {
+    app: "OJ Timer", kind: "sync", version: OJ.SYNC_VERSION, current: "",
+    timers: [], history: [], deletedHistory: [], deletedTimers: [],
+    settings: {}, settingsUpdatedAt: 0, clistRatings: { version: 1, entries: {} }
+  };
+}
+
+function repoResultStats(merged) {
+  return Object.assign({}, merged.stats, { historyCount: merged.payload.history.length });
+}
+
+async function repoWriteLastError(err) {
+  var message = String((err && err.message) || err || trSync("同步失败")).slice(0, 300);
+  try {
+    await withStore(function (s) { s.sync.lastError = message; });
+  } catch (e) { /* 保留原始错误 */ }
+}
+
+async function syncExistingRepo(token, repoInput) {
+  var meta;
+  var file;
+  try {
+    meta = await readRepoMeta(token, repoInput);
+    file = await readRepoFile(token, meta.fullName, meta.defaultBranch, OJ.SYNC_FILE);
+  } catch (e) {
+    return syncFailure(e);
+  }
+
+  /* 仓库里还没有同步文件：上传本机配额内的完整历史。 */
+  if (!file.exists) {
+    var clistRatings = null;
+    try { clistRatings = await clistSyncSnapshot(); } catch (e) { clistRatings = null; }
+    var state = await readState();
+    var localLimit = OJ.localHistoryLimit(localQuotaBytes());
+    var localHistory = isFinite(localLimit)
+      ? state.history.slice(0, Math.max(0, Math.floor(localLimit)))
+      : state.history.slice();
+    var createPayload = buildSyncPayload(state, clistRatings, { history: localHistory });
+    try {
+      await writeRepoFile(token, meta.fullName, meta.defaultBranch, OJ.SYNC_FILE, JSON.stringify(createPayload));
+    } catch (e) {
+      return syncFailure(e);
+    }
+    try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
+    var nowCreated = Date.now();
+    var createdResult = {
+      ok: true, provider: "repo", repo: meta.fullName, createdRepo: true, skippedPatch: false,
+      lastSyncAt: nowCreated, historyCount: createPayload.history.length, remoteCount: 0,
+      historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
+      timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0, timersRemoved: 0,
+      clistAdded: 0, clistUpdated: 0, clistSkipped: 0, clistInvalid: 0,
+      timerCount: createPayload.timers.length,
+      clistCount: Object.keys(createPayload.clistRatings.entries).length,
+      currentApplied: false, settingsApplied: false
+    };
+    createdResult.lastSummary = OJ.syncResultSummary(createdResult);
+    createdResult.lastSummaryData = OJ.syncResultSummaryData(createdResult);
+    await withStore(function (st) {
+      st.sync.provider = "repo";
+      st.sync.repo = meta.fullName;
+      st.sync.lastSyncAt = nowCreated;
+      st.sync.lastError = "";
+      st.sync.lastSummary = createdResult.lastSummary;
+      st.sync.lastSummaryData = createdResult.lastSummaryData;
+    });
+    return createdResult;
+  }
+
+  var remote;
+  try {
+    remote = parseSyncPayloadText(file.text, repoSyncMessages()).payload;
+  } catch (e) {
+    return syncFailure(e);
+  }
+
+  var merged = null;
+  var skippedPatch = false;
+  var currentMeta = meta;
+  for (var attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) {
+      /* 非快进冲突后重新读取仓库文件与最新 HEAD，再合并重试。 */
+      try {
+        currentMeta = await readRepoMeta(token, repoInput);
+        var refreshed = await readRepoFile(token, currentMeta.fullName, currentMeta.defaultBranch, OJ.SYNC_FILE);
+        remote = refreshed.exists ? parseSyncPayloadText(refreshed.text, repoSyncMessages()).payload : repoEmptyRemote();
+      } catch (e) {
+        if (merged) {
+          await repoWriteLastError(e);
+          return Object.assign({
+            ok: false, partial: true,
+            error: String((e && e.message) || e || trSync("同步失败")),
+            code: (e && e.code) || "sync"
+          }, repoResultStats(merged));
+        }
+        return syncFailure(e);
+      }
+    }
+    try {
+      merged = await applyRemoteSync(remote, {
+        historyLimit: Infinity,
+        localHistoryLimit: OJ.localHistoryLimit(localQuotaBytes()),
+        provider: "repo"
+      });
+      merged.payload = OJ.applySyncCompat(remote, merged.payload, merged.aliasCanonical);
+    } catch (e) {
+      return syncFailure(e);
+    }
+    if (merged.aliasChanged) {
+      try { await aliasPersist(); } catch (e) { /* 缓存写失败不影响同步 */ }
+    }
+    aliasReconciled = true;
+    try {
+      skippedPatch = OJ.syncPayloadDigest(remote) === OJ.syncPayloadDigest(merged.payload);
+    } catch (e) { skippedPatch = false; }
+    if (skippedPatch) break;
+    try {
+      await writeRepoFile(token, currentMeta.fullName, currentMeta.defaultBranch, OJ.SYNC_FILE, JSON.stringify(merged.payload));
+      break;
+    } catch (e) {
+      if (e && e.code === "non-fast-forward" && attempt === 0) continue;
+      await repoWriteLastError(e);
+      return Object.assign({
+        ok: false, partial: true,
+        error: String((e && e.message) || e || trSync("同步失败")),
+        code: (e && e.code) || "sync"
+      }, repoResultStats(merged));
+    }
+  }
+
+  var stats = repoResultStats(merged);
+  try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
+  var now = Date.now();
+  var result = Object.assign({
+    ok: true, provider: "repo", repo: currentMeta.fullName, createdRepo: false,
+    skippedPatch: skippedPatch, lastSyncAt: now
+  }, stats);
+  result.lastSummary = OJ.syncResultSummary(result);
+  result.lastSummaryData = OJ.syncResultSummaryData(result);
+  await withStore(function (s) {
+    s.sync.provider = "repo";
+    s.sync.repo = currentMeta.fullName;
+    s.sync.lastSyncAt = now;
+    s.sync.lastError = "";
+    s.sync.lastSummary = result.lastSummary;
+    s.sync.lastSummaryData = result.lastSummaryData;
+  });
+  return result;
+}

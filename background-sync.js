@@ -164,7 +164,7 @@ function buildSyncPayload(s, clistRatings, options) {
   options = options || {};
   var normalized = OJ.mergeSyncHistory(s.history, [], null, s.deletedHistory, []);
   var history = options.history != null
-    ? OJ.mergeSyncHistory(options.history, [], null, s.deletedHistory, []).history
+    ? OJ.mergeSyncHistory(options.history, [], Infinity, s.deletedHistory, []).history
     : normalized.history.slice(0, OJ.SYNC_HISTORY_LIMIT);
   var tombstones = OJ.mergeSyncTimerTombstones(s.deletedTimers, []).tombstones;
   var now = Date.now();
@@ -202,7 +202,7 @@ async function applyRemoteSync(remote, options) {
       s.sync.settingsUpdatedAt = remoteSettingsStamp;
       settingsApplied = true;
     }
-    var historyMerge = OJ.mergeSyncHistory(s.history, remote.history, null, s.deletedHistory, remote.deletedHistory);
+    var historyMerge = OJ.mergeSyncHistory(s.history, remote.history, options.historyLimit != null ? options.historyLimit : null, s.deletedHistory, remote.deletedHistory);
     s.history = historyMerge.history;
     s.deletedHistory = historyMerge.deletedHistory;
     var timerMerge = OJ.mergeSyncTimers(s.timers, remote.timers, now, s.deletedTimers, remote.deletedTimers);
@@ -241,8 +241,20 @@ async function applyRemoteSync(remote, options) {
         ? s.history.slice()
         : s.history.slice(0, Math.max(0, Math.floor(limit) || 0));
     }
+    var payload = buildSyncPayload(s, clistMerge.ratings, buildOptions);
+    if (options.localHistoryLimit != null) {
+      var localLimit = Number(options.localHistoryLimit);
+      if (localLimit !== Infinity) {
+        localLimit = Math.max(0, Math.floor(localLimit) || 0);
+        if (s.history.length > localLimit) {
+          s.history = s.history.slice(0, localLimit);
+          s.ui = s.ui || {};
+          s.ui.historyFull = true;
+        }
+      }
+    }
     return {
-      payload: buildSyncPayload(s, clistMerge.ratings, buildOptions),
+      payload: payload,
       aliasChanged: aliasChanged,
       aliasCanonical: typeof aliasCanonical === "function" ? aliasCanonical : null,
       stats: {
@@ -312,7 +324,7 @@ async function createGist(token) {
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
   var now = Date.now();
   var result = {
-    ok: true, created: true, gistId: gist.id, gistUrl: gist.html_url || "",
+    ok: true, created: true, provider: "gist", gistId: gist.id, gistUrl: gist.html_url || "",
     lastSyncAt: now, historyCount: payload.history.length, remoteCount: 0,
     historyAdded: 0, historyUpdated: 0, historySkipped: 0, historyInvalid: 0, historyDeleted: 0,
     timersAdded: 0, timersUpdated: 0, timersSkipped: 0, timersInvalid: 0, timersRemoved: 0,
@@ -323,6 +335,7 @@ async function createGist(token) {
   result.lastSummary = OJ.syncResultSummary(result);
   result.lastSummaryData = OJ.syncResultSummaryData(result);
   await withStore(function (st) {
+    st.sync.provider = "gist";
     st.sync.gistId = gist.id;
     st.sync.gistUrl = gist.html_url || "";
     st.sync.lastSyncAt = now;
@@ -382,11 +395,12 @@ async function syncExistingGist(token, gistId) {
   try { await saveSyncToken(token); } catch (e) { return syncFailure(e); }
   var now = Date.now();
   var result = Object.assign({
-    ok: true, created: false, skippedPatch: skippedPatch, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
+    ok: true, created: false, provider: "gist", skippedPatch: skippedPatch, gistId: gistId, gistUrl: gist.html_url || "", lastSyncAt: now
   }, merged.stats);
   result.lastSummary = OJ.syncResultSummary(result);
   result.lastSummaryData = OJ.syncResultSummaryData(result);
   await withStore(function (s) {
+    s.sync.provider = "gist";
     s.sync.gistId = gistId;
     s.sync.gistUrl = gist.html_url || s.sync.gistUrl;
     s.sync.lastSyncAt = now;
@@ -400,35 +414,50 @@ async function syncExistingGist(token, gistId) {
   return result;
 }
 
-async function runGistSync(input) {
+async function runSync(input) {
   if (syncInFlight) {
     return { ok: false, code: "busy", error: trSync("同步正在进行中") };
   }
   syncInFlight = true;
   try {
-    return await runGistSyncInner(input);
+    return await runSyncInner(input);
   } finally {
     syncInFlight = false;
     try { await ensureAutoSyncAlarm(true); } catch (e) { /* 同步结果不应被闹钟错误覆盖 */ }
   }
 }
 
-async function runGistSyncInner(input) {
+function runGistSync(input) {
+  return runSync(input);
+}
+
+async function runSyncInner(input) {
   input = input || {};
   var token = String(input.token || "").trim();
   if (!token) token = await readSyncToken();
   if (!token) return syncFailure(syncError(trSync("请先填写 GitHub Token"), "token"));
+  var provider = OJ.normalizeSyncProvider(input.provider);
+  if (provider === "repo") {
+    var repo = OJ.normalizeSyncRepo(input.repo);
+    if (!repo) return syncFailure(syncError(trSync("仓库地址格式不正确"), "repo-invalid"));
+    return syncExistingRepo(token, repo);
+  }
   var gistId = normalizeGistId(input.gistId);
   if (!gistId) return createGist(token);
   return syncExistingGist(token, gistId);
 }
 
-async function autoGistSync() {
+async function autoSync() {
   var state = await readState();
   var minutes = OJ.normalizeAutoSyncMinutes(state.settings.autoSyncMinutes);
+  var provider = OJ.normalizeSyncProvider(state.sync.provider);
   var skipped = "";
   if (!minutes) skipped = "disabled";
-  else if (!state.sync.gistId) skipped = "no-gist";
+  else if (provider === "repo") {
+    if (!state.sync.repo) skipped = "no-repo";
+  } else if (!state.sync.gistId) {
+    skipped = "no-gist";
+  }
 
   var token = skipped ? "" : await readSyncToken();
   if (!skipped && !token) skipped = "no-token";
@@ -436,13 +465,41 @@ async function autoGistSync() {
     try { await ensureAutoSyncAlarm(false); } catch (e) { /* 跳过时只校准计时 */ }
     return { ok: false, skipped: skipped };
   }
-  return runGistSync({ token: token, gistId: state.sync.gistId });
+  if (provider === "repo") return runSync({ token: token, provider: "repo", repo: state.sync.repo });
+  return runSync({ token: token, provider: "gist", gistId: state.sync.gistId });
 }
 
-async function disconnectGist() {
+function autoGistSync() {
+  return autoSync();
+}
+
+async function setSyncProvider(rawProvider) {
+  if (syncInFlight) {
+    return { ok: false, code: "busy", error: trSync("同步进行中，请稍后再切换") };
+  }
+  var provider = OJ.normalizeSyncProvider(rawProvider);
   await withStore(function (s) {
-    s.sync.gistId = "";
-    s.sync.gistUrl = "";
+    s.sync.provider = provider;
+    s.sync.lastSyncAt = 0;
+    s.sync.lastError = "";
+    s.sync.lastSummary = "";
+    s.sync.lastSummaryData = null;
+  });
+  return { ok: true, provider: provider };
+}
+
+async function disconnectSync(rawProvider) {
+  var state = await readState();
+  var provider = (rawProvider == null || rawProvider === "")
+    ? OJ.normalizeSyncProvider(state.sync.provider)
+    : OJ.normalizeSyncProvider(rawProvider);
+  await withStore(function (s) {
+    if (provider === "repo") {
+      s.sync.repo = "";
+    } else {
+      s.sync.gistId = "";
+      s.sync.gistUrl = "";
+    }
     s.sync.lastSyncAt = 0;
     s.sync.lastError = "";
     s.sync.lastSummary = "";
@@ -450,7 +507,11 @@ async function disconnectGist() {
     s.sync.nextSyncAt = 0;
   });
   await clearSyncToken();
-  return { ok: true };
+  return { ok: true, provider: provider };
+}
+
+function disconnectGist() {
+  return disconnectSync();
 }
 
 function ensureAutoSyncAlarm(reset) {

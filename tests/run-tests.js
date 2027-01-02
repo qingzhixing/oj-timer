@@ -2407,6 +2407,489 @@ async function testRepoApiHelpers() {
   delete routes["https://api.github.com/repos/"];
 }
 
+async function testRepoCreateFile() {
+  section("仓库同步：空仓库首次创建同步文件");
+  var calls = [];
+  var uploaded = null;
+  var hist = [
+    { key: "cf:1A", platform: "codeforces", pid: "1A", title: "A", url: "", durationMs: 1000, acAt: 1000, updatedAt: 1000, manual: false },
+    { key: "cf:1B", platform: "codeforces", pid: "1B", title: "B", url: "", durationMs: 2000, acAt: 2000, updatedAt: 2000, manual: false },
+    { key: "cf:1C", platform: "codeforces", pid: "1C", title: "C", url: "", durationMs: 3000, acAt: 3000, updatedAt: 3000, manual: false }
+  ];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    var body = opt && opt.body ? JSON.parse(opt.body) : null;
+    calls.push({ url: url, method: method, body: body });
+    if (url === "https://api.github.com/repos/ocf/oj-timer" && method === "GET") {
+      return { full_name: "ocf/oj-timer", default_branch: "main", private: false };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+      uploaded = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
+      return { sha: "blob1" };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/trees" && method === "POST") return { sha: "tree1" };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits" && method === "POST") return { sha: "commit1" };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs" && method === "POST") {
+      return { ref: body.ref, object: { sha: body.sha } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  store = { settings: {}, history: deepCopy(hist), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var res = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "https://github.com/ocf/oj-timer" });
+  var commitCall = calls.filter(function (c) { return c.method === "POST" && /\/git\/commits$/.test(c.url); })[0];
+  var refCall = calls.filter(function (c) { return c.method === "POST" && /\/git\/refs$/.test(c.url); })[0];
+  ok("仓库首次同步创建同步文件",
+    res.ok === true && res.createdRepo === true && res.provider === "repo" && res.repo === "ocf/oj-timer", res);
+  ok("首次同步保存 provider/repo/Token",
+    store.sync.provider === "repo" && store.sync.repo === "ocf/oj-timer" && store.syncToken === "tok",
+    { sync: store.sync, token: store.syncToken });
+  ok("初始提交没有父提交", !!commitCall && !!commitCall.body && !("parents" in commitCall.body), commitCall && commitCall.body);
+  ok("首次同步创建 refs/heads/main",
+    !!refCall && refCall.body.ref === "refs/heads/main" && !("force" in refCall.body), refCall && refCall.body);
+  ok("上传本机完整历史",
+    !!uploaded && uploaded.history.length === 3 && res.historyCount === 3,
+    { uploaded: uploaded && uploaded.history.length, historyCount: res.historyCount });
+  ok("创建仓库摘要写入本地",
+    res.lastSummary.indexOf("已创建仓库同步文件") >= 0 &&
+    store.sync.lastSummary === res.lastSummary && store.sync.lastError === "", res.lastSummary);
+  ok("仓库模式不写 Gist 预算字段",
+    store.ui.gistBytes === undefined && store.ui.gistBudget === undefined, store.ui);
+  ok("创建摘要数据含 createdRepo",
+    !!store.sync.lastSummaryData && store.sync.lastSummaryData.createdRepo === true, store.sync.lastSummaryData);
+  delete routes["https://api.github.com/repos/"];
+}
+
+async function testRepoHistoryBeyondLimit() {
+  section("仓库同步：超过 3000 条历史不截断");
+  var hist = [];
+  for (var i = 0; i < 3005; i++) {
+    hist.push({
+      key: "cf:" + (1000 + i), platform: "codeforces", pid: String(1000 + i),
+      title: "P" + i, url: "https://codeforces.com/problemset/problem/1000/" + String.fromCharCode(65 + (i % 26)),
+      durationMs: 1000 + i, acAt: 100000 + i, updatedAt: 200000 + i, manual: false
+    });
+  }
+  var remoteText = null;
+  var lastBlobBody = null;
+  var writeCount = 0;
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    var body = opt && opt.body ? JSON.parse(opt.body) : null;
+    if (url === "https://api.github.com/repos/ocf/oj-timer" && method === "GET") {
+      return { full_name: "ocf/oj-timer", default_branch: "main", private: false };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+      if (remoteText == null) return { __httpStatus: 404, message: "Not Found" };
+      return remoteText;
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
+      if (remoteText == null) return { __httpStatus: 404, message: "Not Found" };
+      return { object: { sha: "head-" + writeCount } };
+    }
+    if (url.indexOf("https://api.github.com/repos/ocf/oj-timer/git/commits/") === 0 && method === "GET") {
+      return { tree: { sha: "base-tree-" + writeCount } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+      lastBlobBody = body;
+      return { sha: "blob-" + (writeCount + 1) };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/trees" && method === "POST") return { sha: "tree-" + (writeCount + 1) };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits" && method === "POST") return { sha: "commit-" + (writeCount + 1) };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs" && method === "POST") {
+      writeCount++;
+      remoteText = Buffer.from(lastBlobBody.content, "base64").toString("utf8");
+      return { ref: body.ref, object: { sha: body.sha } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs/heads/main" && method === "PATCH") {
+      writeCount++;
+      remoteText = Buffer.from(lastBlobBody.content, "base64").toString("utf8");
+      return { object: { sha: body.sha } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  store = { settings: {}, history: deepCopy(hist), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var created = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/oj-timer" });
+  var uploaded = remoteText ? JSON.parse(remoteText) : null;
+  ok("仓库创建上传完整的 3005 条历史",
+    created.ok === true && created.createdRepo === true && created.historyCount === 3005 &&
+    !!uploaded && uploaded.history.length === 3005 && writeCount === 1,
+    { result: created, uploaded: uploaded && uploaded.history.length, writeCount: writeCount });
+  ok("仓库创建摘要包含云端历史总数",
+    created.lastSummary.indexOf("共 3005 条 AC") >= 0, created.lastSummary);
+
+  store = { settings: {}, history: [], timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok" };
+  var second = await send({ type: OJ.Msg.SYNC_RUN, provider: "repo", repo: "ocf/oj-timer" });
+  ok("第二台设备同步获得全部 3005 条历史并跳过无变化上传",
+    second.ok === true && second.skippedPatch === true && second.historyCount === 3005 &&
+    store.history.length === 3005 && writeCount === 1,
+    { result: second, local: store.history.length, writeCount: writeCount });
+
+  var postedGist = null;
+  routes["https://api.github.com/gists"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    if (url === "https://api.github.com/gists" && method === "POST") {
+      postedGist = JSON.parse(JSON.parse(opt.body).files["oj-timer-sync.json"].content);
+      return { id: "gist-full", html_url: "https://gist.github.com/u/gist-full", public: false };
+    }
+    return { __httpStatus: 500 };
+  };
+  store = { settings: {}, history: deepCopy(hist), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var gistCreated = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", gistId: "" });
+  ok("Gist 仍按 3000 条上限上传",
+    gistCreated.ok === true && !!postedGist && postedGist.history.length === 3000 && gistCreated.historyCount === 3000,
+    { result: gistCreated, posted: postedGist && postedGist.history.length });
+  delete routes["https://api.github.com/repos/"];
+  delete routes["https://api.github.com/gists"];
+}
+
+async function testRepoLowQuotaKeepsCloud() {
+  section("仓库同步：低本机配额不回写删云端历史");
+  var oldQuota = chrome.storage.local.QUOTA_BYTES;
+  chrome.storage.local.QUOTA_BYTES = 285715;
+  try {
+    var remoteHist = [];
+    for (var i = 0; i < 3005; i++) {
+      remoteHist.push({
+        key: "cf:" + (7000 + i), platform: "codeforces", pid: String(7000 + i),
+        title: "R" + i, url: "", durationMs: 500 + i, acAt: 100000 + i, updatedAt: 200000 + i, manual: false
+      });
+    }
+    var localHist = [{
+      key: "cf:999999", platform: "codeforces", pid: "999999", title: "Local", url: "",
+      durationMs: 1234, acAt: 300000, updatedAt: 300000, manual: false
+    }];
+    var remotePayload = {
+      app: "OJ Timer", kind: "sync", version: OJ.SYNC_VERSION, current: "",
+      timers: [], history: remoteHist, deletedHistory: [], deletedTimers: [],
+      settings: OJ.sanitizeSettings({}), settingsUpdatedAt: 0,
+      clistRatings: { version: 1, entries: {} }
+    };
+    var remoteText = JSON.stringify(remotePayload);
+    var uploaded = null;
+    routes["https://api.github.com/repos/"] = function (url, opt) {
+      var method = (opt && opt.method) || "GET";
+      var body = opt && opt.body ? JSON.parse(opt.body) : null;
+      if (url === "https://api.github.com/repos/ocf/oj-timer" && method === "GET") {
+        return { full_name: "ocf/oj-timer", default_branch: "main", private: true };
+      }
+      if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+        return remoteText;
+      }
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
+        return { object: { sha: "head-1" } };
+      }
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits/head-1" && method === "GET") {
+        return { tree: { sha: "base-tree" } };
+      }
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+        uploaded = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
+        return { sha: "blob-low" };
+      }
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/trees" && method === "POST") return { sha: "tree-low" };
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits" && method === "POST") return { sha: "commit-low" };
+      if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs/heads/main" && method === "PATCH") {
+        remoteText = JSON.stringify(uploaded);
+        return { object: { sha: "commit-low" } };
+      }
+      return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+    };
+    store = { settings: {}, history: deepCopy(localHist), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok" };
+    var res = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/oj-timer" });
+    ok("低配额本地合并只保留配额内历史",
+      res.ok === true && store.history.length === 1000,
+      { result: res, local: store.history.length });
+    ok("低配额设备上传仍保留云端全部历史",
+      !!uploaded && uploaded.history.length === 3006 &&
+      uploaded.history.some(function (h) { return h.key === "cf:7000"; }) &&
+      uploaded.history.some(function (h) { return h.key === "cf:10004"; }) &&
+      uploaded.history.some(function (h) { return h.key === "cf:999999"; }),
+      uploaded && { len: uploaded.history.length, first: uploaded.history[0] && uploaded.history[0].key });
+    ok("低配额仓库同步摘要按云端 payload 计数",
+      res.historyCount === 3006 && res.lastSummary.indexOf("共 3006 条 AC") >= 0,
+      { historyCount: res.historyCount, summary: res.lastSummary });
+  } finally {
+    if (oldQuota === undefined) delete chrome.storage.local.QUOTA_BYTES;
+    else chrome.storage.local.QUOTA_BYTES = oldQuota;
+    delete routes["https://api.github.com/repos/"];
+  }
+}
+
+async function testRepoConflictRetry() {
+  section("仓库同步：写入冲突重读重试");
+  function makeHistory(key, pid, acAt) {
+    return { key: key, platform: "codeforces", pid: pid, title: "T" + pid, url: "", durationMs: 100, acAt: acAt, updatedAt: acAt, manual: false };
+  }
+  function makePayload(history) {
+    return {
+      app: "OJ Timer", kind: "sync", version: OJ.SYNC_VERSION, current: "",
+      timers: [], history: history, deletedHistory: [], deletedTimers: [],
+      settings: OJ.sanitizeSettings({}), settingsUpdatedAt: 0,
+      clistRatings: { version: 1, entries: {} }
+    };
+  }
+  var remote1 = makePayload([makeHistory("cf:2000A", "2000A", 1000)]);
+  var remote2 = makePayload([makeHistory("cf:2000A", "2000A", 1000), makeHistory("cf:2000B", "2000B", 2000)]);
+  var local = [makeHistory("cf:2000C", "2000C", 3000)];
+  var contentsCalls = 0;
+  var patchCalls = 0;
+  var conflictAlways = false;
+  var uploaded = null;
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    var body = opt && opt.body ? JSON.parse(opt.body) : null;
+    if (url === "https://api.github.com/repos/ocf/oj-timer" && method === "GET") {
+      return { full_name: "ocf/oj-timer", default_branch: "main", private: true };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+      contentsCalls++;
+      return JSON.stringify(contentsCalls === 1 ? remote1 : remote2);
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
+      return { object: { sha: "head-" + patchCalls } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits/head-" + patchCalls && method === "GET") {
+      return { tree: { sha: "base-" + patchCalls } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+      uploaded = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
+      return { sha: "blob-" + (patchCalls + 1) };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/trees" && method === "POST") return { sha: "tree-" + (patchCalls + 1) };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits" && method === "POST") return { sha: "commit-" + (patchCalls + 1) };
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs/heads/main" && method === "PATCH") {
+      patchCalls++;
+      if (conflictAlways || patchCalls === 1) return { __httpStatus: 422, message: "Update is not a fast forward" };
+      return { object: { sha: body.sha } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  store = { settings: {}, history: deepCopy(local), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "tok" };
+  var retried = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/oj-timer" });
+  ok("非快进冲突后重读仓库并重试成功",
+    retried.ok === true && retried.provider === "repo" && retried.historyCount === 3 &&
+    contentsCalls === 2 && patchCalls === 2 && store.history.length === 3,
+    { result: retried, contentsCalls: contentsCalls, patchCalls: patchCalls, local: store.history.length });
+  ok("重试后的上传内容包含两台设备的新记录",
+    !!uploaded && ["cf:2000A", "cf:2000B", "cf:2000C"].every(function (key) {
+      return uploaded.history.some(function (h) { return h.key === key; });
+    }),
+    uploaded && uploaded.history.map(function (h) { return h.key; }));
+
+  contentsCalls = 0;
+  patchCalls = 0;
+  conflictAlways = true;
+  uploaded = null;
+  store = { settings: {}, history: deepCopy(local), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var failed = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/oj-timer" });
+  ok("重试仍冲突时返回 partial 与明确错误",
+    failed.ok === false && failed.partial === true && failed.code === "non-fast-forward" &&
+    failed.error.indexOf("远端仓库在同步期间被更新，请重试") >= 0 &&
+    contentsCalls === 2 && patchCalls === 2,
+    { result: failed, contentsCalls: contentsCalls, patchCalls: patchCalls });
+  ok("冲突重试失败不绑定仓库或保存 Token",
+    store.sync.provider === "gist" && store.sync.repo === "" && store.syncToken === "" &&
+    store.sync.lastError.indexOf("远端仓库") >= 0,
+    { sync: store.sync, token: store.syncToken });
+  ok("冲突重试失败仍保留已合并本地数据",
+    ["cf:2000A", "cf:2000B", "cf:2000C"].every(function (key) {
+      return store.history.some(function (h) { return h.key === key; });
+    }), store.history.map(function (h) { return h.key; }));
+  delete routes["https://api.github.com/repos/"];
+}
+
+async function testRepoPartialFailure() {
+  section("仓库同步：合并后上传失败保留本地状态");
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: OJ.SYNC_VERSION, current: "",
+    timers: [], history: [{
+      key: "cf:3000B", platform: "codeforces", pid: "3000B", title: "Remote", url: "",
+      durationMs: 200, acAt: 2000, updatedAt: 2000, manual: false
+    }], deletedHistory: [], deletedTimers: [],
+    settings: OJ.sanitizeSettings({}), settingsUpdatedAt: 0,
+    clistRatings: { version: 1, entries: {} }
+  };
+  var localPayload = [{
+    key: "cf:3000A", platform: "codeforces", pid: "3000A", title: "Local", url: "",
+    durationMs: 100, acAt: 1000, updatedAt: 1000, manual: false
+  }];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    if (url === "https://api.github.com/repos/ocf/oj-timer" && method === "GET") {
+      return { full_name: "ocf/oj-timer", default_branch: "main", private: true };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+      return JSON.stringify(remotePayload);
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
+      return { object: { sha: "head-1" } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits/head-1" && method === "GET") {
+      return { tree: { sha: "base-tree" } };
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+      return { __httpStatus: 500, message: "boom" };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  store = {
+    settings: {}, history: deepCopy(localPayload), timers: {}, ui: {},
+    sync: Object.assign(deepCopy(OJ.SYNC_DEFAULTS), { lastSummary: "旧摘要", lastSummaryData: { historyCount: 1 }, lastError: "旧错误" }),
+    syncToken: ""
+  };
+  var res = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/oj-timer" });
+  ok("仓库上传失败返回 partial 并保留合并后的本地历史",
+    res.ok === false && res.partial === true && res.code === "http-500" &&
+    res.error.indexOf("GitHub 服务暂时不可用") >= 0 &&
+    res.historyAdded === 1 && res.historyCount === 2 && store.history.length === 2,
+    { result: res, local: store.history.length });
+  ok("上传失败写入 lastError 但不覆盖摘要与绑定",
+    store.sync.lastError.indexOf("GitHub 服务暂时不可用") >= 0 &&
+    store.sync.lastSummary === "旧摘要" &&
+    !!store.sync.lastSummaryData && store.sync.lastSummaryData.historyCount === 1 &&
+    store.sync.provider === "gist" && store.sync.repo === "" && store.syncToken === "",
+    { sync: store.sync, token: store.syncToken });
+  delete routes["https://api.github.com/repos/"];
+}
+
+async function testRepoVisibilityAndErrors() {
+  section("仓库同步：公开仓库与参数错误");
+  var calls = [];
+  var remotePayload = {
+    app: "OJ Timer", kind: "sync", version: OJ.SYNC_VERSION, current: "",
+    timers: [], history: [], deletedHistory: [], deletedTimers: [],
+    settings: OJ.sanitizeSettings({}), settingsUpdatedAt: 0,
+    clistRatings: { version: 1, entries: {} }
+  };
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ url: url, method: method });
+    if (url === "https://api.github.com/repos/ocf/public-repo" && method === "GET") {
+      return { full_name: "ocf/public-repo", default_branch: "main", private: false };
+    }
+    if (url === "https://api.github.com/repos/ocf/public-repo/contents/oj-timer-sync.json?ref=main" && method === "GET") {
+      return JSON.stringify(remotePayload);
+    }
+    if (url === "https://api.github.com/repos/ocf/missing" && method === "GET") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  store = { settings: {}, history: [], timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
+  var pub = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/public-repo" });
+  ok("公开仓库照常同步且无 public-repo 拒绝",
+    pub.ok === true && pub.code !== "public-repo" && pub.provider === "repo" &&
+    pub.repo === "ocf/public-repo" && pub.skippedPatch === true,
+    pub);
+  ok("公开仓库同步成功保存 provider/repo/Token",
+    store.sync.provider === "repo" && store.sync.repo === "ocf/public-repo" && store.syncToken === "tok",
+    { sync: store.sync, token: store.syncToken });
+
+  calls.length = 0;
+  var badRepo = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "https://github.com/../x/y" });
+  ok("无效仓库地址返回 repo-invalid",
+    badRepo.ok === false && badRepo.code === "repo-invalid" &&
+    badRepo.error.indexOf("仓库地址格式不正确") >= 0, badRepo);
+  ok("无效仓库地址不请求 GitHub", calls.length === 0, calls.length);
+
+  var missingRepo = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "" });
+  ok("缺少仓库地址返回明确错误",
+    missingRepo.ok === false && missingRepo.code === "repo-invalid" && calls.length === 0, missingRepo);
+
+  store.syncToken = "";
+  store.sync.provider = "gist";
+  store.sync.repo = "";
+  var noToken = await send({ type: OJ.Msg.SYNC_RUN, token: "", provider: "repo", repo: "ocf/oj-timer" });
+  ok("缺少 Token 返回 token 错误且不请求 GitHub",
+    noToken.ok === false && noToken.code === "token" &&
+    noToken.error.indexOf("请先填写 GitHub Token") >= 0 && calls.length === 0, noToken);
+
+  var missingRepoRemote = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "ocf/missing" });
+  ok("仓库 404 返回明确错误",
+    missingRepoRemote.ok === false && missingRepoRemote.code === "http-404" &&
+    missingRepoRemote.error.indexOf("仓库不存在或无权访问") >= 0, missingRepoRemote);
+  ok("仓库 404 不写绑定或保存 Token",
+    store.sync.provider === "gist" && store.sync.repo === "" && store.syncToken === "",
+    { sync: store.sync, token: store.syncToken });
+  delete routes["https://api.github.com/repos/"];
+}
+
+async function testSyncProviderDispatch() {
+  section("跨设备同步：存储方式切换、自动同步与断开");
+  var saved0 = {
+    gistId: "g1", gistUrl: "https://gist.github.com/u/g1", repo: "ocf/oj-timer",
+    lastSyncAt: 100, lastError: "err", lastSummary: "sum", lastSummaryData: { historyCount: 2 },
+    nextSyncAt: 555, settingsUpdatedAt: 0
+  };
+  store = {
+    settings: { autoSyncMinutes: 15 }, history: [], timers: {}, ui: {},
+    sync: Object.assign(deepCopy(OJ.SYNC_DEFAULTS), deepCopy(saved0)), syncToken: "tok"
+  };
+  var switched = await send({ type: OJ.Msg.SYNC_SET_PROVIDER, provider: "repo" });
+  ok("切换存储方式保存 provider 并清空共享结果",
+    switched.ok === true && switched.provider === "repo" &&
+    store.sync.provider === "repo" &&
+    store.sync.lastSyncAt === 0 && store.sync.lastError === "" &&
+    store.sync.lastSummary === "" && store.sync.lastSummaryData === null,
+    { result: switched, sync: store.sync });
+  ok("切换存储方式保留另一方式绑定与闹钟时间",
+    store.sync.gistId === "g1" && store.sync.gistUrl === "https://gist.github.com/u/g1" &&
+    store.sync.repo === "ocf/oj-timer" && store.sync.nextSyncAt === 555,
+    store.sync);
+  ctx.syncInFlight = true;
+  var busy = await send({ type: OJ.Msg.SYNC_SET_PROVIDER, provider: "gist" });
+  ok("同步进行中切换存储方式返回 busy",
+    busy.ok === false && busy.code === "busy" &&
+    busy.error.indexOf("同步进行中，请稍后再切换") >= 0 && store.sync.provider === "repo", busy);
+  ctx.syncInFlight = false;
+
+  store.sync.provider = "repo";
+  store.sync.repo = "";
+  store.sync.gistId = "g1";
+  store.settings.autoSyncMinutes = 15;
+  var noRepo = await ctx.autoSync();
+  ok("仓库未绑定时自动同步跳过 no-repo", !!noRepo && noRepo.skipped === "no-repo", noRepo);
+  store.sync.provider = "gist";
+  store.sync.gistId = "";
+  store.sync.repo = "ocf/oj-timer";
+  var noGist = await ctx.autoSync();
+  ok("Gist 未绑定时自动同步跳过 no-gist", !!noGist && noGist.skipped === "no-gist", noGist);
+
+  store = {
+    settings: {}, history: [], timers: {}, ui: {},
+    sync: Object.assign(deepCopy(OJ.SYNC_DEFAULTS), {
+      provider: "repo", repo: "ocf/oj-timer", gistId: "g1", gistUrl: "https://gist.github.com/u/g1",
+      lastSyncAt: 100, lastError: "err", lastSummary: "sum", lastSummaryData: { historyCount: 2 }, nextSyncAt: 123
+    }), syncToken: "tok"
+  };
+  var offRepo = await send({ type: OJ.Msg.SYNC_DISCONNECT, provider: "repo" });
+  ok("断开仓库只清仓库绑定与共享状态",
+    offRepo.ok === true && store.sync.provider === "repo" && store.sync.repo === "" &&
+    store.sync.gistId === "g1" && store.sync.gistUrl === "https://gist.github.com/u/g1" &&
+    store.sync.lastSyncAt === 0 && store.sync.lastError === "" &&
+    store.sync.lastSummary === "" && store.sync.lastSummaryData === null &&
+    store.sync.nextSyncAt === 0 && store.syncToken === "",
+    { result: offRepo, sync: store.sync, token: store.syncToken });
+
+  store.sync.provider = "gist";
+  store.sync.repo = "ocf/oj-timer";
+  store.sync.gistId = "g1";
+  store.sync.gistUrl = "https://gist.github.com/u/g1";
+  store.sync.lastSyncAt = 100;
+  store.syncToken = "tok";
+  var offGist = await send({ type: OJ.Msg.SYNC_DISCONNECT });
+  ok("旧消息断开 Gist 保留仓库绑定",
+    offGist.ok === true && store.sync.provider === "gist" &&
+    store.sync.gistId === "" && store.sync.gistUrl === "" &&
+    store.sync.repo === "ocf/oj-timer" && store.syncToken === "",
+    { result: offGist, sync: store.sync, token: store.syncToken });
+}
+
 async function testClistGistSync() {
   section("跨设备同步：clist 难度缓存合并与 Gist 同步");
   var loc = {
@@ -5764,6 +6247,13 @@ function testDocVersionSingleSource() {
   await testGistSync();
   await testGistHistoryLimit();
   await testRepoApiHelpers();
+  await testRepoCreateFile();
+  await testRepoHistoryBeyondLimit();
+  await testRepoLowQuotaKeepsCloud();
+  await testRepoConflictRetry();
+  await testRepoPartialFailure();
+  await testRepoVisibilityAndErrors();
+  await testSyncProviderDispatch();
   await testClistGistSync();
   await testAnalysisExportData();
   await testAutoSyncAlarm();

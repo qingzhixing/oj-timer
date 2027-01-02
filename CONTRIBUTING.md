@@ -19,7 +19,9 @@
 - Firefox：打开 `about:debugging#/runtime/this-firefox`，临时加载仓库根目录的 `manifest.json`；发布用的 Firefox 包由 `python scripts/package.py` 生成。
 - 改完代码后在扩展管理页重新加载，再刷新题目页。
 
-界面预览与回归测试页在 `tests/preview.html` 与 `tests/preview-pill.html`，参数（包括 `?lang=en`）写在各文件开头。
+界面预览与回归测试页在 `tests/preview.html` 与 `tests/preview-pill.html`，参数（包括 `?lang=en`）写在各文件开头。页面通过 `fetch` 读取同目录文件，不能直接以 `file://` 打开；在仓库根目录运行 `python scripts/preview_server.py` 会自动启动本地 HTTP 服务并打开预览页（详见 [docs/edge-previews.md](docs/edge-previews.md)）。直接打开时会显示改用本地服务的提示。
+
+发布前（或改动同步上限、存储配额、记录/统计边界状态时）运行 `python scripts/edge_previews.py`，用本机无头 Chrome/Edge 生成并校验边界界面截图；输出在 `dist/edge-previews/`，不提交，说明见 [docs/edge-previews.md](docs/edge-previews.md)。
 
 ## 验证
 
@@ -33,6 +35,14 @@ git diff --cached --check
 ```
 
 测试通过时输出类似 `pass=754 fail=0`；失败时先修复再继续，不要只改断言掩盖行为回归。只改文档时也请运行 `node tests/run-tests.js`，它会检查 README 的版本面、i18n 资源和文档链接等约定。
+
+发布前（见 [版本管理规范](docs/versioning.md) 的发布检查清单）再运行：
+
+```bash
+python scripts/edge_previews.py
+```
+
+它需要本机 Chrome/Edge，会校验边界界面并生成截图到 `dist/edge-previews/`；失败时退出码非零，不要把未通过项当成通过。
 
 ## 代码约定
 

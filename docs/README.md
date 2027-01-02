@@ -5,6 +5,7 @@
 ## 发布
 
 - [正式版发布时更新 version.json](release-version-json.md)：检查更新的数据源；正式版标签前必须同步。
+- [边界界面截图](edge-previews.md)：发布前用无头 Chrome/Edge 生成并校验 >3000 条记录、配额、同步状态与统计等边界界面，输出到 `dist/edge-previews/`。
 
 ## 尝试记录
 
@@ -22,7 +23,7 @@
 | [洛谷/AtCoder/AcWing 登录态检测](attempts/luogu-atcoder-cookie-relay.md) | 洛谷改为手动标记；AcWing 直接读页面 DOM；AtCoder 用同源中继并按提交时间收尾。 |
 | [LeetCode 提交查询](attempts/leetcode-submission-query.md) | `submissionList` 的节点没有 `titleSlug`；查询带上它会 400。 |
 | [Gist 跨设备同步](attempts/gist-sync.md) | 默认手动，可选按间隔自动同步；已连接的 Gist ID 锁定，同步状态分行；同步 AC、计时器与设置（设置按最近修改时间合并），计时器暂停恢复；Token 不进备份/Gist。 |
-| [GitHub 仓库同步](attempts/repo-sync.md) | 云端存储可选 Gist 或 GitHub 仓库（公开/私有均可，只提示风险）；仓库文件承载完整历史，Gist 与备份仍 3000 条；写入走 Git Data API，不用 Contents PUT。 |
+| [GitHub 仓库同步](attempts/repo-sync.md) | 云端存储可选 Gist 或 GitHub 仓库（公开/私有均可，只提示风险）；仓库文件承载完整历史，Gist 与备份仍 3000 条；空仓库首个提交走 Contents API PUT，已有分支走 Git Data API。 |
 
 ## 开发规范
 
@@ -41,3 +42,5 @@
 - [screenshot-pill.png](screenshot-pill.png)：页面胶囊；根 README 已改用商店展示图。
 
 截图由 headless Chrome 打开 `tests/preview.html` 与 `tests/preview-pill.html` 生成；弹窗图使用 `tests/preview.html?view=now&doc=1`。截图不参与扩展打包。
+
+发布前边界界面截图由 `python scripts/edge_previews.py` 生成到 `dist/edge-previews/`（含 `index.html` 与 `report.json`），覆盖 >3000 条记录、配额耗尽、同步失败/未连接/缺 Token 与单平台统计，详见 [edge-previews.md](edge-previews.md)。

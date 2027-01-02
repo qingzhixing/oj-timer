@@ -148,7 +148,7 @@ Requirements: Node.js 22+ and Python 3.12+. There is no npm install and no build
     node tests/run-tests.js
     python scripts/package.py
 
-For UI preview, open tests/preview.html and tests/preview-pill.html; see each file for state and regression test parameters, including `?lang=en`.
+For UI preview, run `python scripts/preview_server.py`, then open tests/preview.html and tests/preview-pill.html (opening via `file://` fails because browsers block reading sibling files); see each file for state and regression test parameters, including `?lang=en`.
 
 Versioning, prereleases, and release rules: [docs/versioning.md](docs/versioning.md).
 

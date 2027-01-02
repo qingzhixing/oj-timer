@@ -2315,11 +2315,8 @@ async function testRepoApiHelpers() {
     if (url === "https://api.github.com/repos/owner/empty/git/ref/heads/main" && method === "GET") {
       return { __httpStatus: 404, message: "Not Found" };
     }
-    if (url === "https://api.github.com/repos/owner/empty/git/blobs" && method === "POST") return { sha: "blob-sha" };
-    if (url === "https://api.github.com/repos/owner/empty/git/trees" && method === "POST") return { sha: "tree-sha" };
-    if (url === "https://api.github.com/repos/owner/empty/git/commits" && method === "POST") return { sha: "commit-sha" };
-    if (url === "https://api.github.com/repos/owner/empty/git/refs" && method === "POST") {
-      return { ref: "refs/heads/main", object: { sha: "commit-sha" } };
+    if (url === "https://api.github.com/repos/owner/empty/contents/oj-timer-sync.json" && method === "PUT") {
+      return { content: { path: "oj-timer-sync.json" }, commit: { sha: "commit-sha" } };
     }
     return { __httpStatus: 500, message: "unexpected " + method + " " + url };
   };
@@ -2327,26 +2324,38 @@ async function testRepoApiHelpers() {
   var seq = calls.map(function (c) {
     return c.method + " " + c.url.replace("https://api.github.com/repos/owner/empty", "");
   });
-  ok("writeRepoFile 空分支走初始提交流程",
+  ok("writeRepoFile 空分支用 Contents API 初始化仓库",
     created.commitSha === "commit-sha" &&
-    seq.join("|") === "GET /git/ref/heads/main|POST /git/blobs|POST /git/trees|POST /git/commits|POST /git/refs",
+    seq.join("|") === "GET /git/ref/heads/main|PUT /contents/oj-timer-sync.json",
     seq);
-  var blobBody = calls[1] && calls[1].body;
-  var treeBody = calls[2] && calls[2].body;
-  var commitBody = calls[3] && calls[3].body;
-  var refBody = calls[4] && calls[4].body;
-  ok("writeRepoFile 空分支提交内容正确",
-    !!blobBody && blobBody.encoding === "base64" &&
-    blobBody.content === Buffer.from("中文内容", "utf8").toString("base64") &&
-    !!treeBody && Array.isArray(treeBody.tree) && treeBody.tree.length === 1 &&
-    treeBody.tree[0].path === "oj-timer-sync.json" && treeBody.tree[0].mode === "100644" &&
-    treeBody.tree[0].type === "blob" && treeBody.tree[0].sha === "blob-sha" &&
-    !("base_tree" in treeBody) &&
-    !!commitBody && commitBody.message === "Sync OJ Timer data" &&
-    commitBody.tree === "tree-sha" && !("parents" in commitBody) &&
-    !!refBody && refBody.ref === "refs/heads/main" && refBody.sha === "commit-sha" &&
-    !("force" in refBody),
-    { blobBody: blobBody, treeBody: treeBody, commitBody: commitBody, refBody: refBody });
+  var putBody = calls[1] && calls[1].body;
+  ok("writeRepoFile 空分支初始提交内容正确",
+    !!putBody && putBody.message === "Sync OJ Timer data" &&
+    putBody.content === Buffer.from("中文内容", "utf8").toString("base64") &&
+    putBody.branch === "main" && !("sha" in putBody),
+    putBody);
+
+  /* GitHub 对空仓库的 GET ref 返回 409（Git Repository is empty.），与 404 一样走初始提交流程。 */
+  calls = [];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ url: url, method: method });
+    if (url === "https://api.github.com/repos/owner/empty409/git/ref/heads/main" && method === "GET") {
+      return { __httpStatus: 409, message: "Git Repository is empty." };
+    }
+    if (url === "https://api.github.com/repos/owner/empty409/contents/oj-timer-sync.json" && method === "PUT") {
+      return { commit: { sha: "commit409" } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  var created409 = await ctx.writeRepoFile("tok", "owner/empty409", "main", "oj-timer-sync.json", "真实空仓库");
+  var seq409 = calls.map(function (c) {
+    return c.method + " " + c.url.replace("https://api.github.com/repos/owner/empty409", "");
+  });
+  ok("writeRepoFile 真实空仓库 409 也用 Contents API 初始化",
+    created409.commitSha === "commit409" &&
+    seq409.join("|") === "GET /git/ref/heads/main|PUT /contents/oj-timer-sync.json",
+    seq409);
 
   calls = [];
   routes["https://api.github.com/repos/"] = function (url, opt) {
@@ -2440,29 +2449,26 @@ async function testRepoCreateFile() {
     if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
       return { __httpStatus: 404, message: "Not Found" };
     }
-    if (url === "https://api.github.com/repos/ocf/oj-timer/git/blobs" && method === "POST") {
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json" && method === "PUT") {
       uploaded = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
-      return { sha: "blob1" };
-    }
-    if (url === "https://api.github.com/repos/ocf/oj-timer/git/trees" && method === "POST") return { sha: "tree1" };
-    if (url === "https://api.github.com/repos/ocf/oj-timer/git/commits" && method === "POST") return { sha: "commit1" };
-    if (url === "https://api.github.com/repos/ocf/oj-timer/git/refs" && method === "POST") {
-      return { ref: body.ref, object: { sha: body.sha } };
+      return { content: { path: "oj-timer-sync.json" }, commit: { sha: "commit1" } };
     }
     return { __httpStatus: 500, message: "unexpected " + method + " " + url };
   };
   store = { settings: {}, history: deepCopy(hist), timers: {}, ui: {}, sync: deepCopy(OJ.SYNC_DEFAULTS), syncToken: "" };
   var res = await send({ type: OJ.Msg.SYNC_RUN, token: "tok", provider: "repo", repo: "https://github.com/ocf/oj-timer" });
-  var commitCall = calls.filter(function (c) { return c.method === "POST" && /\/git\/commits$/.test(c.url); })[0];
-  var refCall = calls.filter(function (c) { return c.method === "POST" && /\/git\/refs$/.test(c.url); })[0];
+  var putCall = calls.filter(function (c) { return c.method === "PUT" && /\/contents\/oj-timer-sync\.json$/.test(c.url); })[0];
   ok("仓库首次同步创建同步文件",
     res.ok === true && res.createdRepo === true && res.provider === "repo" && res.repo === "ocf/oj-timer", res);
   ok("首次同步保存 provider/repo/Token",
     store.sync.provider === "repo" && store.sync.repo === "ocf/oj-timer" && store.syncToken === "tok",
     { sync: store.sync, token: store.syncToken });
-  ok("初始提交没有父提交", !!commitCall && !!commitCall.body && !("parents" in commitCall.body), commitCall && commitCall.body);
-  ok("首次同步创建 refs/heads/main",
-    !!refCall && refCall.body.ref === "refs/heads/main" && !("force" in refCall.body), refCall && refCall.body);
+  ok("首次同步用 Contents API 创建初始提交（不带 sha）",
+    !!putCall && !!putCall.body && putCall.body.branch === "main" &&
+    putCall.body.message === "Sync OJ Timer data" && !("sha" in putCall.body), putCall && putCall.body);
+  ok("首次同步不调用 Git Data 写接口",
+    !calls.some(function (c) { return c.method === "POST" && /\/git\//.test(c.url); }),
+    calls.map(function (c) { return c.method + " " + c.url; }));
   ok("上传本机完整历史",
     !!uploaded && uploaded.history.length === 3 && res.historyCount === 3,
     { uploaded: uploaded && uploaded.history.length, historyCount: res.historyCount });
@@ -2498,6 +2504,11 @@ async function testRepoHistoryBeyondLimit() {
     if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json?ref=main" && method === "GET") {
       if (remoteText == null) return { __httpStatus: 404, message: "Not Found" };
       return remoteText;
+    }
+    if (url === "https://api.github.com/repos/ocf/oj-timer/contents/oj-timer-sync.json" && method === "PUT") {
+      writeCount++;
+      remoteText = Buffer.from(body.content, "base64").toString("utf8");
+      return { commit: { sha: "commit-" + writeCount } };
     }
     if (url === "https://api.github.com/repos/ocf/oj-timer/git/ref/heads/main" && method === "GET") {
       if (remoteText == null) return { __httpStatus: 404, message: "Not Found" };
@@ -4912,6 +4923,73 @@ function testRecordLimitNotices() {
     /同步只包含最近 \{n\} 条 AC 记录/.test(i18n) && /归档旧记录/.test(i18n));
 }
 
+function testEdgePreviewContracts() {
+  section("边界界面预览");
+  var readFile = function (name) { return fs.readFileSync(path.join(root, name), "utf8"); };
+  var preview = readFile("tests/preview.html");
+  var script = readFile("scripts/edge_previews.py");
+  var guide = readFile("docs/edge-previews.md");
+  var edgeStart = preview.indexOf("var EDGE_SCENARIOS = ");
+  var edgeOpen = preview.indexOf("{", edgeStart);
+  var edgeDepth = 0;
+  var edgeEnd = -1;
+  for (var ei = edgeOpen; edgeStart >= 0 && ei >= 0 && ei < preview.length; ei++) {
+    var edgeCh = preview.charAt(ei);
+    if (edgeCh === "{") edgeDepth++;
+    else if (edgeCh === "}") {
+      edgeDepth--;
+      if (edgeDepth === 0) { edgeEnd = ei + 1; break; }
+    }
+  }
+  var fixtures = {};
+  try { fixtures = vm.runInNewContext("(" + (edgeEnd > 0 ? preview.slice(edgeOpen, edgeEnd) : "{}") + ")"); } catch (err) { fixtures = {}; }
+  var fixtureKeys = Object.keys(fixtures);
+  ok("预览页定义了边界夹具", fixtureKeys.length > 0 && !!fixtures["gist-3005"] && !!fixtures["repo-3005"] && !!fixtures["records-stats-platform-3005"], fixtureKeys);
+
+  var scriptBlockMatch = script.match(/SCENARIOS = \[([\s\S]*?)\n\]\n/);
+  var scriptBlock = scriptBlockMatch ? scriptBlockMatch[1] : "";
+  var names = (scriptBlock.match(/"name":\s*"[^"]+"/g) || []).map(function (s) { return s.match(/"([^"]+)"$/)[1]; });
+  var edges = (scriptBlock.match(/"edge":\s*"[^"]+"/g) || []).map(function (s) { return s.match(/"([^"]+)"$/)[1]; });
+  var seen = {};
+  var duplicated = names.filter(function (n) { if (seen[n]) return true; seen[n] = true; return false; });
+  ok("边界截图场景名不重复", names.length > 0 && duplicated.length === 0, duplicated);
+  ok("截图场景引用的夹具都存在", edges.every(function (e) { return !!fixtures[e]; }),
+    edges.filter(function (e) { return !fixtures[e]; }));
+  ok("每个边界夹具都有对应截图", fixtureKeys.every(function (k) { return edges.indexOf(k) >= 0; }),
+    fixtureKeys.filter(function (k) { return edges.indexOf(k) < 0; }));
+  ok("边界截图文档列出全部场景", names.every(function (n) { return guide.indexOf("`" + n + "`") >= 0; }),
+    names.filter(function (n) { return guide.indexOf("`" + n + "`") < 0; }));
+  ok("预览页的 edgetest 会执行边界断言",
+    /params\.get\("edgetest"\)/.test(preview) && /function runEdgeUiTest\(\)/.test(preview) &&
+    /EDGE_UI_PASS/.test(preview) && /EDGE_UI_FAIL/.test(preview));
+  ok("截图脚本左对齐并传入当前版本",
+    /"doc": "1"/.test(script) && /"edgetest": "1"/.test(script) &&
+    /read_version\(\)/.test(script) && /version-name\.txt/.test(script));
+  ok("边界截图文档说明运行命令与输出目录",
+    /python scripts\/edge_previews\.py/.test(guide) && /dist\/edge-previews\//.test(guide));
+  ok("项目文档链接边界界面截图说明",
+    /edge-previews\.md/.test(readFile("docs/README.md")) &&
+    /scripts\/edge_previews\.py/.test(readFile("CONTRIBUTING.md")) &&
+    /scripts\/edge_previews\.py/.test(readFile("docs/versioning.md")) &&
+    /docs\/edge-previews\.md/.test(readFile("AGENTS.md")));
+  var previewPill = readFile("tests/preview-pill.html");
+  var previewServer = readFile("scripts/preview_server.py");
+  ok("预览页在 file:// 下提示改用本地 HTTP 服务",
+    /location\.protocol === "file:"/.test(preview) && /预览页加载失败/.test(preview) &&
+    /location\.protocol === "file:"/.test(previewPill) && /胶囊预览加载失败/.test(previewPill) &&
+    /scripts\/preview_server\.py/.test(preview) && /scripts\/preview_server\.py/.test(previewPill));
+  ok("本地预览服务器可启动 HTTP 服务",
+    /ThreadingHTTPServer/.test(previewServer) && /SimpleHTTPRequestHandler/.test(previewServer) &&
+    /Cache-Control/.test(previewServer) && /tests\/preview\.html/.test(previewServer) &&
+    /tests\/preview-pill\.html/.test(previewServer));
+  ok("文档说明预览页需要本地 HTTP 服务",
+    /scripts\/preview_server\.py/.test(readFile("docs/edge-previews.md")) &&
+    /scripts\/preview_server\.py/.test(readFile("CONTRIBUTING.md")) &&
+    /scripts\/preview_server\.py/.test(readFile("README.md")) &&
+    /scripts\/preview_server\.py/.test(readFile("README.en.md")) &&
+    /scripts\/preview_server\.py/.test(readFile("AGENTS.md")));
+}
+
 function testUiCssContracts() {
   section("界面样式约定");
   var popupCss = fs.readFileSync(path.join(root, "popup.css"), "utf8");
@@ -6325,6 +6403,7 @@ function testDocVersionSingleSource() {
   await testClistDifficulty();
   testClistUiContracts();
   testRecordLimitNotices();
+  testEdgePreviewContracts();
   testUiCssContracts();
   await testVjudgeAlias();
   await testCrossSiteAlias();

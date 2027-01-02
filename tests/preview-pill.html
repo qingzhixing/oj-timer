@@ -228,7 +228,15 @@
       } catch (err) { document.title = "PILL_BUBBLE_FAIL " + err.message; }
     }, 80);
   }).catch(function (e) {
-    document.body.insertAdjacentHTML("beforeend", "<pre style='color:#e0736a'>" + e + "</pre>");
+    var hint = location.protocol === "file:"
+      ? "\n\n浏览器不允许 file:// 页面读取同目录文件。\n" +
+        "请在仓库根目录运行：python scripts/preview_server.py\n" +
+        "然后访问终端打印的 http://127.0.0.1:8000/tests/preview-pill.html"
+      : "";
+    var box = document.createElement("pre");
+    box.style.cssText = "color:#e0736a;font:12px/1.6 monospace;white-space:pre-wrap;margin:0";
+    box.textContent = "胶囊预览加载失败\n" + e + hint;
+    document.body.appendChild(box);
   });
 </script>
 </body>

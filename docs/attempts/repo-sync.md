@@ -39,10 +39,10 @@
 
 - 读取元数据：`GET /repos/{owner}/{repo}`（`readRepoMeta`）取 `full_name`、`default_branch`（缺失回退 `main`）与 `private`；公开仓库不拒绝，`private` 仅供诊断/提示。
 - 读取同步文件：`GET /repos/{owner}/{repo}/contents/oj-timer-sync.json?ref={default_branch}`，请求头 `Accept: application/vnd.github.raw+json`（`readRepoFile`）；404 视为文件不存在，其余错误抛出。使用 raw 是 Contents API 读取 1–100MB 文件的唯一方式；超过 100MB 的文件 GitHub 不支持。
-- 文件不存在（包括空仓库/无默认分支）时首次同步：构造当前本机配额内的完整历史（`OJ.localHistoryLimit(localQuotaBytes())` 截断），`writeRepoFile` 先 `GET git/ref/heads/{branch}`，404 则 `POST git/blobs`（base64）→ `POST git/trees`（`tree: [{path, mode:"100644", type:"blob", sha}]`，无 `base_tree`）→ `POST git/commits`（`message: "Sync OJ Timer data"`，无 `parents`）→ `POST git/refs` 创建 `refs/heads/{branch}`；成功后保存 Token 并绑定 provider/repo，结果 `createdRepo: true`。
+- 文件不存在（包括空仓库）时首次同步：构造当前本机配额内的完整历史（`OJ.localHistoryLimit(localQuotaBytes())` 截断），`writeRepoFile` 先 `GET git/ref/heads/{branch}`；404（ref 不存在）或 409（空仓库 `Git Repository is empty.`）时改用 Contents API `PUT /repos/{owner}/{repo}/contents/oj-timer-sync.json`（body：`message: "Sync OJ Timer data"`、base64 `content`、`branch`，空仓库不带 `sha`），由 GitHub 创建初始提交并建立分支（真实空仓库对 `POST git/blobs` 也返回 409，不能走 Git Data API）；成功后保存 Token 并绑定 provider/repo，结果 `createdRepo: true`。
 - 文件已存在：`parseSyncPayloadText` 校验并迁移，`applyRemoteSync({historyLimit: Infinity, localHistoryLimit: OJ.localHistoryLimit(localQuotaBytes()), provider:"repo"})` 合并，`OJ.applySyncCompat` 保留远端未知字段；摘要相同则 `skippedPatch` 不上传。需要上传时 `writeRepoFile` 先 `GET git/ref/heads/{branch}` → `GET git/commits/{headSha}` 取 `tree.sha` → `POST git/blobs` → `POST git/trees`（`base_tree` 为 HEAD tree）→ `POST git/commits`（`parents: [headSha]`）→ `PATCH git/refs/heads/{branch}`（`force: false`）。
 - 非快进冲突：`PATCH ref` 返回 422 时映射为 `code: "non-fast-forward"` 与「远端仓库在同步期间被更新，请重试」；`syncExistingRepo` 重新读取仓库文件与最新 HEAD、重新合并后最多重试 1 次（总尝试 2 次）。仍失败返回 `{ok:false, partial:true, error, code, ...stats}`，本地已合并状态保留，不回滚。
-- 写入不使用 Contents API，因此不受其 1MB 限制；Git Data API 每次只产生一个快进提交，`force:false` 避免覆盖另一台设备的提交。
+- 已有分支的文件更新使用 Git Data API，不受 Contents API 1MB 限制；仅空仓库的首次初始化用 Contents API 创建单文件初始提交；Git Data API 每次只产生一个快进提交，`force:false` 避免覆盖另一台设备的提交。
 
 ### 历史、合并与兼容
 
@@ -61,15 +61,16 @@
 
 ## 验证
 
-- `node tests/run-tests.js`：2027-01-02 全量 pass=881 fail=0。
-- 覆盖：`testRepoApiHelpers`（utf8ToBase64 分块编码、GET raw/ref/404、Git Data API 空分支与已有分支流程、422 非快进）、`testRepoCreateFile`、`testRepoHistoryBeyondLimit`（3005 条上传完整、第二次跳过）、`testRepoLowQuotaKeepsCloud`、`testRepoConflictRetry`、`testRepoPartialFailure`、`testRepoPublicAllowed`、`testRepoReject`、`testSyncProviderDispatch`（provider 切换/busy、自动同步 skipped、断开只清当前方式）、`testGistHistoryLimit`（3005 条 Gist 仍只上传 3000）、`testGistSync`（公开 Gist 成功）与既有 Gist/迁移/向前兼容测试全部保持通过。
+- `node tests/run-tests.js`：2027-01-02 全量 pass=894 fail=0。
+- 覆盖：`testRepoApiHelpers`（utf8ToBase64 分块编码、GET raw/ref/404、空分支 404/409 用 Contents API 初始化、已有分支 Git Data API 流程、422 非快进）、`testRepoCreateFile`（Contents API 初始提交）、`testRepoHistoryBeyondLimit`（3005 条上传完整、第二次跳过）、`testRepoLowQuotaKeepsCloud`、`testRepoConflictRetry`、`testRepoPartialFailure`、`testRepoPublicAllowed`、`testRepoReject`、`testSyncProviderDispatch`（provider 切换/busy、自动同步 skipped、断开只清当前方式）、`testGistHistoryLimit`（3005 条 Gist 仍只上传 3000）、`testGistSync`（公开 Gist 成功）与既有 Gist/迁移/向前兼容测试全部保持通过。
 - 静态/UI：`node --check` 全通过；`tests/run-tests.js` 的脚本加载、i18n 与静态 UI 断言通过；`tests/preview.html?synctest=1|0`（SYNC_UI_PASS）、`?reposynctest=connected|switch`（REPO_SYNC_UI_PASS）、`?autosynctest=ready|notoken|nogist|norepo`（AUTO_SYNC_PASS）、`?selectstyletest=1`（SELECT_STYLE_PASS）。
+- 发布前边界界面截图：`python scripts/edge_previews.py` 2027-01-02 通过 18 / 18（Gist 3005/2401/配额、仓库 3005/配额、记录明细/统计/单平台、同步失败/未连接/缺 Token、英文界面），输出 `dist/edge-previews/`；说明见 [edge-previews.md](../edge-previews.md)。
 - 打包：`python scripts/package.py` 生成 Chrome/Firefox 包各 94 files，包含 `background-repo-sync.js`，manifest 仍为 1.15.2。
-- 手工检查（需真实 GitHub 仓库与 Token，尚未由自动化代替）：空仓库（公开/私有）首次同步创建初始提交与绑定；已有文件合并、第二次无变化跳过；文件 >1MB 读写；>3000 条双设备同步；另一设备并发提交触发非快进重试或明确 partial；公开仓库/公开 Gist 仅提示不拒绝；无效地址/缺 Token/缺仓库错误文案；自动同步及 Gist ↔ 仓库切换、断开互不影响另一绑定。
+- 真实验收（2027-01-02，私有测试仓库 `little-qzx/oj-timer-sync-test`，仓库外自动验收脚本 82 项全过）：空私有仓库首次同步（Contents API 初始提交、同步文件、绑定、摘要，初始提交无父提交）；第二设备跳过写入；未知字段保留与本地/远端合并；同步间隙外部提交触发 422 → 重读重试成功且 PATCH 全程 `force:false`；>1MB（6509 条、约 2.36MB）文件读写与 >3000 条双设备同步；缺 Token/无效地址/仓库不存在错误文案；自动同步与闹钟；Gist ↔ 仓库切换、断开互不影响另一绑定。公开仓库/公开 Gist 的真实 API 未专门验证（仅单元测试）。
 
 ## 下次不要
 
-- 不要用 Contents API `PUT` 写 `oj-timer-sync.json`（大文件不可靠）；读取用 raw，写入统一走 Git Data API 的 blobs → trees → commits → refs。
+- 除空仓库首次初始化（Contents API `PUT` 不带 `sha`）外，不要用 Contents API `PUT` 写 `oj-timer-sync.json`（大文件不可靠）；读取用 raw，已有分支写入统一走 Git Data API 的 blobs → trees → commits → refs。
 - 不要自动创建仓库，也不要静默改分支/路径/多文件；固定默认分支根目录 `oj-timer-sync.json`，仓库不存在时直接报错。
 - 不要强制 Gist/仓库私有，也不要因此拒绝公开 Gist/仓库；公开存储只提示风险，新建 Gist 仍默认 `public:false`。
 - 不要给仓库模式套 3000 条上限，也不要把本机配额截断后的历史回写成云端完整历史；上传 payload 必须用合并后的云端历史。

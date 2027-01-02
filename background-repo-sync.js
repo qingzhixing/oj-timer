@@ -134,18 +134,30 @@ async function writeRepoFile(token, repo, branch, path, text, options) {
     headSha = ref && ref.object && typeof ref.object.sha === "string" ? ref.object.sha : "";
     if (!headSha) throw syncError(trSync("GitHub 没有返回提交信息"), "format");
   } catch (e) {
-    if (e && e.code === "http-404") {
+    /* 空仓库调用 GET ref 时 GitHub 返回 409（Git Repository is empty.），ref 不存在返回 404。 */
+    if (e && (e.code === "http-404" || e.code === "http-409")) {
       headSha = "";
     } else {
       throw e;
     }
   }
-  var baseTree = "";
-  if (headSha) {
-    var commit = await repoRequest("GET", base + "/git/commits/" + encodeURIComponent(headSha), token);
-    baseTree = commit && commit.tree && typeof commit.tree.sha === "string" ? commit.tree.sha : "";
-    if (!baseTree) throw syncError(trSync("GitHub 没有返回提交信息"), "format");
+  if (!headSha) {
+    /* 空仓库的 Git Data API 也拒绝写入（POST /git/blobs 返回 409），
+       所以用 Contents API 创建第一个提交并建立分支。 */
+    var created = await repoRequest("PUT", base + "/contents/" + encodeURIComponent(path), token, {
+      body: {
+        message: options.message || REPO_COMMIT_MESSAGE,
+        content: utf8ToBase64(text),
+        branch: branchName
+      }
+    });
+    var initialSha = created && created.commit && typeof created.commit.sha === "string" ? created.commit.sha : "";
+    if (!initialSha) throw syncError(trSync("GitHub 没有返回提交信息"), "format");
+    return { commitSha: initialSha };
   }
+  var commit = await repoRequest("GET", base + "/git/commits/" + encodeURIComponent(headSha), token);
+  var baseTree = commit && commit.tree && typeof commit.tree.sha === "string" ? commit.tree.sha : "";
+  if (!baseTree) throw syncError(trSync("GitHub 没有返回提交信息"), "format");
   var blob = await repoRequest("POST", base + "/git/blobs", token, {
     body: { content: utf8ToBase64(text), encoding: "base64" }
   });
@@ -154,28 +166,22 @@ async function writeRepoFile(token, repo, branch, path, text, options) {
   var treePayload = {
     tree: [{ path: path, mode: "100644", type: "blob", sha: blobSha }]
   };
-  if (baseTree) treePayload.base_tree = baseTree;
+  treePayload.base_tree = baseTree;
   var tree = await repoRequest("POST", base + "/git/trees", token, { body: treePayload });
   var treeSha = tree && typeof tree.sha === "string" ? tree.sha : "";
   if (!treeSha) throw syncError(trSync("GitHub 没有返回文件内容"), "format");
   var commitPayload = {
     message: options.message || REPO_COMMIT_MESSAGE,
-    tree: treeSha
+    tree: treeSha,
+    parents: [headSha]
   };
-  if (headSha) commitPayload.parents = [headSha];
   var newCommit = await repoRequest("POST", base + "/git/commits", token, { body: commitPayload });
   var commitSha = newCommit && typeof newCommit.sha === "string" ? newCommit.sha : "";
   if (!commitSha) throw syncError(trSync("GitHub 没有返回提交信息"), "format");
   try {
-    if (headSha) {
-      await repoRequest("PATCH", base + "/git/refs/heads/" + repoBranchPath(branchName), token, {
-        body: { sha: commitSha, force: false }
-      });
-    } else {
-      await repoRequest("POST", base + "/git/refs", token, {
-        body: { ref: "refs/heads/" + branchName, sha: commitSha }
-      });
-    }
+    await repoRequest("PATCH", base + "/git/refs/heads/" + repoBranchPath(branchName), token, {
+      body: { sha: commitSha, force: false }
+    });
   } catch (e) {
     if (e && e.code === "http-422") {
       throw syncError(trSync("远端仓库在同步期间被更新，请重试"), "non-fast-forward");

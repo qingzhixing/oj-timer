@@ -147,7 +147,7 @@ OJ Timer 不运营自己的后端，也不收集遥测数据。设置、计时�
     node tests/run-tests.js
     python scripts/package.py
 
-界面预览可直接打开 tests/preview.html 和 tests/preview-pill.html；各状态与回归测试参数见文件内的说明。
+界面预览运行 `python scripts/preview_server.py` 后访问 tests/preview.html 和 tests/preview-pill.html（不能直接双击 `file://`，浏览器会阻止页面读取同目录文件）；各状态与回归测试参数见文件内的说明。
 
 版本号、预发布和发布规则见 [docs/versioning.md](docs/versioning.md)。
 

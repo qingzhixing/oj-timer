@@ -221,6 +221,52 @@
   if (!wanted && params.get("mode")) wanted = "history";
   var clickId = params.get("click");
   if (params.get("cleared") === "1") SAMPLE.timers = {};
+  /* ?edge=<场景>：发布前边界界面截图场景；?edgetest=1 会校验提示文案、可见性与横向溢出。 */
+  var EDGE_SCENARIOS = {
+    "gist-3005": { kind: "settings", count: 3005, provider: "gist", historyFull: false, gistBudget: "" },
+    "gist-2401": { kind: "settings", count: 2401, provider: "gist", historyFull: false, gistBudget: "" },
+    "gist-3005-full": { kind: "settings", count: 3005, provider: "gist", historyFull: true, gistBudget: "full" },
+    "gist-budget-warn": { kind: "settings", count: 2600, provider: "gist", historyFull: false, gistBudget: "warn" },
+    "repo-3005": { kind: "settings", count: 3005, provider: "repo", historyFull: false, gistBudget: "" },
+    "repo-3005-full": { kind: "settings", count: 3005, provider: "repo", historyFull: true, gistBudget: "warn" },
+    "records-detail-3005": { kind: "detail", count: 3005, provider: "gist", historyFull: false, gistBudget: "" },
+    "records-stats-3005": { kind: "stats", count: 3005, provider: "gist", historyFull: false, gistBudget: "" },
+    "records-stats-platform-3005": { kind: "stats", count: 3005, platform: "codeforces", provider: "gist", historyFull: false, gistBudget: "" },
+    "gist-error-3005": { kind: "settings", count: 3005, provider: "gist", historyFull: false, gistBudget: "", lastError: "GitHub 请求超时，请检查网络后重试" },
+    "gist-no-token": { kind: "settings", count: 10, provider: "gist", historyFull: false, gistBudget: "", hasToken: false },
+    "gist-unconnected": { kind: "settings", count: 10, provider: "gist", historyFull: false, gistBudget: "", gistId: "" },
+    "repo-unconnected": { kind: "settings", count: 10, provider: "repo", historyFull: false, gistBudget: "", repo: "" }
+  };
+  function previewMakeHistory(total) {
+    var add = Math.max(0, total - SAMPLE.history.length);
+    var base = SAMPLE.history[0].acAt;
+    for (var ei = 0; ei < add; ei++) {
+      SAMPLE.history.push({ key: "cf:edge" + ei, platform: "codeforces", title: "Edge " + ei,
+        url: "https://codeforces.com/contest/1900/problem/A", pid: "edge" + ei,
+        durationMs: 600000, acAt: base - (ei + 4) * 3600000, finishedAt: base - (ei + 4) * 3600000 });
+    }
+  }
+  var edgeMode = params.get("edge");
+  if (edgeMode && EDGE_SCENARIOS[edgeMode]) {
+    var edgeDef = EDGE_SCENARIOS[edgeMode];
+    var edgeGistId = edgeDef.gistId === undefined ? "gist123" : edgeDef.gistId;
+    var edgeRepo = edgeDef.repo === undefined ? "owner/oj-timer-data" : edgeDef.repo;
+    previewMakeHistory(edgeDef.count);
+    SAMPLE.settings.autoSyncMinutes = 15;
+    SAMPLE.settings.enabledPlatforms = {
+      codeforces: true, atcoder: true, luogu: true,
+      leetcode: true, nowcoder: true, acwing: true, vjudge: true
+    };
+    SAMPLE.hasToken = edgeDef.hasToken !== false;
+    SAMPLE.sync = {
+      provider: edgeDef.provider,
+      gistId: edgeGistId, gistUrl: edgeGistId ? "https://gist.github.com/gist123" : "",
+      repo: edgeRepo,
+      lastSyncAt: Date.now() - 60000, lastError: edgeDef.lastError || "",
+      lastSummary: "新增 2 个进行中的计时器", nextSyncAt: Date.now() + 15 * 60000
+    };
+    SAMPLE.ui = Object.assign({}, SAMPLE.ui, { historyFull: edgeDef.historyFull, gistBudget: edgeDef.gistBudget });
+  }
   /* ?capful=1：灌到同步上限以上，检查记录容量与同步条数提示。 */
   if (params.get("capful") === "1") {
     var base = SAMPLE.history[0].acAt;
@@ -2131,6 +2177,264 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runEdgeUiTest() {
+    var edge = params.get("edge");
+    var cfg = EDGE_SCENARIOS[edge];
+    var en = params.get("lang") === "en";
+    function fail(message) { document.title = "EDGE_UI_FAIL " + edge + " " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      if (!cfg) return fail("unknown scenario");
+      var total = (w.__SAMPLE__.history || []).length;
+      if (total !== cfg.count) return fail("history=" + total);
+      var errBox = d.querySelector('pre[style*="position:fixed"]');
+      if (errBox) return fail("js error=" + errBox.textContent);
+      var viewName = cfg.kind === "settings" ? "settings" : "history";
+      var view = d.querySelector('.view[data-view="' + viewName + '"]');
+      if (!view) return fail("missing view " + viewName);
+      if (view.hidden) {
+        var tab = d.querySelector('.tab[data-view="' + viewName + '"]');
+        if (!tab) return fail("missing tab " + viewName);
+        tab.click();
+      }
+      function noOverflow(el, label) {
+        if (!el || el.hidden) return "";
+        if (el.scrollWidth > el.clientWidth + 1) {
+          return label + " overflow x " + el.scrollWidth + ">" + el.clientWidth;
+        }
+        return "";
+      }
+      function checkSettings() {
+        var over = total > 3000;
+        var capRow = d.getElementById("historyCapRow");
+        var capNote = d.getElementById("historyCapNote");
+        var archive = d.getElementById("historyCapArchive");
+        var fullNote = d.getElementById("historyFullNote");
+        var limitNote = d.getElementById("syncLimitNote");
+        var budgetNote = d.getElementById("gistBudgetNote");
+        var gistRow = d.getElementById("syncGistRow");
+        var repoRow = d.getElementById("syncRepoRow");
+        var gistNote = d.getElementById("syncGistNote");
+        var repoNote = d.getElementById("syncRepoNote");
+        var providerSelect = d.getElementById("syncProvider");
+        if (!capRow || !capNote || !archive || !fullNote || !limitNote || !budgetNote) {
+          return fail("missing note nodes");
+        }
+        if (providerSelect && providerSelect.value !== cfg.provider) {
+          return fail("provider=" + providerSelect.value);
+        }
+        if (gistRow && repoRow) {
+          if (gistRow.hidden !== (cfg.provider === "repo")) return fail("gist row hidden=" + gistRow.hidden);
+          if (repoRow.hidden !== (cfg.provider === "gist")) return fail("repo row hidden=" + repoRow.hidden);
+        }
+        if (gistNote && gistNote.hidden !== (cfg.provider === "repo")) return fail("gist note hidden=" + gistNote.hidden);
+        if (repoNote && repoNote.hidden !== (cfg.provider === "gist")) return fail("repo note hidden=" + repoNote.hidden);
+        if (capRow.hidden !== !over) return fail("cap row hidden=" + capRow.hidden);
+        if (over) {
+          if (capNote.getAttribute("data-tone") !== "error") return fail("cap tone=" + capNote.getAttribute("data-tone"));
+          if (capNote.textContent.indexOf(String(total)) < 0 || capNote.textContent.indexOf("3000") < 0) {
+            return fail("cap text=" + capNote.textContent);
+          }
+          if (!en) {
+            if (cfg.provider === "repo" && capNote.textContent.indexOf("同步与备份") >= 0) return fail("repo wording");
+            if (cfg.provider === "gist" && capNote.textContent.indexOf("同步与备份") < 0) return fail("gist wording");
+          }
+          var ar = archive.getBoundingClientRect();
+          if (!(ar.width > 0 && ar.height > 0)) return fail("archive hidden");
+        } else if (capNote.textContent) {
+          return fail("cap text while under limit");
+        }
+        if (fullNote.hidden !== !cfg.historyFull) return fail("full note hidden=" + fullNote.hidden);
+        if (cfg.historyFull) {
+          if (fullNote.getAttribute("data-tone") !== "warn") return fail("full tone=" + fullNote.getAttribute("data-tone"));
+          if (!fullNote.textContent.trim()) return fail("full text empty");
+        } else if (fullNote.textContent) {
+          return fail("full text while not full");
+        }
+        if (cfg.provider === "repo") {
+          if (!limitNote.hidden || limitNote.textContent) return fail("repo limit note visible");
+          if (!budgetNote.hidden || budgetNote.textContent) return fail("repo budget note visible");
+        } else {
+          if (over) {
+            if (limitNote.hidden) return fail("limit hidden over 3000");
+            if (limitNote.getAttribute("data-tone") !== "warn") return fail("limit tone=" + limitNote.getAttribute("data-tone"));
+            if (limitNote.textContent.indexOf(String(total)) < 0 || limitNote.textContent.indexOf("3000") < 0) {
+              return fail("limit text=" + limitNote.textContent);
+            }
+            if (!en && limitNote.textContent.indexOf("导出计时数据") < 0) return fail("limit export wording");
+          } else if (total > 2400) {
+            if (limitNote.hidden) return fail("near-limit hidden");
+            if (limitNote.getAttribute("data-tone") !== "warn") return fail("near tone=" + limitNote.getAttribute("data-tone"));
+            if (limitNote.textContent.indexOf(String(total)) < 0 || limitNote.textContent.indexOf("3000") < 0) {
+              return fail("near text=" + limitNote.textContent);
+            }
+          } else if (!limitNote.hidden || limitNote.textContent) {
+            return fail("limit note visible under threshold");
+          }
+          if (cfg.gistBudget) {
+            if (budgetNote.hidden) return fail("budget hidden " + cfg.gistBudget);
+            var wantTone = cfg.gistBudget === "full" ? "error" : "warn";
+            if (budgetNote.getAttribute("data-tone") !== wantTone) return fail("budget tone=" + budgetNote.getAttribute("data-tone"));
+            if (budgetNote.textContent.indexOf("3000") < 0) return fail("budget text=" + budgetNote.textContent);
+            if (!en) {
+              if (cfg.gistBudget === "full" && budgetNote.textContent.indexOf("1 MB") < 0) return fail("budget full wording");
+              if (cfg.gistBudget === "warn" && budgetNote.textContent.indexOf("八成") < 0) return fail("budget warn wording");
+            }
+          } else if (!budgetNote.hidden || budgetNote.textContent) {
+            return fail("budget visible without level");
+          }
+        }
+        var edgeGistId = cfg.gistId === undefined ? "gist123" : cfg.gistId;
+        var edgeRepo = cfg.repo === undefined ? "owner/oj-timer-data" : cfg.repo;
+        var edgeHasToken = cfg.hasToken !== false;
+        var edgeConnected = cfg.provider === "gist" ? !!edgeGistId : !!edgeRepo;
+        var gistInput = d.getElementById("syncGist");
+        var repoInput = d.getElementById("syncRepo");
+        var tokenInput = d.getElementById("syncToken");
+        var statusEl = d.getElementById("syncStatus");
+        if (cfg.provider === "gist") {
+          if (!gistInput) return fail("missing gist input");
+          if (gistInput.readOnly !== !!edgeGistId) return fail("gist readOnly=" + gistInput.readOnly);
+        } else {
+          if (!repoInput) return fail("missing repo input");
+          if (repoInput.readOnly !== !!edgeRepo) return fail("repo readOnly=" + repoInput.readOnly);
+        }
+        if (!tokenInput) return fail("missing token input");
+        if (edgeConnected && edgeHasToken) {
+          if (!tokenInput.disabled) return fail("token not locked");
+        } else if (tokenInput.disabled) {
+          return fail("token disabled while input needed");
+        }
+        if (!en) {
+          var wantPh = edgeConnected
+            ? (edgeHasToken ? "已储存 Token 到本地" : "未找到本机 Token，请重新输入")
+            : "只保存在本机，不上传 GitHub";
+          if (tokenInput.placeholder !== wantPh) return fail("token placeholder=" + tokenInput.placeholder);
+        }
+        var statusText = statusEl ? statusEl.textContent : "";
+        if (cfg.lastError) {
+          if (statusText.indexOf("上次同步失败") < 0 || statusText.indexOf(cfg.lastError) < 0) {
+            return fail("sync error status=" + statusText);
+          }
+        } else if (cfg.provider === "gist" && !edgeGistId) {
+          if (statusText.indexOf("自动同步") < 0 || statusText.indexOf("Gist") < 0) {
+            return fail("unconnected gist status=" + statusText);
+          }
+        } else if (cfg.provider === "repo" && !edgeRepo) {
+          if (statusText.indexOf("自动同步") < 0 || statusText.indexOf("GitHub") < 0) {
+            return fail("unconnected repo status=" + statusText);
+          }
+        } else if (edgeConnected && !edgeHasToken) {
+          if (statusText.indexOf("自动同步") < 0 || statusText.indexOf("Token") < 0) {
+            return fail("no-token status=" + statusText);
+          }
+        }
+        var vr = view.getBoundingClientRect();
+        var notes = [capNote, capRow, fullNote, limitNote, budgetNote, statusEl];
+        for (var ni = 0; ni < notes.length; ni++) {
+          var el = notes[ni];
+          var ov = noOverflow(el, "note" + ni);
+          if (ov) return fail(ov);
+          if (!el || el.hidden || !el.getClientRects().length) continue;
+          var r = el.getBoundingClientRect();
+          if (r.left < vr.left - 0.5 || r.right > vr.right + 0.5) {
+            return fail("note" + ni + " outside view " + r.left.toFixed(1) + "~" + r.right.toFixed(1) + "/" + vr.left.toFixed(1) + "~" + vr.right.toFixed(1));
+          }
+        }
+        var viewOv = noOverflow(view, "settings");
+        if (viewOv) return fail(viewOv);
+        return "";
+      }
+      function checkRecords() {
+        var toggle = d.getElementById("recordMode");
+        if (!toggle) return fail("missing mode switch");
+        var wantStats = cfg.kind === "stats";
+        if ((toggle.getAttribute("aria-checked") === "true") !== wantStats) toggle.click();
+        function assertRecords() {
+          var modePrice = d.getElementById("viewHistory");
+          var hint = d.getElementById("histHint");
+          if (!modePrice) return fail("missing history view");
+          if (wantStats) {
+            if (toggle.getAttribute("aria-checked") !== "true") return fail("mode switch off");
+            if (!modePrice.classList.contains("mode-stats")) return fail("mode class");
+            var grid = d.getElementById("statsGrid");
+            var recent = d.getElementById("statsRecent");
+            var dist = d.getElementById("statsDist");
+            var bars = d.querySelectorAll("#statsBars *").length;
+            if (!grid || !grid.textContent.trim()) return fail("stats grid empty");
+            if (!recent) return fail("missing stats recent");
+            if (!bars) return fail("stats bars empty");
+            var scroller = d.getElementById("statsScroll");
+            if (!scroller) return fail("missing stats scroll");
+            if (scroller.scrollWidth > scroller.clientWidth + 1) {
+              return fail("stats overflow x " + scroller.scrollWidth + ">" + scroller.clientWidth);
+            }
+            var recentRows = d.querySelectorAll("#statsRecent .statsRecentRow").length;
+            if (cfg.platform) {
+              if (recent.hidden) return fail("recent hidden for platform");
+              if (recentRows < 1) return fail("stats recent rows=" + recentRows);
+              if (dist && !dist.hidden) return fail("dist shown for platform");
+              scroller.scrollTop += recent.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+              document.title = "EDGE_UI_PASS " + edge + " total=" + total + " recent=" + recentRows;
+            } else {
+              if (!recent.hidden || recent.textContent.trim()) return fail("recent shown for all");
+              if (!dist || dist.hidden) return fail("stats dist hidden");
+              var distRows = d.querySelectorAll("#statsDist .distRow").length;
+              if (!distRows) return fail("stats dist rows=0");
+              document.title = "EDGE_UI_PASS " + edge + " total=" + total + " bars=" + bars + " dist=" + distRows;
+            }
+          } else {
+            if (toggle.getAttribute("aria-checked") !== "false") return fail("mode switch on");
+            if (!modePrice.classList.contains("mode-detail")) return fail("mode class");
+            var rows = d.querySelectorAll("#histList .item").length;
+            if (rows !== 40) return fail("detail rows=" + rows);
+            if (!hint || hint.textContent.indexOf(String(total)) < 0) {
+              return fail("hist hint=" + (hint && hint.textContent));
+            }
+            var detailScroller = d.getElementById("detailScroll");
+            if (!detailScroller) return fail("missing detail scroll");
+            if (detailScroller.scrollWidth > detailScroller.clientWidth + 1) {
+              return fail("detail overflow x " + detailScroller.scrollWidth + ">" + detailScroller.clientWidth);
+            }
+            if (!(detailScroller.scrollHeight > detailScroller.clientHeight)) return fail("detail not scrollable");
+            var list = d.getElementById("histList");
+            if (list) {
+              var listOv = noOverflow(list, "histList");
+              if (listOv) return fail(listOv);
+            }
+            document.title = "EDGE_UI_PASS " + edge + " total=" + total + " rows=" + rows;
+          }
+          return "";
+        }
+        if (!wantStats) return assertRecords();
+        setTimeout(function () {
+          if (cfg.platform) {
+            var chip = d.querySelector('#statsNav .pchip[data-platform="' + cfg.platform + '"]');
+            if (!chip) { fail("missing platform chip " + cfg.platform); return; }
+            chip.click();
+            setTimeout(function () {
+              var err = assertRecords();
+              if (err) fail(err);
+            }, 180);
+            return;
+          }
+          var err = assertRecords();
+          if (err) fail(err);
+        }, 180);
+        return "";
+      }
+      if (cfg.kind === "settings") {
+        var settingsErr = checkSettings();
+        if (settingsErr) fail(settingsErr);
+        else document.title = "EDGE_UI_PASS " + edge + " total=" + total + " provider=" + cfg.provider;
+      } else {
+        var recErr = checkRecords();
+        if (recErr) fail(recErr);
+      }
+    } catch (err) { fail(err.message); }
+  }
+
   frame.addEventListener("load", function () {
     try {
       var d = frame.contentDocument;
@@ -2198,6 +2502,7 @@
       if (params.get("selectstyletest") === "1") setTimeout(runSelectStyleTest, 300);
       if (params.get("feedbacktest") === "1") setTimeout(runFeedbackTest, 300);
       if (params.get("renderguard") === "1") setTimeout(runRenderGuardTest, 300);
+      if (params.get("edgetest") === "1") setTimeout(runEdgeUiTest, 500);
       if (scrollTitle) {
         setTimeout(function () {
           try {
@@ -2212,6 +2517,18 @@
             fit();
           } catch (err) {}
         }, 140);
+      }
+      var scrollId = params.get("scrollid");
+      if (scrollId) {
+        setTimeout(function () {
+          try {
+            var view = d.querySelector(".view:not([hidden])");
+            var target = d.getElementById(scrollId);
+            if (!view || !target) return;
+            view.scrollTop += target.getBoundingClientRect().top - view.getBoundingClientRect().top - 8;
+            fit();
+          } catch (err) {}
+        }, 180);
       }
       if (clickId || params.get("scroll") === "bottom") {
         setTimeout(function () {
@@ -2261,8 +2578,16 @@
         });
     })
     .catch(function (err) {
+      var hint = location.protocol === "file:"
+        ? "\n\n浏览器不允许 file:// 页面读取同目录文件。\n" +
+          "请在仓库根目录运行：python scripts/preview_server.py\n" +
+          "然后访问终端打印的 http://127.0.0.1:8000/tests/preview.html"
+        : "";
+      var text = ("预览页加载失败\n" + err + hint)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       frame.srcdoc =
-        "<pre style='color:#e0736a;font:12px monospace;padding:12px'>" + err + "</pre>";
+        "<pre style='color:#e0736a;font:12px/1.6 monospace;padding:12px;white-space:pre-wrap'>" +
+        text + "</pre>";
     });
 </script>
 </body>

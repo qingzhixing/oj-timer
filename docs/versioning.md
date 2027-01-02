@@ -173,6 +173,7 @@ RC 不签名，只有正式版把 `version` 提交给 AMO，所以 RC 不会占�
    python scripts/package.py
    git diff --cached --check
    ```
+   发布前（含 RC）再运行 `python scripts/edge_previews.py`，用本机 Chrome/Edge 校验边界界面并生成截图到 `dist/edge-previews/`（见 [edge-previews.md](edge-previews.md)）；失败时先修复，或明确记录未通过项。
 5. **分开提交**：功能一个提交，版本号和素材一个提交；不要把功能混进发布提交。
 6. **推 main 等 CI**：CI 通过后再打标签，不要在 CI 失败时删标签重打。
 7. **打标签并推送**：

@@ -2,6 +2,12 @@
 
 本文件记录**正式版**的主要变化，不包含 `-rc.N` 候选版；完整标签、预发布与提交对比见 [GitHub Releases](https://github.com/qingzhixing/oj-timer/releases) 和 Git 历史。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与 [版本管理规范](docs/versioning.md)。
 
+## [1.15.2](https://github.com/qingzhixing/oj-timer/releases/tag/v1.15.2) - 2027-01-02
+
+### 修复
+
+- 跨设备同步：云端数据版本高于本机时不再直接拒绝，而是按已知字段合并并保留本机不认识的字段；旧版同步数据按迁移链升级，写回版本号不再降级，`clistRatings.version` 同样兼容。
+
 ## [1.15.1](https://github.com/qingzhixing/oj-timer/releases/tag/v1.15.1) - 2027-01-01
 
 ### 修复

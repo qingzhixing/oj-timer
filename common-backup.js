@@ -927,7 +927,7 @@
   /** 提取可重算摘要的字段，供语言切换后重新生成摘要。 */
   function syncResultSummaryData(res) {
     res = res && typeof res === "object" ? res : {};
-    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount", "clistAdded", "clistUpdated", "clistSkipped", "clistInvalid", "clistCount"];
+    var keys = ["created", "createdRepo", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount", "clistAdded", "clistUpdated", "clistSkipped", "clistInvalid", "clistCount"];
     var out = {};
     var any = false;
     keys.forEach(function (k) {
@@ -944,7 +944,8 @@
   function syncResultSummary(res) {
     res = res && typeof res === "object" ? res : {};
     var parts = [];
-    if (res.created) parts.push(tr("已创建 Gist"));
+    if (res.createdRepo) parts.push(tr("已创建仓库同步文件"));
+    else if (res.created) parts.push(tr("已创建 Gist"));
     if (res.settingsApplied) parts.push(tr("已采用远端设置"));
     if (res.timersAdded) parts.push(tr("新增 {n} 个进行中的计时器", { n: res.timersAdded }));
     if (res.timersUpdated) parts.push(tr("更新 {n} 个进行中的计时器", { n: res.timersUpdated }));

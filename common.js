@@ -53,6 +53,8 @@ var OJ = (function () {
   var SYNC_DELETED_LIMIT = 1000;
   var SYNC_TIMER_TOMB_LIMIT = 200;
   var SYNC_DEFAULTS = {
+    provider: "gist",
+    repo: "",
     gistId: "",
     gistUrl: "",
     lastSyncAt: 0,
@@ -144,16 +146,17 @@ var OJ = (function () {
   function readSyncDraft() {
     var area = draftStorage();
     if (!area || typeof area.get !== "function") {
-      return Promise.resolve({ token: "", gist: "" });
+      return Promise.resolve({ token: "", gist: "", repo: "" });
     }
     return Promise.resolve(area.get({ syncDraft: null })).then(function (raw) {
       var d = raw && raw.syncDraft;
       return {
         token: d && typeof d.token === "string" ? d.token : "",
-        gist: d && typeof d.gist === "string" ? d.gist : ""
+        gist: d && typeof d.gist === "string" ? d.gist : "",
+        repo: d && typeof d.repo === "string" ? d.repo : ""
       };
     }).catch(function () {
-      return { token: "", gist: "" };
+      return { token: "", gist: "", repo: "" };
     });
   }
 
@@ -164,7 +167,8 @@ var OJ = (function () {
     var payload = {};
     payload[SYNC_DRAFT_KEY] = {
       token: typeof d.token === "string" ? d.token : "",
-      gist: typeof d.gist === "string" ? d.gist : ""
+      gist: typeof d.gist === "string" ? d.gist : "",
+      repo: typeof d.repo === "string" ? d.repo : ""
     };
     return Promise.resolve(area.set(payload)).then(function () { return true; }).catch(function () { return false; });
   }
@@ -207,7 +211,7 @@ var OJ = (function () {
   /** 同步摘要的可重算数据；只保留数字与布尔字段，损坏输入返回 null。 */
   function mergeSummaryData(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-    var keys = ["created", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount"];
+    var keys = ["created", "createdRepo", "settingsApplied", "timersAdded", "timersUpdated", "timersRemoved", "timersInvalid", "currentApplied", "historyAdded", "historyUpdated", "historyDeleted", "historyInvalid", "timerCount", "historyCount"];
     var out = null;
     keys.forEach(function (k) {
       var v = raw[k];
@@ -223,6 +227,37 @@ var OJ = (function () {
     return out;
   }
 
+  /** 同步存储方式：目前支持 Gist 与 GitHub 仓库，未知值回退 Gist。 */
+  function normalizeSyncProvider(raw) {
+    return String(raw == null ? "" : raw).trim().toLowerCase() === "repo" ? "repo" : "gist";
+  }
+
+  /** 仓库输入接受 owner/repo、HTTPS 与 SSH 地址；非法或带额外路径返回空串。 */
+  function normalizeSyncRepo(raw) {
+    var text = String(raw == null ? "" : raw).trim();
+    if (!text || text.length > 300) return "";
+    var rest;
+    if (/^git@github\.com:/i.test(text)) {
+      rest = text.slice("git@github.com:".length);
+    } else if (/^https:\/\/github\.com\//i.test(text)) {
+      rest = text.slice("https://github.com/".length);
+    } else if (/^[a-z][a-z0-9+.-]*:/i.test(text)) {
+      return "";
+    } else {
+      rest = text;
+    }
+    rest = rest.replace(/[?#].*$/, "").replace(/\/+$/, "");
+    var parts = rest.split("/");
+    if (parts.length !== 2) return "";
+    var owner = parts[0];
+    var repo = parts[1];
+    if (/\.git$/i.test(repo)) repo = repo.slice(0, -4);
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(owner)) return "";
+    if (!/^[A-Za-z0-9._-]+$/.test(repo) || repo === "." || repo === ".." || repo.indexOf("..") >= 0) return "";
+    if (owner.length > 39 || repo.length > 100) return "";
+    return owner + "/" + repo;
+  }
+
   /** 同步配置只保留已知字段；旧版本没有 sync 时得到全默认值。 */
   function mergeSyncConfig(raw) {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -230,6 +265,8 @@ var OJ = (function () {
     var nextSyncAt = backupNumber(src.nextSyncAt, 0);
     var settingsUpdatedAt = backupNumber(src.settingsUpdatedAt, 0);
     return {
+      provider: normalizeSyncProvider(src.provider),
+      repo: normalizeSyncRepo(src.repo),
       gistId: backupText(src.gistId, 100).trim(),
       gistUrl: backupText(src.gistUrl, 300).trim(),
       lastSyncAt: lastSyncAt > 0 ? Math.floor(lastSyncAt) : 0,
@@ -1259,6 +1296,7 @@ var OJ = (function () {
     SETTINGS_IMPORT: "settings:import",
     TIMER_IMPORT: "timer-data:import",
     SYNC_RUN: "sync:run",
+    SYNC_SET_PROVIDER: "sync:setProvider",
     SYNC_DISCONNECT: "sync:disconnect",
     SYNC_STATUS: "sync:status",
     UI_SAVE_PILL: "ui:savePill",
@@ -1337,6 +1375,8 @@ var OJ = (function () {
     localHistoryLimit: localHistoryLimit,
     gistPayloadBytes: gistPayloadBytes,
     gistBudgetState: gistBudgetState,
+    normalizeSyncProvider: normalizeSyncProvider,
+    normalizeSyncRepo: normalizeSyncRepo,
     mergeSyncConfig: mergeSyncConfig,
     backupText: backupText,
     backupNumber: backupNumber,

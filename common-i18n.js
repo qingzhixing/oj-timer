@@ -325,6 +325,7 @@ OJ.i18n = (function () {
     "备份缺少计时数据": "Backup is missing timer data",
     "备份缺少 AC 历史": "Backup is missing AC history",
     "已创建 Gist": "Gist created",
+    "已创建仓库同步文件": "Repository sync file created",
     "已采用远端设置": "Applied remote settings",
     "新增 {n} 个进行中的计时器": "Timers added: {n}",
     "更新 {n} 个进行中的计时器": "Timers updated: {n}",

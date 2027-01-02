@@ -3262,6 +3262,83 @@ async function testSyncDraft() {
   ok("清空草稿", okClear === true && got3.token === "" && got3.gist === "", got3);
 }
 
+async function testSyncProviderConfig() {
+  section("跨设备同步：存储方式配置与仓库草稿");
+  var hasProvider = typeof OJ.normalizeSyncProvider === "function";
+  var hasRepo = typeof OJ.normalizeSyncRepo === "function";
+  ok("同步存储方式归一化函数可用", hasProvider && hasRepo);
+  if (hasProvider) {
+    ok("存储方式缺省或非法回退 gist",
+      OJ.normalizeSyncProvider(undefined) === "gist" &&
+      OJ.normalizeSyncProvider(null) === "gist" &&
+      OJ.normalizeSyncProvider("") === "gist" &&
+      OJ.normalizeSyncProvider("bogus") === "gist" &&
+      OJ.normalizeSyncProvider("gist") === "gist",
+      OJ.normalizeSyncProvider("bogus"));
+    ok("存储方式识别 repo（忽略大小写与空白）",
+      OJ.normalizeSyncProvider("repo") === "repo" &&
+      OJ.normalizeSyncProvider(" REPO ") === "repo",
+      OJ.normalizeSyncProvider(" REPO "));
+  }
+  if (hasRepo) {
+    [
+      ["ocf/oj-timer", "ocf/oj-timer"],
+      ["https://github.com/ocf/oj-timer", "ocf/oj-timer"],
+      ["https://github.com/ocf/oj-timer.git", "ocf/oj-timer"],
+      ["git@github.com:ocf/oj-timer.git", "ocf/oj-timer"],
+      ["https://github.com/ocf/oj-timer/", "ocf/oj-timer"],
+      ["https://github.com/ocf/oj-timer?tab=readme", "ocf/oj-timer"]
+    ].forEach(function (pair) {
+      var got = OJ.normalizeSyncRepo(pair[0]);
+      ok("仓库地址归一化 " + pair[0], got === pair[1], got);
+    });
+    ["../x/y", "owner/repo/extra", "", "   ", "owner/", "bad owner/repo", "owner/..", "/owner/repo"].forEach(function (bad) {
+      var got = OJ.normalizeSyncRepo(bad);
+      ok("非法仓库地址拒绝 " + JSON.stringify(bad), got === "", got);
+    });
+  }
+  ok("同步配置默认含 provider 与 repo",
+    OJ.SYNC_DEFAULTS && OJ.SYNC_DEFAULTS.provider === "gist" && OJ.SYNC_DEFAULTS.repo === "",
+    OJ.SYNC_DEFAULTS);
+  var cfg = OJ.mergeSyncConfig({ provider: "repo", repo: "https://github.com/ocf/oj-timer.git", gistId: "g1" });
+  ok("同步配置保留并归一化仓库字段",
+    cfg.provider === "repo" && cfg.repo === "ocf/oj-timer" && cfg.gistId === "g1", cfg);
+  var oldCfg = OJ.mergeSyncConfig({ gistId: "old" });
+  ok("旧同步配置缺省补 provider 与 repo",
+    oldCfg.provider === "gist" && oldCfg.repo === "" && oldCfg.gistId === "old", oldCfg);
+  var badCfg = OJ.mergeSyncConfig({ provider: "ftp", repo: "../x/y" });
+  ok("非法同步配置回退默认值",
+    badCfg.provider === "gist" && badCfg.repo === "", badCfg);
+  ok("同步配置消息常量存在", OJ.Msg.SYNC_SET_PROVIDER === "sync:setProvider", OJ.Msg.SYNC_SET_PROVIDER);
+
+  var d0 = await OJ.readSyncDraft();
+  ok("默认草稿含空 repo",
+    d0.token === "" && d0.gist === "" && d0.repo === "", d0);
+  await OJ.saveSyncDraft({ token: "t", gist: "g", repo: "o/r" });
+  var d1 = await OJ.readSyncDraft();
+  ok("保存并读回仓库草稿",
+    d1.token === "t" && d1.gist === "g" && d1.repo === "o/r", d1);
+  sessionStore.syncDraft = { token: "t", gist: "g" };
+  var d2 = await OJ.readSyncDraft();
+  ok("旧草稿缺 repo 时回退空串",
+    d2.token === "t" && d2.gist === "g" && d2.repo === "", d2);
+  await OJ.clearSyncDraft();
+  var d3 = await OJ.readSyncDraft();
+  ok("清空仓库草稿后回到空对象",
+    d3.token === "" && d3.gist === "" && d3.repo === "", d3);
+
+  var repoSum = OJ.syncResultSummary({ createdRepo: true, historyCount: 3 });
+  ok("仓库同步摘要使用创建仓库文案",
+    repoSum.indexOf("已创建仓库同步文件") >= 0 && repoSum.indexOf("共 3 条 AC") >= 0, repoSum);
+  var gistSum = OJ.syncResultSummary({ created: true });
+  ok("Gist 创建摘要保持原文案",
+    gistSum.indexOf("已创建 Gist") >= 0 && gistSum.indexOf("已创建仓库同步文件") < 0, gistSum);
+  ok("摘要数据与配置保留 createdRepo 布尔",
+    OJ.syncResultSummaryData({ createdRepo: true, historyCount: 3 }).createdRepo === true &&
+    OJ.mergeSyncConfig({ lastSummaryData: { createdRepo: true } }).lastSummaryData.createdRepo === true);
+  await OJ.clearSyncDraft();
+}
+
 function testFirefoxScrollbar() {
   section("Firefox 弹窗自定义滚动条");
   var src = fs.readFileSync(path.join(root, "popup-scrollbar.js"), "utf8");
@@ -5445,6 +5522,7 @@ function testDocVersionSingleSource() {
   await testLanguageSetting();
   testScriptLoadingContracts();
   await testSyncDraft();
+  await testSyncProviderConfig();
   testFirefoxScrollbar();
   await testCapsuleRecordsRefresh();
   await testClistDifficulty();

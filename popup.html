@@ -164,15 +164,29 @@
             <p class="formNote" id="syncLimitNote" hidden></p>
             <div class="formTitle" data-i18n="跨设备同步">跨设备同步</div>
             <div class="field">
+              <span id="syncProviderLabel" data-i18n="云端存储方式">云端存储方式</span>
+              <select id="syncProvider" aria-labelledby="syncProviderLabel">
+                <option value="gist" data-i18n="Gist">Gist</option>
+                <option value="repo" data-i18n="GitHub 仓库">GitHub 仓库</option>
+              </select>
+            </div>
+            <div class="field">
               <span id="syncTokenLabel" data-i18n="GitHub Token">GitHub Token</span>
               <input type="password" id="syncToken" aria-labelledby="syncTokenLabel" spellcheck="false" autocomplete="off" placeholder="只保存在本机，不上传 GitHub" data-i18n-placeholder="只保存在本机，不上传 GitHub">
             </div>
-            <div class="syncGistRow">
+            <div class="syncGistRow syncRow" id="syncGistRow">
               <div class="field">
                 <span id="syncGistLabel" data-i18n="Gist ID 或链接">Gist ID 或链接</span>
                 <input type="text" id="syncGist" aria-labelledby="syncGistLabel" spellcheck="false" autocomplete="off" placeholder="留空会自动创建 secret gist" data-i18n-placeholder="留空会自动创建 secret gist">
               </div>
               <button class="ic" id="syncOpenGist" type="button" title="同步创建 Gist 后可打开" aria-label="在 GitHub 打开 Gist" data-i18n-title="同步创建 Gist 后可打开" data-i18n-aria-label="在 GitHub 打开 Gist" disabled></button>
+            </div>
+            <div class="syncGistRow syncRow" id="syncRepoRow" hidden>
+              <div class="field">
+                <span id="syncRepoLabel" data-i18n="仓库">仓库</span>
+                <input type="text" id="syncRepo" aria-labelledby="syncRepoLabel" spellcheck="false" autocomplete="off" placeholder="owner/repo，例如 owner/oj-timer-data" data-i18n-placeholder="owner/repo，例如 owner/oj-timer-data">
+              </div>
+              <button class="ic" id="syncOpenRepo" type="button" title="同步仓库后可打开" aria-label="在 GitHub 打开仓库" data-i18n-title="同步仓库后可打开" data-i18n-aria-label="在 GitHub 打开仓库" disabled></button>
             </div>
             <div class="field">
               <span id="autoSyncLabel" data-i18n="自动同步">自动同步</span>
@@ -188,7 +202,8 @@
               <button class="btn" id="syncRun" type="button" data-i18n="同步">同步</button>
               <button class="btn" id="syncDisconnect" type="button" data-i18n="断开">断开</button>
             </div>
-            <p class="formNote" data-i18n="合并 AC、进行中计时、设置与难度缓存；云端只保留最近 3000 条 AC，不含 Token 与凭据。">合并 AC、进行中计时、设置与难度缓存；云端只保留最近 3000 条 AC，不含 Token 与凭据。</p>
+            <p class="formNote" id="syncGistNote" data-i18n="合并 AC、进行中计时、设置与难度缓存；云端只保留最近 3000 条 AC，不含 Token 与凭据；公开 Gist 会让同步内容可见。">合并 AC、进行中计时、设置与难度缓存；云端只保留最近 3000 条 AC，不含 Token 与凭据；公开 Gist 会让同步内容可见。</p>
+            <p class="formNote" id="syncRepoNote" hidden data-i18n="公开或私有仓库均可：同步文件含账号、计时与设置，公开仓库会暴露这些内容；保存本机配额内完整 AC 记录（备份仍只保留最近 3000 条）；Token 需要该仓库 Contents 读写权限。">公开或私有仓库均可：同步文件含账号、计时与设置，公开仓库会暴露这些内容；保存本机配额内完整 AC 记录（备份仍只保留最近 3000 条）；Token 需要该仓库 Contents 读写权限。</p>
             <p class="formNote" id="gistBudgetNote" hidden></p>
             <p class="backupStatus" id="syncStatus" role="status" aria-live="polite"></p>
             <div class="formTitle" data-i18n="clist 难度">clist 难度</div>

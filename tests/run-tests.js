@@ -5051,14 +5051,43 @@ function testUiCssContracts() {
   ok("Firefox 自绘滚动条脚本随弹窗加载",
     popupHtml.indexOf('<script src="popup-scrollbar.js"></script>') >= 0);
   ok("同步输入框内容写入会话草稿并在成功/断开后清理",
-    popupJs.indexOf('syncDraft: { token: "", gist: "" }') >= 0 &&
+    popupJs.indexOf('syncDraft: { token: "", gist: "", repo: "" }') >= 0 &&
     popupJs.indexOf("function rememberSyncDraft()") >= 0 &&
     popupJs.indexOf("OJ.readSyncDraft()") >= 0 &&
     popupJs.indexOf("OJ.saveSyncDraft(state.syncDraft)") >= 0 &&
     popupJs.indexOf("OJ.clearSyncDraft()") >= 0 &&
     popupJs.indexOf('$("syncToken").addEventListener("input", rememberSyncDraft);') >= 0 &&
     popupJs.indexOf('$("syncGist").addEventListener("input", rememberSyncDraft);') >= 0 &&
+    popupJs.indexOf('$("syncRepo").addEventListener("input", rememberSyncDraft);') >= 0 &&
+    popupJs.indexOf('$("syncProvider").addEventListener("change", setSyncProvider);') >= 0 &&
+    popupJs.indexOf("function setSyncProvider()") >= 0 &&
+    popupJs.indexOf("function renderSyncUi()") >= 0 &&
     popupJs.indexOf('window.addEventListener("pagehide", function () {') >= 0);
+  var popupSyncJs = fs.readFileSync(path.join(root, "popup-sync.js"), "utf8");
+  ok("设置页提供云端存储方式与仓库同步行",
+    popupHtml.indexOf('id="syncProvider"') >= 0 &&
+    popupHtml.indexOf('id="syncGistRow"') >= 0 &&
+    popupHtml.indexOf('id="syncRepoRow"') >= 0 &&
+    popupHtml.indexOf('id="syncRepo"') >= 0 &&
+    popupHtml.indexOf('id="syncOpenRepo"') >= 0 &&
+    popupHtml.indexOf('id="syncGistNote"') >= 0 &&
+    popupHtml.indexOf('id="syncRepoNote"') >= 0 &&
+    !/id="syncGistRow"[^>]*\bhidden\b/.test(popupHtml) &&
+    /id="syncRepoRow"[^>]*\bhidden\b/.test(popupHtml) &&
+    /id="syncRepoNote"[^>]*\bhidden\b/.test(popupHtml) &&
+    popupCss.indexOf("#syncGistRow[hidden]") >= 0 &&
+    popupCss.indexOf("#syncRepoRow[hidden]") >= 0 &&
+    popupCss.indexOf("#syncGistNote[hidden]") >= 0 &&
+    popupCss.indexOf("#syncRepoNote[hidden]") >= 0 &&
+    popupHtml.indexOf("公开") >= 0 &&
+    !/必须私有|必须使用私有|必须保持 secret/.test(popupHtml));
+  ok("同步界面按存储方式发送仓库与 Gist 参数",
+    popupSyncJs.indexOf("OJ.Msg.SYNC_SET_PROVIDER") >= 0 &&
+    popupSyncJs.indexOf("provider: state.sync.provider") >= 0 &&
+    popupSyncJs.indexOf("repo: repo") >= 0 &&
+    popupSyncJs.indexOf("provider: provider") >= 0 &&
+    popupSyncJs.indexOf("OJP.setSyncProvider = setSyncProvider;") >= 0 &&
+    popupSyncJs.indexOf("OJP.renderSyncUi = renderSyncUi;") >= 0);
   var selectStyleBlock = popupCss.match(/\.field select,\s*\.statsSince select \{([^}]*)\}/);
   ok("三个下拉框统一使用旧统计页下拉框样式",
     !!selectStyleBlock &&

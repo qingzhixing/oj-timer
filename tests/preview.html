@@ -137,6 +137,21 @@
     '      if (msg && msg.type === "sync:status") {',
     '        return Promise.resolve({ ok: true, hasToken: !!store.hasToken });',
     '      }',
+    '      if (msg && msg.type === "sync:setProvider") {',
+    '        store.sync = Object.assign({}, store.sync || {}, {',
+    '          provider: msg.provider === "repo" ? "repo" : "gist",',
+    '          lastSyncAt: 0, lastError: "", lastSummary: "", lastSummaryData: null',
+    '        });',
+    '        return Promise.resolve({ ok: true, provider: store.sync.provider });',
+    '      }',
+    '      if (msg && msg.type === "sync:disconnect") {',
+    '        var _provider = msg.provider === "repo" ? "repo" : (msg.provider === "gist" ? "gist" : ((store.sync && store.sync.provider) === "repo" ? "repo" : "gist"));',
+    '        store.sync = Object.assign({}, store.sync || {}, { lastSyncAt: 0, lastError: "", lastSummary: "", lastSummaryData: null, nextSyncAt: 0 });',
+    '        if (_provider === "repo") store.sync.repo = "";',
+    '        else { store.sync.gistId = ""; store.sync.gistUrl = ""; }',
+    '        store.hasToken = false;',
+    '        return Promise.resolve({ ok: true, provider: _provider });',
+    '      }',
     '      if (msg && msg.type === "clist:get") {',
     '        return Promise.resolve({ ok: true, enabled: !!store.clistEnabled, username: store.clistUsername || "", hasApiKey: !!store.clistHasKey, cache: store.clistCache || { rated: 0, unrated: 0 }, runtime: store.clistRuntime || { authFailed: false, backoffUntil: 0, lastError: "" } });',
     '      }',
@@ -278,13 +293,31 @@
     SAMPLE.settings.autoSyncMinutes = 15;
     SAMPLE.hasToken = autoMode !== "notoken";
     SAMPLE.sync = {
-      gistId: autoMode === "nogist" ? "" : "gist123",
-      gistUrl: autoMode === "nogist" ? "" : "https://gist.github.com/gist123",
+      provider: autoMode === "norepo" ? "repo" : "gist",
+      gistId: autoMode === "nogist" || autoMode === "norepo" ? "" : "gist123",
+      gistUrl: autoMode === "nogist" || autoMode === "norepo" ? "" : "https://gist.github.com/gist123",
+      repo: "",
       lastSyncAt: Date.now() - 60000,
       lastError: "",
       lastSummary: "新增 2 个进行中的计时器",
       nextSyncAt: Date.now() + 15 * 60000
     };
+  }
+  if (params.get("reposynctest")) {
+    var repoMode = params.get("reposynctest");
+    if (repoMode === "connected") {
+      SAMPLE.hasToken = true;
+      SAMPLE.sync = {
+        provider: "repo", repo: "ocf/oj-timer", gistId: "", gistUrl: "",
+        lastSyncAt: Date.now() - 60000, lastError: ""
+      };
+    } else {
+      SAMPLE.hasToken = false;
+      SAMPLE.sync = {
+        provider: "gist", gistId: "", gistUrl: "", repo: "",
+        lastSyncAt: 0, lastError: ""
+      };
+    }
   }
   if (params.get("order")) SAMPLE.settings.platformOrder = params.get("order").split(",");
   if (params.get("tabtest") === "1") {
@@ -1233,6 +1266,121 @@
     } catch (err) { fail(err.message); }
   }
 
+  function runRepoSyncUiTest() {
+    function fail(message) { document.title = "REPO_SYNC_UI_FAIL " + message; }
+    try {
+      var d = frame.contentDocument;
+      var w = frame.contentWindow;
+      var mode = params.get("reposynctest");
+      var tab = d.querySelector('.tab[data-view="settings"]');
+      if (tab) tab.click();
+      var provider = d.getElementById("syncProvider");
+      var gistRow = d.getElementById("syncGistRow");
+      var repoRow = d.getElementById("syncRepoRow");
+      var gistInput = d.getElementById("syncGist");
+      var repoInput = d.getElementById("syncRepo");
+      var openGist = d.getElementById("syncOpenGist");
+      var openRepo = d.getElementById("syncOpenRepo");
+      var gistNote = d.getElementById("syncGistNote");
+      var repoNote = d.getElementById("syncRepoNote");
+      var gistBudget = d.getElementById("gistBudgetNote");
+      var syncLimit = d.getElementById("syncLimitNote");
+      var token = d.getElementById("syncToken");
+      var disconnect = d.getElementById("syncDisconnect");
+      var status = d.getElementById("syncStatus");
+      if (!provider || !gistRow || !repoRow || !gistInput || !repoInput || !openGist || !openRepo ||
+          !gistNote || !repoNote || !gistBudget || !syncLimit || !token || !disconnect || !status) {
+        return fail("missing repo sync controls");
+      }
+      var notesText = (gistNote.textContent || "") + " " + (repoNote.textContent || "");
+      if (!/公开/.test(notesText)) return fail("public risk missing=" + notesText);
+      if (/必须私有|必须使用私有|必须保持 secret|必须保持 secret Gist/i.test(notesText)) {
+        return fail("forced private wording=" + notesText);
+      }
+      if (mode === "connected") {
+        if (provider.value !== "repo") return fail("provider=" + provider.value);
+        if (!gistRow.hidden) return fail("gist row shown");
+        if (repoRow.hidden) return fail("repo row hidden");
+        if (!gistNote.hidden || repoNote.hidden) return fail("note visibility");
+        if (!gistBudget.hidden || !syncLimit.hidden) return fail("gist notes shown in repo mode");
+        if (!repoInput.readOnly || repoInput.value !== "ocf/oj-timer") {
+          return fail("repo input=" + repoInput.value + "/" + repoInput.readOnly);
+        }
+        if (repoInput.tabIndex !== -1) return fail("repo tabindex=" + repoInput.tabIndex);
+        if (repoInput.title.indexOf("点击复制仓库链接") < 0) return fail("repo title=" + repoInput.title);
+        if (openRepo.disabled || !openRepo.querySelector("svg")) return fail("repo open disabled/icon");
+        if (!openGist.disabled) return fail("gist open enabled in repo mode");
+        if (!token.disabled) return fail("token enabled while repo connected");
+        if (token.placeholder !== "已储存 Token 到本地") return fail("token placeholder=" + token.placeholder);
+        if (disconnect.disabled) return fail("disconnect disabled");
+        if ((disconnect.title || disconnect.getAttribute("aria-label") || "").indexOf("仓库") < 0) {
+          return fail("disconnect title=" + disconnect.title);
+        }
+        var opened = [];
+        var oldCreate = w.OJ.ext.tabs.create;
+        w.OJ.ext.tabs.create = function (options) { opened.push(options && options.url); };
+        openRepo.click();
+        w.OJ.ext.tabs.create = oldCreate;
+        if (opened.length !== 1 || opened[0] !== "https://github.com/ocf/oj-timer") {
+          return fail("repo open=" + opened.join(","));
+        }
+        var copies = [];
+        Object.defineProperty(w.navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: function (text) { copies.push(text); return Promise.resolve(); } }
+        });
+        repoInput.click();
+        setTimeout(function () {
+          if (copies.length !== 1 || copies[0] !== "https://github.com/ocf/oj-timer") {
+            return fail("copied=" + copies.join(","));
+          }
+          var toast = d.getElementById("toast");
+          if (!toast || toast.textContent !== "已复制仓库链接") return fail("toast=" + (toast && toast.textContent));
+          disconnect.click();
+          setTimeout(function () {
+            if (status.textContent.indexOf("已断开：仓库绑定与本机 Token 已清除") < 0) {
+              return fail("disconnect status=" + status.textContent);
+            }
+            if (repoInput.readOnly) return fail("repo still readonly");
+            if (!disconnect.disabled) return fail("disconnect still enabled");
+            if (token.disabled) return fail("token still disabled");
+            if (!openRepo.disabled) return fail("repo open still enabled");
+            document.title = "REPO_SYNC_UI_PASS mode=connected";
+          }, 220);
+        }, 80);
+        return;
+      }
+      if (provider.value !== "gist") return fail("default provider=" + provider.value);
+      if (gistRow.hidden || !repoRow.hidden) return fail("default rows");
+      if (gistNote.hidden || !repoNote.hidden) return fail("default notes");
+      if (token.disabled) return fail("token disabled disconnected");
+      if (!disconnect.disabled) return fail("disconnect enabled disconnected");
+      if (repoInput.readOnly) return fail("repo readonly disconnected");
+      gistInput.value = "gist-abc";
+      gistInput.dispatchEvent(new w.Event("input", { bubbles: true }));
+      provider.value = "repo";
+      provider.dispatchEvent(new w.Event("change", { bubbles: true }));
+      setTimeout(function () {
+        if (provider.value !== "repo") return fail("switch provider=" + provider.value);
+        if (!gistRow.hidden || repoRow.hidden) return fail("switched rows");
+        if (!gistNote.hidden || repoNote.hidden) return fail("switched notes");
+        if (!gistBudget.hidden || !syncLimit.hidden) return fail("gist notices shown after switch");
+        if (token.disabled) return fail("token disabled after switch");
+        if (repoInput.readOnly) return fail("repo input readonly after switch");
+        if ((disconnect.title || "").indexOf("仓库") < 0) return fail("disconnect title after switch=" + disconnect.title);
+        provider.value = "gist";
+        provider.dispatchEvent(new w.Event("change", { bubbles: true }));
+        setTimeout(function () {
+          if (provider.value !== "gist") return fail("switch back provider=" + provider.value);
+          if (gistRow.hidden || !repoRow.hidden) return fail("back rows");
+          if (gistNote.hidden || !repoNote.hidden) return fail("back notes");
+          if (gistInput.value !== "gist-abc") return fail("gist draft lost=" + gistInput.value);
+          document.title = "REPO_SYNC_UI_PASS mode=switch";
+        }, 180);
+      }, 180);
+    } catch (err) { fail(err.message); }
+  }
+
   function runSyncStatusTest() {
     function fail(message) { document.title = "SYNC_STATUS_FAIL " + message; }
     try {
@@ -1284,6 +1432,8 @@
           if (status.textContent.indexOf("填写 Token 后生效") < 0) return fail("token text=" + status.textContent);
         } else if (mode === "nogist") {
           if (status.textContent.indexOf("连接 Gist 后生效") < 0) return fail("gist text=" + status.textContent);
+        } else if (mode === "norepo") {
+          if (status.textContent.indexOf("连接 GitHub 仓库后生效") < 0) return fail("repo text=" + status.textContent);
         } else {
           if (status.textContent.indexOf("下次同步：") < 0) return fail("next missing=" + status.textContent);
         }
@@ -1934,7 +2084,8 @@
       if (settingsTab) settingsTab.click();
       var autoPause = d.getElementById("autoPause");
       var autoSync = d.getElementById("autoSync");
-      if (!autoPause || !autoSync) return fail("missing settings select");
+      var syncProvider = d.getElementById("syncProvider");
+      if (!autoPause || !autoSync || !syncProvider) return fail("missing settings select");
       var keys = ["appearance", "backgroundImage", "backgroundPosition", "backgroundRepeat",
         "backgroundSize", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor",
         "borderRadius", "boxShadow", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
@@ -1948,9 +2099,13 @@
       }
       var pauseSnap = snap(autoPause);
       var syncSnap = snap(autoSync);
+      var providerSnap = snap(syncProvider);
       for (var p = 0; p < keys.length; p++) {
         if (pauseSnap[keys[p]] !== syncSnap[keys[p]]) {
           return fail("settings mismatch " + keys[p] + "=" + pauseSnap[keys[p]] + "/" + syncSnap[keys[p]]);
+        }
+        if (providerSnap[keys[p]] !== syncSnap[keys[p]]) {
+          return fail("provider mismatch " + keys[p] + "=" + providerSnap[keys[p]] + "/" + syncSnap[keys[p]]);
         }
       }
       if (pauseSnap.appearance === "none") return fail("native appearance removed");
@@ -2025,6 +2180,7 @@
       if (params.get("projecttest") === "1") setTimeout(runProjectInfoTest, 300);
       if (params.get("updatetest") === "1") setTimeout(runUpdateTest, 300);
       if (params.get("synctest")) setTimeout(runSyncUiTest, 300);
+      if (params.get("reposynctest")) setTimeout(runRepoSyncUiTest, 300);
       if (params.get("syncstatustest") === "1") setTimeout(runSyncStatusTest, 300);
       if (params.get("autosynctest")) setTimeout(runAutoSyncTest, 300);
       if (params.get("tabtest") === "1") setTimeout(runTabOrderTest, 300);

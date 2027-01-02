@@ -16,7 +16,7 @@
     settings: OJ.mergeSettings(),
     ui: {},
     sync: OJ.SYNC_DEFAULTS,
-    syncDraft: { token: "", gist: "" },
+    syncDraft: { token: "", gist: "", repo: "" },
     hasToken: false
   };
   var live = [];
@@ -77,10 +77,13 @@
   function updateSyncOpenButton() { return OJP.updateSyncOpenButton.apply(OJP, arguments); }
   function renderSyncStatus() { return OJP.renderSyncStatus.apply(OJP, arguments); }
   function renderStorageNotes() { return OJP.renderStorageNotes.apply(OJP, arguments); }
+  function renderSyncUi() { return OJP.renderSyncUi.apply(OJP, arguments); }
+  function setSyncProvider() { return OJP.setSyncProvider.apply(OJP, arguments); }
   function archiveOldRecords() { return OJP.archiveOldRecords.apply(OJP, arguments); }
   function runSync() { return OJP.runSync.apply(OJP, arguments); }
   function disconnectSync() { return OJP.disconnectSync.apply(OJP, arguments); }
   function syncGistUrl() { return OJP.syncGistUrl.apply(OJP, arguments); }
+  function syncRepoUrl() { return OJP.syncRepoUrl.apply(OJP, arguments); }
   function exportTimerData() { return OJP.exportTimerData.apply(OJP, arguments); }
   function copyTimerData() { return OJP.copyTimerData.apply(OJP, arguments); }
   function exportSettings() { return OJP.exportSettings.apply(OJP, arguments); }
@@ -539,34 +542,7 @@
     $("notify").checked = s.notify !== false;
     $("autoPause").value = String(Number(s.autoPauseMinutes) || 0);
     $("autoSync").value = String(OJ.normalizeAutoSyncMinutes(s.autoSyncMinutes));
-    var sy = state.sync || OJ.SYNC_DEFAULTS;
-    var gistInput = $("syncGist");
-    var connected = !!sy.gistId;
-    if (gistInput) {
-      if (document.activeElement !== gistInput) {
-        gistInput.value = connected ? (sy.gistId || "") : (state.syncDraft.gist || "");
-      }
-      gistInput.readOnly = connected;
-      gistInput.tabIndex = connected ? -1 : 0;
-      gistInput.title = connected ? OJ.i18n.t("已绑定，点击复制 Gist 链接") : "";
-    }
-    var tokenInput = $("syncToken");
-    if (tokenInput) {
-      if (connected && state.hasToken) {
-        tokenInput.value = "";
-        tokenInput.disabled = true;
-        tokenInput.placeholder = OJ.i18n.t("已储存 Token 到本地");
-      } else {
-        tokenInput.disabled = OJP.syncBusy;
-        if (document.activeElement !== tokenInput) tokenInput.value = state.syncDraft.token || "";
-        tokenInput.placeholder = connected ? OJ.i18n.t("未找到本机 Token，请重新输入") : OJ.i18n.t("只保存在本机，不上传 GitHub");
-      }
-    }
-    var disconnect = $("syncDisconnect");
-    if (disconnect) disconnect.disabled = OJP.syncBusy || !connected;
-    updateSyncOpenButton();
-    if (!OJP.syncBusy) renderSyncStatus();
-    renderStorageNotes();
+    renderSyncUi();
     Object.keys(OJ.PLATFORMS).forEach(function (p) {
       var on = $("enabled-" + p);
       if (on) on.checked = OJ.platformEnabled(p, s);
@@ -1237,6 +1213,11 @@
       var url = syncGistUrl();
       if (url) ext.tabs.create({ url: url });
     });
+    $("syncOpenRepo").innerHTML = OJ.Icons.action("open");
+    $("syncOpenRepo").addEventListener("click", function () {
+      var url = syncRepoUrl();
+      if (url) ext.tabs.create({ url: url });
+    });
     $("syncGist").addEventListener("mousedown", function (event) {
       if (this.readOnly) event.preventDefault();
     });
@@ -1245,8 +1226,18 @@
       if (!url) return;
       copyText(url).then(function (ok) { flash(ok ? OJ.i18n.t("已复制 Gist 链接") : OJ.i18n.t("复制失败")); });
     });
+    $("syncRepo").addEventListener("mousedown", function (event) {
+      if (this.readOnly) event.preventDefault();
+    });
+    $("syncRepo").addEventListener("click", function () {
+      var url = syncRepoUrl();
+      if (!url) return;
+      copyText(url).then(function (ok) { flash(ok ? OJ.i18n.t("已复制仓库链接") : OJ.i18n.t("复制失败")); });
+    });
     $("syncToken").addEventListener("input", rememberSyncDraft);
     $("syncGist").addEventListener("input", rememberSyncDraft);
+    $("syncRepo").addEventListener("input", rememberSyncDraft);
+    $("syncProvider").addEventListener("change", setSyncProvider);
     bindBackupDrop();
     $("backupImportText").addEventListener("input", previewBackupImport);
     $("backupImportYes").addEventListener("click", confirmBackupImport);
@@ -1293,8 +1284,12 @@
     bindNow();
     bind();
     OJ.readSyncDraft().then(function (draft) {
-      if (!state.syncDraft.token && !state.syncDraft.gist) {
-        state.syncDraft = draft || { token: "", gist: "" };
+      if (!state.syncDraft.token && !state.syncDraft.gist && !state.syncDraft.repo) {
+        state.syncDraft = {
+          token: (draft && draft.token) || "",
+          gist: (draft && draft.gist) || "",
+          repo: (draft && draft.repo) || ""
+        };
       }
       load(true);
     });

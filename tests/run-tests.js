@@ -226,6 +226,8 @@ var ctx = {
   console: console,
   setTimeout: setTimeout,
   clearTimeout: clearTimeout,
+  btoa: btoa,
+  atob: atob,
   __notifications: notifications
 };
 vm.createContext(ctx);
@@ -2203,6 +2205,206 @@ async function testGistHistoryLimit() {
     }),
     postedPayload && Object.keys(postedPayload));
   delete routes["https://api.github.com/gists"];
+}
+
+async function testRepoApiHelpers() {
+  section("仓库同步：GitHub API 封装");
+  var samples = ["", "hello", "中文与 emoji 🚀", "a".repeat(1000000), "中文".repeat(100000)];
+  ok("utf8ToBase64 与 UTF-8 base64 一致（ASCII/中文/长文本）",
+    samples.every(function (text) {
+      return ctx.utf8ToBase64(text) === Buffer.from(text, "utf8").toString("base64");
+    }));
+
+  var calls = [];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    calls.push({
+      url: url,
+      method: (opt && opt.method) || "GET",
+      headers: (opt && opt.headers) || {},
+      body: opt && opt.body,
+      cache: opt && opt.cache
+    });
+    if (url === "https://api.github.com/repos/owner/private-repo") {
+      return { full_name: "owner/private-repo", default_branch: "main", private: true };
+    }
+    if (url === "https://api.github.com/repos/owner/public-repo") {
+      return { full_name: "owner/public-repo", default_branch: "dev", private: false };
+    }
+    if (url === "https://api.github.com/repos/owner/missing") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    if (url === "https://api.github.com/repos/owner/ratelimited") {
+      return { __httpStatus: 403, message: "API rate limit exceeded" };
+    }
+    return { __httpStatus: 500, message: "unexpected " + url };
+  };
+  var priv = await ctx.readRepoMeta("tok", "owner/private-repo");
+  ok("readRepoMeta 读取私有仓库元数据",
+    priv.fullName === "owner/private-repo" && priv.defaultBranch === "main" && priv.private === true,
+    priv);
+  ok("repoRequest 带 Authorization/Accept/API 版本与 no-store",
+    calls[0] && calls[0].method === "GET" &&
+    calls[0].headers.Authorization === "Bearer tok" &&
+    calls[0].headers.Accept === "application/vnd.github+json" &&
+    calls[0].headers["X-GitHub-Api-Version"] === "2022-11-28" &&
+    calls[0].cache === "no-store",
+    calls[0]);
+  var pub = await ctx.readRepoMeta("tok", "https://github.com/owner/public-repo.git");
+  ok("readRepoMeta 读取公开仓库元数据且不拒绝",
+    pub.fullName === "owner/public-repo" && pub.defaultBranch === "dev" && pub.private === false,
+    pub);
+  var metaErr = null;
+  try { await ctx.readRepoMeta("tok", "owner/missing"); } catch (e) { metaErr = e; }
+  ok("readRepoMeta 404 映射为仓库不存在",
+    !!metaErr && metaErr.code === "http-404" && metaErr.message.indexOf("仓库不存在") >= 0,
+    metaErr && { code: metaErr.code, message: metaErr.message });
+  var rateErr = null;
+  try { await ctx.readRepoMeta("tok", "owner/ratelimited"); } catch (e) { rateErr = e; }
+  ok("repoHttpError 403 限流映射为 rate-limit",
+    !!rateErr && rateErr.code === "rate-limit" && rateErr.message.indexOf("限流") >= 0,
+    rateErr && { code: rateErr.code, message: rateErr.message });
+
+  calls = [];
+  var bigText = "x".repeat(1100000);
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    calls.push({ url: url, method: (opt && opt.method) || "GET", headers: (opt && opt.headers) || {} });
+    if (url === "https://api.github.com/repos/owner/repo/contents/oj-timer-sync.json?ref=feature%2Fx") {
+      return "文本 内容";
+    }
+    if (url === "https://api.github.com/repos/owner/repo/contents/missing.json?ref=main") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    if (url === "https://api.github.com/repos/owner/repo/contents/big.json?ref=main") {
+      return bigText;
+    }
+    return { __httpStatus: 500, message: "unexpected " + url };
+  };
+  var read = await ctx.readRepoFile("tok", "owner/repo", "feature/x", "oj-timer-sync.json");
+  ok("readRepoFile 用 raw 读取并对 ref 编码",
+    read.exists === true && read.text === "文本 内容" &&
+    calls[0] && calls[0].headers.Accept === "application/vnd.github.raw+json" &&
+    calls[0].url.indexOf("?ref=feature%2Fx") >= 0,
+    { read: read, call: calls[0] });
+  var missing = await ctx.readRepoFile("tok", "owner/repo", "main", "missing.json");
+  ok("readRepoFile 404 返回文件不存在", missing.exists === false && missing.text === "", missing);
+  var big = await ctx.readRepoFile("tok", "owner/repo", "main", "big.json");
+  ok("readRepoFile 可读取超过 1MB 的 raw 文件",
+    big.exists === true && big.text.length === bigText.length,
+    big && big.text && big.text.length);
+
+  calls = [];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({
+      url: url,
+      method: method,
+      headers: (opt && opt.headers) || {},
+      body: opt && opt.body ? JSON.parse(opt.body) : null
+    });
+    if (url === "https://api.github.com/repos/owner/empty/git/ref/heads/main" && method === "GET") {
+      return { __httpStatus: 404, message: "Not Found" };
+    }
+    if (url === "https://api.github.com/repos/owner/empty/git/blobs" && method === "POST") return { sha: "blob-sha" };
+    if (url === "https://api.github.com/repos/owner/empty/git/trees" && method === "POST") return { sha: "tree-sha" };
+    if (url === "https://api.github.com/repos/owner/empty/git/commits" && method === "POST") return { sha: "commit-sha" };
+    if (url === "https://api.github.com/repos/owner/empty/git/refs" && method === "POST") {
+      return { ref: "refs/heads/main", object: { sha: "commit-sha" } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  var created = await ctx.writeRepoFile("tok", "owner/empty", "main", "oj-timer-sync.json", "中文内容");
+  var seq = calls.map(function (c) {
+    return c.method + " " + c.url.replace("https://api.github.com/repos/owner/empty", "");
+  });
+  ok("writeRepoFile 空分支走初始提交流程",
+    created.commitSha === "commit-sha" &&
+    seq.join("|") === "GET /git/ref/heads/main|POST /git/blobs|POST /git/trees|POST /git/commits|POST /git/refs",
+    seq);
+  var blobBody = calls[1] && calls[1].body;
+  var treeBody = calls[2] && calls[2].body;
+  var commitBody = calls[3] && calls[3].body;
+  var refBody = calls[4] && calls[4].body;
+  ok("writeRepoFile 空分支提交内容正确",
+    !!blobBody && blobBody.encoding === "base64" &&
+    blobBody.content === Buffer.from("中文内容", "utf8").toString("base64") &&
+    !!treeBody && Array.isArray(treeBody.tree) && treeBody.tree.length === 1 &&
+    treeBody.tree[0].path === "oj-timer-sync.json" && treeBody.tree[0].mode === "100644" &&
+    treeBody.tree[0].type === "blob" && treeBody.tree[0].sha === "blob-sha" &&
+    !("base_tree" in treeBody) &&
+    !!commitBody && commitBody.message === "Sync OJ Timer data" &&
+    commitBody.tree === "tree-sha" && !("parents" in commitBody) &&
+    !!refBody && refBody.ref === "refs/heads/main" && refBody.sha === "commit-sha" &&
+    !("force" in refBody),
+    { blobBody: blobBody, treeBody: treeBody, commitBody: commitBody, refBody: refBody });
+
+  calls = [];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({
+      url: url,
+      method: method,
+      body: opt && opt.body ? JSON.parse(opt.body) : null
+    });
+    if (url === "https://api.github.com/repos/owner/repo/git/ref/heads/main" && method === "GET") {
+      return { object: { sha: "head-sha" } };
+    }
+    if (url === "https://api.github.com/repos/owner/repo/git/commits/head-sha" && method === "GET") {
+      return { sha: "head-sha", tree: { sha: "base-tree" } };
+    }
+    if (url === "https://api.github.com/repos/owner/repo/git/blobs" && method === "POST") return { sha: "blob2" };
+    if (url === "https://api.github.com/repos/owner/repo/git/trees" && method === "POST") return { sha: "tree2" };
+    if (url === "https://api.github.com/repos/owner/repo/git/commits" && method === "POST") return { sha: "commit2" };
+    if (url === "https://api.github.com/repos/owner/repo/git/refs/heads/main" && method === "PATCH") {
+      return { object: { sha: "commit2" } };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  var updated = await ctx.writeRepoFile("tok", "owner/repo", "main", "oj-timer-sync.json", "updated");
+  var seq2 = calls.map(function (c) {
+    return c.method + " " + c.url.replace("https://api.github.com/repos/owner/repo", "");
+  });
+  ok("writeRepoFile 已有分支接到 HEAD 上",
+    updated.commitSha === "commit2" &&
+    seq2.join("|") === "GET /git/ref/heads/main|GET /git/commits/head-sha|POST /git/blobs|POST /git/trees|POST /git/commits|PATCH /git/refs/heads/main",
+    seq2);
+  var baseTree = calls[3] && calls[3].body && calls[3].body.base_tree;
+  var parents = calls[4] && calls[4].body && calls[4].body.parents;
+  var patchBody = calls[5] && calls[5].body;
+  ok("writeRepoFile 已有分支的 tree/parents/ref 参数正确",
+    baseTree === "base-tree" &&
+    Array.isArray(parents) && parents.length === 1 && parents[0] === "head-sha" &&
+    !!patchBody && patchBody.sha === "commit2" && patchBody.force === false,
+    { baseTree: baseTree, parents: parents, patchBody: patchBody });
+
+  calls = [];
+  routes["https://api.github.com/repos/"] = function (url, opt) {
+    var method = (opt && opt.method) || "GET";
+    calls.push({ url: url, method: method });
+    if (url === "https://api.github.com/repos/owner/repo/git/ref/heads/main" && method === "GET") {
+      return { object: { sha: "head-sha" } };
+    }
+    if (url === "https://api.github.com/repos/owner/repo/git/commits/head-sha" && method === "GET") {
+      return { tree: { sha: "base-tree" } };
+    }
+    if (url === "https://api.github.com/repos/owner/repo/git/blobs" && method === "POST") return { sha: "blob3" };
+    if (url === "https://api.github.com/repos/owner/repo/git/trees" && method === "POST") return { sha: "tree3" };
+    if (url === "https://api.github.com/repos/owner/repo/git/commits" && method === "POST") return { sha: "commit3" };
+    if (url === "https://api.github.com/repos/owner/repo/git/refs/heads/main" && method === "PATCH") {
+      return { __httpStatus: 422, message: "Update is not a fast forward" };
+    }
+    return { __httpStatus: 500, message: "unexpected " + method + " " + url };
+  };
+  var conflict = null;
+  try {
+    await ctx.writeRepoFile("tok", "owner/repo", "main", "oj-timer-sync.json", "conflict");
+  } catch (e) {
+    conflict = e;
+  }
+  ok("writeRepoFile 在 ref 非快进时抛出 non-fast-forward",
+    !!conflict && conflict.code === "non-fast-forward" &&
+    conflict.message.indexOf("远端仓库") >= 0,
+    conflict && { code: conflict.code, message: conflict.message });
+  delete routes["https://api.github.com/repos/"];
 }
 
 async function testClistGistSync() {
@@ -5561,6 +5763,7 @@ function testDocVersionSingleSource() {
   testSyncResultSummary();
   await testGistSync();
   await testGistHistoryLimit();
+  await testRepoApiHelpers();
   await testClistGistSync();
   await testAnalysisExportData();
   await testAutoSyncAlarm();

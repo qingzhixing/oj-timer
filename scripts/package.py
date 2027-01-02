@@ -30,6 +30,7 @@ COMMON_FILES = [
     "polling.js",
     "background.js",
     "background-difficulty.js",
+    "background-repo-sync.js",
     "background-store.js",
     "background-sync.js",
     "background-poll.js",

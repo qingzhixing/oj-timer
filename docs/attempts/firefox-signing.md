@@ -1,7 +1,7 @@
 # Firefox 签名：只能走 AMO，同一版本号不能二次上传
 
-> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过）；`v1.10.0` 正式版已于 2026-12-17 发布，首次 listed 手动提交已于 2026-12-20 通过审核并公开上架；`v1.10.1` 正式版已于 2026-12-17 发布，AMO 自动提交因 add-on 当时尚未公开上架（匿名查询 HTTP 401）按设计跳过，Release 暂无 xpi，1.10.1 不再单独上传（由 1.11.0 覆盖）；`v1.11.0` 正式版已于 2026-12-20 发布，AMO listed 自动提交成功、1.11.0 已公开上架并产出已签名 xpi；`v1.12.0` 正式版已于 2026-12-20 发布，AMO listed 自动提交同样成功、1.12.0 已公开上架并产出已签名 xpi；`v1.15.0` 正式版也已由 CI listed 自动提交并返回已签名 xpi，且 2026-12-27 查询 AMO API 已 `public`；`v1.15.1` 正式版也已由 CI listed 自动提交并返回已签名 xpi，2027-01-01 查询 AMO API 已 `public`）
-> 最后核对：2027-01-01
+> 状态：已跑通（1.3.1 手动上传；1.3.2-rc.2 首次 CI 提交进人工审核；v1.3.3 起正式版由 CI 自动签名；从 v1.4.1 起 RC 不再签名，只有正式版提交 AMO；v1.5.0 正式版已自动签名；v1.5.1 遇到 web-ext 默认 JWT 300 秒边界失败，已改为 240 秒包装脚本并补签名成功；v1.5.2 因签名脚本与 workflow 的凭据变量名不一致被跳过，修复后手动提交并补签名成功；v1.6.0-rc.1 继续跳过签名；v1.6.0 正式版已由 CI 自动签名；v1.6.1 直接发正式版并已自动签名；v1.7.0 首次提交进入人工审核，约 40 小时后审核通过，Release 已补挂已签名 xpi；v1.10.0 起改为 listed：首次由维护者手动上传 1.10.0 并在上传窗口切到 On this site，之后正式版由 CI 自动提交 listed（已有版本或尚未公开上架则跳过）；`v1.10.0` 正式版已于 2026-12-17 发布，首次 listed 手动提交已于 2026-12-20 通过审核并公开上架；`v1.10.1` 正式版已于 2026-12-17 发布，AMO 自动提交因 add-on 当时尚未公开上架（匿名查询 HTTP 401）按设计跳过，Release 暂无 xpi，1.10.1 不再单独上传（由 1.11.0 覆盖）；`v1.11.0` 正式版已于 2026-12-20 发布，AMO listed 自动提交成功、1.11.0 已公开上架并产出已签名 xpi；`v1.12.0` 正式版已于 2026-12-20 发布，AMO listed 自动提交同样成功、1.12.0 已公开上架并产出已签名 xpi；`v1.15.0` 正式版也已由 CI listed 自动提交并返回已签名 xpi，且 2026-12-27 查询 AMO API 已 `public`；`v1.15.1` 正式版也已由 CI listed 自动提交并返回已签名 xpi，2027-01-01 查询 AMO API 已 `public`；`v1.15.2` 正式版也已由 CI listed 自动提交并返回已签名 xpi，2027-01-02 查询 AMO API 已 `public`）
+> 最后核对：2027-01-02
 > 影响文件：`.github/workflows/release.yml`、`.github/workflows/sign-firefox.yml`、`.github/workflows/ci.yml`、`.github/scripts/amo-sign.mjs`、`.github/scripts/amo_attach_xpi.py`、`manifest.json`、`README.md`、`store/README.md`、`store/listing-zh.md`、`store/listing-en.md`
 
 ## 一句话结论
@@ -119,6 +119,8 @@ Firefox 正式版只安装 AMO 签名的包。现有 add-on 原为 unlisted，1.
 - 已验证（v1.15.0 商店状态，2026-12-27）：AMO API 返回 `current_version=1.15.0`、`status=public`，`1.10.0`–`1.15.0` 均已公开（Edge 状态见 [edge-store.md](edge-store.md)）。
 - 已验证（v1.15.1，2027-01-01）：Release run 53082787192 的 AMO listed 自动提交约 3 分钟返回已签名 xpi（2,280,112 B，sha256 `d9b37019…`，98 个条目，含 `META-INF/`），CI run 53082686246 成功；Release 非 prerelease，GitHub Release 与 Edge 自动提交均成功。
 - 已验证（v1.15.1 商店状态，2027-01-01）：AMO API 返回 `current_version=1.15.1`、`status=public`，`1.10.0`–`1.15.1` 均已公开（Edge 状态见 [edge-store.md](edge-store.md)）。
+- 已验证（v1.15.2，2027-01-02）：Release run 53226857445 的 AMO listed 自动提交约 3 分钟返回已签名 xpi（2,281,995 B，sha256 `7c7d9529…`，98 个条目，含 `META-INF/`），CI run 53226762491 成功；Release 非 prerelease，GitHub Release 与 Edge 自动提交均成功（Edge 线上仍为 `1.15.1`，`1.15.2` 待审核）。
+- 已验证（v1.15.2 商店状态，2027-01-02）：AMO API 返回 `current_version=1.15.2`、`status=public`，`1.10.0`–`1.15.2` 均已公开（Edge 状态见 [edge-store.md](edge-store.md)）。
 
 ## 下次不要
 

@@ -1,13 +1,13 @@
 # Edge 商店与自动提交
 
 > 记录 Microsoft Edge Add-ons 的上架流程、Publish API v1.1 的实测行为，以及本仓库的防误触发开关。
-> 最后核对：2027-01-01；代码基线：`manifest.json` 1.15.2。
+> 最后核对：2027-01-02；代码基线：`manifest.json` 1.15.2。
 
 ## 现状
 
 - Edge 扩展已在 Microsoft Partner Center 创建产品，`1.12.1-rc.2` 已于 2026-12-21 通过审核并公开上架（商店产品接口返回 `version: 1.12.1-rc.2`；`manifest.version` 是 `1.12.1`，商店显示的是 Chromium 包的 `version_name`）。
 - 产品标识：Store ID `0RDCKDDXQMK6`，CRX ID `ojpeplhicfonpfpmonacomedlehckbae`，Product ID `8cd27a59-5dd3-4f0b-a02e-265bafa9cef4`。
-- 审核已通过。之后新版本由工作流提交；同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`。`1.15.0` 的包已于 2026-12-23 由 `release.yml` 自动上传为草稿，但发布时因 `1.14.0` 仍审核中返回 `InProgressSubmission`，当时停留在草稿；2026-12-27 查询公开商店产品接口确认线上版本为 `1.14.0`，同日用 `edge-upload.yml` 的 `publish_only` 提交发布 `1.15.0`；2027-01-01 查询确认线上版本为 `1.15.0`（已审核通过并公开）。`1.15.1` 已于 2027-01-01 由 `release.yml` 自动提交发布；同日查询公开商店产品接口确认线上版本已为 `1.15.1`（已审核通过并公开）。
+- 审核已通过。之后新版本由工作流提交；同一版本号不能二次上传。`1.13.0` 的 Chrome 包已于 2026-12-22 上传并发布提交，替换了 `1.12.1` 的 `In draft` 草稿；`1.14.0` 的包已于 2026-12-23 上传并发布提交，替换了待审的 `1.13.0`。`1.15.0` 的包已于 2026-12-23 由 `release.yml` 自动上传为草稿，但发布时因 `1.14.0` 仍审核中返回 `InProgressSubmission`，当时停留在草稿；2026-12-27 查询公开商店产品接口确认线上版本为 `1.14.0`，同日用 `edge-upload.yml` 的 `publish_only` 提交发布 `1.15.0`；2027-01-01 查询确认线上版本为 `1.15.0`（已审核通过并公开）。`1.15.1` 已于 2027-01-01 由 `release.yml` 自动提交发布；同日查询公开商店产品接口确认线上版本已为 `1.15.1`（已审核通过并公开）。`1.15.2` 已于 2027-01-02 由 `release.yml` 自动提交发布；同日查询公开商店产品接口线上版本仍为 `1.15.1`（`1.15.2` 待审核）。
 - 2026-12-23 起 `EDGE_UPLOAD` 为 `on`，`release.yml` 在正式版创建 GitHub Release 后自动提交 Edge（RC 跳过）。
 - 2026-12-21 起仓库变量 `EDGE_UPLOAD` 已设为 `on` 并实测自动上传 `1.12.1`：上传返回 202，但 `Location` 指向未文档化的 `.../submissions/draft/{submissionId}`，脚本按文档轮询 `draft/package/operations/{opId}` 持续 404，未完成自动提交（详见下方「实测记录」）。
 - Chrome / Edge 使用同一份 Chromium 包（`dist/oj-timer-<version>-chrome.zip`）。
@@ -65,6 +65,7 @@
 - 2026-12-23 正式版 `v1.15.0` 由 `release.yml` 自动提交（Release run 51368244362）：上传 `oj-timer-1.15.0-chrome.zip` 返回 202，约 30 秒后上传完成（2,247,733 字节），随后 `POST /submissions` 失败：`InProgressSubmission`（`Can't publish extension as your extension submission is in progress. Please try again later.`），因 `1.14.0` 仍在审核；`1.15.0` 停在草稿，待 `1.14.0` 审核结束后用 `publish_only` 补发。该 Release run 仅因这一步（当时脚本尚未软处理该错误）失败，GitHub Release、AMO 签名与资产均正常。
 - 2026-12-27 查询公开商店产品接口 `https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/ojpeplhicfonpfpmonacomedlehckbae`（从 GitHub Actions runner 访问；本机直连被重置）：返回 `HTTP 200`、`version: 1.14.0`、`storeProductId: 0RDCKDDXQMK6`，说明 `1.14.0` 已审核通过并公开；`1.15.0` 草稿已于同日用 `publish_only` 提交发布（[GitHub Actions run 52077649702](https://github.com/qingzhixing/oj-timer/actions/runs/52077649702) 成功：跳过上传，直接提交已有草稿发布 → 已提交 Edge 商店发布）；2027-01-01 查询公开商店产品接口确认线上版本为 `1.15.0`（已审核通过并公开）。
 - 2027-01-01 正式版 `v1.15.1` 由 `release.yml` 自动提交（Release run 53082787192）：03:36:55Z 上传 `oj-timer-1.15.1-chrome.zip` 返回 202（2,248,241 字节），03:37:11Z 上传完成，03:37:42Z `POST /submissions` 成功并打印「已提交 Edge 商店发布」（上一提交 `1.15.0` 已审核结束，无 `InProgressSubmission`）；同日查询公开商店产品接口确认线上版本为 `1.15.0`，稍后再次查询确认线上版本已为 `1.15.1`（已审核通过并公开）。
+- 2027-01-02 正式版 `v1.15.2` 由 `release.yml` 自动提交（Release run 53226857445）：01:06:56Z 上传 `oj-timer-1.15.2-chrome.zip` 返回 202（2,249,987 字节），01:07:26Z 上传完成，01:07:42Z `POST /submissions` 成功并打印「已提交 Edge 商店发布」；同日查询公开商店产品接口线上版本仍为 `1.15.1`（`1.15.2` 待审核）。
 
 ## 踩过的坑
 

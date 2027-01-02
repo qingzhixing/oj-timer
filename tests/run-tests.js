@@ -1287,6 +1287,17 @@ async function testDiagnosticsSnapshot() {
     text.indexOf("secret.example") < 0, text);
   ok("诊断不含 Gist 字段", !Object.prototype.hasOwnProperty.call(diag.sync, "gistId") &&
     !Object.prototype.hasOwnProperty.call(diag.sync, "gistUrl"), diag.sync);
+  var repoDiag = OJ.diagnosticsSnapshot({
+    sync: { provider: "repo", repo: "ocf/oj-timer-data", lastSyncAt: 4000 },
+    hasToken: true,
+    manifest: { version: "1.15.2", version_name: "1.15.2" },
+    browser: { name: "Chrome", version: "131.0", userAgent: "test-agent" },
+    now: now
+  });
+  ok("诊断按当前存储方式判断已连接", diag.sync.connected === true && repoDiag.sync.connected === true,
+    { gist: diag.sync, repo: repoDiag.sync });
+  ok("诊断不含仓库地址", JSON.stringify(repoDiag).indexOf("ocf/oj-timer-data") < 0 &&
+    !Object.prototype.hasOwnProperty.call(repoDiag.sync, "repo"), repoDiag.sync);
 }
 
 async function testCurrentAndTabClose() {

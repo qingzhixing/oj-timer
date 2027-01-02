@@ -411,7 +411,7 @@ var OJ = (function () {
   }
 
   /** 生成可安全附在 Issue 里的诊断快照。
-   * 不输出账号值、Token、Gist ID/链接、题目标题/链接/pid/key。 */
+   * 不输出账号值、Token、Gist ID/链接、仓库地址、题目标题/链接/pid/key。 */
   function diagnosticsSnapshot(raw) {
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     var s = mergeSettings(src.settings);
@@ -486,7 +486,7 @@ var OJ = (function () {
       },
       timers: timerRows,
       sync: {
-        connected: !!sync.gistId,
+        connected: sync.provider === "repo" ? !!sync.repo : !!sync.gistId,
         hasToken: !!src.hasToken,
         lastSyncAt: sync.lastSyncAt ? isoTime(sync.lastSyncAt) : "",
         lastError: syncError
